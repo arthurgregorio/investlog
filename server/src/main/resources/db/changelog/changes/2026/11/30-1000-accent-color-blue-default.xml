@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="30-1000-1" author="${claude}">
+        <sql>
+            ALTER TABLE system.users DROP CONSTRAINT users_accent_color_check;
+
+            UPDATE system.users SET accent_color = 'yellow' WHERE accent_color = 'green';
+            UPDATE system.users SET accent_color = 'blue' WHERE accent_color = 'teal';
+
+            ALTER TABLE system.users
+                ALTER COLUMN accent_color SET DEFAULT 'blue',
+                ADD CONSTRAINT users_accent_color_check CHECK (accent_color IN ('blue', 'indigo', 'teal', 'yellow'));
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE system.users DROP CONSTRAINT users_accent_color_check;
+
+                UPDATE system.users SET accent_color = 'green' WHERE accent_color = 'yellow';
+
+                ALTER TABLE system.users
+                    ALTER COLUMN accent_color SET DEFAULT 'teal',
+                    ADD CONSTRAINT users_accent_color_check CHECK (accent_color IN ('blue', 'indigo', 'teal', 'green'));
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
