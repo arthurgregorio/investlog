@@ -37,6 +37,7 @@ const currencyOptions = computed(() =>
 onMounted(async () => {
   profile.value = await profileApi.getProfile()
   currencyStore.hydrate(profile.value.preferredCurrency)
+  await appearance.syncWithAccount(profile.value.accentColor)
   await ratesStore.load()
 })
 
