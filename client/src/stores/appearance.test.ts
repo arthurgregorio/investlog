@@ -195,6 +195,42 @@ describe('appearance store', () => {
       expect(store.accentSynced).toBe(false)
     })
 
+    it('treats a cache this client wrote before any sync as no choice', async () => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ dark: true, accent: 'blue', accentSynced: false }),
+      )
+      const store = useAppearanceStore()
+
+      await store.syncWithAccount('indigo')
+
+      expect(profileApi.updateProfile).not.toHaveBeenCalled()
+      expect(store.accent).toBe('indigo')
+    })
+
+    it('keeps an accent picked while the profile was loading', async () => {
+      const store = useAppearanceStore()
+
+      const pending = store.setAccent('yellow')
+      await store.syncWithAccount('indigo')
+      await pending
+
+      expect(store.accent).toBe('yellow')
+      expect(store.accentSynced).toBe(true)
+    })
+
+    it('tries the one-time push only once per tab', async () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ dark: false, accent: 'teal' }))
+      vi.mocked(profileApi.updateProfile).mockRejectedValue(new Error('boom'))
+      const store = useAppearanceStore()
+
+      await store.syncWithAccount('blue')
+      await store.syncWithAccount('yellow')
+
+      expect(profileApi.updateProfile).toHaveBeenCalledOnce()
+      expect(store.accent).toBe('yellow')
+    })
+
     it('ignores an accent the client does not know', async () => {
       const store = useAppearanceStore()
 

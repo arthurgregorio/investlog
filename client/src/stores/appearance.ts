@@ -1,5 +1,3 @@
-/* Appearance preferences — theme (dark) + accent color.
-   The accent lives on the account; localStorage is its pre-login cache, the dark flag's only home. */
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { profileApi } from '@/api/profile'
@@ -18,21 +16,21 @@ function isAccent(value: unknown): value is AccentKey {
   return VALID_ACCENTS.includes(value as AccentKey)
 }
 
-function load(): Persisted & { hasStoredAccent: boolean } {
+function load(): Persisted & { preReleaseCache: boolean } {
   const fallback = { dark: false, accent: 'blue' as AccentKey, accentSynced: false }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { ...fallback, hasStoredAccent: false }
+    if (!raw) return { ...fallback, preReleaseCache: false }
     const stored = JSON.parse(raw) as Partial<Persisted>
-    const hasStoredAccent = isAccent(stored.accent)
+    const preReleaseCache = isAccent(stored.accent) && !('accentSynced' in stored)
     return {
       dark: typeof stored.dark === 'boolean' ? stored.dark : fallback.dark,
       accent: isAccent(stored.accent) ? stored.accent : fallback.accent,
       accentSynced: stored.accentSynced === true,
-      hasStoredAccent,
+      preReleaseCache,
     }
   } catch {
-    return { ...fallback, hasStoredAccent: false }
+    return { ...fallback, preReleaseCache: false }
   }
 }
 
@@ -41,7 +39,8 @@ export const useAppearanceStore = defineStore('appearance', () => {
   const dark = ref<boolean>(initial.dark)
   const accent = ref<AccentKey>(initial.accent)
   const accentSynced = ref<boolean>(initial.accentSynced)
-  const hasStoredAccent = initial.hasStoredAccent
+  let preReleaseCache = initial.preReleaseCache
+  let accentChangedByUser = false
 
   function toggleDark() {
     dark.value = !dark.value
@@ -50,6 +49,7 @@ export const useAppearanceStore = defineStore('appearance', () => {
   async function setAccent(value: AccentKey) {
     if (value === accent.value) return
     const previous = accent.value
+    accentChangedByUser = true
     accent.value = value
     try {
       await profileApi.updateProfile({ accentColor: value })
@@ -62,18 +62,19 @@ export const useAppearanceStore = defineStore('appearance', () => {
   async function syncWithAccount(accountAccent: string) {
     if (!isAccent(accountAccent)) return
     const pushCachedAccent =
-      !accentSynced.value && hasStoredAccent && accent.value !== accountAccent
+      preReleaseCache && !accentChangedByUser && accent.value !== accountAccent
+    preReleaseCache = false
     if (pushCachedAccent) {
-      try {
-        await profileApi.updateProfile({ accentColor: accent.value })
-        accentSynced.value = true
-      } catch {
-        return
-      }
+      await profileApi
+        .updateProfile({ accentColor: accent.value })
+        .then(() => {
+          accentSynced.value = true
+        })
+        .catch(() => undefined)
       return
     }
     accentSynced.value = true
-    accent.value = accountAccent
+    if (!accentChangedByUser) accent.value = accountAccent
   }
 
   watch(
