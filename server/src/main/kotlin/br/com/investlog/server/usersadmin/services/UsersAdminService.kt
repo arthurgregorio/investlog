@@ -4,6 +4,7 @@ import br.com.investlog.server.auth.security.LoginAttemptLimiter
 import br.com.investlog.server.auth.security.TotpAttemptLimiter
 import br.com.investlog.server.jooq.system.tables.records.UsersRecord
 import br.com.investlog.server.mail.services.AccountMailNotifier
+import br.com.investlog.server.profile.rest.payloads.AccentColor
 import br.com.investlog.server.shared.exceptions.AccountNotLocalException
 import br.com.investlog.server.shared.exceptions.InvalidUserStatusTransitionException
 import br.com.investlog.server.shared.exceptions.NotFoundException
@@ -47,7 +48,7 @@ class UsersAdminService(
         val user = requireUser(externalId)
         requireCurrentStatus(user, Status.PENDING, "aprovar")
         val approvedUser = usersAdminRepository.updateStatus(user.id!!, Status.APPROVED)
-        accountMailNotifier.notifyAccountApproved(approvedUser.name, approvedUser.email)
+        accountMailNotifier.notifyAccountApproved(approvedUser.name, approvedUser.email, AccentColor.fromText(user.accentColor))
         return approvedUser
     }
 

@@ -86,6 +86,7 @@ class MailSender(
             setVariables(message.variables)
             setVariable("subject", message.subject)
             setVariable("publicUrl", settings.publicUrl)
+            setVariable("theme", MailTheme.of(message.accentColor))
         }
 
         return mailTemplateEngine.process(message.templateName, context)

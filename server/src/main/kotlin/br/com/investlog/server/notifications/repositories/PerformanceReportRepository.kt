@@ -56,6 +56,7 @@ class PerformanceReportRepository(private val dsl: DSLContext) {
         return dsl.select(
             WALLETS.ID,
             WALLETS.NAME,
+            WALLETS.KIND,
             WALLETS.CURRENCY,
             endSnapshots.CURRENT_VALUE,
             endSnapshots.TOTAL_INVESTED,
@@ -76,6 +77,7 @@ class PerformanceReportRepository(private val dsl: DSLContext) {
                 ReportWalletSnapshot(
                     walletId = record.get(WALLETS.ID)!!,
                     name = record.get(WALLETS.NAME)!!,
+                    kind = record.get(WALLETS.KIND)!!,
                     currency = record.get(WALLETS.CURRENCY)!!,
                     currentValue = record.get(endSnapshots.CURRENT_VALUE)!!,
                     totalInvested = record.get(endSnapshots.TOTAL_INVESTED)!!,

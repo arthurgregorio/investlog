@@ -62,6 +62,7 @@ class PerformanceReportScheduler(
                     subject = view.subject,
                     templateName = TEMPLATE_NAME,
                     variables = mapOf("report" to view),
+                    accentColor = recipient.accentColor,
                 )
             )
         } catch (exception: Exception) {

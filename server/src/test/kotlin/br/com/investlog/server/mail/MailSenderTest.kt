@@ -7,6 +7,7 @@ import br.com.investlog.server.mail.rest.payloads.MailSecurity
 import br.com.investlog.server.mail.services.MailMessage
 import br.com.investlog.server.mail.services.MailRequested
 import br.com.investlog.server.mail.services.MailSender
+import br.com.investlog.server.profile.rest.payloads.AccentColor
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
 import jakarta.mail.internet.MimeMessage
@@ -88,7 +89,7 @@ class MailSenderTest : BaseIntegrationTest() {
         assertTrue(message.from.single().toString().contains("InvestLog"))
         assertTrue(html.contains("<title>Teste do remetente</title>"))
         assertTrue(html.contains("href=\"https://investlog.example.com\""))
-        assertTrue(html.contains("#087f5b"))
+        assertTrue(html.contains("#206bc4"))
         assertTrue(plainText.contains("O envio de e-mails está funcionando"))
         assertTrue(plainText.contains("Abrir o InvestLog: https://investlog.example.com"))
         assertTrue(plainText.contains("Você recebeu este e-mail porque um administrador do InvestLog enviou um teste para este endereço."))
@@ -171,6 +172,18 @@ class MailSenderTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.username").doesNotExist()
             .jsonPath("$.fromName").doesNotExist()
+    }
+
+    @Test
+    @Order(9)
+    fun `the message accent colors the tile, the wordmark and the footer link`() {
+        mailSender.send(testMessage().copy(accentColor = AccentColor.INDIGO))
+
+        val html = partsOf(greenMail.receivedMessages.single()).second
+
+        assertTrue(html.contains("background-color: #4263eb; border-radius: 8px;"))
+        assertTrue(html.contains("<span style=\"color: #3950c8;\">Log</span>"))
+        assertTrue(html.contains("color: #3950c8; text-decoration: underline;"))
     }
 
     private fun partsOf(message: MimeMessage): Pair<String, String> {
