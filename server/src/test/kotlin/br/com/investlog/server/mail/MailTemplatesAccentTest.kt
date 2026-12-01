@@ -4,6 +4,7 @@ import br.com.investlog.server.mail.services.MailTheme
 import br.com.investlog.server.notifications.services.FrozenHoldingAlertLine
 import br.com.investlog.server.profile.rest.payloads.AccentColor
 import org.thymeleaf.context.Context
+import java.io.File
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -89,6 +90,15 @@ class MailTemplatesAccentTest {
         val html = render("test", emptyMap(), AccentColor.BLUE)
 
         assertTrue(html.contains(Regex("""background-color: #206bc4; border-radius: 8px;\s*"[^>]*>\s*<a""")), html)
+    }
+
+    @Test
+    fun `no mail template carries the old green brand`() {
+        val directory = File(checkNotNull(javaClass.getResource("/templates/mail/performance-report.html")).toURI()).parentFile
+        val templates = checkNotNull(directory.listFiles { file -> file.extension == "html" })
+
+        assertTrue(templates.size >= 6)
+        templates.forEach { template -> assertNoTealGreen(template.nameWithoutExtension) }
     }
 
     private fun render(templateName: String, variables: Map<String, Any>, accentColor: AccentColor = AccentColor.YELLOW): String {
