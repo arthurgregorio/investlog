@@ -8,6 +8,7 @@ import br.com.investlog.server.notifications.repositories.NotificationRecipient
 import br.com.investlog.server.notifications.services.FrozenHoldingAlertLine
 import br.com.investlog.server.notifications.services.FrozenHoldingAlertMail
 import br.com.investlog.server.notifications.services.FrozenHoldingAlertService
+import br.com.investlog.server.profile.rest.payloads.AccentColor
 import java.math.BigDecimal
 import java.time.LocalTime
 import java.time.OffsetDateTime
@@ -150,6 +151,7 @@ class FrozenHoldingAlertRulesTest {
             name = "Ana",
             email = "ana@example.com",
             preferredCurrency = "BRL",
+            accentColor = AccentColor.BLUE,
             preferences = NotificationPreferences.DEFAULTS.copy(frozenAlertMinimumGainPercentage = BigDecimal("12.5")),
         )
         val holding = holdingAt("13.00").copy(alert = FrozenHoldingAlert(green = true, greenSince = null, alertedAt = null))
