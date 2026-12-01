@@ -12,6 +12,8 @@ enum class PerformanceReportKind(
     val ofThePeriod: String,
     val duringThePeriod: String,
     val footer: String,
+    val titleFontSize: String,
+    val titleLineHeight: String,
 ) {
     DAILY(
         deliveryKind = NotificationDeliveryKind.DAILY_REPORT,
@@ -21,6 +23,8 @@ enum class PerformanceReportKind(
         ofThePeriod = "do período",
         duringThePeriod = "o período",
         footer = "Você recebe este relatório de terça a sábado porque escolheu a frequência diária.",
+        titleFontSize = "26px",
+        titleLineHeight = "34px",
     ),
     WEEKLY(
         deliveryKind = NotificationDeliveryKind.WEEKLY_REPORT,
@@ -30,6 +34,8 @@ enum class PerformanceReportKind(
         ofThePeriod = "da semana",
         duringThePeriod = "a semana",
         footer = "Você recebe este relatório toda segunda-feira porque escolheu a frequência semanal.",
+        titleFontSize = "26px",
+        titleLineHeight = "34px",
     ),
     BIWEEKLY(
         deliveryKind = NotificationDeliveryKind.BIWEEKLY_REPORT,
@@ -39,6 +45,8 @@ enum class PerformanceReportKind(
         ofThePeriod = "da quinzena",
         duringThePeriod = "a quinzena",
         footer = "Você recebe este relatório nos dias 1º e 16 porque escolheu a frequência quinzenal.",
+        titleFontSize = "26px",
+        titleLineHeight = "34px",
     ),
     MONTH_END(
         deliveryKind = NotificationDeliveryKind.MONTH_END_REPORT,
@@ -48,6 +56,8 @@ enum class PerformanceReportKind(
         ofThePeriod = "do mês",
         duringThePeriod = "o mês",
         footer = "Você recebe o relatório de fim de mês todo dia 1º.",
+        titleFontSize = "28px",
+        titleLineHeight = "36px",
     );
 
     fun isWantedBy(preferences: NotificationPreferences): Boolean = when (this) {

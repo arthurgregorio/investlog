@@ -3,31 +3,30 @@
 <body>
 <div th:fragment="content">
     <p th:text="${report.label}" style="margin: 0 0 6px 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5f6b7a;">Relatório</p>
-    <h1 th:text="${report.title}" style="margin: 0 0 8px 0; font-family: Inter, Arial, sans-serif; font-size: 28px; line-height: 36px; font-weight: 700; color: #1d273b;">Período</h1>
+    <h1 class="mail-phone-title" th:text="${report.title}" th:style="'margin: 0 0 8px 0; font-family: Inter, Arial, sans-serif; font-size: ' + ${report.titleFontSize} + '; line-height: ' + ${report.titleLineHeight} + '; font-weight: 700; color: #1d273b;'" style="margin: 0 0 8px 0; font-family: Inter, Arial, sans-serif; font-size: 28px; line-height: 36px; font-weight: 700; color: #1d273b;">Período</h1>
     <p th:text="${report.subtitle}" style="margin: 0 0 24px 0; font-size: 14px; line-height: 22px; color: #5f6b7a;">Comparação</p>
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; margin: 0 0 24px 0;">
         <tr>
-            <td class="mail-stack" valign="top" colspan="3" style="padding: 18px 20px; background-color: #f7f9fc; border: 1px solid #eef1f6; border-radius: 10px;">
+            <td class="mail-stack mail-phone-tile-headline" valign="top" colspan="3" style="padding: 18px 20px; background-color: #f7f9fc; border: 1px solid #eef1f6; border-radius: 10px;">
                 <p th:text="${report.resultLabel}" style="margin: 0 0 6px 0; font-size: 12px; line-height: 16px; color: #5f6b7a;">Resultado</p>
-                <p th:text="${report.periodResult.text}" th:style="'margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; white-space: nowrap; color: ' + ${report.periodResult.color} + ';'" style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; white-space: nowrap;">+R$ 0,00</p>
+                <p class="mail-phone-headline" th:text="${report.periodResult.text}" th:style="'margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; white-space: nowrap; color: ' + ${report.periodResult.color} + ';'" style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; white-space: nowrap;">+R$ 0,00</p>
             </td>
         </tr>
         <tr><td colspan="3" height="12" style="height: 12px; font-size: 0; line-height: 0;">&#8203;</td></tr>
         <tr>
-            <td class="mail-stack" valign="top" width="49%" style="padding: 14px 16px; background-color: #f7f9fc; border: 1px solid #eef1f6; border-radius: 10px;">
+            <td class="mail-stack mail-phone-tile" valign="top" width="49%" style="padding: 14px 16px; background-color: #f7f9fc; border: 1px solid #eef1f6; border-radius: 10px;">
                 <p style="margin: 0 0 6px 0; font-size: 12px; line-height: 16px; color: #5f6b7a;">Valor total</p>
                 <p th:text="${report.totalValue}" style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; white-space: nowrap; color: #1d273b;">R$ 0,00</p>
             </td>
             <td class="mail-gap" width="2%" style="width: 2%; font-size: 0; line-height: 0;">&#8203;</td>
-            <td class="mail-stack" valign="top" width="49%" style="padding: 14px 16px; background-color: #f7f9fc; border: 1px solid #eef1f6; border-radius: 10px;">
+            <td class="mail-stack mail-phone-tile" valign="top" width="49%" style="padding: 14px 16px; background-color: #f7f9fc; border: 1px solid #eef1f6; border-radius: 10px;">
                 <p style="margin: 0 0 6px 0; font-size: 12px; line-height: 16px; color: #5f6b7a;">Resultado atual</p>
                 <p th:text="${report.currentResult.text}" th:style="'margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; white-space: nowrap; color: ' + ${report.currentResult.color} + ';'" style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; white-space: nowrap;">+R$ 0,00</p>
             </td>
         </tr>
     </table>
-
-    <table th:if="${report.month != null}" th:with="month=${report.month}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; margin: 0 0 22px 0; border: 1px solid #e1e6ec; border-radius: 10px;">
+    <table th:if="${report.month != null}" th:with="month=${report.month}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; margin: 0 0 24px 0; border: 1px solid #e1e6ec; border-radius: 10px; border-collapse: separate;">
         <tr>
             <td style="padding: 18px 18px 4px 18px;">
                 <p style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 700; color: #1d273b;">No mês</p>
@@ -35,56 +34,62 @@
             </td>
         </tr>
         <tr>
-            <td style="padding: 10px 18px;">
+            <td style="padding: 0 18px 18px 18px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%;">
                     <tr>
-                        <td width="34" valign="middle" style="width: 34px;"><div th:style="'width: 34px; height: 34px; line-height: 34px; text-align: center; border-radius: 9px; background-color: ' + ${theme.brand} + '; color: #ffffff; font-size: 18px; font-weight: 700;'" style="width: 34px; height: 34px; line-height: 34px; text-align: center; border-radius: 9px; background-color: #206bc4; color: #ffffff; font-size: 18px; font-weight: 700;">+</div></td>
-                        <td valign="middle" style="padding: 0 12px;">
-                            <p style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: #1d273b;">Aportes no mês</p>
-                            <p style="margin: 0; font-size: 12px; line-height: 16px; color: #5f6b7a;">capital próprio novo</p>
+                        <td style="padding: 14px 0 0 0;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%;">
+                                <tr>
+                                    <td width="34" valign="middle" style="width: 34px;"><div th:style="'width: 34px; height: 34px; line-height: 34px; text-align: center; border-radius: 9px; background-color: ' + ${theme.brand} + '; color: #ffffff; font-size: 18px; font-weight: 700;'" style="width: 34px; height: 34px; line-height: 34px; text-align: center; border-radius: 9px; background-color: #206bc4; color: #ffffff; font-size: 18px; font-weight: 700;">+</div></td>
+                                    <td valign="middle" style="padding: 0 12px;">
+                                        <p style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: #1d273b;">Aportes no mês</p>
+                                        <p style="margin: 0; font-size: 12px; line-height: 16px; color: #5f6b7a;">capital próprio novo</p>
+                                    </td>
+                                    <td align="right" valign="middle" th:text="${month.contributions.text}" th:style="'white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 700; color: ' + ${month.contributions.color} + ';'" style="white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 700;">R$ 0,00</td>
+                                </tr>
+                            </table>
                         </td>
-                        <td align="right" valign="middle" th:text="${month.contributions.text}" th:style="'white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 700; color: ' + ${month.contributions.color} + ';'" style="white-space: nowrap; font-size: 18px; font-weight: 700;">R$ 0,00</td>
                     </tr>
-                </table>
-            </td>
-        </tr>
-        <tr>
-            <td style="padding: 10px 18px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-top: 1px solid #eef1f6;">
                     <tr>
-                        <td width="34" valign="middle" style="width: 34px; padding-top: 14px;"><div style="width: 34px; height: 34px; line-height: 34px; text-align: center; border-radius: 9px; background-color: #11804f; color: #ffffff; font-size: 18px; font-weight: 700;">$</div></td>
-                        <td valign="middle" style="padding: 14px 12px 0 12px;">
-                            <p style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: #1d273b;">Lucro realizado no mês</p>
-                            <p style="margin: 0; font-size: 12px; line-height: 16px; color: #5f6b7a;">vendas e resgates</p>
+                        <td style="padding: 14px 0 0 0; border-top: 1px solid #eef1f6;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%;">
+                                <tr>
+                                    <td width="34" valign="middle" style="width: 34px;"><div style="width: 34px; height: 34px; line-height: 34px; text-align: center; border-radius: 9px; background-color: #11804f; color: #ffffff; font-size: 18px; font-weight: 700;">$</div></td>
+                                    <td valign="middle" style="padding: 0 12px;">
+                                        <p style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: #1d273b;">Lucro realizado no mês</p>
+                                        <p style="margin: 0; font-size: 12px; line-height: 16px; color: #5f6b7a;">vendas e resgates</p>
+                                    </td>
+                                    <td align="right" valign="middle" th:text="${month.realizedProfit.text}" th:style="'white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 700; color: ' + ${month.realizedProfit.color} + ';'" style="white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 700;">R$ 0,00</td>
+                                </tr>
+                            </table>
                         </td>
-                        <td align="right" valign="middle" th:text="${month.realizedProfit.text}" th:style="'padding-top: 14px; white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 700; color: ' + ${month.realizedProfit.color} + ';'" style="white-space: nowrap; font-size: 18px; font-weight: 700;">R$ 0,00</td>
                     </tr>
-                </table>
-            </td>
-        </tr>
-        <tr>
-            <td style="padding: 10px 18px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-top: 1px solid #eef1f6;">
                     <tr>
-                        <td width="34" valign="middle" style="width: 34px; padding-top: 14px;"><div th:style="'width: 34px; height: 34px; line-height: 34px; text-align: center; border-radius: 9px; background-color: ' + ${month.changeIconColor} + '; color: #ffffff; font-size: 18px; font-weight: 700;'" style="width: 34px; height: 34px; border-radius: 9px; color: #ffffff;">&#8599;</div></td>
-                        <td valign="middle" style="padding: 14px 12px 0 12px;">
-                            <p style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: #1d273b;">Variação do resultado atual</p>
-                            <p style="margin: 0; font-size: 12px; line-height: 16px; color: #5f6b7a;">desde o início do mês</p>
+                        <td style="padding: 14px 0 0 0; border-top: 1px solid #eef1f6;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%;">
+                                <tr>
+                                    <td width="34" valign="middle" style="width: 34px;"><div th:style="'width: 34px; height: 34px; line-height: 34px; text-align: center; border-radius: 9px; background-color: ' + ${month.changeIconColor} + '; color: #ffffff; font-size: 18px; font-weight: 700;'" style="width: 34px; height: 34px; line-height: 34px; text-align: center; border-radius: 9px; background-color: #11804f; color: #ffffff; font-size: 18px; font-weight: 700;">&#8599;</div></td>
+                                    <td valign="middle" style="padding: 0 12px;">
+                                        <p style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: #1d273b;">Variação do resultado atual</p>
+                                        <p style="margin: 0; font-size: 12px; line-height: 16px; color: #5f6b7a;">desde o início do mês</p>
+                                    </td>
+                                    <td align="right" valign="middle" th:text="${month.currentResultChange.text}" th:style="'white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 700; color: ' + ${month.currentResultChange.color} + ';'" style="white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 700;">R$ 0,00</td>
+                                </tr>
+                            </table>
                         </td>
-                        <td align="right" valign="middle" th:text="${month.currentResultChange.text}" th:style="'padding-top: 14px; white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 700; color: ' + ${month.currentResultChange.color} + ';'" style="white-space: nowrap; font-size: 18px; font-weight: 700;">R$ 0,00</td>
                     </tr>
-                </table>
-            </td>
-        </tr>
-        <tr>
-            <td style="padding: 10px 18px 18px 18px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-top: 1px solid #eef1f6;">
                     <tr>
-                        <td width="50%" valign="top" style="padding: 14px 6px 0 0;">
-                            <div th:replace="~{performance-report :: mover-tile(${month.bestMover})}"></div>
-                        </td>
-                        <td width="50%" valign="top" style="padding: 14px 0 0 6px;">
-                            <div th:replace="~{performance-report :: mover-tile(${month.worstMover})}"></div>
+                        <td style="padding: 14px 0 0 0; border-top: 1px solid #eef1f6;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%;">
+                                <tr>
+                                    <td width="50%" valign="top" style="padding: 0 6px 0 0;">
+                                        <div th:replace="~{performance-report :: mover-tile(${month.bestMover})}"></div>
+                                    </td>
+                                    <td width="50%" valign="top" style="padding: 0 0 0 6px;">
+                                        <div th:replace="~{performance-report :: mover-tile(${month.worstMover})}"></div>
+                                    </td>
+                                </tr>
+                            </table>
                         </td>
                     </tr>
                 </table>
@@ -122,41 +127,43 @@
     </table>
     </div>
 
+    <!--[if !mso]><!-->
     <div class="mail-phone" style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; margin: 0 0 16px 0; border: 1px solid #e1e6ec; border-radius: 10px; border-collapse: separate;">
-        <tr th:each="row : ${report.rows}">
-            <td th:replace="~{performance-report :: phone-card(${row}, false)}"></td>
+        <tr th:each="row, rowStatus : ${report.rows}">
+            <td th:replace="~{performance-report :: phone-card(${row}, false, ${rowStatus.first})}"></td>
         </tr>
         <tr style="background-color: #f7f9fc;">
-            <td th:replace="~{performance-report :: phone-card(${report.total}, true)}"></td>
+            <td th:replace="~{performance-report :: phone-card(${report.total}, true, false)}"></td>
         </tr>
     </table>
     </div>
+    <!--<![endif]-->
 
     <p th:text="${report.explanation}" style="margin: 0 0 24px 0; font-size: 12px; line-height: 19px; color: #5f6b7a;">Explicação</p>
 
     <div th:replace="~{layout :: button(${publicUrl + '/overview'}, 'Abrir o InvestLog')}"></div>
 </div>
-<td th:fragment="phone-card(row, total)" th:style="'padding: 14px 16px; font-size: 13px; line-height: 18px; color: #1d273b; border-top: 1px solid ' + (${total} ? '#e1e6ec' : '#eef1f6') + ';'" style="padding: 14px 16px; font-size: 13px; line-height: 18px; color: #1d273b;">
-    <span th:text="${row.name}" th:style="'font-weight: ' + (${total} ? '700' : '600') + ';'" style="font-weight: 600;">Carteira</span><br/><span th:text="${row.note}" style="font-size: 11px; line-height: 16px; font-weight: 500; color: #5f6b7a;">Ações</span>
+<td th:fragment="phone-card(row, total, first)" th:style="'padding: 14px 16px; font-size: 13px; line-height: 18px; color: #1d273b;' + (${first} ? '' : ' border-top: 1px solid ' + (${total} ? '#e1e6ec' : '#eef1f6') + ';')" style="padding: 14px 16px; font-size: 13px; line-height: 18px; color: #1d273b;">
+    <span th:text="${row.name}" th:style="'font-weight: ' + (${total} ? '700' : '600') + ';'" style="font-weight: 600;">Carteira</span><br/><span th:text="${row.note}" th:style="'font-size: 11px; line-height: 16px; color: #5f6b7a; font-weight: ' + (${total} ? '500' : '400') + ';'" style="font-size: 11px; line-height: 16px; color: #5f6b7a;">Ações</span>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%;">
         <tr>
             <td width="50%" valign="top" style="padding: 8px 0 0 0;">
-                <p style="margin: 0; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #5f6b7a; font-weight: 500;">Valor atual</p>
+                <p style="margin: 0; font-size: 11px; line-height: 16px; letter-spacing: 0.04em; text-transform: uppercase; color: #5f6b7a;" th:styleappend="'font-weight: ' + (${total} ? '500' : '400') + ';'">Valor atual</p>
                 <p th:text="${row.currentValue}" th:style="'margin: 0; font-size: 13px; line-height: 18px; white-space: nowrap; color: #1d273b; font-weight: ' + (${total} ? '700' : '400') + ';'" style="margin: 0; white-space: nowrap;">R$ 0,00</p>
             </td>
             <td width="50%" valign="top" style="padding: 8px 0 0 0;">
-                <p style="margin: 0; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #5f6b7a; font-weight: 500;">Resultado atual</p>
+                <p style="margin: 0; font-size: 11px; line-height: 16px; letter-spacing: 0.04em; text-transform: uppercase; color: #5f6b7a;" th:styleappend="'font-weight: ' + (${total} ? '500' : '400') + ';'">Resultado atual</p>
                 <p th:text="${row.currentResult.text}" th:style="'margin: 0; font-size: 13px; line-height: 18px; white-space: nowrap; color: ' + ${row.currentResult.color} + '; font-weight: ' + (${total} ? '700' : '400') + ';'" style="margin: 0; white-space: nowrap;">+R$ 0,00</p>
             </td>
         </tr>
         <tr>
             <td width="50%" valign="top" style="padding: 8px 0 0 0;">
-                <p th:text="${report.columnLabel}" style="margin: 0; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #5f6b7a; font-weight: 500;">No período</p>
+                <p th:text="${report.columnLabel}" style="margin: 0; font-size: 11px; line-height: 16px; letter-spacing: 0.04em; text-transform: uppercase; color: #5f6b7a;" th:styleappend="'font-weight: ' + (${total} ? '500' : '400') + ';'">No período</p>
                 <p th:text="${row.periodResult.text}" th:style="'margin: 0; font-size: 13px; line-height: 18px; white-space: nowrap; color: ' + ${row.periodResult.color} + '; font-weight: ' + (${total} ? '700' : '600') + ';'" style="margin: 0; white-space: nowrap;">+R$ 0,00</p>
             </td>
             <td width="50%" valign="top" style="padding: 8px 0 0 0;">
-                <p style="margin: 0; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #5f6b7a; font-weight: 500;">Ganho %</p>
+                <p style="margin: 0; font-size: 11px; line-height: 16px; letter-spacing: 0.04em; text-transform: uppercase; color: #5f6b7a;" th:styleappend="'font-weight: ' + (${total} ? '500' : '400') + ';'">Ganho %</p>
                 <p th:text="${row.gainPercentage.text}" th:style="'margin: 0; font-size: 13px; line-height: 18px; white-space: nowrap; color: ' + ${row.gainPercentage.color} + '; font-weight: ' + (${total} ? '700' : '400') + ';'" style="margin: 0; white-space: nowrap;">0,00%</p>
             </td>
         </tr>
@@ -168,6 +175,6 @@
     <p th:if="${mover.detail != null}" th:text="${mover.detail}" style="margin: 0; font-size: 12px; line-height: 16px; color: #5f6b7a;">WEG</p>
     <p th:text="${mover.value.text}" th:style="'margin: 4px 0 0 0; font-size: 18px; line-height: 24px; font-weight: 700; color: ' + ${mover.value.color} + ';'" style="margin: 4px 0 0 0; font-size: 18px; font-weight: 700;">+0,00%</p>
 </div>
-<p th:fragment="footer" style="margin: 0;"><span th:text="${report.footer}">Você recebe este relatório.</span><br/><a th:href="${publicUrl + '/notifications'}" href="#" th:style="'color: ' + ${theme.brand} + '; text-decoration: underline;'" style="color: #206bc4; text-decoration: underline;">Gerenciar notificações</a></p>
+<p th:fragment="footer" style="margin: 0;"><span th:text="${report.footer}">Você recebe este relatório.</span><br/><a th:href="${publicUrl + '/notifications'}" href="#" th:style="'color: ' + ${theme.brand} + '; text-decoration: underline; word-break: break-all;'" style="color: #206bc4; text-decoration: underline; word-break: break-all;">Gerenciar notificações</a></p>
 </body>
 </html>

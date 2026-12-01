@@ -293,11 +293,18 @@ class PerformanceReportViewTest {
 
         val html = render(view)
 
-        assertTrue(html.contains(">R$ 12.368.578,93<"))
-        assertTrue(html.contains(">+R$ 1.083.006,86<"))
+        assertTrue(Regex("""<p[^>]*style="[^"]*font-size: 20px[^"]*white-space: nowrap[^"]*">R\$ 12\.368\.578,93</p>""").containsMatchIn(html))
+        assertTrue(Regex("""<p[^>]*style="[^"]*font-size: 20px[^"]*white-space: nowrap[^"]*">\+R\$ 1\.083\.006,86</p>""").containsMatchIn(html))
+        assertTrue(Regex("""<p[^>]*style="[^"]*font-size: 30px[^"]*white-space: nowrap[^"]*">\+R\$ 83\.006,86</p>""").containsMatchIn(html))
         assertTrue(html.contains("class=\"mail-desktop\""))
-        assertTrue(html.contains("class=\"mail-phone\""))
         assertTrue(html.contains("mail-stack"))
+        assertTrue(html.contains("mail-phone-title"))
+        assertTrue(html.contains("mail-phone-headline"))
+
+        val phoneBlock = html.substringAfter("class=\"mail-phone\"").substringBefore("<!--<![endif]-->")
+        assertEquals(2, Regex("""Valor atual</p>""").findAll(phoneBlock).count())
+        assertTrue(html.contains("<!--[if !mso]><!-->"))
+        assertTrue(html.contains("<!--<![endif]-->"))
         val template = checkNotNull(javaClass.getResource("/templates/mail/performance-report.html")).readText()
         assertFalse(template.contains("#087f5b"))
         assertFalse(template.contains("#0ca678"))
