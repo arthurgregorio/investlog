@@ -8,6 +8,7 @@ import br.com.investlog.server.notifications.repositories.NotificationRecipient
 import br.com.investlog.server.notifications.services.FrozenHoldingAlertLine
 import br.com.investlog.server.notifications.services.FrozenHoldingAlertMail
 import br.com.investlog.server.notifications.services.FrozenHoldingAlertService
+import br.com.investlog.server.profile.rest.payloads.AccentColor
 import java.math.BigDecimal
 import java.time.LocalTime
 import java.time.OffsetDateTime
@@ -124,7 +125,7 @@ class FrozenHoldingAlertRulesTest {
             listOf(
                 FrozenHoldingAlertLine(
                     title = "SOL",
-                    subtitle = "Cripto · Solana",
+                    subtitle = "Cripto · Cripto · Solana",
                     currentValue = "US$ 14.582,10",
                     gain = "+US$ 1.240,77",
                     gainPercentage = "+9,30%",
@@ -132,7 +133,7 @@ class FrozenHoldingAlertRulesTest {
                 ),
                 FrozenHoldingAlertLine(
                     title = "CSHG Logística",
-                    subtitle = "Fundos Imobiliários · Fundo · avisado em 29/10",
+                    subtitle = "Fundos · Fundos Imobiliários · Fundo · avisado em 29/10",
                     currentValue = "R$ 8.012,40",
                     gain = "+R$ 88,50",
                     gainPercentage = "+1,12%",
@@ -150,6 +151,7 @@ class FrozenHoldingAlertRulesTest {
             name = "Ana",
             email = "ana@example.com",
             preferredCurrency = "BRL",
+            accentColor = AccentColor.INDIGO,
             preferences = NotificationPreferences.DEFAULTS.copy(frozenAlertMinimumGainPercentage = BigDecimal("12.5")),
         )
         val holding = holdingAt("13.00").copy(alert = FrozenHoldingAlert(green = true, greenSince = null, alertedAt = null))
@@ -159,6 +161,7 @@ class FrozenHoldingAlertRulesTest {
         assertEquals(listOf("ana@example.com"), message.to)
         assertEquals("1 investimento congelado passou do ganho mínimo", message.subject)
         assertEquals(FrozenHoldingAlertMail.TEMPLATE_NAME, message.templateName)
+        assertEquals(AccentColor.INDIGO, message.accentColor)
         assertEquals(true, message.variables["singular"])
         assertEquals("12,50%", message.variables["minimumGainPercentage"])
         assertEquals(FrozenHoldingAlertMail.linesFor(listOf(holding)), message.variables["lines"])

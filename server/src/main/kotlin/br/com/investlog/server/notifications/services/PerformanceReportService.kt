@@ -86,6 +86,7 @@ class PerformanceReportService(
 
             return PerformanceReportWallet(
                 name = snapshot.name,
+                kind = snapshot.kind,
                 currency = snapshot.currency,
                 currentValue = snapshot.currentValue + snapshot.cash,
                 totalInvested = snapshot.totalInvested,

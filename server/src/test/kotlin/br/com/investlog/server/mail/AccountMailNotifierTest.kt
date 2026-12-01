@@ -78,6 +78,7 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
         createUser("Carla Pendente", "carla-pendente@example.com", UserRole.ADMIN, CurrentUser.Status.PENDING)
         createUser("Diego Bloqueado", "diego-bloqueado@example.com", UserRole.ADMIN, CurrentUser.Status.BLOCKED)
         createUser("Elisa Usuária", "elisa-usuaria@example.com", UserRole.USER, CurrentUser.Status.APPROVED)
+        setAccentColor(ANA_EMAIL, "indigo")
 
         register("Maria Souza", MARIA_EMAIL)
 
@@ -99,6 +100,11 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
             assertTrue(plainText.contains("Revisar cadastros pendentes: $PUBLIC_URL/settings/users"), plainText)
             assertTrue(plainText.contains("Você recebe este e-mail porque é administrador do InvestLog."))
             assertTrue(html.contains("href=\"$PUBLIC_URL/settings/users\""))
+            val ownBrand = if (recipientName == "Ana Admin") INDIGO_BRAND else BLUE_BRAND
+            val otherBrand = if (recipientName == "Ana Admin") BLUE_BRAND else INDIGO_BRAND
+
+            assertTrue(html.contains("background-color: $ownBrand; border-radius: 8px"), html)
+            assertFalse(html.contains("background-color: $otherBrand; border-radius: 8px"), html)
         }
     }
 
@@ -141,6 +147,8 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     @Test
     @Order(5)
     fun `approving a pending user emails them the login link`() {
+        setAccentColor(MARIA_EMAIL, "yellow")
+
         val response = approve(userIdOf(MARIA_EMAIL))
             .expectStatus().isOk()
             .returnResult<UserAdminResponse>()
@@ -159,6 +167,7 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
         assertTrue(plainText.contains("Entrar no InvestLog: $PUBLIC_URL/login"), plainText)
         assertTrue(plainText.contains("Você recebe este e-mail porque criou uma conta no InvestLog."))
         assertTrue(html.contains("href=\"$PUBLIC_URL/login\""))
+        assertTrue(html.contains("background-color: #8a6508; border-radius: 8px"), html)
     }
 
     @Test
@@ -256,6 +265,10 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
             .execute()
     }
 
+    private fun setAccentColor(email: String, accentColor: String) {
+        dsl.update(USERS).set(USERS.ACCENT_COLOR, accentColor).where(USERS.EMAIL.eq(email)).execute()
+    }
+
     private fun userIdOf(email: String): String =
         assertNotNull(userRepository.findByEmail(email)).externalId.toString()
 
@@ -312,6 +325,8 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     )
 
     companion object {
+        private const val BLUE_BRAND = "#206bc4"
+        private const val INDIGO_BRAND = "#3950c8"
         private const val WAIT_MILLISECONDS = 10_000L
         private const val PUBLIC_URL = "https://investlog.example.com"
         private const val SENTINEL_EMAIL = "sentinela@example.com"

@@ -1,6 +1,9 @@
 package br.com.investlog.server.notifications.services
 
+import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.mail.MailTemplateConfiguration
+import br.com.investlog.server.mail.services.MailTheme
+import br.com.investlog.server.profile.rest.payloads.AccentColor
 import br.com.investlog.server.notifications.repositories.RealizedProfit
 import br.com.investlog.server.notifications.repositories.ReportWalletSnapshot
 import br.com.investlog.server.notifications.services.PerformanceReportView.Companion.DOWN_COLOR
@@ -24,9 +27,9 @@ class PerformanceReportViewTest {
     private val monthEnd = ReportPeriod(PerformanceReportKind.MONTH_END, LocalDate.parse("2026-09-30"), LocalDate.parse("2026-10-31"))
 
     private val snapshots = listOf(
-        snapshot(1, "Ações Brasil", "BRL", currentValue = "1000", totalInvested = "800", gain = "200", gainPercentage = "25", startGain = "150", cash = "50"),
-        snapshot(2, "Ações EUA", "USD", currentValue = "100", totalInvested = "120", gain = "-20", gainPercentage = "-16.6667", startGain = "-10"),
-        snapshot(3, "Previdência", "BRL", currentValue = "300", totalInvested = "300", gain = "0", gainPercentage = "0", startGain = "0", firstSnapshotDate = "2026-10-14"),
+        snapshot(1, "Ações Brasil", WalletKind.STOCKS, "BRL", currentValue = "1000", totalInvested = "800", gain = "200", gainPercentage = "25", startGain = "150", cash = "50"),
+        snapshot(2, "Ações EUA", WalletKind.STOCKS, "USD", currentValue = "100", totalInvested = "120", gain = "-20", gainPercentage = "-16.6667", startGain = "-10"),
+        snapshot(3, "Previdência", WalletKind.FUNDS, "BRL", currentValue = "300", totalInvested = "300", gain = "0", gainPercentage = "0", startGain = "0", firstSnapshotDate = "2026-10-14"),
     )
 
     private val realizedProfits = listOf(
@@ -86,19 +89,19 @@ class PerformanceReportViewTest {
         assertEquals("No mês", view.columnLabel)
         assertEquals(PerformanceReportView.Figure("+R$ 38,00", UP_COLOR), view.periodResult)
         assertEquals("R$ 1.850,00", view.totalValue)
-        assertEquals("R$ 100,00", view.currentResult)
+        assertEquals(PerformanceReportView.Figure("+R$ 100,00", UP_COLOR), view.currentResult)
         assertEquals("Você recebe o relatório de fim de mês todo dia 1º.", view.footer)
 
         assertEquals(
             listOf(
-                PerformanceReportView.Row("Ações Brasil", null, "R$ 1.050,00", "R$ 200,00", PerformanceReportView.Figure("+R$ 60,00", UP_COLOR), "25,00%"),
-                PerformanceReportView.Row("Ações EUA", "em USD", "US$ 100,00", "−US$ 20,00", PerformanceReportView.Figure("−US$ 5,00", DOWN_COLOR), "−16,67%"),
-                PerformanceReportView.Row("Previdência", "nova, desde 14/10", "R$ 300,00", "R$ 0,00", PerformanceReportView.Figure("+R$ 3,00", UP_COLOR), "0,00%"),
+                PerformanceReportView.Row("Ações Brasil", "Ações", "R$ 1.050,00", PerformanceReportView.Figure("+R$ 200,00", UP_COLOR), PerformanceReportView.Figure("+R$ 60,00", UP_COLOR), PerformanceReportView.Figure("+25,00%", UP_COLOR)),
+                PerformanceReportView.Row("Ações EUA", "Ações · em USD", "US$ 100,00", PerformanceReportView.Figure("−US$ 20,00", DOWN_COLOR), PerformanceReportView.Figure("−US$ 5,00", DOWN_COLOR), PerformanceReportView.Figure("−16,67%", DOWN_COLOR)),
+                PerformanceReportView.Row("Previdência", "Fundos · nova, desde 14/10", "R$ 300,00", PerformanceReportView.Figure("R$ 0,00", TEXT_COLOR), PerformanceReportView.Figure("+R$ 3,00", UP_COLOR), PerformanceReportView.Figure("0,00%", TEXT_COLOR)),
             ),
             view.rows,
         )
         assertEquals(
-            PerformanceReportView.Row("Total", "na sua moeda (BRL)", "R$ 1.850,00", "R$ 100,00", PerformanceReportView.Figure("+R$ 38,00", UP_COLOR), "5,88%"),
+            PerformanceReportView.Row("Total", "na sua moeda (BRL)", "R$ 1.850,00", PerformanceReportView.Figure("+R$ 100,00", UP_COLOR), PerformanceReportView.Figure("+R$ 38,00", UP_COLOR), PerformanceReportView.Figure("+5,88%", UP_COLOR)),
             view.total,
         )
         assertTrue(view.explanation.startsWith("\"No mês\" soma o lucro realizado nas vendas e resgates do mês"))
@@ -228,8 +231,8 @@ class PerformanceReportViewTest {
 
     @Test
     fun `a wallet with nothing invested has no total gain and a flat period`() {
-        val flat = snapshot(4, "Caixa", "BRL", currentValue = "0", totalInvested = "0", gain = "0", gainPercentage = "0", startGain = "0", cash = "25")
-        val newWallet = snapshot(5, "Nova", "BRL", currentValue = "0", totalInvested = "0", gain = "0", gainPercentage = "0", startGain = "0", firstSnapshotDate = "2026-11-02")
+        val flat = snapshot(4, "Caixa", WalletKind.CRYPTO, "BRL", currentValue = "0", totalInvested = "0", gain = "0", gainPercentage = "0", startGain = "0", cash = "25")
+        val newWallet = snapshot(5, "Nova", WalletKind.FUNDS, "BRL", currentValue = "0", totalInvested = "0", gain = "0", gainPercentage = "0", startGain = "0", firstSnapshotDate = "2026-11-02")
 
         val view = PerformanceReportView.of(
             PerformanceReportService.assemble(period(PerformanceReportKind.DAILY, "2026-10-30", "2026-11-02"), "USD", listOf(flat, newWallet), emptyList(), rates)
@@ -237,19 +240,92 @@ class PerformanceReportViewTest {
 
         assertEquals(PerformanceReportView.Figure("R$ 0,00", TEXT_COLOR), view.rows.first().periodResult)
         assertEquals("R$ 25,00", view.rows.first().currentValue)
-        assertEquals("em BRL · nova, desde 02/11", view.rows.last().note)
-        assertEquals("—", view.total.gainPercentage)
+        assertEquals("Fundos · em BRL · nova, desde 02/11", view.rows.last().note)
+        assertEquals("Cripto · em BRL", view.rows.first().note)
+        assertEquals(PerformanceReportView.Figure("—", TEXT_COLOR), view.total.gainPercentage)
         assertEquals("US$ 5,00", view.totalValue)
         assertEquals("EUR 1.234,56", PerformanceReportView.money(BigDecimal("1234.555"), "EUR"))
         assertEquals("+12,35%", PerformanceReportView.signedPercentage(BigDecimal("12.345")))
         assertEquals("R$ 0,00", PerformanceReportView.signedMoney(BigDecimal("-0.004"), "BRL"))
     }
 
-    private fun render(view: PerformanceReportView): String {
+    @Test
+    fun `current result and gain percentage carry their sign and color`() {
+        val view = PerformanceReportView.of(PerformanceReportService.assemble(monthEnd, "BRL", snapshots, realizedProfits, rates))
+        val (brazil, unitedStates, pension) = view.rows
+
+        assertEquals(PerformanceReportView.Figure("+R$ 200,00", UP_COLOR), brazil.currentResult)
+        assertEquals(PerformanceReportView.Figure("+25,00%", UP_COLOR), brazil.gainPercentage)
+        assertEquals(PerformanceReportView.Figure("−US$ 20,00", DOWN_COLOR), unitedStates.currentResult)
+        assertEquals(PerformanceReportView.Figure("−16,67%", DOWN_COLOR), unitedStates.gainPercentage)
+        assertEquals(PerformanceReportView.Figure("R$ 0,00", TEXT_COLOR), pension.currentResult)
+
+        val losing = PerformanceReportView.of(
+            PerformanceReportService.assemble(monthEnd, "BRL", listOf(snapshots[1]), emptyList(), rates)
+        )
+        assertEquals(PerformanceReportView.Figure("−R$ 100,00", DOWN_COLOR), losing.currentResult)
+    }
+
+    @Test
+    fun `each row names its wallet kind with or without a note`() {
+        val view = PerformanceReportView.of(PerformanceReportService.assemble(monthEnd, "BRL", snapshots, realizedProfits, rates))
+
+        assertEquals(listOf("Ações", "Ações · em USD", "Fundos · nova, desde 14/10"), view.rows.map { row -> row.note })
+
+        val crypto = PerformanceReportView.of(
+            PerformanceReportService.assemble(
+                monthEnd,
+                "BRL",
+                listOf(snapshot(9, "Cofre", WalletKind.CRYPTO, "BRL", "10", "10", "0", "0", "0")),
+                emptyList(),
+                rates,
+            )
+        )
+        assertEquals("Cripto", crypto.rows.single().note)
+    }
+
+    @Test
+    fun `the longest values render whole inside one element`() {
+        val big = snapshot(1, "Carteira", WalletKind.STOCKS, "BRL", "12368578.93", "11285572.07", "1083006.86", "9.6", "1000000")
+        val view = PerformanceReportView.of(
+            PerformanceReportService.assemble(period(PerformanceReportKind.DAILY, "2026-10-30", "2026-11-02"), "BRL", listOf(big), emptyList(), rates)
+        )
+
+        val html = render(view)
+
+        assertTrue(Regex("""<p[^>]*style="[^"]*font-size: 20px[^"]*white-space: nowrap[^"]*">R\$ 12\.368\.578,93</p>""").containsMatchIn(html))
+        assertTrue(Regex("""<p[^>]*style="[^"]*font-size: 20px[^"]*white-space: nowrap[^"]*">\+R\$ 1\.083\.006,86</p>""").containsMatchIn(html))
+        assertTrue(Regex("""<p[^>]*style="[^"]*font-size: 30px[^"]*white-space: nowrap[^"]*">\+R\$ 83\.006,86</p>""").containsMatchIn(html))
+        assertTrue(html.contains("class=\"mail-desktop\""))
+        assertTrue(html.contains("mail-stack"))
+        assertTrue(html.contains("mail-phone-title"))
+        assertTrue(html.contains("mail-phone-headline"))
+
+        val phoneBlock = html.substringAfter("class=\"mail-phone\"").substringBefore("<!--<![endif]-->")
+        assertEquals(2, Regex("""Valor atual</p>""").findAll(phoneBlock).count())
+        assertTrue(html.contains("<!--[if !mso]><!-->"))
+        assertTrue(html.contains("<!--<![endif]-->"))
+        val template = checkNotNull(javaClass.getResource("/templates/mail/performance-report.html")).readText()
+        assertFalse(template.contains("#087f5b"))
+        assertFalse(template.contains("#0ca678"))
+    }
+
+    @Test
+    fun `the brand color follows the recipient accent`() {
+        val view = PerformanceReportView.of(PerformanceReportService.assemble(monthEnd, "BRL", snapshots.take(1), emptyList(), rates))
+
+        val yellow = render(view, AccentColor.YELLOW)
+        assertTrue(yellow.contains("#8a6508"))
+        assertFalse(yellow.contains("#206bc4"))
+        assertTrue(render(view).contains("#206bc4"))
+    }
+
+    private fun render(view: PerformanceReportView, accentColor: AccentColor = AccentColor.BLUE): String {
         val context = Context(Locale.forLanguageTag("pt-BR")).apply {
             setVariable("report", view)
             setVariable("subject", view.subject)
             setVariable("publicUrl", "https://investlog.example.com")
+            setVariable("theme", MailTheme.of(accentColor))
         }
 
         return MailTemplateConfiguration().mailTemplateEngine().process("performance-report", context)
@@ -261,6 +337,7 @@ class PerformanceReportViewTest {
     private fun snapshot(
         walletId: Long,
         name: String,
+        kind: WalletKind,
         currency: String,
         currentValue: String,
         totalInvested: String,
@@ -271,6 +348,7 @@ class PerformanceReportViewTest {
         cash: String = "0",
     ) = ReportWalletSnapshot(
         walletId = walletId,
+        kind = kind,
         name = name,
         currency = currency,
         currentValue = BigDecimal(currentValue),

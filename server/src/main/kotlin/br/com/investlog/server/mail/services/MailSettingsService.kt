@@ -60,8 +60,15 @@ class MailSettingsService(
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun sendTest(recipient: String) {
-        currentUserProvider.getCurrentUser()
-        mailSender.sendOrThrow(MailMessage(to = listOf(recipient), subject = TEST_SUBJECT, templateName = TEST_TEMPLATE))
+        val administrator = currentUserProvider.getCurrentUser()
+        mailSender.sendOrThrow(
+            MailMessage(
+                to = listOf(recipient),
+                subject = TEST_SUBJECT,
+                templateName = TEST_TEMPLATE,
+                accentColor = administrator.accentColor,
+            )
+        )
     }
 
     private fun MailSettings.toResponse() = MailSettingsResponse(

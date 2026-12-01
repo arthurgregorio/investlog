@@ -1,5 +1,6 @@
 package br.com.investlog.server.notifications.services
 
+import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.overview.rest.payloads.MonthSummaryResponse
 import br.com.investlog.server.overview.rest.payloads.MoverResponse
 import java.math.BigDecimal
@@ -15,12 +16,14 @@ data class PerformanceReportView(
     val subject: String,
     val label: String,
     val title: String,
+    val titleFontSize: String,
+    val titleLineHeight: String,
     val subtitle: String,
     val resultLabel: String,
     val columnLabel: String,
     val periodResult: Figure,
     val totalValue: String,
-    val currentResult: String,
+    val currentResult: Figure,
     val month: Month?,
     val rows: List<Row>,
     val total: Row,
@@ -32,11 +35,11 @@ data class PerformanceReportView(
 
     data class Row(
         val name: String,
-        val note: String?,
+        val note: String,
         val currentValue: String,
-        val currentResult: String,
+        val currentResult: Figure,
         val periodResult: Figure,
-        val gainPercentage: String,
+        val gainPercentage: Figure,
     )
 
     data class Month(
@@ -83,21 +86,23 @@ data class PerformanceReportView(
                 subject = subjectOf(report.period),
                 label = kind.label,
                 title = titleOf(report.period),
+                titleFontSize = kind.titleFontSize,
+                titleLineHeight = kind.titleLineHeight,
                 subtitle = subtitleOf(report.period),
                 resultLabel = kind.resultLabel,
                 columnLabel = kind.columnLabel,
                 periodResult = signedFigure(report.totalPeriodResult, displayCurrency),
                 totalValue = money(report.totalValue, displayCurrency),
-                currentResult = money(report.totalCurrentResult, displayCurrency),
+                currentResult = signedFigure(report.totalCurrentResult, displayCurrency),
                 month = report.month?.let { month -> monthOf(month, report.period, displayCurrency) },
                 rows = report.wallets.map { wallet -> rowOf(wallet, displayCurrency) },
                 total = Row(
                     name = "Total",
                     note = "na sua moeda ($displayCurrency)",
                     currentValue = money(report.totalValue, displayCurrency),
-                    currentResult = money(report.totalCurrentResult, displayCurrency),
+                    currentResult = signedFigure(report.totalCurrentResult, displayCurrency),
                     periodResult = signedFigure(report.totalPeriodResult, displayCurrency),
-                    gainPercentage = report.totalGainPercentage?.let(::percentage) ?: MISSING_VALUE,
+                    gainPercentage = report.totalGainPercentage?.let(::signedPercentageFigure) ?: Figure(MISSING_VALUE, TEXT_COLOR),
                 ),
                 explanation = explanationOf(report),
                 footer = kind.footer,
@@ -109,8 +114,6 @@ data class PerformanceReportView(
 
         fun signedMoney(value: BigDecimal, currency: String): String =
             signOf(value, withPlus = true) + "${CURRENCY_SYMBOLS[currency] ?: currency} ${decimal(value)}"
-
-        fun percentage(value: BigDecimal): String = signOf(value, withPlus = false) + "${decimal(value)}%"
 
         fun signedPercentage(value: BigDecimal): String = signOf(value, withPlus = true) + "${decimal(value)}%"
 
@@ -154,13 +157,14 @@ data class PerformanceReportView(
         private fun rowOf(wallet: PerformanceReportWallet, displayCurrency: String): Row = Row(
             name = wallet.name,
             note = listOfNotNull(
+                kindLabel(wallet.kind),
                 "em ${wallet.currency}".takeIf { wallet.currency != displayCurrency },
                 wallet.newSince?.let { date -> "nova, desde ${date.format(DAY_AND_MONTH)}" },
-            ).joinToString(" · ").ifEmpty { null },
+            ).joinToString(" · "),
             currentValue = money(wallet.currentValue, wallet.currency),
-            currentResult = money(wallet.currentResult, wallet.currency),
+            currentResult = signedFigure(wallet.currentResult, wallet.currency),
             periodResult = signedFigure(wallet.periodResult, wallet.currency),
-            gainPercentage = percentage(wallet.gainPercentage),
+            gainPercentage = signedPercentageFigure(wallet.gainPercentage),
         )
 
         private fun monthOf(month: MonthSummaryResponse, period: ReportPeriod, currency: String): Month {
@@ -230,13 +234,21 @@ data class PerformanceReportView(
         }
 
         private fun signedFigure(value: BigDecimal, currency: String): Figure {
-            val color = when (rounded(value).signum()) {
-                1 -> UP_COLOR
-                -1 -> DOWN_COLOR
-                else -> TEXT_COLOR
-            }
+            return Figure(signedMoney(value, currency), signColor(value))
+        }
 
-            return Figure(signedMoney(value, currency), color)
+        private fun signedPercentageFigure(value: BigDecimal): Figure = Figure(signedPercentage(value), signColor(value))
+
+        private fun signColor(value: BigDecimal): String = when (rounded(value).signum()) {
+            1 -> UP_COLOR
+            -1 -> DOWN_COLOR
+            else -> TEXT_COLOR
+        }
+
+        private fun kindLabel(kind: WalletKind): String = when (kind) {
+            WalletKind.STOCKS -> "Ações"
+            WalletKind.CRYPTO -> "Cripto"
+            WalletKind.FUNDS -> "Fundos"
         }
 
         private fun trendColor(value: BigDecimal): String = if (value.signum() >= 0) UP_COLOR else DOWN_COLOR

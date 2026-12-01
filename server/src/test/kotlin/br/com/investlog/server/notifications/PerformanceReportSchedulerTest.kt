@@ -152,7 +152,9 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
         withoutWalletsUserId = createUser("sem-carteira@example.com", CurrentUser.Status.APPROVED, PeriodicReportFrequency.DAILY, monthEndReportEnabled = true)
         createWalletFor(createUser("desligado@example.com", CurrentUser.Status.APPROVED, PeriodicReportFrequency.DISABLED, monthEndReportEnabled = false))
         createWalletFor(createUser("bloqueado@example.com", CurrentUser.Status.BLOCKED, PeriodicReportFrequency.DAILY, monthEndReportEnabled = true))
-        createWalletFor(createUser(DAILY_EMAIL, CurrentUser.Status.APPROVED, PeriodicReportFrequency.DAILY, monthEndReportEnabled = false))
+        val dailyUserId = createUser(DAILY_EMAIL, CurrentUser.Status.APPROVED, PeriodicReportFrequency.DAILY, monthEndReportEnabled = false)
+        dsl.update(USERS).set(USERS.ACCENT_COLOR, "yellow").where(USERS.ID.eq(dailyUserId)).execute()
+        createWalletFor(dailyUserId)
 
         walletSnapshotService.captureSnapshots(LocalDate.parse("2026-09-30"))
 
@@ -277,6 +279,8 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
             "Você recebe este relatório de terça a sábado porque escolheu a frequência diária.",
         )
         assertEquals("Relatório diário · 02/11", messages.getValue(DAILY_EMAIL).subject)
+        assertTrue(htmlOf(messages.getValue(DAILY_EMAIL)).contains("#8a6508"))
+        assertTrue(htmlOf(adminMessage).contains("#206bc4"))
         assertEquals(0, deliveriesOf(withoutWalletsUserId))
     }
 

@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR" th:replace="~{layout :: layout(~{::content}, ~{})}">
+<body>
+<div th:fragment="content">
+    <div th:replace="~{layout :: button(${publicUrl}, 'Abrir o InvestLog')}"></div>
+</div>
+</body>
+</html>
