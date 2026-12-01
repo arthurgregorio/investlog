@@ -45,5 +45,12 @@
         </td>
     </tr>
 </table>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" th:fragment="button(url, label)">
+    <tr>
+        <td style="background-color: #206bc4; border-radius: 8px;" th:style="|background-color: ${theme.brand}; border-radius: 8px;|">
+            <a href="#" th:href="${url}" th:text="${label}" style="display: inline-block; padding: 13px 24px; font-family: Inter, Arial, sans-serif; font-size: 15px; line-height: 20px; font-weight: 600; color: #ffffff; text-decoration: none;">Label</a>
+        </td>
+    </tr>
+</table>
 </body>
 </html>
