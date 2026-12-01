@@ -35,6 +35,7 @@ object FrozenHoldingAlertMail {
                 "minimumGainPercentage" to percentage(recipient.preferences.frozenAlertMinimumGainPercentage),
                 "lines" to linesFor(greenHoldings),
             ),
+            accentColor = recipient.accentColor,
         )
     }
 
@@ -60,12 +61,18 @@ object FrozenHoldingAlertMail {
 
         return FrozenHoldingAlertLine(
             title = titleOf(holding),
-            subtitle = "${holding.walletName} · $description$alertedOn",
+            subtitle = "${kindLabelOf(holding.kind)} · ${holding.walletName} · $description$alertedOn",
             currentValue = money(holding.walletCurrency, holding.currentValue!!),
             gain = "+${money(holding.walletCurrency, holding.gain!!)}",
             gainPercentage = "+${percentage(holding.gainPercentage!!)}",
             newSinceLastAlert = newSinceLastAlert,
         )
+    }
+
+    private fun kindLabelOf(kind: WalletKind): String = when (kind) {
+        WalletKind.STOCKS -> "Ações"
+        WalletKind.CRYPTO -> "Cripto"
+        WalletKind.FUNDS -> "Fundos"
     }
 
     private fun titleOf(holding: FrozenHolding): String = holding.ticker ?: holding.name

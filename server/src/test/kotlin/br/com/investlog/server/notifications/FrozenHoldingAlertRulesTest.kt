@@ -125,7 +125,7 @@ class FrozenHoldingAlertRulesTest {
             listOf(
                 FrozenHoldingAlertLine(
                     title = "SOL",
-                    subtitle = "Cripto · Solana",
+                    subtitle = "Cripto · Cripto · Solana",
                     currentValue = "US$ 14.582,10",
                     gain = "+US$ 1.240,77",
                     gainPercentage = "+9,30%",
@@ -133,7 +133,7 @@ class FrozenHoldingAlertRulesTest {
                 ),
                 FrozenHoldingAlertLine(
                     title = "CSHG Logística",
-                    subtitle = "Fundos Imobiliários · Fundo · avisado em 29/10",
+                    subtitle = "Fundos · Fundos Imobiliários · Fundo · avisado em 29/10",
                     currentValue = "R$ 8.012,40",
                     gain = "+R$ 88,50",
                     gainPercentage = "+1,12%",

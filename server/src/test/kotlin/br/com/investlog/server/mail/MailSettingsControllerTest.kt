@@ -4,11 +4,14 @@ import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import br.com.investlog.server.jooq.system.tables.references.MAIL_SETTINGS
+import br.com.investlog.server.jooq.system.tables.references.USERS
 import br.com.investlog.server.mail.services.MailPasswordCipher
+import br.com.investlog.server.shared.security.AdminAccount
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.GreenMailUtil
 import com.icegreen.greenmail.util.ServerSetupTest
 import dev.samstevens.totp.code.DefaultCodeGenerator
+import jakarta.mail.Part
 import jakarta.mail.internet.MimeMultipart
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
@@ -191,6 +194,8 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     @Test
     @Order(8)
     fun `sends the test email to the typed recipient`() {
+        dsl.update(USERS).set(USERS.ACCENT_COLOR, "indigo").where(USERS.EMAIL.eq(AdminAccount.EMAIL)).execute()
+
         restTestClient.post()
             .uri("$SETTINGS_URI/test")
             .contentType(MediaType.APPLICATION_JSON)
@@ -208,6 +213,7 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
         assertTrue(rawMessage.contains("text/plain"))
         assertTrue(rawMessage.contains("text/html"))
         assertTrue(content.count > 0)
+        assertTrue(htmlOf(message).contains("#3950c8"))
     }
 
     @Test
@@ -367,6 +373,16 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
             .getFirst("Set-Cookie")
             ?.substringBefore(";")
             ?: error("Verify did not set a session cookie")
+    }
+
+    private fun htmlOf(part: Part): String {
+        val content = part.content
+
+        return when {
+            content is String && part.isMimeType("text/html") -> content
+            content is MimeMultipart -> (0 until content.count).joinToString("") { index -> htmlOf(content.getBodyPart(index)) }
+            else -> ""
+        }
     }
 
     companion object {

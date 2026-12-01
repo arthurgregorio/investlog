@@ -1,5 +1,6 @@
 package br.com.investlog.server.mail.services
 
+import br.com.investlog.server.profile.rest.payloads.AccentColor
 import br.com.investlog.server.shared.security.AuthProvider
 import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.UserRepository
@@ -42,12 +43,13 @@ class AccountMailNotifier(
                         "signUpMethod" to signUpMethodOf(user.authProvider),
                         "createdAt" to createdAt,
                     ),
+                    accentColor = administrator.accentColor,
                 )
             )
         }
     }
 
-    fun notifyAccountApproved(name: String, email: String) {
+    fun notifyAccountApproved(name: String, email: String, accentColor: AccentColor) {
         publish(
             MailMessage(
                 to = listOf(email),
@@ -57,6 +59,7 @@ class AccountMailNotifier(
                     "userName" to name,
                     "userEmail" to email,
                 ),
+                accentColor = accentColor,
             )
         )
     }
