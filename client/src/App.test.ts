@@ -174,7 +174,7 @@ async function mountApp(options: {
   stubActions?: boolean
 }) {
   const pinia: TestingPinia = createTestingPinia({
-    initialState: { appearance: { dark: false, accent: 'teal' }, ...options.initialState },
+    initialState: { appearance: { dark: false, accent: 'blue' }, ...options.initialState },
     stubActions: options.stubActions ?? true,
   })
   useAuthStore().session = options.session
@@ -215,7 +215,7 @@ describe('App', () => {
 
       const root = wrapper.get('.app-root')
       expect(root.attributes('data-theme')).toBe('light')
-      expect(root.attributes('data-accent')).toBe('teal')
+      expect(root.attributes('data-accent')).toBe('blue')
     })
 
     it('mirrors the theme and accent onto the document element', async () => {
