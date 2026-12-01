@@ -1,6 +1,7 @@
 package br.com.investlog.server.notifications.services
 
 import br.com.investlog.server.mail.MailTemplateConfiguration
+import br.com.investlog.server.mail.services.MailTheme
 import br.com.investlog.server.notifications.repositories.RealizedProfit
 import br.com.investlog.server.notifications.repositories.ReportWalletSnapshot
 import br.com.investlog.server.notifications.services.PerformanceReportView.Companion.DOWN_COLOR
@@ -9,6 +10,7 @@ import br.com.investlog.server.notifications.services.PerformanceReportView.Comp
 import br.com.investlog.server.notifications.services.PerformanceReportView.Companion.UP_COLOR
 import br.com.investlog.server.overview.rest.payloads.MonthSummaryResponse
 import br.com.investlog.server.overview.rest.payloads.MoverResponse
+import br.com.investlog.server.profile.rest.payloads.AccentColor
 import org.thymeleaf.context.Context
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -250,6 +252,7 @@ class PerformanceReportViewTest {
             setVariable("report", view)
             setVariable("subject", view.subject)
             setVariable("publicUrl", "https://investlog.example.com")
+            setVariable("theme", MailTheme.of(AccentColor.BLUE))
         }
 
         return MailTemplateConfiguration().mailTemplateEngine().process("performance-report", context)

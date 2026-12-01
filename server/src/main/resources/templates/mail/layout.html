@@ -6,17 +6,27 @@
     <meta name="color-scheme" content="light"/>
     <meta name="supported-color-schemes" content="light"/>
     <title th:text="${subject}">InvestLog</title>
+    <style type="text/css">
+        @media only screen and (max-width: 480px) {
+            .mail-shell-outer { padding: 20px 16px !important; }
+            .mail-shell-card { padding: 20px !important; }
+            .mail-desktop { display: none !important; }
+            .mail-phone { display: block !important; max-height: none !important; overflow: visible !important; }
+            .mail-stack { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+            .mail-gap { display: block !important; width: 100% !important; height: 12px !important; font-size: 0 !important; line-height: 0 !important; }
+        }
+    </style>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f1f4f7; -webkit-text-size-adjust: 100%;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; background-color: #f1f4f7;">
     <tr>
-        <td align="center" style="padding: 32px 16px;">
-            <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 560px;">
+        <td align="center" class="mail-shell-outer" style="padding: 40px 24px;">
+            <table role="presentation" width="680" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 680px;">
                 <tr>
                     <td style="padding: 0 0 20px 0;">
                         <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                             <tr>
-                                <td width="32" height="32" align="center" valign="bottom" style="width: 32px; height: 32px; background-color: #087f5b; border-radius: 8px;">
+                                <td width="32" height="32" align="center" valign="bottom" style="width: 32px; height: 32px; background-color: #206bc4; border-radius: 8px;" th:style="|width: 32px; height: 32px; background-color: ${theme.tile}; border-radius: 8px;|">
                                     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto;">
                                         <tr>
                                             <td valign="bottom" style="padding: 0 1px 8px 1px;"><div style="width: 3px; height: 5px; background-color: #ffffff; border-radius: 1px; font-size: 0; line-height: 0;">&#8203;</div></td>
@@ -25,32 +35,32 @@
                                         </tr>
                                     </table>
                                 </td>
-                                <td style="padding: 0 0 0 10px; font-family: Inter, Arial, sans-serif; font-size: 20px; line-height: 32px; font-weight: 700; color: #1d273b;">Invest<span style="color: #087f5b;">Log</span></td>
+                                <td style="padding: 0 0 0 10px; font-family: Inter, Arial, sans-serif; font-size: 20px; line-height: 32px; font-weight: 700; color: #1d273b;">Invest<span style="color: #206bc4;" th:style="|color: ${theme.brand};|">Log</span></td>
                             </tr>
                         </table>
                     </td>
                 </tr>
                 <tr>
-                    <td style="padding: 32px; background-color: #ffffff; border: 1px solid #e1e6ec; border-radius: 8px; font-family: Inter, Arial, sans-serif; font-size: 15px; line-height: 24px; color: #1d273b;">
+                    <td class="mail-shell-card" style="padding: 40px; background-color: #ffffff; border: 1px solid #e1e6ec; border-radius: 8px; font-family: Inter, Arial, sans-serif; font-size: 15px; line-height: 24px; color: #1d273b;">
                         <div th:replace="${content}"></div>
                     </td>
                 </tr>
                 <tr>
                     <td align="center" style="padding: 24px 16px 0 16px; font-family: Inter, Arial, sans-serif; font-size: 12px; line-height: 18px; color: #5f6b7a;">
                         <div th:replace="${footer}"></div>
-                        <p style="margin: 8px 0 0 0;">InvestLog · <a th:href="${publicUrl}" th:text="${publicUrl}" href="#" style="color: #087f5b; text-decoration: underline;">investlog</a></p>
+                        <p style="margin: 8px 0 0 0;">InvestLog · <a th:href="${publicUrl}" th:text="${publicUrl}" href="#" style="color: #206bc4; text-decoration: underline; word-break: break-all;" th:style="|color: ${theme.brand}; text-decoration: underline; word-break: break-all;|">investlog</a></p>
                     </td>
                 </tr>
             </table>
         </td>
     </tr>
 </table>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" th:fragment="button(url, label)">
+</body>
+</html>
+<table xmlns:th="http://www.thymeleaf.org" role="presentation" cellpadding="0" cellspacing="0" border="0" th:fragment="button(url, label)">
     <tr>
         <td style="background-color: #206bc4; border-radius: 8px;" th:style="|background-color: ${theme.brand}; border-radius: 8px;|">
             <a href="#" th:href="${url}" th:text="${label}" style="display: inline-block; padding: 13px 24px; font-family: Inter, Arial, sans-serif; font-size: 15px; line-height: 20px; font-weight: 600; color: #ffffff; text-decoration: none;">Label</a>
         </td>
     </tr>
 </table>
-</body>
-</html>
