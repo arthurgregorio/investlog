@@ -1,11 +1,12 @@
 package br.com.investlog.server.mail
 
 import br.com.investlog.server.mail.services.MailTheme
-import br.com.investlog.server.profile.rest.payloads.AccentColor
 import br.com.investlog.server.notifications.services.FrozenHoldingAlertLine
+import br.com.investlog.server.profile.rest.payloads.AccentColor
 import org.thymeleaf.context.Context
 import java.util.Locale
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -39,6 +40,9 @@ class MailTemplatesAccentTest {
         assertTrue(html.contains("background-color: $YELLOW_BRAND; border-radius: 8px"), html)
         assertTrue(html.contains("color: $YELLOW_BRAND; text-decoration: underline"), html)
         assertTrue(html.contains("#1971c2"))
+        assertEquals(2, Regex("""R\$ 11\.120,00""").findAll(html).count())
+        assertTrue(html.contains(Regex("""class="mail-desktop"[^>]*>R\$ 11\.120,00</td>""")), html)
+        assertTrue(html.contains(Regex("""class="mail-phone"[^>]*>.*R\$ 11\.120,00""", RegexOption.DOT_MATCHES_ALL)), html)
         assertNoTealGreen("frozen-holdings-positive")
     }
 
@@ -84,7 +88,7 @@ class MailTemplatesAccentTest {
     fun `an account that never chose an accent gets the blue brand color`() {
         val html = render("test", emptyMap(), AccentColor.BLUE)
 
-        assertTrue(html.contains("background-color: #206bc4; border-radius: 8px"), html)
+        assertTrue(html.contains(Regex("""background-color: #206bc4; border-radius: 8px;\s*"[^>]*>\s*<a""")), html)
     }
 
     private fun render(templateName: String, variables: Map<String, Any>, accentColor: AccentColor = AccentColor.YELLOW): String {

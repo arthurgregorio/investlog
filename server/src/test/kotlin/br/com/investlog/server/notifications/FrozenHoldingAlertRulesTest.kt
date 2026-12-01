@@ -151,7 +151,7 @@ class FrozenHoldingAlertRulesTest {
             name = "Ana",
             email = "ana@example.com",
             preferredCurrency = "BRL",
-            accentColor = AccentColor.BLUE,
+            accentColor = AccentColor.INDIGO,
             preferences = NotificationPreferences.DEFAULTS.copy(frozenAlertMinimumGainPercentage = BigDecimal("12.5")),
         )
         val holding = holdingAt("13.00").copy(alert = FrozenHoldingAlert(green = true, greenSince = null, alertedAt = null))
@@ -161,6 +161,7 @@ class FrozenHoldingAlertRulesTest {
         assertEquals(listOf("ana@example.com"), message.to)
         assertEquals("1 investimento congelado passou do ganho mínimo", message.subject)
         assertEquals(FrozenHoldingAlertMail.TEMPLATE_NAME, message.templateName)
+        assertEquals(AccentColor.INDIGO, message.accentColor)
         assertEquals(true, message.variables["singular"])
         assertEquals("12,50%", message.variables["minimumGainPercentage"])
         assertEquals(FrozenHoldingAlertMail.linesFor(listOf(holding)), message.variables["lines"])
