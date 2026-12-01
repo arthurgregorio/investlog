@@ -24,6 +24,7 @@ const profile = {
   name: 'Arthur Gregorio',
   email: 'arthur@example.com',
   preferredCurrency: 'USD',
+  accentColor: 'indigo',
 } as ProfileResponse
 
 function sessionWith(overrides: Partial<SessionResponse> = {}): SessionResponse {
@@ -79,7 +80,7 @@ describe('TheNavbar', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(profileApi.getProfile).mockResolvedValue(profile)
-    pinia = createTestingPinia({ initialState: { appearance: { dark: false, accent: 'teal' } } })
+    pinia = createTestingPinia({ initialState: { appearance: { dark: false, accent: 'blue' } } })
     useAuthStore().session = sessionWith()
   })
 
@@ -94,6 +95,7 @@ describe('TheNavbar', () => {
 
       expect(profileApi.getProfile).toHaveBeenCalledOnce()
       expect(useCurrencyStore().hydrate).toHaveBeenCalledWith('USD')
+      expect(useAppearanceStore().syncWithAccount).toHaveBeenCalledWith('indigo')
       expect(useRatesStore().load).toHaveBeenCalledOnce()
     })
 
@@ -192,7 +194,7 @@ describe('TheNavbar', () => {
         'yellow',
       ])
       const active = swatches.filter((swatch) => swatch.classList.contains('active'))
-      expect(active.map((swatch) => swatch.getAttribute('aria-label'))).toEqual(['Cor teal'])
+      expect(active.map((swatch) => swatch.getAttribute('aria-label'))).toEqual(['Cor blue'])
     })
 
     it('sets the accent when a swatch is clicked', async () => {

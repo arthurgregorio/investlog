@@ -14,7 +14,7 @@ enum class AccentColor(@JsonValue val text: String) {
     BLUE("blue"),
     INDIGO("indigo"),
     TEAL("teal"),
-    GREEN("green");
+    YELLOW("yellow");
 
     companion object {
         @JvmStatic

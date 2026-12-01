@@ -50,7 +50,7 @@ class ProfileControllerTest : BaseIntegrationTest() {
 
         assertEquals("Administrador", response?.name)
         assertEquals("admin@admin.com", response?.email)
-        assertEquals("teal", response?.accentColor?.text)
+        assertEquals("blue", response?.accentColor?.text)
         assertEquals("BRL", response?.preferredCurrency)
     }
 
@@ -228,6 +228,50 @@ class ProfileControllerTest : BaseIntegrationTest() {
                 val errors = it?.get("errors") as List<String>
                 assertTrue(errors.any { message -> message.contains("número") })
             }
+    }
+
+    @Test
+    @Order(11)
+    fun `accepts every accent color of the palette`() {
+        listOf("blue", "indigo", "teal", "yellow").forEach { accentColor ->
+            val response = restTestClient.patch()
+                .uri("/private/v1/profile")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""{"accentColor":"$accentColor"}""")
+                .exchange()
+                .expectStatus().isOk()
+                .returnResult<ProfileResponse>()
+                .responseBody
+
+            assertEquals(accentColor, response?.accentColor?.text)
+        }
+    }
+
+    @Test
+    @Order(12)
+    fun `rejects the retired green accent color`() {
+        restTestClient.patch()
+            .uri("/private/v1/profile")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"accentColor":"green"}""")
+            .exchange()
+            .expectStatus().isBadRequest()
+    }
+
+    @Test
+    @Order(13)
+    fun `a newly registered account starts with the blue accent color`() {
+        val cookie = registerApproveAndLogin("cor-padrao@example.com", "Senha123")
+
+        val response = restTestClient.get()
+            .uri("/private/v1/profile")
+            .header("Cookie", cookie)
+            .exchange()
+            .expectStatus().isOk()
+            .returnResult<ProfileResponse>()
+            .responseBody
+
+        assertEquals("blue", response?.accentColor?.text)
     }
 
     private fun registerApproveAndLogin(email: String, password: String): String {

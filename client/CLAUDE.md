@@ -194,7 +194,7 @@ Split domain stores — each loads lazily (call `.load()` in `onMounted`, no dou
 | `reinvestments` | `GET/POST /reinvestments` | `rows[]`, `load(page, size)` — a small `size` serves a recent list, the default the full history — and `reinvest(payload)` |
 | `typesList` | `GET /holding-types` + `/segments` | `holdingTypes[]`, `segments[]`, `typesForKind(kind)` (the types whose `kinds` include a wallet kind), CRUD actions |
 | `rates` | `GET /currency-rates` | `rates[]`, `baseCurrency`, `upsertRate(...)` |
-| `appearance` | `localStorage` | `dark`, `accent` — persisted across sessions |
+| `appearance` | `localStorage` (dark, accent cache), `PATCH /profile` (accent) | `dark`, `accent`, `setAccent` (patches, reverts on failure), `syncWithAccount` (called by `TheNavbar` after the profile load; the account wins, except a one-time push of a pre-existing cached accent) |
 | `auth` | `GET/POST /auth/*` | `session`, `isAdmin`, `login/register/enrollTotp/verifyTotp/logout/restoreSession` |
 | `usersAdmin` | `GET/PATCH/DELETE /users/*` | `users[]`, `approve/block/unblock/changeRole/resetTotp/remove` |
 | `configurations` | `GET/PATCH /configurations` | runtime feature toggles (price-sync switches) |
@@ -306,7 +306,7 @@ unset), `holdingLedger.ts` (`buildLedger`, the drawer's movements list built fro
 ### Theming
 
 `App.vue` sets `data-theme` (`light`/`dark`) and `data-accent` (`blue`/`indigo`/`teal`/`yellow`)
-on `.app-root`. Accent color is the only user-configurable appearance setting.
+on `.app-root`. Accent color is the only user-configurable appearance setting; it is saved on the account, with `localStorage` as the pre-login cache.
 
 Accent and light/dark live in the navbar user-menu dropdown (`TheNavbar.vue`), never on the
 Configurações pages or in a floating panel. Layout density is fixed and not user-configurable. The
