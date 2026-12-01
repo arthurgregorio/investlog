@@ -236,14 +236,12 @@ work: features, fixes, maintenance, documentation.
   chunk, and open by stating which branch they target: *"Subtask of #211. Targets the
   `feature/211-wallet-relocation` branch, not `main`."* (#212 and #213 are the worked examples.)
 - Sub-issue PRs target the **umbrella's feature branch** — never `main`. The one exception is a
-  **stack**: siblings inside one umbrella don't wait for each other. A sub-issue that builds on an
-  unmerged sibling branches from that sibling's branch and opens its PR against it, so the diff shows
-  only its own changes (CI runs on every `pull_request`, so the stacked PR is still checked). Its body
-  names the PR it is stacked on. Once the sibling is squash-merged into the feature branch, rebase
-  the stacked branch with `git rebase --onto <feature-branch> <sibling-branch>` and retarget its PR
-  to the feature branch. A stack has one parent: a sub-issue that needs several unmerged siblings
-  waits for them instead of merging their branches together. Waiting is for dependencies **across**
-  umbrellas — see [Dependencies point at the
+  **stack**: siblings inside one umbrella never wait for each other's review. A sub-issue that builds
+  on an unmerged sibling starts on top of it right away, and its PR joins the sibling's PR in a
+  **native GitHub stack**, so the diff shows only its own changes and GitHub retargets it when the
+  sibling merges — see [Stacked pull requests](#stacked-pull-requests). A stack is linear: a
+  sub-issue that needs several unmerged siblings waits for them instead of merging their branches
+  together. Waiting is also for dependencies **across** umbrellas — see [Dependencies point at the
   umbrella](#dependencies-point-at-the-umbrella-never-at-one-of-its-subtasks).
 - Once every sub-issue has landed on the feature branch, **one PR merges the feature branch into
   `main`, and that PR closes the umbrella issue and every one of its sub-issues** — see
@@ -381,6 +379,37 @@ reports success either way, and a body containing `Closes #N` looks correct in r
 surfaces a missing link except this check. `removeCloseIssueReferences` takes the same input and
 undoes a wrong link.
 
+### Stacked pull requests
+
+Sub-PRs that build on each other are delivered as a **native GitHub stack**
+([docs](https://docs.github.com/en/pull-requests/how-tos/stacked-pull-requests)), never as PRs that
+only happen to target each other's branches. The point is that **work never stops for a review**:
+the next subtask starts the moment the previous PR is open, and GitHub — not a manual step between
+merges — keeps the stack's bases right. Stacks are enabled on this repository (stack #648 holds
+#645 and #646), and the CLI is the `github/gh-stack` extension (`gh extension install
+github/gh-stack`, needs `gh` 2.90 or newer).
+
+- **Shape.** The bottom PR targets the umbrella's feature branch; each higher PR targets the branch
+  of the one below. Every layer is still one sub-issue with its own PR, and the stack stays inside
+  one umbrella.
+- **Building it.** For new work, `gh stack init --base <feature-branch> <branch>`, commit, then
+  `gh stack add <branch>` for each next layer, `gh stack push` and `gh stack submit`. For PRs that
+  are already open, `gh stack link --base <feature-branch> <bottom-pr> … <top-pr>`, or pass the
+  stack number first to append (`gh stack link <stack> <pr>`).
+- **Every PR still gets the full checklist.** `gh stack` sets none of the label, milestone,
+  assignee or issue link, so each PR in the stack gets them, including the `addCloseIssueReferences`
+  mutation and the `closingIssuesReferences` check above.
+- **Changing a lower layer.** `gh stack down` to it, commit, `gh stack rebase --upstack`, then
+  `gh stack push` (it pushes with `--force-with-lease`) and `gh stack top`.
+- **Merging is bottom-up.** Any contiguous run starting at the lowest unmerged PR can merge, and
+  every PR below the one being merged needs its approval and green checks. After a merge, GitHub
+  rebases the next PR and retargets it onto the feature branch itself — there is no manual
+  `git rebase --onto` or retarget step. Locally, `gh stack sync --prune` catches up and deletes the
+  merged branches.
+- **The feature is a public preview.** If a command misbehaves, check the docs page before working
+  around it by hand, and use `gh stack view` (or `gh api repos/:owner/:repo/stacks`) to see what
+  GitHub thinks the stack is.
+
 ### Closing sub-issues: the umbrella PR does it
 
 **Sub-issues never close themselves.** Merging a sub-PR into its feature branch closes nothing,
@@ -417,8 +446,9 @@ A sub-issue may still be closed by hand as soon as its PR merges into the featur
 a courtesy. The umbrella PR is what guarantees it.
 
 **The user merges sub-PRs and asks for the umbrella PR.** Work through every subtask of the
-umbrella, stacking where a sibling isn't merged yet, open and link each sub-PR, then stop and give
-the user the merge order. Never merge a sub-PR, and never open
+umbrella without waiting for reviews, stacking where a sibling isn't merged yet (see [Stacked pull
+requests](#stacked-pull-requests)), open and link each sub-PR, then stop and give the user the merge
+order. Never merge a sub-PR, and never open
 the umbrella PR into `main` unasked: the user validates the work on the feature branch, merges the
 sub-PRs, and then asks for the umbrella PR. GitHub can't open it before that anyway, since the
 feature branch has no commits beyond `main` until the first sub-PR merges.
