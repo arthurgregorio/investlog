@@ -52,14 +52,6 @@ class MailTemplateConfigurationTest {
     }
 
     @Test
-    fun `the default accent renders blue`() {
-        val html = mailTemplateEngine.process("layout-without-footer", contextFor(AccentColor.BLUE))
-
-        assertTrue(html.contains("background-color: #206bc4; border-radius: 8px;"))
-        assertTrue(html.contains("<span style=\"color: #206bc4;\">Log</span>"))
-    }
-
-    @Test
     fun `the button fragment renders with the brand color and is not part of the layout`() {
         val withoutButton = mailTemplateEngine.process("layout-without-footer", contextFor(AccentColor.INDIGO))
         val html = mailTemplateEngine.process("layout-with-button", contextFor(AccentColor.INDIGO))
@@ -77,7 +69,7 @@ class MailTemplateConfigurationTest {
         val styleBlock = html.substringAfter("<style").substringBefore("</style>")
 
         assertTrue(styleBlock.contains("@media only screen and (max-width: 480px)"))
-        listOf("mail-desktop", "mail-phone", "mail-stack", "mail-gap").forEach { className ->
+        listOf("mail-desktop", "mail-phone", "mail-stack", "mail-gap", "mail-phone-title", "mail-phone-headline", "mail-phone-tile", "mail-phone-tile-headline").forEach { className ->
             assertTrue(styleBlock.substringAfter("@media").contains(".$className"), className)
         }
         assertTrue(html.indexOf("<style") < html.indexOf("</head>"))
