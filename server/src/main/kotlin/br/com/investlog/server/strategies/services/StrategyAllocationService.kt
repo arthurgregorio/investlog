@@ -93,6 +93,8 @@ class StrategyAllocationService(
             name = holding.name,
             typeLabel = holding.typeLabel,
             segmentLabel = holding.segmentLabel,
+            maturityDate = holding.maturityDate,
+            daysToMaturity = holding.daysToMaturity,
             frozen = holding.frozen,
             targetPercentage = target,
             typed = holding.targetPercentage != null,

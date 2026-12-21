@@ -4,6 +4,7 @@ import br.com.investlog.server.investmentreport.services.InvestmentReportExchang
 import br.com.investlog.server.investmentreport.services.InvestmentReportFormatter
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -89,5 +90,14 @@ class InvestmentReportFormatterTest {
 
         assertEquals("02/10/2026", formatter.date(generatedAt))
         assertEquals("09h05", formatter.time(generatedAt))
+    }
+
+    @Test
+    fun `labels a maturity as overdue only after its day has passed`() {
+        val generatedAt = ZonedDateTime.parse("2026-12-21T23:30:00-03:00[America/Sao_Paulo]")
+
+        assertEquals("· vence em 18/05/2027", formatter.maturity(LocalDate.parse("2027-05-18"), generatedAt))
+        assertEquals("· vence em 21/12/2026", formatter.maturity(LocalDate.parse("2026-12-21"), generatedAt))
+        assertEquals("· vencido em 20/12/2026", formatter.maturity(LocalDate.parse("2026-12-20"), generatedAt))
     }
 }

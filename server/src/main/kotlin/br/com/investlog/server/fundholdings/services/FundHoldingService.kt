@@ -6,6 +6,7 @@ import br.com.investlog.server.fundholdings.rest.payloads.ContributionCreateRequ
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionResponse
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionUpdateRequest
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingCreateRequest
+import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingMaturityDateRequest
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingUpdateRequest
 import br.com.investlog.server.jooq.finances.enums.WalletKind
@@ -57,6 +58,7 @@ class FundHoldingService(
             currentValue = request.currentValue,
             administrationFeeRate = request.administrationFeeRate,
             performanceFeeRate = request.performanceFeeRate,
+            maturityDate = request.maturityDate,
             contribution = request.contribution,
         )
     }
@@ -88,6 +90,17 @@ class FundHoldingService(
             externalId = holdingExternalId,
             segmentInternalId = request.segmentId?.let(segmentService::resolveId),
         ) ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
+    }
+
+    @Transactional
+    fun updateMaturityDate(
+        walletExternalId: UUID,
+        holdingExternalId: UUID,
+        request: FundHoldingMaturityDateRequest,
+    ): FundHoldingResponse {
+        val walletId = walletService.resolveId(walletExternalId)
+        return holdingRepo.updateMaturityDate(walletId, holdingExternalId, request.maturityDate)
+            ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
     }
 
     @Transactional

@@ -1,5 +1,6 @@
 package br.com.investlog.server.strategies.repositories
 
+import br.com.investlog.server.fundholdings.services.MaturityCalendar
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_VALUED
 import br.com.investlog.server.jooq.finances.tables.references.HOLDING_STRATEGY_CLASSES
@@ -9,7 +10,10 @@ import org.springframework.stereotype.Repository
 import java.math.BigDecimal
 
 @Repository
-class StrategyAllocationRepository(private val dsl: DSLContext) {
+class StrategyAllocationRepository(
+    private val dsl: DSLContext,
+    private val maturityCalendar: MaturityCalendar,
+) {
 
     fun findActiveHoldings(userId: Long, displayCurrencyRate: BigDecimal): List<ValuedHoldingRow> {
         val holdingClasses = HOLDING_STRATEGY_CLASSES.`as`("holding_classes")
@@ -25,6 +29,7 @@ class StrategyAllocationRepository(private val dsl: DSLContext) {
             valued.NAME,
             valued.TYPE_LABEL,
             valued.SEGMENT_LABEL,
+            valued.MATURITY_DATE,
             valued.FROZEN,
             holdingClasses.STRATEGY_CLASS_ID,
             holdingClasses.CLASS_TARGET_PERCENTAGE,
@@ -45,6 +50,8 @@ class StrategyAllocationRepository(private val dsl: DSLContext) {
                     name = record.get(valued.NAME)!!,
                     typeLabel = record.get(valued.TYPE_LABEL),
                     segmentLabel = record.get(valued.SEGMENT_LABEL),
+                    maturityDate = record.get(valued.MATURITY_DATE),
+                    daysToMaturity = maturityCalendar.daysTo(record.get(valued.MATURITY_DATE)),
                     frozen = record.get(valued.FROZEN)!!,
                     strategyClassId = record.get(holdingClasses.STRATEGY_CLASS_ID)!!,
                     targetPercentage = record.get(holdingClasses.CLASS_TARGET_PERCENTAGE),

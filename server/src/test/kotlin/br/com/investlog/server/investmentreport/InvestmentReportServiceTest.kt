@@ -7,6 +7,7 @@ import br.com.investlog.server.investmentreport.services.InvestmentReportTypeGro
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.UUID
 import kotlin.test.Test
@@ -33,6 +34,7 @@ class InvestmentReportServiceTest {
         currentPrice: String? = "12",
         currentValue: String? = "120",
         frozen: Boolean = false,
+        maturityDate: LocalDate? = null,
     ) = HoldingRowResponse(
         id = UUID.randomUUID(),
         kind = kind.text,
@@ -50,6 +52,8 @@ class InvestmentReportServiceTest {
         frozen = frozen,
         gain = null,
         gainPct = null,
+        maturityDate = maturityDate,
+        daysToMaturity = null,
     )
 
     private fun consolidate(
@@ -122,6 +126,23 @@ class InvestmentReportServiceTest {
         assertNull(positions[1].currentPrice)
         assertNull(positions[1].averagePrice)
         assertEquals("OAK", positions[1].ticker)
+    }
+
+    @Test
+    fun `merges same-named funds only when their maturity matches and lists undated ones last`() {
+        fun fund(maturityDate: String?, costBasis: String) = row(
+            kind = WalletKind.FUNDS, ticker = null, name = "CDB 118% CDI", typeLabel = "CDB", quantity = null, currentPrice = null,
+            costBasis = costBasis, maturityDate = maturityDate?.let(LocalDate::parse),
+        )
+
+        val report = consolidate(
+            listOf(fund(null, "1"), fund("2029-05-18", "20"), fund("2027-05-18", "300"), fund("2027-05-18", "400"), fund(null, "5"))
+        )
+
+        val positions = report.sections.single().typeGroups.single().positions
+
+        assertEquals(listOf("2027-05-18", "2029-05-18", null), positions.map { position -> position.maturityDate?.toString() })
+        assertEquals(listOf("700", "20", "6"), positions.map { position -> position.costBasis.stripTrailingZeros().toPlainString() })
     }
 
     @Test

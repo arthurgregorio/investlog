@@ -1,6 +1,7 @@
 package br.com.investlog.server.strategies.rest.payloads
 
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.util.UUID
 
 data class HoldingAllocationResponse(
@@ -12,6 +13,8 @@ data class HoldingAllocationResponse(
     val name: String,
     val typeLabel: String?,
     val segmentLabel: String?,
+    val maturityDate: LocalDate?,
+    val daysToMaturity: Int?,
     val frozen: Boolean,
     val targetPercentage: BigDecimal,
     val typed: Boolean,
