@@ -129,8 +129,9 @@ describe('AddPositionModal', () => {
   it('keeps every decimal of a crypto quantity and price', async () => {
     vi.mocked(holdingsApi.addCryptoLot).mockResolvedValue({} as never)
     const wrapper = mountModal('CRYPTO')
-    const [quantityInput, priceInput] =
-      wrapper.findAll<HTMLInputElement>('input[inputmode="decimal"]')
+    const [quantityInput, priceInput] = wrapper.findAll<HTMLInputElement>(
+      'input[inputmode="decimal"]',
+    )
 
     await quantityInput.setValue('0,00012345')
     await priceInput.setValue('350000,5')
