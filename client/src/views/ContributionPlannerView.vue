@@ -197,7 +197,6 @@ function goBack() {
               v-model="amount"
               :prefix="fmt.sym(currency)"
               placeholder="0,00"
-              min="0"
               data-testid="plan-amount"
             />
           </b-field>

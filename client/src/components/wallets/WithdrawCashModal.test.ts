@@ -42,7 +42,7 @@ describe('WithdrawCashModal', () => {
   it('summarises the cash available, leaving and left after the withdrawal', async () => {
     const wrapper = mountModal()
 
-    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('400')
+    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('400,00')
 
     expect(summaryLines(wrapper)).toEqual([
       'Caixa disponível em Ações BrasilR$ 1.500,00',
@@ -58,14 +58,14 @@ describe('WithdrawCashModal', () => {
     await inputByTestId(wrapper, 'withdraw-cash-whole').setValue(true)
 
     const amountInput = inputByTestId(wrapper, 'withdraw-cash-amount')
-    expect((amountInput.element as HTMLInputElement).value).toBe('1500.00')
+    expect((amountInput.element as HTMLInputElement).value).toBe('1.500,00')
     expect(amountInput.attributes('disabled')).toBeDefined()
   })
 
   it('flags an amount above the cash and keeps "Sacar" disabled', async () => {
     const wrapper = mountModal()
 
-    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('2000')
+    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('2000,00')
 
     expect(wrapper.text()).toContain('Maior que o caixa disponível (R$ 1.500,00)')
     expect(summaryLines(wrapper)[2]).toBe('Caixa depois do saque—')
@@ -76,7 +76,7 @@ describe('WithdrawCashModal', () => {
     vi.mocked(cashApi.withdrawToBank).mockResolvedValue()
     const wrapper = mountModal()
 
-    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('400')
+    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('400,00')
     await inputByTestId(wrapper, 'withdraw-cash-bank').setValue('  Itaú ')
     await submitButton(wrapper).trigger('click')
     await flushPromises()
@@ -94,7 +94,7 @@ describe('WithdrawCashModal', () => {
     vi.mocked(cashApi.withdrawToBank).mockResolvedValue()
     const wrapper = mountModal()
 
-    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('400')
+    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('400,00')
     await submitButton(wrapper).trigger('click')
     await flushPromises()
 
@@ -108,14 +108,14 @@ describe('WithdrawCashModal', () => {
     })
     const wrapper = mountModal()
 
-    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('400')
+    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('400,00')
     await submitButton(wrapper).trigger('click')
     await flushPromises()
 
     expect(wrapper.text()).toContain('Caixa insuficiente em 10/10/2026')
     expect(wrapper.emitted('close')).toBeUndefined()
 
-    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('300')
+    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('300,00')
 
     expect(wrapper.text()).not.toContain('Caixa insuficiente em 10/10/2026')
   })
@@ -124,7 +124,7 @@ describe('WithdrawCashModal', () => {
     vi.mocked(cashApi.withdrawToBank).mockRejectedValue(new Error('network'))
     const wrapper = mountModal()
 
-    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('400')
+    await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('400,00')
     await submitButton(wrapper).trigger('click')
     await flushPromises()
 

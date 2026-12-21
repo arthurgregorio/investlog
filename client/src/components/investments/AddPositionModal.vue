@@ -165,10 +165,15 @@ async function submit() {
         </b-field>
         <template v-else>
           <b-field label="Quantidade" class="cell is-col-span-2-mobile">
-            <NumberInput v-model="quantity" placeholder="0" />
+            <NumberInput v-model="quantity" mode="decimal" placeholder="0" />
           </b-field>
           <b-field label="Preço" class="cell is-col-span-2-mobile">
-            <NumberInput v-model="price" :prefix="sym" placeholder="0,00" />
+            <NumberInput
+              v-model="price"
+              :mode="kind === 'CRYPTO' ? 'decimal' : 'cents'"
+              :prefix="sym"
+              placeholder="0,00"
+            />
           </b-field>
         </template>
       </div>

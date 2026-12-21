@@ -34,7 +34,7 @@ function mountModal(
 }
 
 function numberInputs(wrapper: ReturnType<typeof mountModal>) {
-  return wrapper.findAll('input[type="number"]')
+  return wrapper.findAll('input[inputmode]')
 }
 
 function clickSubmit(wrapper: ReturnType<typeof mountModal>) {
@@ -72,7 +72,7 @@ describe('WithdrawModal', () => {
 
     const inputs = numberInputs(wrapper)
     await inputs[0].setValue('40')
-    await inputs[1].setValue('50')
+    await inputs[1].setValue('50,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -89,7 +89,7 @@ describe('WithdrawModal', () => {
 
     const inputs = numberInputs(wrapper)
     await inputs[0].setValue('40')
-    await inputs[1].setValue('50')
+    await inputs[1].setValue('50,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -102,7 +102,7 @@ describe('WithdrawModal', () => {
 
     const inputs = numberInputs(wrapper)
     await inputs[0].setValue('100')
-    await inputs[1].setValue('50')
+    await inputs[1].setValue('50,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -114,7 +114,7 @@ describe('WithdrawModal', () => {
     const wrapper = mountModal({ kind: 'FUNDS', currentValue: 10000 })
 
     const inputs = numberInputs(wrapper)
-    await inputs[0].setValue('2500')
+    await inputs[0].setValue('2500,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -131,7 +131,7 @@ describe('WithdrawModal', () => {
 
     const inputs = numberInputs(wrapper)
     await inputs[0].setValue('1')
-    await inputs[1].setValue('95000')
+    await inputs[1].setValue('95000,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -151,7 +151,7 @@ describe('WithdrawModal', () => {
 
     const inputs = numberInputs(wrapper)
     await inputs[0].setValue('11')
-    await inputs[1].setValue('25')
+    await inputs[1].setValue('25,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -171,7 +171,7 @@ describe('WithdrawModal', () => {
 
     const inputs = numberInputs(wrapper)
     await inputs[0].setValue('1')
-    await inputs[1].setValue('1')
+    await inputs[1].setValue('1,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -206,7 +206,7 @@ describe('WithdrawModal', () => {
       await wholePositionCheckbox(wrapper).setValue(true)
 
       const amountInput = inputByTestId(wrapper, 'withdraw-amount')
-      expect((amountInput.element as HTMLInputElement).value).toBe('1234.56')
+      expect((amountInput.element as HTMLInputElement).value).toBe('1.234,56')
       expect(amountInput.attributes('disabled')).toBeDefined()
     })
 
@@ -235,7 +235,7 @@ describe('WithdrawModal', () => {
       const wrapper = mountModal({ remainingQuantity: 100 })
 
       await wholePositionCheckbox(wrapper).setValue(true)
-      await numberInputs(wrapper)[1].setValue('50')
+      await numberInputs(wrapper)[1].setValue('50,00')
       await clickSubmit(wrapper)
       await flushPromises()
 

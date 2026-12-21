@@ -76,7 +76,7 @@ describe('ClassHoldingTargets', () => {
     expect(wrapper.find('[data-testid="holding-targets-sum"]').text()).toBe(
       'Digitado: 30,00% · 2 em branco dividem 70,00%',
     )
-    expect((targetInputs(wrapper)[0].element as HTMLInputElement).value).toBe('30')
+    expect((targetInputs(wrapper)[0].element as HTMLInputElement).value).toBe('30,00')
     expect(targetInputs(wrapper)[1].attributes('placeholder')).toBe('35,00')
     expect(rows(wrapper)[0].text()).toContain('18,00%')
     expect(rows(wrapper)[1].text()).toContain('do restante')
@@ -90,7 +90,7 @@ describe('ClassHoldingTargets', () => {
   it('blocks saving when the typed targets pass 100%', async () => {
     const wrapper = await mountTargets()
 
-    await targetInputs(wrapper)[1].setValue('80')
+    await targetInputs(wrapper)[1].setValue('80,00')
 
     expect(wrapper.find('[data-testid="holding-targets-sum"]').text()).toBe(
       'Digitado: 110,00% · passa 10,00%',
@@ -104,15 +104,15 @@ describe('ClassHoldingTargets', () => {
   it('needs a fully typed class to add up to 100%', async () => {
     const wrapper = await mountTargets()
 
-    await targetInputs(wrapper)[1].setValue('30')
-    await targetInputs(wrapper)[2].setValue('30')
+    await targetInputs(wrapper)[1].setValue('30,00')
+    await targetInputs(wrapper)[2].setValue('30,00')
 
     expect(wrapper.find('[data-testid="holding-targets-sum"]').text()).toBe('Digitado: 90,00%')
     expect(wrapper.find('[data-testid="holding-targets-error"]').text()).toContain(
       'precisam somar 100% da classe',
     )
 
-    await targetInputs(wrapper)[2].setValue('40')
+    await targetInputs(wrapper)[2].setValue('40,00')
     expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 
@@ -123,9 +123,9 @@ describe('ClassHoldingTargets', () => {
 
     await targetInputs(wrapper)[0].setValue('')
     await wrapper.find('[data-testid="discard-targets"]').trigger('click')
-    expect((targetInputs(wrapper)[0].element as HTMLInputElement).value).toBe('30')
+    expect((targetInputs(wrapper)[0].element as HTMLInputElement).value).toBe('30,00')
 
-    await targetInputs(wrapper)[1].setValue('20')
+    await targetInputs(wrapper)[1].setValue('20,00')
     await saveButton(wrapper).trigger('click')
     await flushPromises()
 

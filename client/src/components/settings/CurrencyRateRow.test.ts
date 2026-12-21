@@ -23,21 +23,21 @@ describe('CurrencyRateRow', () => {
 
     expect(wrapper.get('.rate-input').text()).toContain('1 USD =')
     expect(wrapper.get('.button.is-static').text()).toBe('R$')
-    expect(wrapper.get('input').element.value).toBe('5.20')
+    expect(wrapper.get('input').element.value).toBe('5,2')
   })
 
   it('commits an edited rate on blur and then shows the stored rate again', async () => {
     const wrapper = mountRow()
     const input = wrapper.get('input')
 
-    await input.setValue('5.5')
+    await input.setValue('5,5')
     await input.trigger('blur')
 
     expect(wrapper.emitted('commit')).toEqual([[5.5]])
-    expect(input.element.value).toBe('5.20')
+    expect(input.element.value).toBe('5,2')
   })
 
-  it.each([['0'], ['-3'], ['']])('discards the draft "%s"', async (draft) => {
+  it.each([['0'], ['-'], ['']])('discards the draft "%s"', async (draft) => {
     const wrapper = mountRow()
 
     await wrapper.get('input').setValue(draft)

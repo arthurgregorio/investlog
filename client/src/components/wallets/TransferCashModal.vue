@@ -129,10 +129,10 @@ async function submit() {
           </template>
           <NumberInput
             :model-value="crossCurrency ? rate : 1"
+            mode="decimal"
             :prefix="`1 ${currency} = ${fmt.sym(destination?.currency ?? currency)}`"
             :disabled="!crossCurrency"
             placeholder="0,00"
-            min="0"
             data-testid="transfer-rate"
             @update:model-value="rate = $event"
           />
@@ -156,7 +156,6 @@ async function submit() {
                 v-model="amount"
                 :prefix="fmt.sym(currency)"
                 placeholder="0,00"
-                min="0"
                 :disabled="wholeCash"
                 data-testid="transfer-amount"
               />

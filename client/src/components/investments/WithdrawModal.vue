@@ -127,7 +127,6 @@ async function submit() {
               v-model="amount"
               :prefix="symbol"
               placeholder="0,00"
-              min="0"
               :disabled="wholePosition"
               data-testid="withdraw-amount"
             />
@@ -146,8 +145,8 @@ async function submit() {
             <div class="control is-expanded">
               <NumberInput
                 v-model="quantity"
+                mode="decimal"
                 placeholder="0"
-                min="0"
                 :disabled="wholePosition"
                 data-testid="withdraw-quantity"
               />
@@ -162,15 +161,20 @@ async function submit() {
             </div>
           </b-field>
           <b-field label="Preço unitário" class="cell is-col-span-2-mobile">
-            <NumberInput v-model="unitPrice" :prefix="symbol" placeholder="0,00" min="0" />
+            <NumberInput
+              v-model="unitPrice"
+              :mode="kind === 'CRYPTO' ? 'decimal' : 'cents'"
+              :prefix="symbol"
+              placeholder="0,00"
+            />
           </b-field>
         </template>
 
         <b-field label="Taxas (opcional)" class="cell is-col-span-2-mobile">
-          <NumberInput v-model="fees" :prefix="symbol" placeholder="0,00" min="0" />
+          <NumberInput v-model="fees" :prefix="symbol" placeholder="0,00" />
         </b-field>
         <b-field label="Impostos (opcional)" class="cell is-col-span-2-mobile">
-          <NumberInput v-model="taxes" :prefix="symbol" placeholder="0,00" min="0" />
+          <NumberInput v-model="taxes" :prefix="symbol" placeholder="0,00" />
         </b-field>
 
         <p v-if="!isFund" class="cell is-col-span-2">

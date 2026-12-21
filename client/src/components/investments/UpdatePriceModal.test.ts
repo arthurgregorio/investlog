@@ -40,7 +40,7 @@ function mountModal(
 }
 
 function priceInput(wrapper: VueWrapper) {
-  return wrapper.find('input[type="number"]')
+  return wrapper.find('input[inputmode]')
 }
 
 function buttonLabelled(wrapper: VueWrapper, label: string) {
@@ -64,7 +64,7 @@ describe('UpdatePriceModal', () => {
   it('pre-fills the current price of the holding', () => {
     const wrapper = mountModal({ initialValue: 38.5 })
 
-    expect((priceInput(wrapper).element as HTMLInputElement).value).toBe('38.50')
+    expect((priceInput(wrapper).element as HTMLInputElement).value).toBe('38,50')
     expect(buttonLabelled(wrapper, 'Salvar').attributes('disabled')).toBeUndefined()
   })
 
@@ -75,13 +75,16 @@ describe('UpdatePriceModal', () => {
     expect(buttonLabelled(wrapper, 'Salvar').attributes('disabled')).toBeDefined()
   })
 
-  it.each<WalletKind>(['STOCKS', 'CRYPTO'])('labels the field as a price on a %s holding', (kind) => {
-    mountModal({ kind })
+  it.each<WalletKind>(['STOCKS', 'CRYPTO'])(
+    'labels the field as a price on a %s holding',
+    (kind) => {
+      mountModal({ kind })
 
-    expect(document.body.textContent).toContain('Atualizar preço')
-    expect(document.body.textContent).toContain('Informe o preço atual do ativo.')
-    expect(document.body.textContent).toContain('Preço atual')
-  })
+      expect(document.body.textContent).toContain('Atualizar preço')
+      expect(document.body.textContent).toContain('Informe o preço atual do ativo.')
+      expect(document.body.textContent).toContain('Preço atual')
+    },
+  )
 
   it('labels the field as a value on a fund holding', () => {
     mountModal({ kind: 'FUNDS' })
@@ -96,7 +99,7 @@ describe('UpdatePriceModal', () => {
     (kind) => {
       const wrapper = mountModal({ kind, initialAdministrationFeeRate: 1.5 })
 
-      expect(wrapper.findAll('input[type="number"]')).toHaveLength(1)
+      expect(wrapper.findAll('input[inputmode]')).toHaveLength(1)
       expect(document.body.textContent).not.toContain('Taxa de administração')
       expect(document.body.textContent).not.toContain('Taxa de performance')
     },
@@ -104,9 +107,8 @@ describe('UpdatePriceModal', () => {
 
   describe('fund fee rates', () => {
     function fundInputs(wrapper: VueWrapper) {
-      const [valueInput, administrationInput, performanceInput] = wrapper.findAll(
-        'input[type="number"]',
-      )
+      const [valueInput, administrationInput, performanceInput] =
+        wrapper.findAll('input[inputmode]')
       return { valueInput, administrationInput, performanceInput }
     }
 
@@ -142,9 +144,9 @@ describe('UpdatePriceModal', () => {
       })
 
       const { valueInput, administrationInput, performanceInput } = fundInputs(wrapper)
-      expect(inputValue(valueInput)).toBe('1000.00')
-      expect(inputValue(administrationInput)).toBe('1.5')
-      expect(inputValue(performanceInput)).toBe('20')
+      expect(inputValue(valueInput)).toBe('1.000,00')
+      expect(inputValue(administrationInput)).toBe('1,50')
+      expect(inputValue(performanceInput)).toBe('20,00')
     })
 
     it('starts the rate fields empty when the fund has no rates', () => {
@@ -168,7 +170,7 @@ describe('UpdatePriceModal', () => {
         initialPerformanceFeeRate: 20,
       })
 
-      await fundInputs(wrapper).administrationInput.setValue('2.25')
+      await fundInputs(wrapper).administrationInput.setValue('2,25')
       await buttonLabelled(wrapper, 'Salvar').trigger('click')
       await flushPromises()
 
@@ -189,7 +191,7 @@ describe('UpdatePriceModal', () => {
         initialPerformanceFeeRate: 20,
       })
 
-      await fundInputs(wrapper).performanceInput.setValue('10')
+      await fundInputs(wrapper).performanceInput.setValue('10,00')
       await buttonLabelled(wrapper, 'Salvar').trigger('click')
       await flushPromises()
 
@@ -204,9 +206,9 @@ describe('UpdatePriceModal', () => {
       const wrapper = mountModal({ kind: 'FUNDS', initialValue: 1000 })
 
       const { valueInput, administrationInput, performanceInput } = fundInputs(wrapper)
-      await valueInput.setValue('1100')
-      await administrationInput.setValue('1')
-      await performanceInput.setValue('15')
+      await valueInput.setValue('1100,00')
+      await administrationInput.setValue('1,00')
+      await performanceInput.setValue('15,00')
       await buttonLabelled(wrapper, 'Salvar').trigger('click')
       await flushPromises()
 
@@ -220,7 +222,7 @@ describe('UpdatePriceModal', () => {
     it('leaves blank rates out of the payload', async () => {
       const wrapper = mountModal({ kind: 'FUNDS', initialValue: 1000 })
 
-      await fundInputs(wrapper).valueInput.setValue('1080')
+      await fundInputs(wrapper).valueInput.setValue('1080,00')
       await buttonLabelled(wrapper, 'Salvar').trigger('click')
       await flushPromises()
 
@@ -238,8 +240,8 @@ describe('UpdatePriceModal', () => {
       })
 
       const { administrationInput, performanceInput } = fundInputs(wrapper)
-      await administrationInput.setValue('0')
-      await performanceInput.setValue('0')
+      await administrationInput.setValue('0,00')
+      await performanceInput.setValue('0,00')
       await buttonLabelled(wrapper, 'Salvar').trigger('click')
       await flushPromises()
 
@@ -251,7 +253,7 @@ describe('UpdatePriceModal', () => {
       const wrapper = mountModal({ kind: 'FUNDS', initialValue: null })
       expect(buttonLabelled(wrapper, 'Salvar').attributes('disabled')).toBeDefined()
 
-      await fundInputs(wrapper).administrationInput.setValue('1.5')
+      await fundInputs(wrapper).administrationInput.setValue('1,50')
       expect(buttonLabelled(wrapper, 'Salvar').attributes('disabled')).toBeUndefined()
       await buttonLabelled(wrapper, 'Salvar').trigger('click')
       await flushPromises()
@@ -263,7 +265,7 @@ describe('UpdatePriceModal', () => {
     it('saves a current value on its own when the rates stay blank', async () => {
       const wrapper = mountModal({ kind: 'FUNDS', initialValue: null })
 
-      await fundInputs(wrapper).valueInput.setValue('500')
+      await fundInputs(wrapper).valueInput.setValue('500,00')
       expect(buttonLabelled(wrapper, 'Salvar').attributes('disabled')).toBeUndefined()
     })
 
@@ -279,17 +281,6 @@ describe('UpdatePriceModal', () => {
       await valueInput.setValue('')
       await administrationInput.setValue('')
       await performanceInput.setValue('')
-
-      expect(buttonLabelled(wrapper, 'Salvar').attributes('disabled')).toBeDefined()
-    })
-
-    it.each([
-      ['administration', 1],
-      ['performance', 2],
-    ])('disables Salvar when the %s rate is negative', async (_label, index) => {
-      const wrapper = mountModal({ kind: 'FUNDS', initialValue: 1000 })
-
-      await wrapper.findAll('input[type="number"]')[index].setValue('-1')
 
       expect(buttonLabelled(wrapper, 'Salvar').attributes('disabled')).toBeDefined()
     })
@@ -310,24 +301,34 @@ describe('UpdatePriceModal', () => {
     expect(wrapper.find('.button.is-static').text()).toBe('US$')
   })
 
-  it('disables Salvar when the field is cleared or negative', async () => {
+  it('disables Salvar when the field is cleared', async () => {
     const wrapper = mountModal()
 
     await priceInput(wrapper).setValue('')
     expect(buttonLabelled(wrapper, 'Salvar').attributes('disabled')).toBeDefined()
 
-    await priceInput(wrapper).setValue('-1')
-    expect(buttonLabelled(wrapper, 'Salvar').attributes('disabled')).toBeDefined()
-
-    await priceInput(wrapper).setValue('12')
+    await priceInput(wrapper).setValue('12,00')
     expect(buttonLabelled(wrapper, 'Salvar').attributes('disabled')).toBeUndefined()
+  })
+
+  it('shows every decimal of a stock price and keeps them when saved untouched', async () => {
+    vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue({} as never)
+    const wrapper = mountModal({ initialValue: 12.3456 })
+
+    expect((priceInput(wrapper).element as HTMLInputElement).value).toBe('12,3456')
+    await buttonLabelled(wrapper, 'Salvar').trigger('click')
+    await flushPromises()
+
+    expect(holdingsApi.updateStockHolding).toHaveBeenCalledWith('wallet-1', 'holding-1', {
+      currentPrice: 12.3456,
+    })
   })
 
   it('accepts a zero price, which the component treats as valid', async () => {
     vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue({} as never)
     const wrapper = mountModal()
 
-    await priceInput(wrapper).setValue('0')
+    await priceInput(wrapper).setValue('0,00')
     await buttonLabelled(wrapper, 'Salvar').trigger('click')
     await flushPromises()
 
@@ -340,7 +341,7 @@ describe('UpdatePriceModal', () => {
     vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue({} as never)
     const wrapper = mountModal({ kind: 'STOCKS' })
 
-    await priceInput(wrapper).setValue('41.25')
+    await priceInput(wrapper).setValue('41,25')
     await buttonLabelled(wrapper, 'Salvar').trigger('click')
     await flushPromises()
 
@@ -355,7 +356,7 @@ describe('UpdatePriceModal', () => {
     vi.mocked(holdingsApi.updateCryptoHolding).mockResolvedValue({} as never)
     const wrapper = mountModal({ kind: 'CRYPTO', initialValue: 300000 })
 
-    await priceInput(wrapper).setValue('312000')
+    await priceInput(wrapper).setValue('312000,00')
     await buttonLabelled(wrapper, 'Salvar').trigger('click')
     await flushPromises()
 
@@ -370,7 +371,7 @@ describe('UpdatePriceModal', () => {
     vi.mocked(holdingsApi.updateFundHolding).mockResolvedValue({} as never)
     const wrapper = mountModal({ kind: 'FUNDS', initialValue: 1000 })
 
-    await priceInput(wrapper).setValue('1080.5')
+    await priceInput(wrapper).setValue('1080,50')
     await buttonLabelled(wrapper, 'Salvar').trigger('click')
     await flushPromises()
 
