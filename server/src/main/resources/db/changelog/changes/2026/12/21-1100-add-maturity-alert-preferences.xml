@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="21-1100-1" author="${claude}">
+        <comment>
+            Each user's choice about the fund maturity reminder (issue #676): whether it is on and how
+            many days before the maturity the first email goes out. The column defaults also apply to
+            the rows that already exist, so every user starts with the reminder on, 30 days ahead.
+        </comment>
+        <sql>
+            ALTER TABLE system.notification_preferences
+                ADD COLUMN maturity_alert_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+                ADD COLUMN maturity_alert_days_before INTEGER NOT NULL DEFAULT 30
+                    CHECK (maturity_alert_days_before BETWEEN 1 AND 365);
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE system.notification_preferences
+                    DROP COLUMN maturity_alert_days_before,
+                    DROP COLUMN maturity_alert_enabled;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="21-1100-2" author="${claude}">
+        <comment>
+            Let system.notification_deliveries record the fund maturity reminder (issue #676). The
+            rollback deletes the reminders already recorded, because the previous check refuses them.
+        </comment>
+        <sql>
+            ALTER TABLE system.notification_deliveries
+                DROP CONSTRAINT notification_deliveries_kind_check,
+                ADD CONSTRAINT notification_deliveries_kind_check
+                    CHECK (kind IN ('DAILY_REPORT', 'WEEKLY_REPORT', 'BIWEEKLY_REPORT', 'MONTH_END_REPORT', 'FROZEN_ALERT', 'MATURITY_ALERT'));
+        </sql>
+        <rollback>
+            <sql>
+                DELETE FROM system.notification_deliveries WHERE kind = 'MATURITY_ALERT';
+
+                ALTER TABLE system.notification_deliveries
+                    DROP CONSTRAINT notification_deliveries_kind_check,
+                    ADD CONSTRAINT notification_deliveries_kind_check
+                        CHECK (kind IN ('DAILY_REPORT', 'WEEKLY_REPORT', 'BIWEEKLY_REPORT', 'MONTH_END_REPORT', 'FROZEN_ALERT'));
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
