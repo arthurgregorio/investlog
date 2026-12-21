@@ -38,8 +38,9 @@ function field(mode: NumberInputMode, initialText = '') {
       return actions
     },
     moveTo(marked: string) {
-      expect(marked.replace('|', '')).toBe(state.text)
-      state.caret = marked.indexOf('|')
+      const [beforeCaret, afterCaret] = marked.split('|')
+      expect(beforeCaret + afterCaret).toBe(state.text)
+      state.caret = beforeCaret.length
       return actions
     },
     shown: () => `${state.text.slice(0, state.caret)}|${state.text.slice(state.caret)}`,
