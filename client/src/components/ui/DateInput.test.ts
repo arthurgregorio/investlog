@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import DateInput from './DateInput.vue'
 
@@ -9,8 +9,22 @@ describe('DateInput', () => {
       attachTo: document.body,
     })
 
-    expect(wrapper.get('input').element.value).toContain('15')
+    expect(wrapper.get('input').element.value).toBe('15/03/2026')
     wrapper.unmount()
+  })
+
+  it('shows dd/MM/yyyy on a phone instead of the native input, which follows the browser language', () => {
+    const userAgent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Android')
+    const wrapper = mount(DateInput, {
+      props: { modelValue: new Date(2026, 2, 5) },
+      attachTo: document.body,
+    })
+
+    expect(wrapper.get('input').attributes('type')).toBe('text')
+    expect(wrapper.get('input').attributes('inputmode')).toBe('none')
+    expect(wrapper.get('input').element.value).toBe('05/03/2026')
+    wrapper.unmount()
+    userAgent.mockRestore()
   })
 
   it('emits the picked date when the underlying datepicker changes', async () => {

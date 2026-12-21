@@ -121,7 +121,7 @@ describe('CashReconciliationCard', () => {
     expect(wrapper.get('[data-testid="reconciliation-cash"]').text()).toBe('US$ 1.000,00')
     expect(
       wrapper.findAll('[data-testid="reconciliation-source"]').map((source) => source.text()),
-    ).toEqual(['NVDA6 out 2026US$ 420,00', 'Apple15 set 2026US$ 580,00'])
+    ).toEqual(['NVDA06/10/2026US$ 420,00', 'Apple15/09/2026US$ 580,00'])
   })
 
   it('describes the suggestion and fills the first line from it', async () => {

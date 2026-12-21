@@ -98,7 +98,7 @@ describe('WithdrawalsTable', () => {
   it('shows a stock withdrawal with its unit price, costs and profit percentage', () => {
     const row = mountTable([stockWithdrawal]).get('[data-testid="withdrawal-row"]')
 
-    expect(row.text()).toContain('19 set 2026')
+    expect(row.text()).toContain('19/09/2026')
     expect(row.text()).toContain('PETR4')
     expect(row.text()).toContain('Petrobras · Ações')
     expect(cell(row, 'withdrawal-quantity')).toBe('40')

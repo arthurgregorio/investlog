@@ -39,7 +39,7 @@ describe('WalletPerformanceCard', () => {
     const chart = mountCard(withHistory).findComponent(AreaChart)
 
     expect(chart.props('data')).toEqual([4500, 4750])
-    expect(chart.props('xLabels')).toEqual(['18 set 2026', '19 set 2026'])
+    expect(chart.props('xLabels')).toEqual(['18/09/2026', '19/09/2026'])
   })
 
   it('labels the axis compactly in the wallet currency', () => {

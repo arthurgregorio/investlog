@@ -218,7 +218,7 @@ describe('AddPositionModal', () => {
       const wrapper = mountEditModal('STOCKS', lot, 'PETR4 · Carteira B3')
 
       expect(document.body.textContent).toContain('Editar compra')
-      expect(document.body.textContent).toContain('PETR4 · Carteira B3 · registrada em 12 jan 2026')
+      expect(document.body.textContent).toContain('PETR4 · Carteira B3 · registrada em 12/01/2026')
       const [quantityInput, priceInput] = wrapper.findAll<HTMLInputElement>('input[type="number"]')
       expect(Number(quantityInput.element.value)).toBe(300)
       expect(Number(priceInput.element.value)).toBe(25.1)
@@ -229,7 +229,7 @@ describe('AddPositionModal', () => {
       const wrapper = mountEditModal('FUNDS', contribution)
 
       expect(document.body.textContent).toContain('Editar aporte')
-      expect(document.body.textContent).toContain('registrada em 10 jan 2026')
+      expect(document.body.textContent).toContain('registrada em 10/01/2026')
       expect(Number(wrapper.get<HTMLInputElement>('input[type="number"]').element.value)).toBe(4000)
       expect(wrapper.get('[data-testid="position-total"]').text()).toContain('Total aportado')
     })

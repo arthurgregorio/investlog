@@ -4,6 +4,12 @@ const twoDecimalFormatter = new Intl.NumberFormat('pt-BR', {
   maximumFractionDigits: 2,
 })
 const quantityFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 8 })
+const calendarDateFormatter = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+})
+const timeFormatter = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 export const fmt = {
@@ -24,9 +30,11 @@ export const fmt = {
   pct: (v: number) => fmt.decimal(v) + '%',
   pctSigned: (v: number) => (v >= 0 ? '+' : '−') + twoDecimalFormatter.format(Math.abs(v)) + '%',
   qty: (v: number) => (Number.isInteger(v) ? String(v) : quantityFormatter.format(v)),
-  date: (iso: string) => {
-    const d = new Date(iso + 'T00:00:00')
-    return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+  calendarDate: (date: Date) => calendarDateFormatter.format(date),
+  date: (iso: string) => fmt.calendarDate(new Date(iso + 'T00:00:00')),
+  dateTime: (iso: string) => {
+    const instant = new Date(iso)
+    return `${fmt.calendarDate(instant)} às ${timeFormatter.format(instant)}`
   },
   dateShort: (iso: string) => {
     const d = new Date(iso + 'T00:00:00')

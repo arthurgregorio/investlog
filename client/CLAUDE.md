@@ -373,7 +373,7 @@ existing access, not for handling new signups (those stay on approve/delete).
 
 ### Composables
 
-- `useFormat` — pure pt-BR formatting helpers (money, signed money, percent, quantity, date).
+- `useFormat` — pure pt-BR formatting helpers (money, signed money, percent, quantity, date). A full date always reads `dd/MM/yyyy` and no component formats one on its own: `fmt.date` takes an ISO date, `fmt.calendarDate` a `Date`, and `fmt.dateTime` an ISO instant (`dd/MM/yyyy às HH:mm`). `fmt.dateShort` (`dez/26`) is only for labels that name a month. `DateInput` turns off Buefy's native phone input, which would follow the browser's language. Its `inputmode="none"` keeps the on-screen keyboard from covering the calendar.
 - `useAddInvestmentForm` — reactive form state/validation/submit for the add-investment modal;
   uses `walletsStore` + `typesListStore`; submits directly to the API. One `typeId` and one `segmentId` serve every kind: the type is picked from `typesForKind(kind)` (required for stocks and funds, optional for crypto and preselected there only when exactly one crypto type exists) and the segment is optional.
 - `useReinvestForm` / `useMoveHoldingsForm` — form state, derived amounts, validation, `load()` and

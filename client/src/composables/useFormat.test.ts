@@ -71,10 +71,19 @@ describe('fmt.qty', () => {
   })
 })
 
-describe('fmt.date and fmt.dateShort', () => {
-  it('formats an ISO date with the day, month abbreviation and year', () => {
-    expect(fmt.date('2026-03-07')).toBe('7 mar 2026')
-    expect(fmt.date('2025-12-31')).toBe('31 dez 2025')
+describe('fmt dates', () => {
+  it('formats an ISO date as dd/MM/yyyy', () => {
+    expect(fmt.date('2026-03-07')).toBe('07/03/2026')
+    expect(fmt.date('2025-12-31')).toBe('31/12/2025')
+  })
+
+  it('formats a Date as dd/MM/yyyy', () => {
+    expect(fmt.calendarDate(new Date(2026, 11, 1))).toBe('01/12/2026')
+  })
+
+  it('formats an instant as dd/MM/yyyy às HH:mm in the local time zone', () => {
+    expect(fmt.dateTime(new Date(2026, 11, 1, 14, 30).toISOString())).toBe('01/12/2026 às 14:30')
+    expect(fmt.dateTime(new Date(2026, 2, 7, 0, 5).toISOString())).toBe('07/03/2026 às 00:05')
   })
 
   it('formats an ISO date as month abbreviation and two-digit year', () => {
