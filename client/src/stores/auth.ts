@@ -7,7 +7,10 @@ import { resetUserStores } from '@/stores/resetUserStores'
 import type { SessionResponse, TotpEnrollResponse } from '@/types'
 
 export type LoginStatus =
-  'authenticated' | 'needs_enrollment' | 'totp_required' | 'invalid_totp_code'
+  | 'authenticated'
+  | 'needs_enrollment'
+  | 'totp_required'
+  | 'invalid_totp_code'
 
 export type SessionEndReason = 'inactivity' | 'expired' | 'password-recovered'
 
