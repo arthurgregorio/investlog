@@ -13,7 +13,13 @@ export const apiClient = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-const SILENT_ERROR_CODES = new Set(['totp_required', 'invalid_totp_code', 'invalid_credentials'])
+const SILENT_ERROR_CODES = new Set([
+  'totp_required',
+  'invalid_totp_code',
+  'invalid_credentials',
+  'too_many_recovery_attempts',
+  'invalid_token',
+])
 
 // 401s from these endpoints are user-facing form outcomes (wrong password/code) that the
 // calling view already reports inline — not a dead/expired session, so they're never silenced
@@ -36,7 +42,12 @@ function isSessionProbe(url: string | undefined): boolean {
 // These endpoints' callers read `response.data.errors` themselves and show the specific
 // field-validation message inline, next to the password input — the generic toast would just
 // be redundant noise on top of that. Every other endpoint keeps the toast as its only feedback.
-const PASSWORD_VALIDATION_ENDPOINTS = [/^\/auth\/register$/, /^\/profile\/password$/, /^\/users\/[^/]+\/password$/]
+const PASSWORD_VALIDATION_ENDPOINTS = [
+  /^\/auth\/register$/,
+  /^\/auth\/recover-password$/,
+  /^\/profile\/password$/,
+  /^\/users\/[^/]+\/password$/,
+]
 
 function isPasswordValidationRequest(url: string | undefined): boolean {
   return url !== undefined && PASSWORD_VALIDATION_ENDPOINTS.some((pattern) => pattern.test(url))

@@ -354,6 +354,7 @@ export interface MailSettingsRequest {
 export interface AuthConfigResponse {
   googleAuthEnabled: boolean
   demoModeEnabled: boolean
+  passwordRecoveryEnabled: boolean
 }
 
 export interface UserAdminResponse {

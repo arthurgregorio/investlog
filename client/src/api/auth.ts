@@ -58,6 +58,14 @@ export const authApi = {
   fetchConfig(): Promise<AuthConfigResponse> {
     return apiClient.get<AuthConfigResponse>('/auth/config').then((response) => response.data)
   },
+  forgotPassword(email: string): Promise<void> {
+    return apiClient.post('/auth/forgot-password', { email }).then(() => undefined)
+  },
+  recoverPassword(token: string, email: string, password: string): Promise<void> {
+    return apiClient
+      .post('/auth/recover-password', { token, email, password })
+      .then(() => undefined)
+  },
   linkGoogleAccount(linkToken: string, password: string): Promise<SessionResponse> {
     return apiClient
       .post<SessionResponse>('/auth/google/link', { linkToken, password })

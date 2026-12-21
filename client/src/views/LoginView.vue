@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import AuthAside from '@/components/auth/AuthAside.vue'
+import AuthLayout from '@/components/auth/AuthLayout.vue'
 import CredentialsStep from '@/components/auth/CredentialsStep.vue'
 import GoogleLinkStep from '@/components/auth/GoogleLinkStep.vue'
 import RegisterStep from '@/components/auth/RegisterStep.vue'
 import TotpEnrollStep from '@/components/auth/TotpEnrollStep.vue'
 import TotpVerifyStep from '@/components/auth/TotpVerifyStep.vue'
-import LogoMark from '@/components/icons/LogoMark.vue'
 import { useLoginFlow } from '@/composables/useLoginFlow'
 
 const {
@@ -13,9 +12,10 @@ const {
   email,
   password,
   error,
-  sessionNotice,
+  notice,
   submitting,
   googleAuthEnabled,
+  passwordRecoveryEnabled,
   qrCodeDataUri,
   title,
   subtitle,
@@ -29,67 +29,53 @@ const {
 </script>
 
 <template>
-  <div class="auth-root">
-    <AuthAside />
+  <AuthLayout :title="title" :subtitle="subtitle">
+    <p
+      v-if="notice && step === 'credentials'"
+      class="notification is-light"
+      :class="notice.type"
+      data-testid="login-notice"
+    >
+      {{ notice.message }}
+    </p>
 
-    <main class="auth-main">
-      <div class="auth-card">
-        <div class="auth-card-brand">
-          <span class="brand-mark"><LogoMark :size="20" /></span>
-          <span class="brand-name">Invest<b>Log</b></span>
-        </div>
+    <p v-if="error" class="auth-error">{{ error }}</p>
 
-        <div class="auth-head">
-          <h1 class="auth-title">{{ title }}</h1>
-          <p class="auth-sub">{{ subtitle }}</p>
-        </div>
+    <CredentialsStep
+      v-if="step === 'credentials'"
+      v-model:email="email"
+      v-model:password="password"
+      :submitting="submitting"
+      :google-auth-enabled="googleAuthEnabled"
+      :password-recovery-enabled="passwordRecoveryEnabled"
+      @submit="submitCredentials"
+      @toggle-register="toggleRegister"
+    />
 
-        <p
-          v-if="sessionNotice && step === 'credentials'"
-          class="notification is-info is-light"
-          data-testid="session-notice"
-        >
-          {{ sessionNotice }}
-        </p>
+    <RegisterStep
+      v-else-if="step === 'register'"
+      v-model:email="email"
+      v-model:password="password"
+      :submitting="submitting"
+      @submit="submitRegistration"
+      @toggle-register="toggleRegister"
+    />
 
-        <p v-if="error" class="auth-error">{{ error }}</p>
+    <TotpEnrollStep
+      v-else-if="step === 'enroll'"
+      :submitting="submitting"
+      :qr-code-data-uri="qrCodeDataUri"
+      :invalid="Boolean(error)"
+      @submit="submitEnrollment"
+    />
 
-        <CredentialsStep
-          v-if="step === 'credentials'"
-          v-model:email="email"
-          v-model:password="password"
-          :submitting="submitting"
-          :google-auth-enabled="googleAuthEnabled"
-          @submit="submitCredentials"
-          @toggle-register="toggleRegister"
-        />
+    <TotpVerifyStep
+      v-else-if="step === 'totp'"
+      :submitting="submitting"
+      :invalid="Boolean(error)"
+      @submit="submitTotpCode"
+    />
 
-        <RegisterStep
-          v-else-if="step === 'register'"
-          v-model:email="email"
-          v-model:password="password"
-          :submitting="submitting"
-          @submit="submitRegistration"
-          @toggle-register="toggleRegister"
-        />
-
-        <TotpEnrollStep
-          v-else-if="step === 'enroll'"
-          :submitting="submitting"
-          :qr-code-data-uri="qrCodeDataUri"
-          :invalid="Boolean(error)"
-          @submit="submitEnrollment"
-        />
-
-        <TotpVerifyStep
-          v-else-if="step === 'totp'"
-          :submitting="submitting"
-          :invalid="Boolean(error)"
-          @submit="submitTotpCode"
-        />
-
-        <GoogleLinkStep v-else :submitting="submitting" @submit="submitGoogleLink" />
-      </div>
-    </main>
-  </div>
+    <GoogleLinkStep v-else :submitting="submitting" @submit="submitGoogleLink" />
+  </AuthLayout>
 </template>

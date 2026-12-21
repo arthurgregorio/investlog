@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, RouterLinkStub } from '@vue/test-utils'
 import CredentialsStep from './CredentialsStep.vue'
 
 function mountStep(props: Partial<InstanceType<typeof CredentialsStep>['$props']> = {}) {
@@ -9,8 +9,10 @@ function mountStep(props: Partial<InstanceType<typeof CredentialsStep>['$props']
       password: '',
       submitting: false,
       googleAuthEnabled: false,
+      passwordRecoveryEnabled: false,
       ...props,
     },
+    global: { stubs: { RouterLink: RouterLinkStub } },
   })
 }
 
@@ -93,6 +95,15 @@ describe('CredentialsStep', () => {
     const wrapper = mountStep({ googleAuthEnabled: true })
 
     expect(wrapper.find('.auth-divider').text()).toBe('ou')
+  })
+
+  it('links to the password recovery beside the password label only when it is enabled', () => {
+    const enabled = mountStep({ passwordRecoveryEnabled: true })
+    const link = enabled.findComponent(RouterLinkStub)
+    expect(link.text()).toBe('Esqueci a senha')
+    expect(link.props('to')).toEqual({ name: 'forgot-password' })
+
+    expect(mountStep().findComponent(RouterLinkStub).exists()).toBe(false)
   })
 
   it('hides the Google button when Google auth is disabled', () => {
