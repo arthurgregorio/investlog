@@ -1,8 +1,10 @@
 package br.com.investlog.server.auth.rest
 
 import br.com.investlog.server.auth.rest.payloads.AuthConfigResponse
+import br.com.investlog.server.auth.rest.payloads.ForgotPasswordRequest
 import br.com.investlog.server.auth.rest.payloads.GoogleAccountLinkRequest
 import br.com.investlog.server.auth.rest.payloads.LoginRequest
+import br.com.investlog.server.auth.rest.payloads.RecoverPasswordRequest
 import br.com.investlog.server.auth.rest.payloads.RegisterRequest
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollRequest
@@ -12,6 +14,7 @@ import br.com.investlog.server.auth.rest.payloads.TotpVerifyRequest
 import br.com.investlog.server.auth.rest.payloads.TrustedDeviceResponse
 import br.com.investlog.server.auth.services.AuthService
 import br.com.investlog.server.auth.services.LoginResult
+import br.com.investlog.server.auth.services.PasswordRecoveryService
 import br.com.investlog.server.auth.services.TrustedDeviceService
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -32,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController
 class AuthController(
     private val authService: AuthService,
     private val trustedDeviceService: TrustedDeviceService,
+    private val passwordRecoveryService: PasswordRecoveryService,
 ) {
 
     @PostMapping("/login")
@@ -87,6 +91,18 @@ class AuthController(
     fun register(@Valid @RequestBody request: RegisterRequest, servletRequest: HttpServletRequest): ResponseEntity<Void> {
         authService.register(request, servletRequest)
         return ResponseEntity.status(HttpStatus.CREATED).build()
+    }
+
+    @PostMapping("/forgot-password")
+    fun forgotPassword(@Valid @RequestBody request: ForgotPasswordRequest, servletRequest: HttpServletRequest): ResponseEntity<Void> {
+        passwordRecoveryService.requestRecovery(request, servletRequest)
+        return ResponseEntity.accepted().build()
+    }
+
+    @PostMapping("/recover-password")
+    fun recoverPassword(@Valid @RequestBody request: RecoverPasswordRequest): ResponseEntity<Void> {
+        passwordRecoveryService.recover(request)
+        return ResponseEntity.noContent().build()
     }
 
     @PostMapping("/google/link")

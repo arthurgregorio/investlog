@@ -24,6 +24,7 @@ data class InvestlogConfigurations(
         val trustedDevice: TrustedDevice,
         val ipLockout: IpLockout = IpLockout(),
         val registrationLimit: RegistrationLimit = RegistrationLimit(),
+        val recoveryLimit: RecoveryLimit = RecoveryLimit(),
         val clientIp: ClientIp = ClientIp(),
     ) {
         data class Totp(
@@ -48,6 +49,12 @@ data class InvestlogConfigurations(
         )
 
         data class RegistrationLimit(
+            val maxAttempts: Int = 10,
+            val baseDuration: Duration = Duration.ofMinutes(15),
+            val failureWindow: Duration = Duration.ofHours(1),
+        )
+
+        data class RecoveryLimit(
             val maxAttempts: Int = 10,
             val baseDuration: Duration = Duration.ofMinutes(15),
             val failureWindow: Duration = Duration.ofHours(1),

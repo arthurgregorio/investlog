@@ -11,6 +11,7 @@ import br.com.investlog.server.shared.exceptions.InvalidCashOperationException
 import br.com.investlog.server.shared.exceptions.InvalidCredentialsException
 import br.com.investlog.server.shared.exceptions.InvalidLotUpdateException
 import br.com.investlog.server.shared.exceptions.InvalidMailSettingsException
+import br.com.investlog.server.shared.exceptions.InvalidRecoveryTokenException
 import br.com.investlog.server.shared.exceptions.InvalidReinvestmentException
 import br.com.investlog.server.shared.exceptions.InvalidStrategyException
 import br.com.investlog.server.shared.exceptions.InvalidTotpCodeException
@@ -21,6 +22,7 @@ import br.com.investlog.server.shared.exceptions.MailDeliveryException
 import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.shared.exceptions.SelfActionNotAllowedException
 import br.com.investlog.server.shared.exceptions.TooManyLoginAttemptsException
+import br.com.investlog.server.shared.exceptions.TooManyRecoveryAttemptsException
 import br.com.investlog.server.shared.exceptions.TooManyRegistrationAttemptsException
 import br.com.investlog.server.shared.exceptions.TooManyTotpAttemptsException
 import br.com.investlog.server.shared.exceptions.TotpAlreadyEnabledException
@@ -285,6 +287,30 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
 
         val problemDetail = ProblemDetail.forStatusAndDetail(TOO_MANY_REQUESTS, message)
         problemDetail.setProperty("error", "too_many_registration_attempts")
+        problemDetail.setProperty("timestamp", Instant.now())
+
+        return problemDetail
+    }
+
+    @ExceptionHandler(TooManyRecoveryAttemptsException::class)
+    fun handleTooManyRecoveryAttempts(ex: TooManyRecoveryAttemptsException): ProblemDetail {
+
+        val message = ex.message ?: "Muitos pedidos de recuperação de senha"
+
+        val problemDetail = ProblemDetail.forStatusAndDetail(TOO_MANY_REQUESTS, message)
+        problemDetail.setProperty("error", "too_many_recovery_attempts")
+        problemDetail.setProperty("timestamp", Instant.now())
+
+        return problemDetail
+    }
+
+    @ExceptionHandler(InvalidRecoveryTokenException::class)
+    fun handleInvalidRecoveryToken(ex: InvalidRecoveryTokenException): ProblemDetail {
+
+        val message = ex.message ?: "Link de recuperação inválido"
+
+        val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, message)
+        problemDetail.setProperty("error", "invalid_token")
         problemDetail.setProperty("timestamp", Instant.now())
 
         return problemDetail

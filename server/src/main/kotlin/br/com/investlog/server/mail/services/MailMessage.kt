@@ -8,4 +8,8 @@ data class MailMessage(
     val templateName: String,
     val variables: Map<String, Any?> = emptyMap(),
     val accentColor: AccentColor = AccentColor.BLUE,
-)
+) {
+
+    // Spring logs published events through toString(), and the variables can carry a password recovery link
+    override fun toString(): String = "MailMessage(to=$to, subject=$subject, templateName=$templateName)"
+}
