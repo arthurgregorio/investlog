@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useTypesListStore } from '@/stores/typesList'
 import type { AssetType, HoldingType } from '@/types'
 import { expectDialogShowsLiterally } from '@/test/expectDialogShowsLiterally'
+import { waitForDialogToClose } from '@/test/waitForDialogToClose'
 
 vi.mock('@/api/assetTypes', () => ({ assetTypesApi: {} }))
 
@@ -60,7 +61,7 @@ async function answerPrompt(value: string, confirmLabel: string) {
   input.value = value
   input.dispatchEvent(new Event('input', { bubbles: true }))
   bodyButton(confirmLabel)?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-  await flushPromises()
+  await waitForDialogToClose()
 }
 
 async function confirmDialog(label: string) {
