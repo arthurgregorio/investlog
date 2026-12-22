@@ -7,6 +7,7 @@ import NumberInput from '@/components/ui/NumberInput.vue'
 import { cashApi } from '@/api/cash'
 import { fmt } from '@/composables/useFormat'
 import { problemDetailMessage } from '@/utils/apiErrors'
+import { toIsoDate } from '@/utils/isoDate'
 
 const props = defineProps<{
   walletId: string
@@ -53,7 +54,7 @@ async function submit() {
   const trimmedBankName = bankName.value.trim()
   try {
     await cashApi.withdrawToBank(props.walletId, {
-      withdrawalDate: date.value.toISOString().slice(0, 10),
+      withdrawalDate: toIsoDate(date.value),
       amount: withdrawnAmount.value,
       ...(trimmedBankName ? { bankName: trimmedBankName } : {}),
     })

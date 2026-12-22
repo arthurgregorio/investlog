@@ -10,6 +10,7 @@ import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
 import { problemDetailMessage } from '@/utils/apiErrors'
 import { crossRate } from '@/utils/crossRate'
+import { toIsoDate } from '@/utils/isoDate'
 import { walletOptionLabel } from '@/utils/walletTypes'
 
 const props = defineProps<{
@@ -73,7 +74,7 @@ async function submit() {
   try {
     await cashApi.transfer(props.walletId, {
       destinationWalletId: destination.value.id,
-      transferDate: date.value.toISOString().slice(0, 10),
+      transferDate: toIsoDate(date.value),
       amount: Number(amount.value),
       ...(crossCurrency.value ? { rate: Number(rate.value) } : {}),
     })
