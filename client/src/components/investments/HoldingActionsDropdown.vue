@@ -3,9 +3,11 @@ defineProps<{
   isFund: boolean
   isFrozen: boolean
   isAdmin: boolean
+  takesIncome: boolean
 }>()
 
 const emit = defineEmits<{
+  'record-income': []
   'update-price': []
   'edit-tags': []
   'edit-maturity': []
@@ -24,6 +26,14 @@ const emit = defineEmits<{
     </template>
 
     <p class="actions-group-label" aria-hidden="true">Movimentar</p>
+    <b-dropdown-item
+      v-if="takesIncome"
+      aria-role="listitem"
+      data-testid="holding-income"
+      @click="emit('record-income')"
+    >
+      <b-icon icon="hand-coin-outline" size="is-small" /> Registrar provento
+    </b-dropdown-item>
     <b-dropdown-item aria-role="listitem" data-testid="holding-withdraw" @click="emit('withdraw')">
       <b-icon icon="cash-minus" size="is-small" />
       {{ isFund ? 'Resgatar' : 'Vender / resgatar' }}

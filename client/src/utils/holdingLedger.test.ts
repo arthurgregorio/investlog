@@ -31,6 +31,8 @@ describe('toLedgerRow', () => {
       amount: 7530,
       profit: null,
       incomeType: null,
+      grossAmount: null,
+      tax: null,
     })
   })
 
@@ -43,6 +45,7 @@ describe('toLedgerRow', () => {
 
       expect(row.quantity).toBe(-150)
       expect(row.costs).toBe(130)
+      expect(row.tax).toBeNull()
       expect(row.amount).toBe(4445)
       expect(row.profit).toBe(206)
     },
@@ -71,6 +74,8 @@ describe('toLedgerRow', () => {
 
     expect(row.costs).toBeNull()
     expect(row.amount).toBe(309.4)
+    expect(row.grossAmount).toBe(364)
+    expect(row.tax).toBe(54.6)
     expect(row.incomeType).toBe('INTEREST_ON_EQUITY')
   })
 })

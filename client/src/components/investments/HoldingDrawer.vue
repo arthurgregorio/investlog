@@ -6,6 +6,7 @@ import WithdrawModal from '@/components/investments/WithdrawModal.vue'
 import ReinvestModal from '@/components/investments/ReinvestModal.vue'
 import EditHoldingTagsModal from '@/components/investments/EditHoldingTagsModal.vue'
 import EditMaturityModal from '@/components/investments/EditMaturityModal.vue'
+import IncomeModal from '@/components/investments/IncomeModal.vue'
 import MoveHoldingsModal from '@/components/investments/MoveHoldingsModal.vue'
 import HoldingActionsDropdown from '@/components/investments/HoldingActionsDropdown.vue'
 import HoldingLedgerTable from '@/components/investments/HoldingLedgerTable.vue'
@@ -17,14 +18,17 @@ import { useDisplayMoney } from '@/composables/useDisplayMoney'
 import { fmt } from '@/composables/useFormat'
 import { useHoldingDetail } from '@/composables/useHoldingDetail'
 import { useAuthStore } from '@/stores/auth'
+import { useWalletsStore } from '@/stores/wallets'
 import { holdingTypeLabel } from '@/utils/holdingLabels'
 import { badgeColor } from '@/utils/walletTypes'
 import type { LedgerRow } from '@/utils/holdingLedger'
-import type { FundHoldingDetail, HoldingRow } from '@/types'
+import type { FundHoldingDetail, HoldingRow, IncomeValues, StockHoldingDetail } from '@/types'
 
 type HoldingModal =
   | 'addPosition'
   | 'editPurchase'
+  | 'recordIncome'
+  | 'editIncome'
   | 'updatePrice'
   | 'editTags'
   | 'editMaturity'
@@ -37,6 +41,7 @@ interface DrawerStat {
   label: string
   value?: string
   signedAmount?: number | null
+  currency?: string
 }
 
 const props = defineProps<{ row: HoldingRow; convertToDisplayCurrency: boolean }>()
@@ -48,6 +53,7 @@ const emit = defineEmits<{
 }>()
 
 const auth = useAuthStore()
+const walletsStore = useWalletsStore()
 const { displayAmount, formatDisplayAmount } = useDisplayMoney()
 const {
   detail,
@@ -64,17 +70,25 @@ const {
   confirmRemoveHolding,
   confirmRemoveEntry,
   confirmRemoveWithdrawal,
+  confirmRemoveIncome,
+  refreshAfterIncomeChange,
 } = useHoldingDetail(() => props.row, {
   onChanged: () => emit('positionAdded'),
   onRemoved: () => emit('deleted'),
+  onCashChanged: () => void walletsStore.refresh(),
 })
 
 const titleId = useId()
 const panel = useTemplateRef<HTMLElement>('panel')
 const activeModal = ref<HoldingModal | null>(null)
 const editedPurchase = ref<PositionEntry | null>(null)
+const editedIncome = ref<(IncomeValues & { id: string }) | null>(null)
 
 const displayName = computed(() => props.row.ticker ?? props.row.name)
+
+const stockDetail = computed(() =>
+  props.row.kind === 'STOCKS' ? (detail.value as StockHoldingDetail | null) : null,
+)
 
 const fundDetail = computed(() =>
   isFund.value && detail.value ? (detail.value as FundHoldingDetail) : null,
@@ -103,6 +117,23 @@ const realizedResult = computed(() => {
   return profit == null
     ? null
     : displayAmount(profit, props.row.walletCurrency, props.convertToDisplayCurrency)
+})
+
+const incomeStats = computed<DrawerStat[]>(() => {
+  if (!stockDetail.value) return []
+  const total = stockDetail.value.incomeTotal
+  const received =
+    total == null
+      ? null
+      : displayAmount(total, props.row.walletCurrency, props.convertToDisplayCurrency)
+  return [
+    {
+      testId: 'stat-income',
+      label: 'Proventos recebidos',
+      signedAmount: received?.amount ?? null,
+      currency: received?.currency,
+    },
+  ]
 })
 
 const stats = computed<DrawerStat[]>(() => {
@@ -144,7 +175,9 @@ const stats = computed<DrawerStat[]>(() => {
       testId: 'stat-realized-result',
       label: 'Resultado realizado',
       signedAmount: realizedResult.value?.amount ?? null,
+      currency: realizedResult.value?.currency,
     },
+    ...incomeStats.value,
     { testId: 'stat-first-movement', label: 'Primeira compra', value: firstMovementDate.value },
   ]
 })
@@ -166,6 +199,7 @@ function closeOnBackdrop(event: MouseEvent) {
 function closeModal() {
   activeModal.value = null
   editedPurchase.value = null
+  editedIncome.value = null
 }
 
 function editPurchase(entry: LedgerRow) {
@@ -177,6 +211,17 @@ function editPurchase(entry: LedgerRow) {
     amount: entry.amount,
   }
   activeModal.value = 'editPurchase'
+}
+
+function editIncome(entry: LedgerRow) {
+  editedIncome.value = {
+    id: entry.id,
+    incomeDate: entry.date,
+    type: entry.incomeType!,
+    grossAmount: entry.grossAmount!,
+    tax: entry.tax ?? 0,
+  }
+  activeModal.value = 'editIncome'
 }
 
 // A full exit flips the holding to COMPLETED, which drops it out of GET /holdings. Reloading the
@@ -291,6 +336,8 @@ onMounted(() => {
             :is-fund="isFund"
             :is-frozen="row.frozen"
             :is-admin="auth.isAdmin"
+            :takes-income="row.kind === 'STOCKS'"
+            @record-income="activeModal = 'recordIncome'"
             @update-price="activeModal = 'updatePrice'"
             @edit-tags="activeModal = 'editTags'"
             @edit-maturity="activeModal = 'editMaturity'"
@@ -311,7 +358,7 @@ onMounted(() => {
               <GainChip
                 v-if="stat.signedAmount !== undefined"
                 :value="stat.signedAmount"
-                :cur="realizedResult?.currency"
+                :cur="stat.currency"
               />
               <template v-else>{{ stat.value }}</template>
             </dd>
@@ -331,6 +378,8 @@ onMounted(() => {
             @delete-purchase="confirmRemoveEntry"
             @delete-withdrawal="confirmRemoveWithdrawal"
             @edit-purchase="editPurchase"
+            @edit-income="editIncome"
+            @delete-income="confirmRemoveIncome"
             @load-more="loadMore"
           />
         </section>
@@ -348,6 +397,19 @@ onMounted(() => {
     :holding-label="`${displayName} · ${row.walletName}`"
     @added="refresh"
     @updated="refresh"
+    @close="closeModal"
+  />
+
+  <IncomeModal
+    v-if="activeModal === 'recordIncome' || activeModal === 'editIncome'"
+    :holding-id="row.id"
+    :wallet-id="row.walletId"
+    :wallet-name="row.walletName"
+    :currency="row.walletCurrency"
+    :holding-label="displayName"
+    :entry="editedIncome ?? undefined"
+    :initial-type="stockDetail?.lastIncomeType ?? undefined"
+    @saved="refreshAfterIncomeChange"
     @close="closeModal"
   />
 

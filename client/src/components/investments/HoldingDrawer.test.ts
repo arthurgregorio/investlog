@@ -5,6 +5,7 @@ import HoldingDrawer from './HoldingDrawer.vue'
 import { holdingsApi } from '@/api/holdings'
 import { resultsApi } from '@/api/results'
 import { useAuthStore } from '@/stores/auth'
+import { incomeApi } from '@/api/income'
 import { useTypesListStore } from '@/stores/typesList'
 import { useCurrencyStore } from '@/stores/currency'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
@@ -60,6 +61,10 @@ vi.mock('@/api/results', () => ({
     deleteCryptoWithdrawal: vi.fn(),
     deleteFundWithdrawal: vi.fn(),
   },
+}))
+
+vi.mock('@/api/income', () => ({
+  incomeApi: { create: vi.fn(), update: vi.fn(), remove: vi.fn() },
 }))
 
 vi.mock('@/api/reinvestments', () => ({
@@ -1166,6 +1171,7 @@ describe('HoldingDrawer', () => {
       const wrapper = await mountLoadedDrawer(frozenOf(stockRow), stockDetailWithoutWithdrawals())
 
       expect(actionLabels()).toEqual([
+        'Registrar provento',
         'Vender / resgatar',
         'Reinvestir',
         'Mover para outra carteira',
@@ -1438,6 +1444,7 @@ describe('HoldingDrawer', () => {
       expect(wrapper.get('[data-testid="holding-add-position"]').text()).toBe('Nova compra')
       expect(wrapper.find('[data-testid="holding-actions"] button').text()).toBe('Mais ações')
       expect(actionLabels()).toEqual([
+        'Registrar provento',
         'Vender / resgatar',
         'Reinvestir',
         'Mover para outra carteira',
@@ -1946,6 +1953,109 @@ describe('HoldingDrawer', () => {
         size: 30,
       })
       expect(ledgerItems(wrapper)).toHaveLength(30)
+    })
+  })
+
+  describe('payments', () => {
+    const paid = purchaseOf({
+      id: 'income-1',
+      type: 'INCOME',
+      date: '2026-12-11',
+      quantity: null,
+      unitPrice: null,
+      grossAmount: 312,
+      taxes: 54.6,
+      netAmount: 257.4,
+      incomeType: 'INTEREST_ON_EQUITY',
+    })
+
+    function paidDetail(): StockHoldingDetail {
+      return {
+        ...stockDetailWithoutWithdrawals(),
+        incomeTotal: 257.4,
+        lastIncomeType: 'INTEREST_ON_EQUITY',
+      }
+    }
+
+    function mountPaidDrawer(row: HoldingRow = stockRow) {
+      return mountLoadedDrawer(row, paidDetail(), { entries: [paid] })
+    }
+
+    async function typeGross(wrapper: VueWrapper, value: string) {
+      await modalNumberInputs(wrapper)[0].setValue(value)
+      await wrapper.get('[data-testid="income-submit"]').trigger('click')
+      await flushPromises()
+    }
+
+    it('shows what a stock has received after its realized result', async () => {
+      const wrapper = await mountPaidDrawer()
+
+      const labels = wrapper.findAll('.drawer-stat dt').map((label) => label.text())
+      expect(labels.indexOf('Proventos recebidos')).toBe(labels.indexOf('Resultado realizado') + 1)
+      expect(stat(wrapper, 'stat-income')).toBe('+R$ 257,40')
+    })
+
+    it('shows a dash for a stock with no payments', async () => {
+      const wrapper = await mountLoadedDrawer(stockRow, {
+        ...stockDetailWithoutWithdrawals(),
+        incomeTotal: null,
+      })
+
+      expect(stat(wrapper, 'stat-income')).toBe('—')
+    })
+
+    it('has neither the tile nor the action on a crypto holding', async () => {
+      const wrapper = await mountLoadedDrawer(cryptoRow, cryptoDetail())
+
+      expect(wrapper.find('[data-testid="stat-income"]').exists()).toBe(false)
+      expect(actionLabels()).not.toContain('Registrar provento')
+    })
+
+    it('records a payment on a frozen stock and reloads the history and the wallets', async () => {
+      vi.mocked(incomeApi.create).mockResolvedValue()
+      const wrapper = await mountPaidDrawer({ ...stockRow, frozen: true })
+
+      await chooseAction('Registrar provento')
+      await typeGross(wrapper, '40,00')
+
+      expect(incomeApi.create).toHaveBeenCalledWith(
+        'wallet-1',
+        'holding-1',
+        expect.objectContaining({ type: 'INTEREST_ON_EQUITY', grossAmount: 40, tax: 0 }),
+      )
+      expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
+      expect(useWalletsStore().refresh).toHaveBeenCalledTimes(1)
+      expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+      expect(document.body.querySelector('.modal-card')).toBeNull()
+    })
+
+    it('edits a payment from the history', async () => {
+      vi.mocked(incomeApi.update).mockResolvedValue()
+      const wrapper = await mountPaidDrawer()
+
+      await wrapper.get('[data-testid="ledger-edit"]').trigger('click')
+      await flushPromises()
+      expect(document.body.textContent).toContain('registrado em 11/12/2026')
+      await typeGross(wrapper, '320,00')
+
+      expect(incomeApi.update).toHaveBeenCalledWith('wallet-1', 'holding-1', 'income-1', {
+        incomeDate: '2026-12-11',
+        type: 'INTEREST_ON_EQUITY',
+        grossAmount: 320,
+        tax: 54.6,
+      })
+      expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
+    })
+
+    it('removes a payment from the history', async () => {
+      vi.mocked(incomeApi.remove).mockResolvedValue()
+      const wrapper = await mountPaidDrawer()
+
+      await wrapper.get('[data-testid="ledger-delete"]').trigger('click')
+      await confirmDialog('Remover')
+
+      expect(incomeApi.remove).toHaveBeenCalledWith('wallet-1', 'holding-1', 'income-1')
+      expect(useWalletsStore().refresh).toHaveBeenCalledTimes(1)
     })
   })
 })

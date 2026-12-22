@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useHoldingDetail } from './useHoldingDetail'
 import { holdingsApi } from '@/api/holdings'
+import { incomeApi } from '@/api/income'
 import { resultsApi } from '@/api/results'
 import type {
   CryptoHoldingDetail,
@@ -42,6 +43,8 @@ vi.mock('@/api/holdings', () => ({
     deleteFundContribution: vi.fn(),
   },
 }))
+
+vi.mock('@/api/income', () => ({ incomeApi: { remove: vi.fn() } }))
 
 vi.mock('@/api/results', () => ({
   resultsApi: {
@@ -243,7 +246,9 @@ const otherCalls = (kindCase: KindCase, pick: (other: KindCase) => ApiMock) =>
 function setup(row: HoldingRow) {
   const onChanged = vi.fn()
   const onRemoved = vi.fn()
-  return { onChanged, onRemoved, holding: useHoldingDetail(row, { onChanged, onRemoved }) }
+  const onCashChanged = vi.fn()
+  const holding = useHoldingDetail(row, { onChanged, onRemoved, onCashChanged })
+  return { onChanged, onRemoved, onCashChanged, holding }
 }
 
 function lastConfirm() {
@@ -384,12 +389,45 @@ describe('useHoldingDetail', () => {
     expect(holding.ledger.value).toEqual([])
   })
 
+  it('removes a payment, then reports the cash and the holding as changed', async () => {
+    vi.mocked(incomeApi.remove).mockResolvedValue()
+    vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
+    vi.mocked(holdingsApi.getStockLedger).mockResolvedValue(sliceOf([]))
+    const { holding, onChanged, onCashChanged } = setup(stockRow)
+
+    holding.confirmRemoveIncome('income-1')
+    expect(lastConfirm().title).toBe('Remover provento')
+    await lastConfirm().onConfirm()
+
+    expect(incomeApi.remove).toHaveBeenCalledWith('wallet-1', 'holding-1', 'income-1')
+    expect(toastOpen).toHaveBeenCalledWith({ message: 'Provento removido.', type: 'is-success' })
+    expect(onCashChanged).toHaveBeenCalledTimes(1)
+    expect(onChanged).toHaveBeenCalledTimes(1)
+  })
+
+  it('changes nothing when the server refuses to remove a payment', async () => {
+    vi.mocked(incomeApi.remove).mockRejectedValue(new Error('409'))
+    const { holding, onChanged, onCashChanged } = setup(stockRow)
+
+    holding.confirmRemoveIncome('income-1')
+    await lastConfirm().onConfirm()
+
+    expect(toastOpen).not.toHaveBeenCalled()
+    expect(onCashChanged).not.toHaveBeenCalled()
+    expect(onChanged).not.toHaveBeenCalled()
+    expect(holdingsApi.getStockHolding).not.toHaveBeenCalled()
+  })
+
   it('reads the row at call time, so a refreshed frozen flag unfreezes', async () => {
     vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue(stockDetail)
     vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
     vi.mocked(holdingsApi.getStockLedger).mockResolvedValue(sliceOf([]))
     const row = ref(stockRow)
-    const holding = useHoldingDetail(row, { onChanged: vi.fn(), onRemoved: vi.fn() })
+    const holding = useHoldingDetail(row, {
+      onChanged: vi.fn(),
+      onRemoved: vi.fn(),
+      onCashChanged: vi.fn(),
+    })
 
     row.value = { ...stockRow, frozen: true }
     await holding.toggleFrozen()

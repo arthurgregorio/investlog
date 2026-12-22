@@ -22,6 +22,8 @@ const emit = defineEmits<{
   'delete-purchase': [entryId: string]
   'delete-withdrawal': [resultId: string]
   'edit-purchase': [entry: LedgerRow]
+  'edit-income': [entry: LedgerRow]
+  'delete-income': [entryId: string]
   'load-more': []
 }>()
 
@@ -63,8 +65,23 @@ function movementDetail(entry: LedgerRow): string {
   return entry.unitPrice == null ? signedQuantity : `${signedQuantity} × ${money(entry.unitPrice)}`
 }
 
+function isEditable(entry: LedgerRow): boolean {
+  return entry.type === 'PURCHASE' || entry.type === 'INCOME'
+}
+
+function isRemovable(entry: LedgerRow): boolean {
+  if (entry.type === 'INCOME') return true
+  return props.isAdmin && entry.type !== 'REINVESTMENT'
+}
+
+function editEntry(entry: LedgerRow) {
+  if (entry.type === 'INCOME') emit('edit-income', entry)
+  else emit('edit-purchase', entry)
+}
+
 function deleteEntry(entry: LedgerRow) {
-  if (entry.type === 'PURCHASE') emit('delete-purchase', entry.id)
+  if (entry.type === 'INCOME') emit('delete-income', entry.id)
+  else if (entry.type === 'PURCHASE') emit('delete-purchase', entry.id)
   else emit('delete-withdrawal', entry.id)
 }
 
@@ -124,6 +141,9 @@ onBeforeUnmount(() => observer?.disconnect())
         <span v-if="entry.costs != null" class="ledger-note" data-testid="ledger-costs">
           taxas + impostos {{ money(entry.costs) }}
         </span>
+        <span v-if="entry.tax" class="ledger-note" data-testid="ledger-tax">
+          imposto {{ money(entry.tax) }}
+        </span>
       </div>
       <div class="is-flex is-flex-direction-column is-align-items-flex-end is-gap-0.5">
         <span class="has-text-weight-bold" data-testid="ledger-amount">{{
@@ -138,16 +158,16 @@ onBeforeUnmount(() => observer?.disconnect())
       </div>
       <div class="is-flex is-justify-content-flex-end is-gap-0.5">
         <b-button
-          v-if="entry.type === 'PURCHASE'"
+          v-if="isEditable(entry)"
           type="is-ghost"
           size="is-small"
           icon-left="pencil"
           :aria-label="`Editar ${movementLabel(entry.type).toLowerCase()} de ${fmt.date(entry.date)}`"
           data-testid="ledger-edit"
-          @click="emit('edit-purchase', entry)"
+          @click="editEntry(entry)"
         />
         <b-button
-          v-if="isAdmin && (entry.type === 'PURCHASE' || entry.type === 'WITHDRAWAL')"
+          v-if="isRemovable(entry)"
           outlined
           type="is-danger"
           size="is-small"
@@ -270,6 +290,11 @@ onBeforeUnmount(() => observer?.disconnect())
 .lt-reinvestment {
   background: var(--primary-soft);
   color: var(--primary-text);
+}
+
+.lt-income {
+  background: var(--income-soft);
+  color: var(--income-text);
 }
 
 .ledger-note {

@@ -12,6 +12,8 @@ export interface LedgerRow {
   amount: number
   profit: number | null
   incomeType: IncomeType | null
+  grossAmount: number | null
+  tax: number | null
 }
 
 export function toLedgerRow(entry: HoldingLedgerEntry): LedgerRow {
@@ -26,5 +28,7 @@ export function toLedgerRow(entry: HoldingLedgerEntry): LedgerRow {
     amount: entry.netAmount,
     profit: entry.profit,
     incomeType: entry.incomeType,
+    grossAmount: entry.grossAmount,
+    tax: entry.type === 'INCOME' ? entry.taxes : null,
   }
 }

@@ -15,6 +15,7 @@ import { useIncomeStore } from '@/stores/income'
 import { useOverviewStore } from '@/stores/overview'
 import { useWalletsStore } from '@/stores/wallets'
 import { incomeApi } from '@/api/income'
+import { useToast } from 'buefy'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
 import { fmt } from '@/composables/useFormat'
@@ -29,6 +30,7 @@ const reinvestmentsStore = useReinvestmentsStore()
 const incomeStore = useIncomeStore()
 const walletsStore = useWalletsStore()
 const overviewStore = useOverviewStore()
+const toast = useToast()
 const router = useRouter()
 const { confirm } = useConfirmDialog()
 
@@ -79,6 +81,7 @@ function removeIncome(income: IncomeRow) {
       } catch {
         return
       }
+      toast.open({ message: 'Provento removido.', type: 'is-success' })
       await reloadAfterIncomeChange()
     },
   })
