@@ -5,7 +5,6 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { ChartOptions, Plugin, ScriptableContext } from 'chart.js'
 import {
-  CategoryScale,
   Chart,
   Filler,
   LinearScale,
@@ -15,27 +14,23 @@ import {
   Tooltip,
 } from 'chart.js'
 import { hexToRgba, resolveColor, useChartThemeSync } from '@/composables/useChartTheme'
+import { fmt } from '@/composables/useFormat'
+import { fromDayNumber, toDayNumber } from '@/utils/isoDate'
 
-Chart.register(
-  LineController,
-  LineElement,
-  PointElement,
-  LinearScale,
-  CategoryScale,
-  Filler,
-  Tooltip,
-)
+Chart.register(LineController, LineElement, PointElement, LinearScale, Filler, Tooltip)
+
+const MAX_X_LABELS = 6
 
 const props = withDefaults(
   defineProps<{
     data: number[]
+    dates: string[]
     stackedData?: number[]
     color?: string
     stackedColor?: string
     height?: number
     showGrid?: boolean
     fmtY?: (v: number) => string
-    xLabels?: string[]
   }>(),
   {
     stackedData: undefined,
@@ -44,7 +39,6 @@ const props = withDefaults(
     height: 240,
     showGrid: true,
     fmtY: (v: number) => String(v),
-    xLabels: () => [],
   },
 )
 
@@ -79,6 +73,18 @@ function formatYTick(value: number) {
   return props.fmtY ? props.fmtY(value) : String(Math.round(value))
 }
 
+function formatDay(dayNumber: number) {
+  return fmt.date(fromDayNumber(dayNumber))
+}
+
+function labelledDays(days: number[]) {
+  if (!days.length) return []
+  const first = days[0]
+  const span = days[days.length - 1] - first
+  const step = Math.max(1, Math.ceil(span / (MAX_X_LABELS - 1)))
+  return Array.from({ length: Math.floor(span / step) + 1 }, (_, index) => first + index * step)
+}
+
 // Chart.js v4 dropped the ability to dash the gridlines crossing the chart area
 // (GridLineOptions has no dash option; BorderOptions.dash only dashes the single
 // axis-edge border line) — draw the dashed Y-gridlines ourselves instead.
@@ -104,7 +110,12 @@ const dashedYGridPlugin: Plugin<'line'> = {
   },
 }
 
-function buildOptions(lo: number, hi: number, stacked: boolean): ChartOptions<'line'> {
+function buildOptions(
+  days: number[],
+  lo: number,
+  hi: number,
+  stacked: boolean,
+): ChartOptions<'line'> {
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -112,7 +123,12 @@ function buildOptions(lo: number, hi: number, stacked: boolean): ChartOptions<'l
     interaction: { mode: 'index', intersect: false },
     plugins: {
       legend: { display: false },
-      tooltip: { callbacks: { label: (context) => formatYTick(Number(context.parsed.y)) } },
+      tooltip: {
+        callbacks: {
+          title: (items) => formatDay(Number(items[0].parsed.x)),
+          label: (context) => formatYTick(Number(context.parsed.y)),
+        },
+      },
     },
     scales: {
       y: {
@@ -131,14 +147,18 @@ function buildOptions(lo: number, hi: number, stacked: boolean): ChartOptions<'l
         },
       },
       x: {
-        type: 'category',
+        type: 'linear',
+        bounds: 'data',
         grid: { display: false },
         border: { display: false },
+        afterBuildTicks: (scale) => {
+          scale.ticks = labelledDays(days).map((value) => ({ value }))
+        },
         ticks: {
+          callback: (value) => formatDay(Number(value)),
           maxRotation: 0,
           autoSkip: true,
           autoSkipPadding: 24,
-          maxTicksLimit: 6,
           color: textMutedColor,
           font: { size: 11.5 },
         },
@@ -155,7 +175,7 @@ function datasetOf(data: number[], color: () => string, fill: boolean | string) 
     borderCapStyle: 'round' as const,
     borderJoinStyle: 'round' as const,
     fill,
-    tension: 0.4,
+    cubicInterpolationMode: 'monotone' as const,
     backgroundColor: (context: ScriptableContext<'line'>) => {
       const { ctx, chartArea } = context.chart
       if (!chartArea) return undefined
@@ -186,10 +206,12 @@ function createChart() {
       ]
     : [datasetOf(props.data, () => lineColor, true)]
 
+  const days = props.dates.map(toDayNumber)
+
   chart = new Chart(canvasElement.value, {
     type: 'line',
-    data: { labels: props.xLabels ?? props.data.map(() => ''), datasets },
-    options: buildOptions(lo, hi, !!stackedData),
+    data: { labels: days, datasets },
+    options: buildOptions(days, lo, hi, !!stackedData),
     plugins: [dashedYGridPlugin],
   })
 }
@@ -200,7 +222,7 @@ watch(
   [
     () => props.data,
     () => props.stackedData,
-    () => props.xLabels,
+    () => props.dates,
     () => props.color,
     () => props.stackedColor,
     () => props.fmtY,
