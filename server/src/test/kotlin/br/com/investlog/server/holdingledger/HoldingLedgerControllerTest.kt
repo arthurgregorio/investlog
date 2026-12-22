@@ -4,7 +4,9 @@ import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import br.com.investlog.server.holdingledger.rest.payloads.HoldingLedgerEntryType
+import br.com.investlog.server.jooq.finances.enums.IncomeType
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
+import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
@@ -106,20 +108,26 @@ class HoldingLedgerControllerTest : BaseIntegrationTest() {
             )
         }
 
+        repeat(2) {
+            post("stock", stocksWalletId, holdingId, "income", """{"incomeDate":"2024-05-02","type":"DIVIDEND","grossAmount":1.00}""")
+        }
+
         val sameInstant = OffsetDateTime.parse("2024-05-02T12:00:00Z")
         val allIds = restTestClient.ledger(stocksWalletId, "stock", holdingId).content.map { it.id }
         dsl.update(STOCK_LOTS).set(STOCK_LOTS.CREATED_AT, sameInstant).where(STOCK_LOTS.EXTERNAL_ID.`in`(allIds)).execute()
         dsl.update(RESULTS).set(RESULTS.CREATED_AT, sameInstant).where(RESULTS.EXTERNAL_ID.`in`(allIds)).execute()
 
-        val pages = (0..2).map { page ->
+        dsl.update(STOCK_INCOME).set(STOCK_INCOME.CREATED_AT, sameInstant).where(STOCK_INCOME.EXTERNAL_ID.`in`(allIds)).execute()
+
+        val pages = (0..3).map { page ->
             restTestClient.ledger(stocksWalletId, "stock", holdingId, "page=$page&size=2")
         }
 
-        assertEquals(listOf(0, 1, 2), pages.map { it.number })
-        assertEquals(listOf(false, false, true), pages.map { it.last })
-        assertEquals(listOf(2, 2, 2), pages.map { it.content.size })
+        assertEquals(listOf(0, 1, 2, 3), pages.map { it.number })
+        assertEquals(listOf(false, false, false, true), pages.map { it.last })
+        assertEquals(listOf(2, 2, 2, 2), pages.map { it.content.size })
         val pagedIds = pages.flatMap { page -> page.content.map { it.id } }
-        assertEquals(6, pagedIds.toSet().size)
+        assertEquals(8, pagedIds.toSet().size)
         assertEquals(allIds.toSet(), pagedIds.toSet())
     }
 
@@ -258,6 +266,70 @@ class HoldingLedgerControllerTest : BaseIntegrationTest() {
             "$stocksWalletId/stock-holdings/$holdingId",
             registerApproveAndLogin("historico-outro@example.com", "Senha123"),
         )
+    }
+
+    @Test
+    @Order(10)
+    fun `a stock lists its payments and the detail totals them apart from the realized profit`() {
+        val holdingId = createStockHolding("PAGA3", "2024-01-15", "10", "10.00")
+
+        detail("stock", stocksWalletId, holdingId)
+            .jsonPath("$.incomeTotal").isEqualTo(null)
+            .jsonPath("$.lastIncomeType").isEqualTo(null)
+
+        post(
+            "stock",
+            stocksWalletId,
+            holdingId,
+            "income",
+            """{"incomeDate":"2024-04-01","type":"INTEREST_ON_EQUITY","grossAmount":20.00,"tax":3.00}""",
+        )
+        post("stock", stocksWalletId, holdingId, "income", """{"incomeDate":"2024-03-01","type":"DIVIDEND","grossAmount":5.00}""")
+        post("stock", stocksWalletId, holdingId, "withdrawals", """{"resultDate":"2024-02-01","quantity":10,"unitPrice":11.00}""")
+
+        val entries = restTestClient.ledger(stocksWalletId, "stock", holdingId).content
+
+        assertEquals(
+            listOf(
+                HoldingLedgerEntryType.INCOME,
+                HoldingLedgerEntryType.INCOME,
+                HoldingLedgerEntryType.WITHDRAWAL,
+                HoldingLedgerEntryType.PURCHASE,
+            ),
+            entries.map { it.type },
+        )
+
+        val payment = entries.first()
+        assertEquals(IncomeType.INTEREST_ON_EQUITY, payment.incomeType)
+        assertAmount("20", payment.grossAmount)
+        assertAmount("3", payment.taxes)
+        assertAmount("17", payment.netAmount)
+        assertNull(payment.quantity)
+        assertNull(payment.unitPrice)
+        assertNull(payment.fees)
+        assertNull(payment.profit)
+        assertNull(entries.last().incomeType)
+
+        detail("stock", stocksWalletId, holdingId)
+            .jsonPath("$.movementCount").isEqualTo(4)
+            .jsonPath("$.incomeTotal").isEqualTo(22.0)
+            .jsonPath("$.lastIncomeType").isEqualTo("INTEREST_ON_EQUITY")
+            .jsonPath("$.realizedProfit").isEqualTo(10.0)
+            .jsonPath("$.firstPurchaseDate").isEqualTo("2024-01-15")
+    }
+
+    @Test
+    @Order(11)
+    fun `crypto and fund details carry no income figures`() {
+        val cryptoHoldingId = createCryptoHolding("NOINC")
+        val fundHoldingId = createFundHolding("Fundo Sem Provento", "100.00", "100.00")
+
+        detail("crypto", cryptoWalletId, cryptoHoldingId)
+            .jsonPath("$.incomeTotal").doesNotExist()
+            .jsonPath("$.lastIncomeType").doesNotExist()
+        detail("fund", fundsWalletId, fundHoldingId)
+            .jsonPath("$.incomeTotal").doesNotExist()
+            .jsonPath("$.lastIncomeType").doesNotExist()
     }
 
     private fun assertNotFound(path: String, cookie: String? = null) {

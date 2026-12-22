@@ -1,6 +1,7 @@
 package br.com.investlog.server.stockholdings.repositories
 
 import br.com.investlog.server.holdingledger.repositories.HoldingFigureFields
+import br.com.investlog.server.holdingledger.repositories.StockIncomeFields
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.HOLDING_TYPES
 import br.com.investlog.server.jooq.finances.tables.references.SEGMENTS
@@ -35,6 +36,7 @@ class StockHoldingRepository(
         val strategies = STRATEGIES.`as`("strategies")
 
         val figures = HoldingFigureFields(WalletKind.STOCKS, stockHoldings.ID)
+        val income = StockIncomeFields(stockHoldings.ID)
 
         val content = dsl.select(
             stockHoldings.EXTERNAL_ID,
@@ -53,7 +55,9 @@ class StockHoldingRepository(
             strategyClasses.NAME,
             figures.movementCount,
             figures.firstPurchaseDate,
-            figures.realizedProfit
+            figures.realizedProfit,
+            income.total,
+            income.lastType
         )
             .from(stockHoldings)
             .join(wallets).on(wallets.ID.eq(stockHoldings.WALLET_ID))
@@ -84,6 +88,8 @@ class StockHoldingRepository(
                     movementCount = rec.get(figures.movementCount)!!,
                     firstPurchaseDate = rec.get(figures.firstPurchaseDate),
                     realizedProfit = rec.get(figures.realizedProfit),
+                    incomeTotal = rec.get(income.total),
+                    lastIncomeType = rec.get(income.lastType),
                 )
             }
 
@@ -197,6 +203,7 @@ class StockHoldingRepository(
         val strategies = STRATEGIES.`as`("strategies")
 
         val figures = HoldingFigureFields(WalletKind.STOCKS, stockHoldings.ID)
+        val income = StockIncomeFields(stockHoldings.ID)
 
         return dsl.select(
             stockHoldings.EXTERNAL_ID,
@@ -215,7 +222,9 @@ class StockHoldingRepository(
             strategyClasses.NAME,
             figures.movementCount,
             figures.firstPurchaseDate,
-            figures.realizedProfit
+            figures.realizedProfit,
+            income.total,
+            income.lastType
         )
             .from(stockHoldings)
             .join(wallets).on(wallets.ID.eq(stockHoldings.WALLET_ID))
@@ -244,6 +253,8 @@ class StockHoldingRepository(
                     movementCount = rec.get(figures.movementCount)!!,
                     firstPurchaseDate = rec.get(figures.firstPurchaseDate),
                     realizedProfit = rec.get(figures.realizedProfit),
+                    incomeTotal = rec.get(income.total),
+                    lastIncomeType = rec.get(income.lastType),
                 )
             }
     }

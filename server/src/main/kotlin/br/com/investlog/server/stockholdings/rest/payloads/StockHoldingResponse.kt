@@ -1,5 +1,6 @@
 package br.com.investlog.server.stockholdings.rest.payloads
 
+import br.com.investlog.server.jooq.finances.enums.IncomeType
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
@@ -22,4 +23,6 @@ data class StockHoldingResponse(
     val movementCount: Int,
     val firstPurchaseDate: LocalDate?,
     val realizedProfit: BigDecimal?,
+    val incomeTotal: BigDecimal?,
+    val lastIncomeType: IncomeType?,
 )

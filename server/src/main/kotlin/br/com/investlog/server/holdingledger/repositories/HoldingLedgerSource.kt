@@ -24,6 +24,7 @@ class HoldingLedgerSource(
     val purchaseUnitPrice: Field<BigDecimal?>,
     val purchaseAmount: Field<BigDecimal?>,
     val exitHoldingId: TableField<*, Long?>,
+    val takesIncome: Boolean = false,
 ) {
 
     companion object {
@@ -38,6 +39,7 @@ class HoldingLedgerSource(
                 purchaseUnitPrice = STOCK_LOTS.PRICE,
                 purchaseAmount = STOCK_LOTS.QUANTITY.mul(STOCK_LOTS.PRICE),
                 exitHoldingId = RESULTS.STOCK_HOLDING_ID,
+                takesIncome = true,
             )
 
             WalletKind.CRYPTO -> HoldingLedgerSource(

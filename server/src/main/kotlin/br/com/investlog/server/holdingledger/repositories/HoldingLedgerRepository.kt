@@ -2,8 +2,10 @@ package br.com.investlog.server.holdingledger.repositories
 
 import br.com.investlog.server.holdingledger.rest.payloads.HoldingLedgerEntryResponse
 import br.com.investlog.server.holdingledger.rest.payloads.HoldingLedgerEntryType
+import br.com.investlog.server.jooq.finances.enums.IncomeType
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
+import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.jooq.impl.SQLDataType
@@ -31,10 +33,11 @@ class HoldingLedgerRepository(private val dsl: DSLContext) {
         val taxes = DSL.castNull(SQLDataType.NUMERIC).`as`("taxes")
         val netAmount = source.purchaseAmount.`as`("net_amount")
         val profit = DSL.castNull(SQLDataType.NUMERIC).`as`("profit")
+        val incomeType = DSL.castNull(SQLDataType.VARCHAR).`as`("income_type")
 
         val purchases = DSL.select(
             type, externalId, internalId, date, createdAt, quantity,
-            unitPrice, grossAmount, fees, taxes, netAmount, profit,
+            unitPrice, grossAmount, fees, taxes, netAmount, profit, incomeType,
         )
             .from(source.purchaseHoldingId.table)
             .where(source.purchaseHoldingId.eq(holdingId))
@@ -52,11 +55,31 @@ class HoldingLedgerRepository(private val dsl: DSLContext) {
             RESULTS.TAXES,
             RESULTS.NET_AMOUNT,
             RESULTS.PROFIT,
+            DSL.castNull(SQLDataType.VARCHAR),
         )
             .from(RESULTS)
             .where(source.exitHoldingId.eq(holdingId))
 
-        val entries = purchases.unionAll(exits).asTable("entries")
+        val payments = DSL.select(
+            DSL.inline(HoldingLedgerEntryType.INCOME.name),
+            STOCK_INCOME.EXTERNAL_ID,
+            STOCK_INCOME.ID,
+            STOCK_INCOME.INCOME_DATE,
+            STOCK_INCOME.CREATED_AT,
+            DSL.castNull(SQLDataType.NUMERIC),
+            DSL.castNull(SQLDataType.NUMERIC),
+            STOCK_INCOME.GROSS_AMOUNT,
+            DSL.castNull(SQLDataType.NUMERIC),
+            STOCK_INCOME.TAX,
+            STOCK_INCOME.NET_AMOUNT,
+            DSL.castNull(SQLDataType.NUMERIC),
+            STOCK_INCOME.INCOME_TYPE.cast(SQLDataType.VARCHAR),
+        )
+            .from(STOCK_INCOME)
+            .where(STOCK_INCOME.STOCK_HOLDING_ID.eq(holdingId))
+
+        val movements = purchases.unionAll(exits)
+        val entries = (if (source.takesIncome) movements.unionAll(payments) else movements).asTable("entries")
 
         val rows = dsl.selectFrom(entries)
             .orderBy(
@@ -79,6 +102,7 @@ class HoldingLedgerRepository(private val dsl: DSLContext) {
                     taxes = record.get(taxes),
                     netAmount = record.get(netAmount)!!,
                     profit = record.get(profit),
+                    incomeType = record.get(incomeType)?.let(IncomeType::valueOf),
                 )
             }
 

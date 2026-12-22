@@ -1,5 +1,6 @@
 package br.com.investlog.server.holdingledger.rest.payloads
 
+import br.com.investlog.server.jooq.finances.enums.IncomeType
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
@@ -15,4 +16,5 @@ data class HoldingLedgerEntryResponse(
     val taxes: BigDecimal?,
     val netAmount: BigDecimal,
     val profit: BigDecimal?,
+    val incomeType: IncomeType?,
 )

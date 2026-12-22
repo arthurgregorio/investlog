@@ -4,4 +4,5 @@ enum class HoldingLedgerEntryType {
     PURCHASE,
     WITHDRAWAL,
     REINVESTMENT,
+    INCOME,
 }

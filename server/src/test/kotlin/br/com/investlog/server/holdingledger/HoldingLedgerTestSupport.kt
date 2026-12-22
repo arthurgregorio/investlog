@@ -33,7 +33,7 @@ fun RestTestClient.contributionsOf(walletId: UUID, holdingId: UUID): List<Contri
     }
 
 fun RestTestClient.exitsOf(walletId: UUID, kind: String, holdingId: UUID): List<HoldingLedgerEntryResponse> =
-    ledger(walletId, kind, holdingId).content.filter { entry -> entry.type != HoldingLedgerEntryType.PURCHASE }
+    ledger(walletId, kind, holdingId).content.filter { entry -> entry.type == HoldingLedgerEntryType.WITHDRAWAL || entry.type == HoldingLedgerEntryType.REINVESTMENT }
 
 private fun RestTestClient.purchasesOf(walletId: UUID, kind: String, holdingId: UUID): List<HoldingLedgerEntryResponse> =
     ledger(walletId, kind, holdingId).content
