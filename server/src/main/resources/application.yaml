@@ -46,6 +46,10 @@ investlog:
       max-attempts: ${REGISTRATION_LIMIT_MAX_ATTEMPTS:10}
       base-duration: ${REGISTRATION_LIMIT_BASE_DURATION:15m}
       failure-window: ${REGISTRATION_LIMIT_FAILURE_WINDOW:1h}
+    recovery-limit:
+      max-attempts: ${RECOVERY_LIMIT_MAX_ATTEMPTS:10}
+      base-duration: ${RECOVERY_LIMIT_BASE_DURATION:15m}
+      failure-window: ${RECOVERY_LIMIT_FAILURE_WINDOW:1h}
     client-ip:
       trusted-proxy-count: ${CLIENT_IP_TRUSTED_PROXY_COUNT:0}
 

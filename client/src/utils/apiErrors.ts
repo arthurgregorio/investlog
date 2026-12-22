@@ -17,6 +17,10 @@ export function problemDetailMessage(error: unknown): string | undefined {
   return typeof detail === 'string' && detail.length > 0 ? detail : undefined
 }
 
+export function hasErrorCode(error: unknown, code: string): boolean {
+  return isAxiosError(error) && error.response?.data?.error === code
+}
+
 export function refusalMessage(error: unknown): string | undefined {
   if (!isAxiosError(error) || error.response?.status !== 409) return problemDetailMessage(error)
   return error.response.data?.detail

@@ -4,6 +4,7 @@ import { createTestingPinia, type TestingPinia } from '@pinia/testing'
 import TrustedDevicesModal from './TrustedDevicesModal.vue'
 import { authApi } from '@/api/auth'
 import { expectDialogShowsLiterally } from '@/test/expectDialogShowsLiterally'
+import { waitForDialogToClose } from '@/test/waitForDialogToClose'
 
 vi.mock('@/api/auth', () => ({
   authApi: {
@@ -90,7 +91,7 @@ describe('TrustedDevicesModal', () => {
       (button) => button.textContent?.trim() === 'Revogar',
     )!
     confirmButton.click()
-    await flushPromises()
+    await waitForDialogToClose()
 
     expect(authApi.revokeTrustedDevice).toHaveBeenCalledWith('1')
     expect(document.body.textContent).not.toContain('Chrome em Windows')

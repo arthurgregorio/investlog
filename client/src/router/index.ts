@@ -15,6 +15,8 @@ import TypesView from '@/views/TypesView.vue'
 import UsersView from '@/views/UsersView.vue'
 import EmailSettingsView from '@/views/EmailSettingsView.vue'
 import LoginView from '@/views/LoginView.vue'
+import ForgotPasswordView from '@/views/ForgotPasswordView.vue'
+import RecoverPasswordView from '@/views/RecoverPasswordView.vue'
 import PendingApprovalView from '@/views/PendingApprovalView.vue'
 import { useAuthStore } from '@/stores/auth'
 import { isPublicRoute } from '@/router/publicRoutes'
@@ -25,6 +27,8 @@ export const router = createRouter({
   routes: [
     { path: '/', redirect: { name: 'overview' } },
     { path: '/login', name: 'login', component: LoginView },
+    { path: '/forgot-password', name: 'forgot-password', component: ForgotPasswordView },
+    { path: '/recover-password', name: 'recover-password', component: RecoverPasswordView },
     { path: '/pending-approval', name: 'pending-approval', component: PendingApprovalView },
     { path: '/overview', name: 'overview', component: OverviewView },
     { path: '/overview/resultados', name: 'overview-results', component: ResultsDashboardView },

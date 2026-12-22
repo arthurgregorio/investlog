@@ -5,6 +5,7 @@ import GoogleMark from '@/components/icons/GoogleMark.vue'
 defineProps<{
   submitting: boolean
   googleAuthEnabled: boolean
+  passwordRecoveryEnabled: boolean
 }>()
 
 const emit = defineEmits<{
@@ -32,7 +33,20 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', resetAfterBackForwa
     <b-field label="E-mail">
       <b-input v-model="email" type="email" placeholder="voce@email.com" required />
     </b-field>
-    <b-field label="Senha">
+    <b-field>
+      <template #label>
+        <span class="is-flex is-justify-content-space-between is-align-items-baseline">
+          Senha
+          <RouterLink
+            v-if="passwordRecoveryEnabled"
+            :to="{ name: 'forgot-password' }"
+            class="is-size-7 has-text-primary has-text-weight-semibold"
+            data-testid="forgot-password"
+          >
+            Esqueci a senha
+          </RouterLink>
+        </span>
+      </template>
       <b-input v-model="password" type="password" placeholder="••••••••" required />
     </b-field>
     <b-button
