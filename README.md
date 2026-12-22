@@ -14,6 +14,8 @@ docker compose up -d
 
 Open **http://localhost:8081** and log in with `admin@admin.com` / `admin`, then change that password. The [Quick start](https://github.com/arthurgregorio/investlog/wiki/Quick-start) page covers two-factor enrolment, sample data and release candidates.
 
+Users who forget their password can recover it by e-mail once an administrator has configured and enabled sending in Configurações → E-mail. See the [E-mail](https://github.com/arthurgregorio/investlog/wiki/E-mail) page.
+
 ## Documentation
 
 Everything else lives in the [wiki](https://github.com/arthurgregorio/investlog/wiki):

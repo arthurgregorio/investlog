@@ -7,13 +7,26 @@ import { DEMO_CREDENTIALS } from '@/utils/demoCredentials'
 
 export type LoginStep = 'credentials' | 'register' | 'enroll' | 'totp' | 'link'
 
-const SESSION_END_NOTICES: Record<SessionEndReason, string> = {
-  inactivity: 'Sua sessão foi encerrada por inatividade. Entre novamente.',
-  expired: 'Sua sessão expirou. Entre novamente.',
+interface LoginNotice {
+  message: string
+  type: 'is-info' | 'is-success'
 }
 
-function sessionEndNotice(reason: unknown): string {
-  return reason === 'inactivity' || reason === 'expired' ? SESSION_END_NOTICES[reason] : ''
+const LOGIN_NOTICES: Record<SessionEndReason, LoginNotice> = {
+  inactivity: {
+    message: 'Sua sessão foi encerrada por inatividade. Entre novamente.',
+    type: 'is-info',
+  },
+  expired: { message: 'Sua sessão expirou. Entre novamente.', type: 'is-info' },
+  'password-recovered': { message: 'Senha alterada. Entre com a nova senha.', type: 'is-success' },
+}
+
+function isSessionEndReason(reason: unknown): reason is SessionEndReason {
+  return typeof reason === 'string' && Object.keys(LOGIN_NOTICES).includes(reason)
+}
+
+function loginNotice(reason: unknown): LoginNotice | null {
+  return isSessionEndReason(reason) ? LOGIN_NOTICES[reason] : null
 }
 
 export function useLoginFlow() {
@@ -27,10 +40,11 @@ export function useLoginFlow() {
   const error = ref('')
   const submitting = ref(false)
   const googleAuthEnabled = ref(false)
+  const passwordRecoveryEnabled = ref(false)
   const qrCodeDataUri = ref('')
   const linkToken = ref('')
   const linkEmail = ref('')
-  const sessionNotice = ref(sessionEndNotice(route.query.reason))
+  const notice = ref(loginNotice(route.query.reason))
 
   onMounted(async () => {
     const queryLinkToken = route.query.linkToken
@@ -45,6 +59,7 @@ export function useLoginFlow() {
     }
     const config = await authApi.fetchConfig()
     googleAuthEnabled.value = config.googleAuthEnabled
+    passwordRecoveryEnabled.value = config.passwordRecoveryEnabled
     if (config.demoModeEnabled) {
       prefillDemoCredentials()
     }
@@ -94,7 +109,7 @@ export function useLoginFlow() {
 
   async function submit(action: () => Promise<void>) {
     error.value = ''
-    sessionNotice.value = ''
+    notice.value = null
     submitting.value = true
     try {
       await action()
@@ -179,9 +194,10 @@ export function useLoginFlow() {
     email,
     password,
     error,
-    sessionNotice,
+    notice,
     submitting,
     googleAuthEnabled,
+    passwordRecoveryEnabled,
     qrCodeDataUri,
     title,
     subtitle,
