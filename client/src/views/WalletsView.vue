@@ -69,8 +69,9 @@ function showInvestments(wallet: WalletResponse) {
           </strong>
           <br />
           Antes do caixa existir, o InvestLog não sabia para onde ia o dinheiro de cada resgate. Até
-          você conciliar, esse valor conta como caixa nestas carteiras e como dinheiro novo onde foi
-          usado.
+          você conciliar, esse valor conta como caixa
+          {{ unreconciledWallets.length === 1 ? 'nesta carteira' : 'nestas carteiras' }} e como
+          dinheiro novo onde foi usado.
         </div>
         <b-button
           type="is-warning"
