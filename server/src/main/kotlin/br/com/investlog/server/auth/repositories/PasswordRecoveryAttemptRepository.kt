@@ -34,4 +34,12 @@ class PasswordRecoveryAttemptRepository(private val dsl: DSLContext) {
             .and(PASSWORD_RECOVERY_ATTEMPTS.USED.isFalse)
             .and(PASSWORD_RECOVERY_ATTEMPTS.EXPIRES_AT.gt(now))
             .execute() == 1
+
+    fun cancelUnusedOf(userId: Long) {
+        dsl.update(PASSWORD_RECOVERY_ATTEMPTS)
+            .set(PASSWORD_RECOVERY_ATTEMPTS.USED, true)
+            .where(PASSWORD_RECOVERY_ATTEMPTS.USER_ID.eq(userId))
+            .and(PASSWORD_RECOVERY_ATTEMPTS.USED.isFalse)
+            .execute()
+    }
 }

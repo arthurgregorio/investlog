@@ -305,6 +305,22 @@ class PasswordRecoveryTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `a recovery cancels the other unused links of that account only`() {
+        val account = createAccount("varios-links@example.com")
+        val other = createAccount("outro-link@example.com")
+        val older = requestLink(account.email)
+        ageAttempts(account, minutes = 6)
+        val newer = requestLink(account.email)
+        val otherLink = requestLink(other.email)
+
+        assertEquals(204, recoverPassword(newer.token, newer.email).statusCode())
+
+        assertInvalidToken(recoverPassword(older.token, older.email, "TerceiraSenha3"))
+        assertEquals(200, login(account, NEW_PASSWORD).statusCode())
+        assertEquals(204, recoverPassword(otherLink.token, otherLink.email).statusCode())
+    }
+
+    @Test
     fun `a link lasts 3 hours`() {
         val account = createAccount("validade@example.com")
         val before = OffsetDateTime.now()

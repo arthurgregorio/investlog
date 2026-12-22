@@ -73,6 +73,7 @@ class PasswordRecoveryService(
             throw invalidToken()
         }
 
+        passwordRecoveryAttemptRepository.cancelUnusedOf(user.id)
         userRepository.updatePasswordHash(user.id, passwordEncoder.encode(request.password)!!)
         loginAttemptLimiter.clearAllFor(user.email)
         accountMailNotifier.notifyPasswordChanged(user)
