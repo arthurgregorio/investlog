@@ -306,6 +306,23 @@ review painful — a reviewer looking at Spring Security config doesn't want to 
 components, and vice versa. That's a rule about how work is *sliced into sub-issues*, and the
 one-PR-per-issue rule follows from it rather than fighting it.
 
+## Running work in Claude sessions
+
+**Ready work starts right away, without asking.** Ready means that its issue exists and nothing
+blocks it. Each ready piece gets its own nested session, in parallel with the others. Subtasks that
+build on each other, or that touch the same files, share one session and are delivered as a
+[stack](#stacked-pull-requests).
+
+No other rule changes: the user still merges the sub-PRs and asks for the umbrella PR, `design
+required` work still waits for its design pass, and planning sessions still only file issues.
+
+**Opus is only for the advisor session**, the one that plans, coordinates and reviews what comes
+back. Every other session or subagent, whether it implements, tests, searches or reviews, runs on
+Sonnet or cheaper.
+
+**Always pass the model** when starting a session or a subagent, because the default is to inherit
+the parent's. A session's brief also says that its own subagents follow these model rules.
+
 ## Branch naming
 
 Every branch Claude creates must be `feature/<slug>` or `fix/<slug>` and reference its issue —
