@@ -301,6 +301,7 @@ requirement checks `PasswordRequirementHint` renders), `escapeHtml.ts` (every us
 pt-BR case-insensitive, numeric-aware A→Z order every holding picker uses), `investmentSort.ts` (the investments table sort keys, `DEFAULT_SORT` of Resultado highest first, the `nextSort` toggle and the `sortParam` `"<key>,<direction>"` string, shared by `useInvestmentFilters` and `WalletDetailView`), `appVersion.ts` (`APP_VERSION` from `VITE_APP_VERSION`, `'dev'` when
 unset), `holdingLedger.ts` (`buildLedger`, the drawer's movements list built from a holding detail),
 `typedDate.ts` (`parseTypedDate`, what `DateInput` accepts typed: `dd/mm/yyyy` or eight digits),
+`isoDate.ts` (`toIsoDate`, the `yyyy-MM-dd` a form sends, taken from the date's local day; never use `toISOString()`, which gives the UTC day),
 `demoCredentials.ts` (the seeded demo login, used by `useLoginFlow` and `EmailSettingsView`).
 
 ### Theming

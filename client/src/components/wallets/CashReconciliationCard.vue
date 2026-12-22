@@ -10,6 +10,7 @@ import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
 import { problemDetailMessage } from '@/utils/apiErrors'
 import { crossRate } from '@/utils/crossRate'
+import { toIsoDate } from '@/utils/isoDate'
 import { WALLET_TYPES, walletOptionLabel } from '@/utils/walletTypes'
 import type { CashReconciliation, CashSuggestion } from '@/types'
 
@@ -122,15 +123,11 @@ function removeLine(index: number) {
   lines.value.splice(index, 1)
 }
 
-function isoDateOf(date: Date): string {
-  return date.toISOString().slice(0, 10)
-}
-
 async function register(line: ReconciliationLine): Promise<string | null> {
   const { walletId, currency } = props.reconciliation
   const amount = amountOf(line)
   if (line.destination === 'keep') return null
-  const date = isoDateOf(line.date!)
+  const date = toIsoDate(line.date!)
   if (line.destination === 'bank') {
     const bankName = line.bankName.trim()
     await cashApi.withdrawToBank(walletId, {

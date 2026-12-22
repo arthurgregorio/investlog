@@ -7,6 +7,7 @@ import DateInput from '@/components/ui/DateInput.vue'
 import { resultsApi } from '@/api/results'
 import { fmt } from '@/composables/useFormat'
 import { problemDetailMessage } from '@/utils/apiErrors'
+import { toIsoDate } from '@/utils/isoDate'
 import type { WalletKind } from '@/types'
 
 const props = defineProps<{
@@ -67,7 +68,7 @@ async function submit() {
   if (!valid.value || !date.value) return
   error.value = ''
   submitting.value = true
-  const resultDate = date.value.toISOString().slice(0, 10)
+  const resultDate = toIsoDate(date.value)
   const feesValue = Number(fees.value || 0)
   const taxesValue = Number(taxes.value || 0)
   try {

@@ -5,6 +5,7 @@ import CashReconciliationCard from './CashReconciliationCard.vue'
 import { cashApi } from '@/api/cash'
 import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
+import { toIsoDate } from '@/utils/isoDate'
 import type { CashReconciliation, WalletResponse } from '@/types'
 
 vi.mock('@/api/cash', () => ({
@@ -179,7 +180,7 @@ describe('CashReconciliationCard', () => {
     await submit(wrapper)
 
     expect(vi.mocked(cashApi.withdrawToBank).mock.calls[0]![1].withdrawalDate).toBe(
-      new Date().toISOString().slice(0, 10),
+      toIsoDate(new Date()),
     )
   })
 

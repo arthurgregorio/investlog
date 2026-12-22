@@ -7,6 +7,7 @@ import DateInput from '@/components/ui/DateInput.vue'
 import { holdingsApi } from '@/api/holdings'
 import { fmt } from '@/composables/useFormat'
 import { problemDetailMessage } from '@/utils/apiErrors'
+import { toIsoDate } from '@/utils/isoDate'
 import type { WalletKind } from '@/types'
 
 export interface PositionEntry {
@@ -53,7 +54,7 @@ const total = computed(() =>
 const changed = computed(() => {
   const entry = props.entry
   if (!entry || !date.value) return false
-  if (isoDate(date.value) !== entry.date) return true
+  if (toIsoDate(date.value) !== entry.date) return true
   if (isFund.value) return Number(amount.value) !== entry.amount
   return Number(quantity.value) !== entry.quantity || Number(price.value) !== entry.price
 })
@@ -86,10 +87,6 @@ function totalOf(entry: PositionEntry): number {
 
 function parseDate(iso: string): Date {
   return new Date(iso + 'T00:00:00')
-}
-
-function isoDate(value: Date): string {
-  return value.toISOString().slice(0, 10)
 }
 
 async function save(dateStr: string) {
@@ -142,7 +139,7 @@ async function submit() {
   submitting.value = true
   error.value = null
   try {
-    await save(isoDate(date.value!))
+    await save(toIsoDate(date.value!))
     emit('close')
   } catch (caughtError) {
     error.value = problemDetailMessage(caughtError) ?? null
