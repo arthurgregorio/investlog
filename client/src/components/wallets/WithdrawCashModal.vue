@@ -92,7 +92,6 @@ async function submit() {
                 v-model="amount"
                 :prefix="fmt.sym(currency)"
                 placeholder="0,00"
-                min="0"
                 :disabled="wholeCash"
                 data-testid="withdraw-cash-amount"
               />

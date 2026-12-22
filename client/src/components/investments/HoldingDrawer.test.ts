@@ -401,7 +401,7 @@ function modalButton(wrapper: VueWrapper, label: string) {
 }
 
 function modalNumberInputs(wrapper: VueWrapper) {
-  return wrapper.findAll('.modal-card input[type="number"]')
+  return wrapper.findAll('.modal-card input[inputmode]')
 }
 
 describe('HoldingDrawer', () => {
@@ -741,8 +741,8 @@ describe('HoldingDrawer', () => {
 
       await chooseAction('Atualizar valor atual')
       const [, administrationInput, performanceInput] = modalNumberInputs(wrapper)
-      await administrationInput.setValue('2')
-      await performanceInput.setValue('10')
+      await administrationInput.setValue('2,00')
+      await performanceInput.setValue('10,00')
       await modalButton(wrapper, 'Salvar').trigger('click')
       await flushPromises()
 
@@ -1260,7 +1260,7 @@ describe('HoldingDrawer', () => {
         const save = modalButton(wrapper, 'Salvar alterações')
         expect(save.attributes('disabled')).toBeDefined()
 
-        await inputs[0].setValue(isFund ? '4500' : '3')
+        await inputs[0].setValue(isFund ? '4500,00' : '3')
         await flushPromises()
         expect(wrapper.find('[data-testid="position-impact"]').text()).toContain('Antes:')
         await save.trigger('click')
@@ -1398,7 +1398,7 @@ describe('HoldingDrawer', () => {
         expect(wrapper.find('.modal-card-title').text()).toBe('Registrar compra')
         const [quantityInput, priceInput] = modalNumberInputs(wrapper)
         await quantityInput.setValue('10')
-        await priceInput.setValue('30')
+        await priceInput.setValue('30,00')
         await modalButton(wrapper, 'Registrar compra').trigger('click')
         await flushPromises()
 
@@ -1418,8 +1418,8 @@ describe('HoldingDrawer', () => {
 
         await clickBuy(wrapper)
         const [quantityInput, priceInput] = modalNumberInputs(wrapper)
-        await quantityInput.setValue('0.1')
-        await priceInput.setValue('190000')
+        await quantityInput.setValue('0,1')
+        await priceInput.setValue('190000,00')
         await modalButton(wrapper, 'Registrar compra').trigger('click')
         await flushPromises()
 
@@ -1437,7 +1437,7 @@ describe('HoldingDrawer', () => {
 
         await clickBuy(wrapper)
         expect(wrapper.find('.modal-card-title').text()).toBe('Registrar aporte')
-        await modalNumberInputs(wrapper)[0].setValue('500')
+        await modalNumberInputs(wrapper)[0].setValue('500,00')
         await modalButton(wrapper, 'Registrar aporte').trigger('click')
         await flushPromises()
 
@@ -1471,8 +1471,8 @@ describe('HoldingDrawer', () => {
 
         await chooseAction('Atualizar preço')
         const priceInput = modalNumberInputs(wrapper)[0]
-        expect((priceInput.element as HTMLInputElement).value).toBe('34.80')
-        await priceInput.setValue('40')
+        expect((priceInput.element as HTMLInputElement).value).toBe('34,80')
+        await priceInput.setValue('40,00')
         await modalButton(wrapper, 'Salvar').trigger('click')
         await flushPromises()
 
@@ -1489,8 +1489,8 @@ describe('HoldingDrawer', () => {
 
         await chooseAction('Atualizar preço')
         const priceInput = modalNumberInputs(wrapper)[0]
-        expect((priceInput.element as HTMLInputElement).value).toBe('180000.00')
-        await priceInput.setValue('185000')
+        expect((priceInput.element as HTMLInputElement).value).toBe('180.000')
+        await priceInput.setValue('185000,00')
         await modalButton(wrapper, 'Salvar').trigger('click')
         await flushPromises()
 
@@ -1505,8 +1505,8 @@ describe('HoldingDrawer', () => {
 
         await chooseAction('Atualizar valor atual')
         const valueInput = modalNumberInputs(wrapper)[0]
-        expect((valueInput.element as HTMLInputElement).value).toBe('3000.00')
-        await valueInput.setValue('3300')
+        expect((valueInput.element as HTMLInputElement).value).toBe('3.000,00')
+        await valueInput.setValue('3300,00')
         await modalButton(wrapper, 'Salvar').trigger('click')
         await flushPromises()
 
@@ -1526,8 +1526,8 @@ describe('HoldingDrawer', () => {
         const [, administrationInput, performanceInput] = modalNumberInputs(wrapper)
 
         expect(document.body.textContent).toContain('Atualizar fundo')
-        expect((administrationInput.element as HTMLInputElement).value).toBe('1.5')
-        expect((performanceInput.element as HTMLInputElement).value).toBe('20')
+        expect((administrationInput.element as HTMLInputElement).value).toBe('1,50')
+        expect((performanceInput.element as HTMLInputElement).value).toBe('20,00')
       })
 
       it('offers no fee rate fields in the update modal of a stock', async () => {
@@ -1551,7 +1551,7 @@ describe('HoldingDrawer', () => {
         expect(wrapper.find('.modal-card-title').text()).toBe('Resgatar')
         const [quantityInput, priceInput] = modalNumberInputs(wrapper)
         await quantityInput.setValue('50')
-        await priceInput.setValue('40')
+        await priceInput.setValue('40,00')
         await modalButton(wrapper, 'Resgatar').trigger('click')
         await flushPromises()
 
@@ -1572,7 +1572,7 @@ describe('HoldingDrawer', () => {
         await chooseAction(withdrawLabel(stockRow))
         const [quantityInput, priceInput] = modalNumberInputs(wrapper)
         await quantityInput.setValue('200')
-        await priceInput.setValue('40')
+        await priceInput.setValue('40,00')
         await modalButton(wrapper, 'Resgatar').trigger('click')
         await flushPromises()
 
@@ -1586,7 +1586,7 @@ describe('HoldingDrawer', () => {
         const wrapper = await mountLoadedDrawer(fundRow, fundDetail())
 
         await chooseAction(withdrawLabel(fundRow))
-        await modalNumberInputs(wrapper)[0].setValue('3000')
+        await modalNumberInputs(wrapper)[0].setValue('3000,00')
         await modalButton(wrapper, 'Resgatar').trigger('click')
         await flushPromises()
 
@@ -1604,8 +1604,8 @@ describe('HoldingDrawer', () => {
 
         await chooseAction(withdrawLabel(cryptoRow))
         const [quantityInput, priceInput] = modalNumberInputs(wrapper)
-        await quantityInput.setValue('0.1')
-        await priceInput.setValue('190000')
+        await quantityInput.setValue('0,1')
+        await priceInput.setValue('190000,00')
         await modalButton(wrapper, 'Resgatar').trigger('click')
         await flushPromises()
 
