@@ -77,6 +77,32 @@ class MailTemplatesAccentTest {
     }
 
     @Test
+    fun `the password recovery mail uses the brand color and keeps the neutral pill`() {
+        val html = render(
+            "password-recovery",
+            mapOf("userName" to "Maria", "recoveryPath" to "/recover-password#token=abc&email=maria%40example.com"),
+        )
+
+        assertTrue(html.contains("background-color: $YELLOW_BRAND; border-radius: 8px"), html)
+        assertTrue(html.contains("color: $YELLOW_BRAND; text-decoration: underline"), html)
+        assertTrue(html.contains("background-color: #eef1f6"))
+        assertNoTealGreen("password-recovery")
+    }
+
+    @Test
+    fun `the password changed mail uses the brand color and keeps the neutral pill`() {
+        val html = render(
+            "password-changed",
+            mapOf("userName" to "Maria", "changedAt" to "21/12/2026 às 14:32", "changeMethod" to "Recuperação de senha"),
+        )
+
+        assertTrue(html.contains("background-color: $YELLOW_BRAND; border-radius: 8px"), html)
+        assertTrue(html.contains("color: $YELLOW_BRAND; text-decoration: underline"), html)
+        assertTrue(html.contains("background-color: #eef1f6"))
+        assertNoTealGreen("password-changed")
+    }
+
+    @Test
     fun `the test mail uses the brand color on the button and the link`() {
         val html = render("test", emptyMap())
 
@@ -97,7 +123,7 @@ class MailTemplatesAccentTest {
         val directory = File(checkNotNull(javaClass.getResource("/templates/mail/performance-report.html")).toURI()).parentFile
         val templates = checkNotNull(directory.listFiles { file -> file.extension == "html" })
 
-        assertTrue(templates.size >= 6)
+        assertTrue(templates.size >= 8)
         templates.forEach { template -> assertNoTealGreen(template.nameWithoutExtension) }
     }
 

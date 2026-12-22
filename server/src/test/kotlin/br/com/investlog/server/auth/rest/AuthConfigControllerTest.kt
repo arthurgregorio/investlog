@@ -59,10 +59,10 @@ class AuthConfigControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `config carries only the two flags and no credentials`() {
+    fun `config carries only the three flags and no credentials`() {
         val body = restTestClient.fetchConfigBody()
 
-        assertEquals("""{"googleAuthEnabled":false,"demoModeEnabled":false}""", body)
+        assertEquals("""{"googleAuthEnabled":false,"demoModeEnabled":false,"passwordRecoveryEnabled":false}""", body)
     }
 
     @Nested
@@ -92,7 +92,7 @@ class AuthConfigControllerTest : BaseIntegrationTest() {
         fun `config still carries no credentials in demo mode`() {
             val body = restTestClient.fetchConfigBody()
 
-            assertEquals("""{"googleAuthEnabled":false,"demoModeEnabled":true}""", body)
+            assertEquals("""{"googleAuthEnabled":false,"demoModeEnabled":true,"passwordRecoveryEnabled":false}""", body)
         }
     }
 }

@@ -5,16 +5,14 @@ import br.com.investlog.server.auth.rest.payloads.TrustedDeviceResponse
 import br.com.investlog.server.config.InvestlogConfigurations
 import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.shared.security.CurrentUserProvider
+import br.com.investlog.server.shared.security.SecureTokens
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpHeaders
 import org.springframework.http.ResponseCookie
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.security.MessageDigest
-import java.security.SecureRandom
 import java.time.OffsetDateTime
-import java.util.Base64
 import java.util.UUID
 
 @Service
@@ -28,7 +26,7 @@ class TrustedDeviceService(
     @Transactional
     fun isTrusted(userId: Long, servletRequest: HttpServletRequest): Boolean {
         val token = readCookieToken(servletRequest) ?: return false
-        val device = trustedDeviceRepository.findByTokenHashAndUserId(hashToken(token), userId) ?: return false
+        val device = trustedDeviceRepository.findByTokenHashAndUserId(SecureTokens.hashOf(token), userId) ?: return false
         trustedDeviceRepository.touch(device.id!!)
         return true
     }
@@ -36,12 +34,12 @@ class TrustedDeviceService(
     @Transactional
     fun trust(userId: Long, servletRequest: HttpServletRequest, servletResponse: HttpServletResponse) {
         val expiry = investlogConfigurations.security.trustedDevice.expiry
-        val token = generateToken()
+        val token = SecureTokens.generate()
         val label = deriveDeviceLabel(servletRequest.getHeader("User-Agent"))
 
         trustedDeviceRepository.create(
             userId = userId,
-            tokenHash = hashToken(token),
+            tokenHash = SecureTokens.hashOf(token),
             label = label,
             expiresAt = OffsetDateTime.now().plus(expiry),
         )
@@ -71,17 +69,6 @@ class TrustedDeviceService(
 
     private fun readCookieToken(servletRequest: HttpServletRequest): String? =
         servletRequest.cookies?.firstOrNull { it.name == COOKIE_NAME }?.value
-
-    private fun generateToken(): String {
-        val randomBytes = ByteArray(32)
-        SecureRandom().nextBytes(randomBytes)
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes)
-    }
-
-    private fun hashToken(token: String): String {
-        val digestBytes = MessageDigest.getInstance("SHA-256").digest(token.toByteArray(Charsets.UTF_8))
-        return digestBytes.joinToString("") { byte -> "%02x".format(byte) }
-    }
 
     private fun deriveDeviceLabel(userAgent: String?): String {
         if (userAgent.isNullOrBlank()) return "Dispositivo desconhecido"

@@ -53,6 +53,7 @@ class AuthService(
     private val clientIpResolver: ClientIpResolver,
     private val trustedDeviceService: TrustedDeviceService,
     private val accountMailNotifier: AccountMailNotifier,
+    private val passwordRecoveryService: PasswordRecoveryService,
     @Value($$"${investlog.google-auth.enabled:false}")
     private val googleAuthEnabled: Boolean,
     @Value($$"${investlog.security.totp.enabled:true}")
@@ -211,6 +212,7 @@ class AuthService(
     fun authConfig(): AuthConfigResponse = AuthConfigResponse(
         googleAuthEnabled = googleAuthEnabled,
         demoModeEnabled = demoModeEnabled,
+        passwordRecoveryEnabled = passwordRecoveryService.isAvailable(),
     )
 
     fun logout(servletRequest: HttpServletRequest) {

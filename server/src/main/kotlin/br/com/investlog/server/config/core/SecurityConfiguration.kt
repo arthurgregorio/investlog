@@ -59,6 +59,8 @@ class SecurityConfiguration {
                 authorize("/actuator/**", permitAll)
                 authorize("/private/v1/auth/login", permitAll)
                 authorize("/private/v1/auth/register", permitAll)
+                authorize("/private/v1/auth/forgot-password", permitAll)
+                authorize("/private/v1/auth/recover-password", permitAll)
                 authorize("/private/v1/auth/config", permitAll)
                 authorize("/private/v1/auth/totp/enroll", permitAll)
                 authorize("/private/v1/auth/totp/verify", permitAll)

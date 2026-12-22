@@ -4,6 +4,9 @@ import br.com.investlog.server.jooq.system.tables.records.UsersRecord
 import br.com.investlog.server.jooq.system.tables.references.USERS
 import br.com.investlog.server.profile.rest.payloads.AccentColor
 import org.jooq.DSLContext
+import org.jooq.impl.DSL.lower
+import org.jooq.impl.DSL.trim
+import org.jooq.impl.DSL.value
 import org.springframework.stereotype.Repository
 import java.time.OffsetDateTime
 
@@ -20,6 +23,18 @@ class UserRepository(private val dsl: DSLContext) {
     fun findByEmail(email: String): CurrentUser? {
         return dsl.selectFrom(USERS)
             .where(USERS.EMAIL.eq(email))
+            .fetchOne()
+            ?.toCurrentUser()
+    }
+
+    fun findByEmailIgnoringCaseForUpdate(email: String): CurrentUser? {
+        val trimmedEmail = email.trim()
+
+        return dsl.selectFrom(USERS)
+            .where(lower(trim(USERS.EMAIL)).eq(lower(value(trimmedEmail))))
+            .orderBy(USERS.EMAIL.eq(trimmedEmail).desc(), USERS.ID)
+            .limit(1)
+            .forUpdate()
             .fetchOne()
             ?.toCurrentUser()
     }
