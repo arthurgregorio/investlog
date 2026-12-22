@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import FieldLabel from '@/components/ui/FieldLabel.vue'
@@ -35,12 +35,13 @@ const MINIMUM_GAIN_TIP =
 const MAXIMUM_GAIN_PERCENTAGE = 100
 const MAXIMUM_GAIN_ERROR = 'O ganho mínimo não pode passar de 100%.'
 
+const DAYS_BEFORE_TIP = 'Quantos dias antes do vencimento o primeiro aviso é enviado.'
+const FRACTIONAL_DAYS_ERROR = 'A antecedência deve ser um número inteiro de 1 a 365.'
+
 const notificationPreferencesStore = useNotificationPreferencesStore()
 const { preferences, loading } = storeToRefs(notificationPreferencesStore)
 
 const switchesRevision = ref(0)
-const minimumGainDraft = ref<number | ''>()
-const minimumGainError = ref<string>()
 let previousSave: Promise<unknown> = Promise.resolve()
 
 onMounted(() => {
@@ -55,6 +56,8 @@ function saveChanges(changes: Partial<NotificationPreferencesRequest>) {
       monthEndReportEnabled: current.monthEndReportEnabled,
       frozenAlertEnabled: current.frozenAlertEnabled,
       frozenAlertMinimumGainPercentage: current.frozenAlertMinimumGainPercentage,
+      maturityAlertEnabled: current.maturityAlertEnabled,
+      maturityAlertDaysBefore: current.maturityAlertDaysBefore,
       ...changes,
     })
   })
@@ -75,21 +78,40 @@ async function saveSwitch(changes: Partial<NotificationPreferencesRequest>) {
   }
 }
 
-async function commitMinimumGain() {
-  const value = minimumGainDraft.value
-  minimumGainDraft.value = undefined
-  if (value === undefined || value === '') return
-  if (value > MAXIMUM_GAIN_PERCENTAGE) {
-    minimumGainError.value = MAXIMUM_GAIN_ERROR
-    return
+function useCommittedNumber(
+  field: 'frozenAlertMinimumGainPercentage' | 'maturityAlertDaysBefore',
+  refusalOf: (value: number) => string | undefined,
+) {
+  const draft = ref<number | ''>()
+  const error = ref<string>()
+
+  async function commit() {
+    const value = draft.value
+    draft.value = undefined
+    if (value === undefined || value === '') return
+    const refusal = refusalOf(value)
+    if (refusal) {
+      error.value = refusal
+      return
+    }
+    try {
+      await saveChanges({ [field]: value })
+      error.value = undefined
+    } catch (failure) {
+      error.value = problemDetailMessage(failure)
+    }
   }
-  try {
-    await saveChanges({ frozenAlertMinimumGainPercentage: value })
-    minimumGainError.value = undefined
-  } catch (error) {
-    minimumGainError.value = problemDetailMessage(error)
-  }
+
+  return reactive({ draft, error, commit })
 }
+
+const minimumGain = useCommittedNumber('frozenAlertMinimumGainPercentage', (value) =>
+  value > MAXIMUM_GAIN_PERCENTAGE ? MAXIMUM_GAIN_ERROR : undefined,
+)
+
+const daysBefore = useCommittedNumber('maturityAlertDaysBefore', (value) =>
+  Number.isInteger(value) ? undefined : FRACTIONAL_DAYS_ERROR,
+)
 </script>
 
 <template>
@@ -177,20 +199,61 @@ async function commitMinimumGain() {
           </div>
           <b-field
             class="cell is-col-span-4-mobile mb-0"
-            :type="minimumGainError ? 'is-danger' : undefined"
-            :message="minimumGainError"
+            :type="minimumGain.error ? 'is-danger' : undefined"
+            :message="minimumGain.error"
           >
             <template #label>
               <FieldLabel text="Ganho mínimo" :tip="MINIMUM_GAIN_TIP" />
             </template>
             <NumberInput
-              :model-value="minimumGainDraft ?? preferences.frozenAlertMinimumGainPercentage"
+              :model-value="minimumGain.draft ?? preferences.frozenAlertMinimumGainPercentage"
               suffix="%"
               :disabled="!preferences.frozenAlertEnabled"
               data-testid="minimum-gain"
-              @update:model-value="minimumGainDraft = $event"
-              @blur="commitMinimumGain"
-              @keydown.enter="commitMinimumGain"
+              @update:model-value="minimumGain.draft = $event"
+              @blur="minimumGain.commit"
+              @keydown.enter="minimumGain.commit"
+            />
+          </b-field>
+        </div>
+      </div>
+    </SettingsSection>
+
+    <SettingsSection
+      title="Vencimento de fundos"
+      description="Avisa antes do vencimento de um fundo e de novo no dia. No máximo um e-mail por dia, às 08:00."
+      :loading="loading"
+    >
+      <div v-if="preferences" class="fixed-grid has-4-cols">
+        <div class="grid is-gap-2">
+          <div class="cell is-col-span-3 is-col-span-4-mobile is-flex is-align-items-flex-end pb-2">
+            <b-switch
+              :key="`maturity-alert-${switchesRevision}`"
+              :model-value="preferences.maturityAlertEnabled"
+              data-testid="maturity-alert-switch"
+              @update:model-value="
+                (enabled: boolean) => saveSwitch({ maturityAlertEnabled: enabled })
+              "
+            >
+              Avisar quando um fundo estiver perto de vencer
+            </b-switch>
+          </div>
+          <b-field
+            class="cell is-col-span-4-mobile mb-0"
+            :type="daysBefore.error ? 'is-danger' : undefined"
+            :message="daysBefore.error"
+          >
+            <template #label>
+              <FieldLabel text="Antecedência (dias)" :tip="DAYS_BEFORE_TIP" />
+            </template>
+            <NumberInput
+              :model-value="daysBefore.draft ?? preferences.maturityAlertDaysBefore"
+              mode="decimal"
+              :disabled="!preferences.maturityAlertEnabled"
+              data-testid="days-before"
+              @update:model-value="daysBefore.draft = $event"
+              @blur="daysBefore.commit"
+              @keydown.enter="daysBefore.commit"
             />
           </b-field>
         </div>
