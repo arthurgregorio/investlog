@@ -10,4 +10,5 @@ enum class WalletLedgerEventType {
     TRANSFER_IN,
     TRANSFER_OUT,
     CASH_WITHDRAWAL,
+    INCOME,
 }

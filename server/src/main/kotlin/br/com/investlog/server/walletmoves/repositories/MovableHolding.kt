@@ -21,6 +21,7 @@ data class MovableHolding(
     val quantity: BigDecimal?,
     val costBasis: BigDecimal,
     val hasResults: Boolean,
+    val hasIncome: Boolean,
 ) {
     val reference: HoldingReference
         get() = HoldingReference(id, externalId)

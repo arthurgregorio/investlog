@@ -554,7 +554,7 @@ class CashControllerTest : BaseIntegrationTest() {
             .returnResult<Map<String, Any?>>()
             .responseBody!!
         assertEquals(
-            "O caixa dos resgates desse investimento já saiu da carteira de origem em 02/03/2024. " +
+            "O caixa dos resgates e proventos desse investimento já saiu da carteira de origem em 02/03/2024. " +
                 "Exclua a transferência ou o saque antes de mover.",
             problem["detail"],
         )

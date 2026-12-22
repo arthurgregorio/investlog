@@ -4,6 +4,7 @@ import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
+import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_CASH_REPLAY
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAPSHOTS
@@ -90,7 +91,26 @@ class PerformanceReportRepository(private val dsl: DSLContext) {
             }
     }
 
-    fun findRealizedProfits(userId: Long, startDate: LocalDate, endDate: LocalDate): List<RealizedProfit> {
+    fun findRealizedProfits(userId: Long, startDate: LocalDate, endDate: LocalDate): List<RealizedProfit> =
+        findExitProfits(userId, startDate, endDate) + findIncomeProfits(userId, startDate, endDate)
+
+    private fun findIncomeProfits(userId: Long, startDate: LocalDate, endDate: LocalDate): List<RealizedProfit> =
+        dsl.select(STOCK_HOLDINGS.WALLET_ID, STOCK_INCOME.INCOME_DATE, STOCK_INCOME.NET_AMOUNT)
+            .from(STOCK_INCOME)
+            .join(STOCK_HOLDINGS).on(STOCK_HOLDINGS.ID.eq(STOCK_INCOME.STOCK_HOLDING_ID))
+            .join(WALLETS).on(WALLETS.ID.eq(STOCK_HOLDINGS.WALLET_ID))
+            .where(WALLETS.USER_ID.eq(userId))
+            .and(STOCK_INCOME.INCOME_DATE.gt(startDate))
+            .and(STOCK_INCOME.INCOME_DATE.le(endDate))
+            .fetch { record ->
+                RealizedProfit(
+                    walletId = record.get(STOCK_HOLDINGS.WALLET_ID)!!,
+                    resultDate = record.get(STOCK_INCOME.INCOME_DATE)!!,
+                    profit = record.get(STOCK_INCOME.NET_AMOUNT)!!,
+                )
+            }
+
+    private fun findExitProfits(userId: Long, startDate: LocalDate, endDate: LocalDate): List<RealizedProfit> {
         val walletId = DSL.coalesce(STOCK_HOLDINGS.WALLET_ID, CRYPTO_HOLDINGS.WALLET_ID, FUND_HOLDINGS.WALLET_ID)
 
         return dsl.select(walletId, RESULTS.RESULT_DATE, RESULTS.PROFIT)

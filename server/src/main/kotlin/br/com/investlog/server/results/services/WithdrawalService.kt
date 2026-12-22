@@ -119,7 +119,10 @@ class WithdrawalService(
             resultRepository.increaseFundCurrentValue(position.holdingId, result.grossAmount)
         }
 
-        cashService.requireCoveredAfterUndo(userId, walletId)
+        cashService.requireCoveredAfterUndo(userId, walletId) { date ->
+            "O caixa deste resgate já saiu da carteira em $date. " +
+                "Exclua a transferência ou o saque antes de desfazer o resgate."
+        }
     }
 
     private fun activePosition(

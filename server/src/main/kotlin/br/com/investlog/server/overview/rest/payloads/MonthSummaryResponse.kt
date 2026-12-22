@@ -6,6 +6,7 @@ data class MonthSummaryResponse(
     val month: String,
     val contributions: BigDecimal,
     val realizedProfit: BigDecimal,
+    val income: BigDecimal,
     val currentResultChange: BigDecimal?,
     val bestMover: MoverResponse?,
     val worstMover: MoverResponse?,

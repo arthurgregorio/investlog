@@ -11,6 +11,7 @@ import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW
 import br.com.investlog.server.jooq.finances.tables.references.REINVESTMENTS
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
+import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
 import org.jooq.DSLContext
 import org.jooq.Field
@@ -89,6 +90,9 @@ class MovableHoldingRepository(private val dsl: DSLContext) {
             costBasis = position.get(overview.COST_BASIS) ?: BigDecimal.ZERO,
             hasResults = dsl.fetchExists(
                 dsl.selectOne().from(RESULTS).where(resultHoldingColumnOf(kind).eq(holdingId))
+            ),
+            hasIncome = kind == WalletKind.STOCKS && dsl.fetchExists(
+                dsl.selectOne().from(STOCK_INCOME).where(STOCK_INCOME.STOCK_HOLDING_ID.eq(holdingId))
             ),
         )
     }
