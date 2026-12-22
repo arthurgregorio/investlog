@@ -7,6 +7,7 @@ import type {
   CryptoHoldingDetail,
   FundHoldingDetail,
   HoldingDetail,
+  HoldingLedgerEntry,
   HoldingRow,
   StockHoldingDetail,
 } from '@/types'
@@ -27,6 +28,9 @@ vi.mock('@/api/holdings', () => ({
     getStockHolding: vi.fn(),
     getCryptoHolding: vi.fn(),
     getFundHolding: vi.fn(),
+    getStockLedger: vi.fn(),
+    getCryptoLedger: vi.fn(),
+    getFundLedger: vi.fn(),
     updateStockHolding: vi.fn(),
     updateCryptoHolding: vi.fn(),
     updateFundHolding: vi.fn(),
@@ -96,9 +100,12 @@ const stockDetail: StockHoldingDetail = {
   ticker: 'PETR4',
   name: 'Petróleo Brasileiro',
   currentPrice: 34.8,
-  lots: [{ id: 'lot-1', lotDate: '2026-01-12', quantity: 300, price: 25.1 }],
   frozen: false,
-  withdrawals: [],
+  movementCount: 1,
+  firstPurchaseDate: '2026-01-12',
+  realizedProfit: null,
+  incomeTotal: null,
+  lastIncomeType: null,
 }
 
 const cryptoDetail: CryptoHoldingDetail = {
@@ -111,9 +118,10 @@ const cryptoDetail: CryptoHoldingDetail = {
   ticker: 'BTC',
   name: 'Bitcoin',
   currentPrice: 180000,
-  lots: [{ id: 'lot-9', lotDate: '2026-02-01', quantity: 0.5, price: 200000 }],
   frozen: false,
-  withdrawals: [],
+  movementCount: 1,
+  firstPurchaseDate: '2026-02-01',
+  realizedProfit: null,
 }
 
 const fundDetail: FundHoldingDetail = {
@@ -129,9 +137,34 @@ const fundDetail: FundHoldingDetail = {
   currentValue: 3000,
   administrationFeeRate: null,
   performanceFeeRate: null,
-  contributions: [{ id: 'c-1', contributionDate: '2026-01-10', amount: 4000 }],
   frozen: false,
-  withdrawals: [],
+  movementCount: 1,
+  firstPurchaseDate: '2026-01-10',
+  realizedProfit: null,
+}
+
+function entryOf(id: string): HoldingLedgerEntry {
+  return {
+    id,
+    type: 'PURCHASE',
+    date: '2026-01-12',
+    quantity: 1,
+    unitPrice: 10,
+    grossAmount: null,
+    fees: null,
+    taxes: null,
+    netAmount: 10,
+    profit: null,
+    incomeType: null,
+  }
+}
+
+function entries(from: number, count: number) {
+  return Array.from({ length: count }, (_, index) => entryOf(`entry-${from + index}`))
+}
+
+function sliceOf(content: HoldingLedgerEntry[], last = true, number = 0) {
+  return { content, number, last }
 }
 
 type ApiMock = ReturnType<typeof vi.fn>
@@ -142,6 +175,7 @@ interface KindCase {
   detail: HoldingDetail
   ledgerEntryId: string
   fetch: ApiMock
+  fetchLedger: ApiMock
   setFrozen: ApiMock
   removeHolding: ApiMock
   removeEntry: ApiMock
@@ -159,6 +193,7 @@ const kindCases: KindCase[] = [
     detail: stockDetail,
     ledgerEntryId: 'lot-1',
     fetch: vi.mocked(holdingsApi.getStockHolding),
+    fetchLedger: vi.mocked(holdingsApi.getStockLedger),
     setFrozen: vi.mocked(holdingsApi.updateStockHolding),
     removeHolding: vi.mocked(holdingsApi.deleteStockHolding),
     removeEntry: vi.mocked(holdingsApi.deleteStockLot),
@@ -174,6 +209,7 @@ const kindCases: KindCase[] = [
     detail: cryptoDetail,
     ledgerEntryId: 'lot-9',
     fetch: vi.mocked(holdingsApi.getCryptoHolding),
+    fetchLedger: vi.mocked(holdingsApi.getCryptoLedger),
     setFrozen: vi.mocked(holdingsApi.updateCryptoHolding),
     removeHolding: vi.mocked(holdingsApi.deleteCryptoHolding),
     removeEntry: vi.mocked(holdingsApi.deleteCryptoLot),
@@ -189,6 +225,7 @@ const kindCases: KindCase[] = [
     detail: fundDetail,
     ledgerEntryId: 'c-1',
     fetch: vi.mocked(holdingsApi.getFundHolding),
+    fetchLedger: vi.mocked(holdingsApi.getFundLedger),
     setFrozen: vi.mocked(holdingsApi.updateFundHolding),
     removeHolding: vi.mocked(holdingsApi.deleteFundHolding),
     removeEntry: vi.mocked(holdingsApi.deleteFundContribution),
@@ -221,9 +258,10 @@ describe('useHoldingDetail', () => {
   describe.each(kindCases)('for a $label holding', (kindCase) => {
     beforeEach(() => {
       kindCase.fetch.mockResolvedValue(kindCase.detail)
+      kindCase.fetchLedger.mockResolvedValue(sliceOf([entryOf(kindCase.ledgerEntryId)]))
     })
 
-    it('loads the detail from its own endpoint and builds the ledger', async () => {
+    it('loads the detail and the first page from its own endpoints', async () => {
       const { holding } = setup(kindCase.row)
 
       const loading = holding.load()
@@ -236,6 +274,11 @@ describe('useHoldingDetail', () => {
       }
       expect(holding.loading.value).toBe(false)
       expect(holding.detail.value).toEqual(kindCase.detail)
+      expect(kindCase.fetchLedger).toHaveBeenCalledWith(kindCase.row.walletId, kindCase.row.id, {
+        page: 0,
+        size: 10,
+      })
+      expect(holding.hasMore.value).toBe(false)
       expect(holding.ledger.value.map((entry) => entry.id)).toEqual([kindCase.ledgerEntryId])
       expect(holding.isFund.value).toBe(kindCase.row.kind === 'FUNDS')
     })
@@ -344,6 +387,7 @@ describe('useHoldingDetail', () => {
   it('reads the row at call time, so a refreshed frozen flag unfreezes', async () => {
     vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue(stockDetail)
     vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
+    vi.mocked(holdingsApi.getStockLedger).mockResolvedValue(sliceOf([]))
     const row = ref(stockRow)
     const holding = useHoldingDetail(row, { onChanged: vi.fn(), onRemoved: vi.fn() })
 
@@ -380,5 +424,161 @@ describe('useHoldingDetail', () => {
     expect(toastOpen).not.toHaveBeenCalled()
     expect(holdingsApi.getStockHolding).not.toHaveBeenCalled()
     expect(onChanged).not.toHaveBeenCalled()
+  })
+
+  describe.each(kindCases)('paging the history of a $label holding', (kindCase) => {
+    async function loadFirstPage() {
+      kindCase.fetch.mockResolvedValue(kindCase.detail)
+      kindCase.fetchLedger.mockResolvedValue(sliceOf(entries(1, 10), false))
+      const { holding } = setup(kindCase.row)
+      await holding.load()
+      return holding
+    }
+
+    function pageRequests() {
+      return kindCase.fetchLedger.mock.calls.map((call) => call[2])
+    }
+
+    it('appends the following pages of ten until the last one', async () => {
+      const holding = await loadFirstPage()
+
+      kindCase.fetchLedger.mockResolvedValue(sliceOf(entries(11, 10), false, 1))
+      await holding.loadMore()
+      kindCase.fetchLedger.mockResolvedValue(sliceOf(entries(21, 3), true, 2))
+      await holding.loadMore()
+      await holding.loadMore()
+
+      expect(pageRequests()).toEqual([
+        { page: 0, size: 10 },
+        { page: 1, size: 10 },
+        { page: 2, size: 10 },
+      ])
+      expect(holding.entries.value.map((entry) => entry.id)).toEqual(
+        entries(1, 23).map((entry) => entry.id),
+      )
+      expect(holding.hasMore.value).toBe(false)
+      expect(holding.loadingPage.value).toBe(false)
+    })
+
+    it('never asks for two pages at once', async () => {
+      const holding = await loadFirstPage()
+      kindCase.fetchLedger.mockReturnValue(new Promise(() => undefined))
+
+      void holding.loadMore()
+      void holding.loadMore()
+
+      expect(holding.loadingPage.value).toBe(true)
+      expect(pageRequests()).toHaveLength(2)
+    })
+
+    it('marks a failed page and asks for the same one again', async () => {
+      const holding = await loadFirstPage()
+      kindCase.fetchLedger.mockRejectedValueOnce(new Error('500'))
+
+      await holding.loadMore()
+
+      expect(holding.pageFailed.value).toBe(true)
+      expect(holding.loadingPage.value).toBe(false)
+      expect(holding.entries.value).toHaveLength(10)
+
+      kindCase.fetchLedger.mockResolvedValue(sliceOf(entries(11, 2), true, 1))
+      await holding.loadMore()
+
+      expect(holding.pageFailed.value).toBe(false)
+      expect(holding.entries.value).toHaveLength(12)
+      expect(pageRequests().slice(1)).toEqual([
+        { page: 1, size: 10 },
+        { page: 1, size: 10 },
+      ])
+    })
+
+    it('reloads every loaded page in one request and goes on from there', async () => {
+      const holding = await loadFirstPage()
+      kindCase.fetchLedger.mockResolvedValue(sliceOf(entries(11, 10), false, 1))
+      await holding.loadMore()
+      kindCase.fetchLedger.mockResolvedValue(sliceOf(entries(21, 10), false, 2))
+      await holding.loadMore()
+
+      kindCase.fetchLedger.mockResolvedValue(sliceOf(entries(1, 30), false))
+      await holding.refresh()
+      kindCase.fetchLedger.mockResolvedValue(sliceOf(entries(31, 1), true, 3))
+      await holding.loadMore()
+
+      expect(pageRequests().slice(3)).toEqual([
+        { page: 0, size: 30 },
+        { page: 3, size: 10 },
+      ])
+      expect(holding.entries.value).toHaveLength(31)
+    })
+
+    it('counts the pages left after a reload that came back shorter', async () => {
+      const holding = await loadFirstPage()
+      kindCase.fetchLedger.mockResolvedValue(sliceOf(entries(11, 1), true, 1))
+      await holding.loadMore()
+
+      kindCase.fetchLedger.mockResolvedValue(sliceOf(entries(1, 10)))
+      await holding.refresh()
+      await holding.refresh()
+
+      expect(pageRequests().slice(2)).toEqual([
+        { page: 0, size: 20 },
+        { page: 0, size: 10 },
+      ])
+    })
+
+    it('drops a page that was still loading when a reload started', async () => {
+      const holding = await loadFirstPage()
+      let deliver: (value: unknown) => void = () => undefined
+      kindCase.fetchLedger.mockReturnValueOnce(new Promise((resolve) => (deliver = resolve)))
+      const stale = holding.loadMore()
+
+      kindCase.fetchLedger.mockResolvedValue(sliceOf(entries(2, 10), false))
+      await holding.refresh()
+      deliver(sliceOf(entries(11, 10), false, 1))
+      await stale
+
+      expect(holding.entries.value.map((entry) => entry.id)).toEqual(
+        entries(2, 10).map((entry) => entry.id),
+      )
+      expect(holding.loadingPage.value).toBe(false)
+    })
+
+    it('ignores a page that fails after a reload started', async () => {
+      const holding = await loadFirstPage()
+      let fail: (reason: unknown) => void = () => undefined
+      kindCase.fetchLedger.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)))
+      const stale = holding.loadMore()
+
+      await holding.refresh()
+      fail(new Error('500'))
+      await stale
+
+      expect(holding.pageFailed.value).toBe(false)
+    })
+
+    it('asks for no page while a reload is running', async () => {
+      const holding = await loadFirstPage()
+      kindCase.fetchLedger.mockReturnValue(new Promise(() => undefined))
+
+      void holding.refresh()
+      void holding.loadMore()
+
+      expect(pageRequests()).toHaveLength(2)
+    })
+
+    it('keeps only the latest of two reloads', async () => {
+      const holding = await loadFirstPage()
+      let deliver: (value: unknown) => void = () => undefined
+      kindCase.fetchLedger.mockReturnValueOnce(new Promise((resolve) => (deliver = resolve)))
+      const stale = holding.refresh()
+
+      kindCase.fetchLedger.mockResolvedValue(sliceOf(entries(5, 2)))
+      await holding.refresh()
+      deliver(sliceOf(entries(1, 10), false))
+      await stale
+
+      expect(holding.entries.value).toHaveLength(2)
+      expect(holding.hasMore.value).toBe(false)
+    })
   })
 })

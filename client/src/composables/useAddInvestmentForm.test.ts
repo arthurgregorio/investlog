@@ -601,9 +601,12 @@ describe('useAddInvestmentForm', () => {
       ticker: 'PETR4',
       name: '',
       currentPrice: null,
-      lots: [],
       frozen: false,
-      withdrawals: [],
+      movementCount: 1,
+      firstPurchaseDate: '2024-06-01',
+      realizedProfit: null,
+      incomeTotal: null,
+      lastIncomeType: null,
     })
 
     const { form, submit } = useAddInvestmentForm('STOCKS')

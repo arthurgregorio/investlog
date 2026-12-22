@@ -68,6 +68,14 @@ function isMailSettingsInlineError(error: {
   )
 }
 
+const HOLDING_LEDGER_ENDPOINT = /^\/wallets\/[^/]+\/(stock|crypto|fund)-holdings\/[^/]+\/ledger$/
+
+function isNextLedgerPageRequest(
+  config: { url?: string; params?: { page?: number } } = {},
+): boolean {
+  return HOLDING_LEDGER_ENDPOINT.test(config.url ?? '') && (config.params?.page ?? 0) > 0
+}
+
 apiClient.interceptors.response.use(
   (response) => {
     recordServerActivity()
@@ -104,6 +112,9 @@ apiClient.interceptors.response.use(
       return Promise.reject(error)
     }
     if (isMailSettingsInlineError(error)) {
+      return Promise.reject(error)
+    }
+    if (isNextLedgerPageRequest(error.config)) {
       return Promise.reject(error)
     }
     const message: string =

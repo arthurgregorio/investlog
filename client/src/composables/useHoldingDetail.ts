@@ -1,13 +1,18 @@
 import { computed, ref, toValue, type MaybeRefOrGetter } from 'vue'
 import { useToast } from 'buefy'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
-import { holdingsApi } from '@/api/holdings'
+import { holdingsApi, type LedgerPageParams } from '@/api/holdings'
 import { resultsApi } from '@/api/results'
-import { buildLedger } from '@/utils/holdingLedger'
-import type { HoldingDetail, HoldingRow, WalletKind } from '@/types'
+import { LEDGER_PAGE_SIZE, toLedgerRow } from '@/utils/holdingLedger'
+import type { HoldingDetail, HoldingLedgerEntry, HoldingRow, Slice, WalletKind } from '@/types'
 
 interface HoldingKindOperations {
   fetch: (walletId: string, holdingId: string) => Promise<HoldingDetail>
+  fetchLedger: (
+    walletId: string,
+    holdingId: string,
+    params: LedgerPageParams,
+  ) => Promise<Slice<HoldingLedgerEntry>>
   setFrozen: (walletId: string, holdingId: string, frozen: boolean) => Promise<unknown>
   removeHolding: (walletId: string, holdingId: string) => Promise<void>
   removeEntry: (walletId: string, holdingId: string, entryId: string) => Promise<void>
@@ -24,6 +29,8 @@ interface HoldingKindCopy {
 export const HOLDING_KIND_OPERATIONS: Record<WalletKind, HoldingKindOperations> = {
   STOCKS: {
     fetch: (walletId, holdingId) => holdingsApi.getStockHolding(walletId, holdingId),
+    fetchLedger: (walletId, holdingId, params) =>
+      holdingsApi.getStockLedger(walletId, holdingId, params),
     setFrozen: (walletId, holdingId, frozen) =>
       holdingsApi.updateStockHolding(walletId, holdingId, { frozen }),
     removeHolding: (walletId, holdingId) => holdingsApi.deleteStockHolding(walletId, holdingId),
@@ -34,6 +41,8 @@ export const HOLDING_KIND_OPERATIONS: Record<WalletKind, HoldingKindOperations> 
   },
   CRYPTO: {
     fetch: (walletId, holdingId) => holdingsApi.getCryptoHolding(walletId, holdingId),
+    fetchLedger: (walletId, holdingId, params) =>
+      holdingsApi.getCryptoLedger(walletId, holdingId, params),
     setFrozen: (walletId, holdingId, frozen) =>
       holdingsApi.updateCryptoHolding(walletId, holdingId, { frozen }),
     removeHolding: (walletId, holdingId) => holdingsApi.deleteCryptoHolding(walletId, holdingId),
@@ -44,6 +53,8 @@ export const HOLDING_KIND_OPERATIONS: Record<WalletKind, HoldingKindOperations> 
   },
   FUNDS: {
     fetch: (walletId, holdingId) => holdingsApi.getFundHolding(walletId, holdingId),
+    fetchLedger: (walletId, holdingId, params) =>
+      holdingsApi.getFundLedger(walletId, holdingId, params),
     setFrozen: (walletId, holdingId, frozen) =>
       holdingsApi.updateFundHolding(walletId, holdingId, { frozen }),
     removeHolding: (walletId, holdingId) => holdingsApi.deleteFundHolding(walletId, holdingId),
@@ -89,7 +100,15 @@ export function useHoldingDetail(
   const detail = ref<HoldingDetail | null>(null)
   const loading = ref(false)
   const isFund = computed(() => toValue(row).kind === 'FUNDS')
-  const ledger = computed(() => (detail.value ? buildLedger(detail.value, isFund.value) : []))
+
+  const entries = ref<HoldingLedgerEntry[]>([])
+  const ledger = computed(() => entries.value.map(toLedgerRow))
+  const hasMore = ref(false)
+  const loadingPage = ref(false)
+  const pageFailed = ref(false)
+  let loadedPages = 0
+  let generation = 0
+  let reloading = false
 
   function target() {
     const { kind, walletId, id } = toValue(row)
@@ -103,7 +122,45 @@ export function useHoldingDetail(
 
   async function reload() {
     const { operations, walletId, id } = target()
-    detail.value = await operations.fetch(walletId, id)
+    const size = Math.max(loadedPages, 1) * LEDGER_PAGE_SIZE
+    const requested = ++generation
+    reloading = true
+    try {
+      const [holding, slice] = await Promise.all([
+        operations.fetch(walletId, id),
+        operations.fetchLedger(walletId, id, { page: 0, size }),
+      ])
+      if (requested !== generation) return
+      detail.value = holding
+      entries.value = slice.content
+      hasMore.value = !slice.last
+      pageFailed.value = false
+      loadedPages = Math.ceil(slice.content.length / LEDGER_PAGE_SIZE)
+    } finally {
+      if (requested === generation) reloading = false
+    }
+  }
+
+  async function loadMore() {
+    if (loadingPage.value || reloading || !hasMore.value) return
+    const { operations, walletId, id } = target()
+    const requested = generation
+    loadingPage.value = true
+    pageFailed.value = false
+    try {
+      const slice = await operations.fetchLedger(walletId, id, {
+        page: loadedPages,
+        size: LEDGER_PAGE_SIZE,
+      })
+      if (requested !== generation) return
+      entries.value = [...entries.value, ...slice.content]
+      hasMore.value = !slice.last
+      loadedPages = slice.number + 1
+    } catch {
+      if (requested === generation) pageFailed.value = true
+    } finally {
+      loadingPage.value = false
+    }
   }
 
   async function load() {
@@ -182,8 +239,13 @@ export function useHoldingDetail(
     detail,
     loading,
     isFund,
+    entries,
     ledger,
+    hasMore,
+    loadingPage,
+    pageFailed,
     load,
+    loadMore,
     refresh,
     toggleFrozen,
     confirmRemoveHolding,

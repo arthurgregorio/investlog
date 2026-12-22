@@ -28,6 +28,22 @@ vi.mock('@/api/holdings', () => ({
     getStockHolding: vi.fn(),
     getCryptoHolding: vi.fn(),
     getFundHolding: vi.fn(),
+    getStockLedger: vi.fn().mockResolvedValue({
+      content: [
+        {
+          id: 'lot-1',
+          type: 'PURCHASE',
+          date: '2026-01-12',
+          quantity: 200,
+          unitPrice: 28.26,
+          netAmount: 5652,
+        },
+      ],
+      number: 0,
+      last: true,
+    }),
+    getCryptoLedger: vi.fn().mockResolvedValue({ content: [], number: 0, last: true }),
+    getFundLedger: vi.fn().mockResolvedValue({ content: [], number: 0, last: true }),
     deleteStockLot: vi.fn(),
     deleteStockHolding: vi.fn(),
     updateStockHolding: vi.fn(),
@@ -125,9 +141,12 @@ const stockDetail: StockHoldingDetail = {
   ticker: 'PETR4',
   name: 'Petróleo Brasileiro',
   currentPrice: 34.8,
-  lots: [{ id: 'lot-1', lotDate: '2026-01-12', quantity: 200, price: 28.26 }],
   frozen: false,
-  withdrawals: [],
+  movementCount: 1,
+  firstPurchaseDate: '2026-01-12',
+  realizedProfit: null,
+  incomeTotal: null,
+  lastIncomeType: null,
 }
 
 function walletOf(id: string, name: string, kind: WalletResponse['kind']): WalletResponse {
@@ -1251,9 +1270,10 @@ describe('InvestmentsView', () => {
       currentValue: 3300,
       administrationFeeRate: null,
       performanceFeeRate: null,
-      contributions: [],
       frozen: false,
-      withdrawals: [],
+      movementCount: 0,
+      firstPurchaseDate: null,
+      realizedProfit: null,
     }
 
     it('opens a row in the drawer and fetches that holding', async () => {
@@ -1291,9 +1311,10 @@ describe('InvestmentsView', () => {
         ticker: 'BTC',
         name: 'Bitcoin',
         currentPrice: 180000,
-        lots: [],
         frozen: false,
-        withdrawals: [],
+        movementCount: 0,
+        firstPurchaseDate: null,
+        realizedProfit: null,
       })
       vi.mocked(holdingsApi.getFundHolding).mockResolvedValue(fundDetail)
       const { wrapper } = await mountView()

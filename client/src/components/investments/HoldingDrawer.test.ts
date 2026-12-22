@@ -9,16 +9,17 @@ import { useTypesListStore } from '@/stores/typesList'
 import { useCurrencyStore } from '@/stores/currency'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
 import { useWalletsStore } from '@/stores/wallets'
+import { stubIntersectionObserver } from '@/test/intersectionObserver'
 import type {
   ContributionDetail,
   CryptoHoldingDetail,
   LotDetail,
   FundHoldingDetail,
   HoldingDetail,
+  HoldingLedgerEntry,
   HoldingRow,
   StockHoldingDetail,
   WalletResponse,
-  WithdrawalDetail,
 } from '@/types'
 
 vi.mock('@/api/holdings', () => ({
@@ -27,6 +28,9 @@ vi.mock('@/api/holdings', () => ({
     getStockHolding: vi.fn(),
     getCryptoHolding: vi.fn(),
     getFundHolding: vi.fn(),
+    getStockLedger: vi.fn(),
+    getCryptoLedger: vi.fn(),
+    getFundLedger: vi.fn(),
     addStockLot: vi.fn(),
     addCryptoLot: vi.fn(),
     addContribution: vi.fn(),
@@ -127,49 +131,97 @@ const fundRow: HoldingRow = {
   frozen: false,
 }
 
-function withdrawalOf(overrides: Partial<WithdrawalDetail> = {}): WithdrawalDetail {
+function purchaseOf(overrides: Partial<HoldingLedgerEntry> = {}): HoldingLedgerEntry {
   return {
-    id: 'w-1',
-    resultType: 'WITHDRAWAL',
-    resultDate: '2026-05-10',
-    quantity: 150,
-    grossAmount: 4575,
-    fees: 10,
-    taxes: 120,
-    costBasis: 4239,
-    netAmount: 4445,
-    profit: 206,
+    id: 'lot-1',
+    type: 'PURCHASE',
+    date: '2026-01-12',
+    quantity: 300,
+    unitPrice: 25.1,
+    grossAmount: null,
+    fees: null,
+    taxes: null,
+    netAmount: 7530,
+    profit: null,
+    incomeType: null,
     ...overrides,
   }
 }
 
+function withdrawalOf(overrides: Partial<HoldingLedgerEntry> = {}): HoldingLedgerEntry {
+  return {
+    id: 'w-1',
+    type: 'WITHDRAWAL',
+    date: '2026-05-10',
+    quantity: 150,
+    unitPrice: 30.5,
+    grossAmount: 4575,
+    fees: 10,
+    taxes: 120,
+    netAmount: 4445,
+    profit: 206,
+    incomeType: null,
+    ...overrides,
+  }
+}
+
+function stockHistory(
+  latest: Partial<HoldingLedgerEntry> = {},
+  earlier: Partial<HoldingLedgerEntry> = {},
+) {
+  return [
+    withdrawalOf({
+      id: 'w-2',
+      date: '2026-06-18',
+      unitPrice: 32.1,
+      grossAmount: 4815,
+      taxes: 126,
+      netAmount: 4679,
+      profit: 440,
+      ...latest,
+    }),
+    withdrawalOf(earlier),
+    purchaseOf({ id: 'lot-2', date: '2026-03-03', quantity: 200, unitPrice: 33, netAmount: 6600 }),
+    purchaseOf(),
+  ]
+}
+
+const cryptoPurchase = purchaseOf({
+  id: 'lot-9',
+  date: '2026-02-01',
+  quantity: 0.5,
+  unitPrice: 200000,
+  netAmount: 100000,
+})
+
+const fundPurchase = purchaseOf({
+  id: 'c-1',
+  date: '2026-01-10',
+  quantity: null,
+  unitPrice: null,
+  netAmount: 4000,
+})
+
+const fundRedemption = withdrawalOf({
+  id: 'fw-1',
+  quantity: null,
+  unitPrice: null,
+  grossAmount: 1000,
+  fees: 5,
+  taxes: 10,
+  netAmount: 985,
+  profit: -15,
+})
+
+function sliceOf(content: HoldingLedgerEntry[], last = true) {
+  return { content, number: 0, last }
+}
+
 function stockDetailWithWithdrawals(): StockHoldingDetail {
   return {
-    id: 'holding-1',
-    walletId: 'wallet-1',
-    typeId: 'type-1',
-    typeName: 'Ação PN',
-    segmentId: null,
-    segmentName: null,
-    ticker: 'PETR4',
-    name: 'Petróleo Brasileiro',
-    currentPrice: 34.8,
-    lots: [
-      { id: 'lot-1', lotDate: '2026-01-12', quantity: 300, price: 25.1 },
-      { id: 'lot-2', lotDate: '2026-03-03', quantity: 200, price: 33 },
-    ],
-    frozen: false,
-    withdrawals: [
-      withdrawalOf(),
-      withdrawalOf({
-        id: 'w-2',
-        resultDate: '2026-06-18',
-        grossAmount: 4815,
-        taxes: 126,
-        netAmount: 4679,
-        profit: 440,
-      }),
-    ],
+    ...stockDetailWithoutWithdrawals(),
+    movementCount: 4,
+    realizedProfit: 646,
   }
 }
 
@@ -184,9 +236,12 @@ function stockDetailWithoutWithdrawals(): StockHoldingDetail {
     ticker: 'PETR4',
     name: 'Petróleo Brasileiro',
     currentPrice: 34.8,
-    lots: [{ id: 'lot-1', lotDate: '2026-01-12', quantity: 300, price: 25.1 }],
     frozen: false,
-    withdrawals: [],
+    movementCount: 1,
+    firstPurchaseDate: '2026-01-12',
+    realizedProfit: null,
+    incomeTotal: null,
+    lastIncomeType: null,
   }
 }
 
@@ -201,9 +256,10 @@ function cryptoDetail(): CryptoHoldingDetail {
     ticker: 'BTC',
     name: 'Bitcoin',
     currentPrice: 180000,
-    lots: [{ id: 'lot-9', lotDate: '2026-02-01', quantity: 0.5, price: 200000 }],
     frozen: false,
-    withdrawals: [],
+    movementCount: 1,
+    firstPurchaseDate: '2026-02-01',
+    realizedProfit: null,
   }
 }
 
@@ -221,21 +277,10 @@ function fundDetail(overrides: Partial<FundHoldingDetail> = {}): FundHoldingDeta
     currentValue: 3000,
     administrationFeeRate: null,
     performanceFeeRate: null,
-    contributions: [{ id: 'c-1', contributionDate: '2026-01-10', amount: 4000 }],
     frozen: false,
-    withdrawals: [
-      withdrawalOf({
-        id: 'fw-1',
-        resultDate: '2026-05-10',
-        quantity: null,
-        grossAmount: 1000,
-        fees: 5,
-        taxes: 10,
-        costBasis: 1000,
-        netAmount: 985,
-        profit: -15,
-      }),
-    ],
+    movementCount: 2,
+    firstPurchaseDate: '2026-01-10',
+    realizedProfit: -15,
     ...overrides,
   }
 }
@@ -255,6 +300,9 @@ interface KindCase {
   row: HoldingRow
   detail: () => HoldingDetail
   getHolding: ApiMock
+  getLedger: ApiMock
+  entries: HoldingLedgerEntry[]
+  purchase: HoldingLedgerEntry
   updateHolding: ApiMock
   deleteHolding: ApiMock
   deleteEntry: ApiMock
@@ -270,6 +318,9 @@ const kindCases: KindCase[] = [
     row: stockRow,
     detail: stockDetailWithoutWithdrawals,
     getHolding: vi.mocked(holdingsApi.getStockHolding),
+    getLedger: vi.mocked(holdingsApi.getStockLedger),
+    entries: [purchaseOf()],
+    purchase: purchaseOf(),
     updateHolding: vi.mocked(holdingsApi.updateStockHolding),
     deleteHolding: vi.mocked(holdingsApi.deleteStockHolding),
     deleteEntry: vi.mocked(holdingsApi.deleteStockLot),
@@ -283,6 +334,9 @@ const kindCases: KindCase[] = [
     row: cryptoRow,
     detail: cryptoDetail,
     getHolding: vi.mocked(holdingsApi.getCryptoHolding),
+    getLedger: vi.mocked(holdingsApi.getCryptoLedger),
+    entries: [cryptoPurchase],
+    purchase: cryptoPurchase,
     updateHolding: vi.mocked(holdingsApi.updateCryptoHolding),
     deleteHolding: vi.mocked(holdingsApi.deleteCryptoHolding),
     deleteEntry: vi.mocked(holdingsApi.deleteCryptoLot),
@@ -296,6 +350,9 @@ const kindCases: KindCase[] = [
     row: fundRow,
     detail: fundDetail,
     getHolding: vi.mocked(holdingsApi.getFundHolding),
+    getLedger: vi.mocked(holdingsApi.getFundLedger),
+    entries: [fundRedemption, fundPurchase],
+    purchase: fundPurchase,
     updateHolding: vi.mocked(holdingsApi.updateFundHolding),
     deleteHolding: vi.mocked(holdingsApi.deleteFundHolding),
     deleteEntry: vi.mocked(holdingsApi.deleteFundContribution),
@@ -312,6 +369,7 @@ interface DrawerOptions {
   isAdmin?: boolean
   convertToDisplayCurrency?: boolean
   conversionRate?: number
+  entries?: HoldingLedgerEntry[]
 }
 
 function mountDrawer(row: HoldingRow, options: DrawerOptions = {}) {
@@ -344,15 +402,28 @@ async function mountLoadedDrawer(
   options: DrawerOptions = {},
 ) {
   for (const kindCase of kindCases) {
-    if (kindCase.row.kind === row.kind) kindCase.getHolding.mockResolvedValue(detail)
+    if (kindCase.row.kind !== row.kind) continue
+    kindCase.getHolding.mockResolvedValue(detail)
+    if (options.entries) kindCase.getLedger.mockResolvedValue(sliceOf(options.entries))
   }
   const wrapper = mountDrawer(row, options)
   await flushPromises()
   return wrapper
 }
 
+function mountHistoryDrawer(options: DrawerOptions = {}) {
+  return mountLoadedDrawer(stockRow, stockDetailWithWithdrawals(), {
+    entries: stockHistory(),
+    ...options,
+  })
+}
+
 function ledgerItems(wrapper: VueWrapper) {
   return wrapper.findAll('.ledger-item')
+}
+
+function purchaseItem(wrapper: VueWrapper) {
+  return ledgerItems(wrapper).find((item) => item.find('[data-testid="ledger-edit"]').exists())!
 }
 
 function deleteButton(item: ReturnType<typeof ledgerItems>[number]) {
@@ -420,6 +491,9 @@ describe('HoldingDrawer', () => {
       content: [stockRow],
       page: { size: 500, number: 0, totalElements: 1, totalPages: 1 },
     })
+    for (const kindCase of kindCases) {
+      kindCase.getLedger.mockResolvedValue(sliceOf(kindCase.entries))
+    }
   })
 
   afterEach(() => {
@@ -648,7 +722,7 @@ describe('HoldingDrawer', () => {
 
   describe('stats', () => {
     it('shows quantity, average price, invested amount and first purchase of a stock', async () => {
-      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals())
+      const wrapper = await mountHistoryDrawer()
 
       expect(stat(wrapper, 'stat-quantity')).toBe('200')
       expect(stat(wrapper, 'stat-average-price')).toBe('R$ 28,26')
@@ -656,13 +730,19 @@ describe('HoldingDrawer', () => {
       expect(stat(wrapper, 'stat-first-movement')).toBe('12/01/2026')
     })
 
-    it('sums the profit of every exit as the realised result', async () => {
-      const detail = stockDetailWithWithdrawals()
-      detail.withdrawals[1] = { ...detail.withdrawals[1], resultType: 'REINVESTMENT' }
-
-      const wrapper = await mountLoadedDrawer(stockRow, detail)
+    it('shows the realised result of the detail', async () => {
+      const wrapper = await mountHistoryDrawer()
 
       expect(stat(wrapper, 'stat-realized-result')).toBe('+R$ 646,00')
+    })
+
+    it('shows a realised result of zero rather than a dash', async () => {
+      const wrapper = await mountLoadedDrawer(stockRow, {
+        ...stockDetailWithWithdrawals(),
+        realizedProfit: 0,
+      })
+
+      expect(stat(wrapper, 'stat-realized-result')).not.toBe('—')
     })
 
     it('shows a dash as the realised result before any exit', async () => {
@@ -684,7 +764,7 @@ describe('HoldingDrawer', () => {
     it('shows a dash as the first purchase when there is none', async () => {
       const wrapper = await mountLoadedDrawer(stockRow, {
         ...stockDetailWithoutWithdrawals(),
-        lots: [],
+        firstPurchaseDate: null,
       })
 
       expect(stat(wrapper, 'stat-first-movement')).toBe('—')
@@ -777,23 +857,23 @@ describe('HoldingDrawer', () => {
     })
 
     it('counts the movements in the header', async () => {
-      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals())
+      const wrapper = await mountHistoryDrawer()
 
       expect(wrapper.find('.ledger-title').text()).toBe('Movimentações')
       expect(wrapper.find('.ledger-count').text()).toBe('4')
     })
 
-    it('merges purchases and withdrawals into one chronological list with signed quantities', async () => {
-      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals())
+    it('keeps the order of the server, newest first, with signed quantities', async () => {
+      const wrapper = await mountHistoryDrawer()
 
       const items = ledgerItems(wrapper)
       expect(items).toHaveLength(4)
-      expect(items[0].text()).toContain('Compra')
-      expect(items[0].text()).toContain('+300')
-      expect(items[2].text()).toContain('Venda')
-      expect(items[2].text()).toContain('−150')
-      expect(deleteButton(items[0]).exists()).toBe(true)
-      expect(deleteButton(items[2]).exists()).toBe(true)
+      expect(items[3].text()).toContain('Compra')
+      expect(items[3].text()).toContain('+300')
+      expect(items[1].text()).toContain('Venda')
+      expect(items[1].text()).toContain('−150')
+      expect(deleteButton(items[3]).exists()).toBe(true)
+      expect(deleteButton(items[1]).exists()).toBe(true)
     })
 
     it('shows the unit price and the amount of a purchase, with no result', async () => {
@@ -806,9 +886,9 @@ describe('HoldingDrawer', () => {
     })
 
     it('shows the costs, the net amount and the signed profit of a withdrawal', async () => {
-      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals())
+      const wrapper = await mountHistoryDrawer()
 
-      const item = ledgerItems(wrapper)[2]
+      const item = ledgerItems(wrapper)[1]
       expect(item.get('[data-testid="ledger-detail"]').text()).toBe('−150 × R$ 30,50')
       expect(item.get('[data-testid="ledger-costs"]').text()).toBe('taxas + impostos R$ 130,00')
       expect(item.get('[data-testid="ledger-amount"]').text()).toBe('R$ 4.445,00')
@@ -827,40 +907,35 @@ describe('HoldingDrawer', () => {
       const wrapper = await mountLoadedDrawer(fundRow, fundDetail())
 
       const items = ledgerItems(wrapper)
-      expect(items.map((item) => item.get('.ledger-tag').text())).toEqual(['Aporte', 'Resgate'])
-      expect(items[0].get('[data-testid="ledger-detail"]').text()).toBe('Valor aportado')
-      expect(items[0].get('[data-testid="ledger-amount"]').text()).toBe('R$ 4.000,00')
-      expect(items[1].get('[data-testid="ledger-result"]').text()).toBe('−R$ 15,00')
+      expect(items.map((item) => item.get('.ledger-tag').text())).toEqual(['Resgate', 'Aporte'])
+      expect(items[1].get('[data-testid="ledger-detail"]').text()).toBe('Valor aportado')
+      expect(items[1].get('[data-testid="ledger-amount"]').text()).toBe('R$ 4.000,00')
+      expect(items[0].get('[data-testid="ledger-result"]').text()).toBe('−R$ 15,00')
     })
 
     it('shows a loss as a negative result', async () => {
-      const detail = stockDetailWithWithdrawals()
-      detail.withdrawals[0] = withdrawalOf({ profit: -80 })
+      const wrapper = await mountHistoryDrawer({ entries: stockHistory({}, { profit: -80 }) })
 
-      const wrapper = await mountLoadedDrawer(stockRow, detail)
-
-      expect(ledgerItems(wrapper)[2].get('[data-testid="ledger-result"]').text()).toBe('−R$ 80,00')
+      expect(ledgerItems(wrapper)[1].get('[data-testid="ledger-result"]').text()).toBe('−R$ 80,00')
     })
 
     it('tags a reinvestment as Reinvestimento and offers no undo for it', async () => {
-      const detail = stockDetailWithWithdrawals()
-      detail.withdrawals[1] = { ...detail.withdrawals[1], resultType: 'REINVESTMENT' }
+      const wrapper = await mountHistoryDrawer({
+        entries: stockHistory({ type: 'REINVESTMENT' }),
+      })
 
-      const wrapper = await mountLoadedDrawer(stockRow, detail)
-
-      const reinvestmentItem = ledgerItems(wrapper)[3]
+      const reinvestmentItem = ledgerItems(wrapper)[0]
       expect(reinvestmentItem.text()).toContain('Reinvestimento')
       expect(deleteButton(reinvestmentItem).exists()).toBe(false)
-      expect(deleteButton(ledgerItems(wrapper)[2]).exists()).toBe(true)
+      expect(deleteButton(ledgerItems(wrapper)[1]).exists()).toBe(true)
     })
 
     it('describes a withdrawal without a quantity by its amount', async () => {
-      const detail = stockDetailWithWithdrawals()
-      detail.withdrawals[0] = withdrawalOf({ quantity: null })
+      const wrapper = await mountHistoryDrawer({
+        entries: stockHistory({}, { quantity: null, unitPrice: null }),
+      })
 
-      const wrapper = await mountLoadedDrawer(stockRow, detail)
-
-      expect(ledgerItems(wrapper)[2].get('[data-testid="ledger-detail"]').text()).toBe(
+      expect(ledgerItems(wrapper)[1].get('[data-testid="ledger-detail"]').text()).toBe(
         'Valor resgatado',
       )
     })
@@ -877,9 +952,7 @@ describe('HoldingDrawer', () => {
     })
 
     it('offers no delete buttons to a non-admin', async () => {
-      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals(), {
-        isAdmin: false,
-      })
+      const wrapper = await mountHistoryDrawer({ isAdmin: false })
 
       expect(wrapper.findAll('[data-testid="ledger-delete"]')).toHaveLength(0)
     })
@@ -1113,7 +1186,7 @@ describe('HoldingDrawer', () => {
         deleteEntry.mockResolvedValue(undefined)
         const wrapper = await mountLoadedDrawer(row, detail())
 
-        await deleteButton(ledgerItems(wrapper)[0]).trigger('click')
+        await deleteButton(purchaseItem(wrapper)).trigger('click')
         await confirmDialog('Remover')
 
         expect(deleteEntry).toHaveBeenCalledWith(row.walletId, row.id, entryId)
@@ -1139,7 +1212,7 @@ describe('HoldingDrawer', () => {
       vi.mocked(holdingsApi.deleteFundContribution).mockResolvedValue(undefined)
       const wrapper = await mountLoadedDrawer(fundRow, fundDetail())
 
-      await deleteButton(ledgerItems(wrapper)[0]).trigger('click')
+      await deleteButton(purchaseItem(wrapper)).trigger('click')
       await flushPromises()
       expect(document.body.textContent).toContain('Remover aporte')
       await confirmDialog('Remover')
@@ -1162,9 +1235,9 @@ describe('HoldingDrawer', () => {
   describe('withdrawal undo', () => {
     it('undoes the most recent withdrawal on confirm', async () => {
       vi.mocked(resultsApi.deleteStockWithdrawal).mockResolvedValue(undefined)
-      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals())
+      const wrapper = await mountHistoryDrawer()
 
-      await deleteButton(ledgerItems(wrapper)[3]).trigger('click')
+      await deleteButton(ledgerItems(wrapper)[0]).trigger('click')
       await confirmDialog('Desfazer')
 
       expect(resultsApi.deleteStockWithdrawal).toHaveBeenCalledWith('wallet-1', 'holding-1', 'w-2')
@@ -1174,9 +1247,9 @@ describe('HoldingDrawer', () => {
 
     it('words the stock dialog and toast as a sale', async () => {
       vi.mocked(resultsApi.deleteStockWithdrawal).mockResolvedValue(undefined)
-      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals())
+      const wrapper = await mountHistoryDrawer()
 
-      await deleteButton(ledgerItems(wrapper)[3]).trigger('click')
+      await deleteButton(ledgerItems(wrapper)[0]).trigger('click')
       await flushPromises()
       expect(document.body.textContent).toContain('Desfazer venda')
       await confirmDialog('Desfazer')
@@ -1186,11 +1259,11 @@ describe('HoldingDrawer', () => {
 
     it('undoes a crypto sale through the crypto endpoint', async () => {
       vi.mocked(resultsApi.deleteCryptoWithdrawal).mockResolvedValue(undefined)
-      const detail = cryptoDetail()
-      detail.withdrawals = [withdrawalOf({ id: 'cw-1', resultDate: '2026-04-01', quantity: 0.1 })]
-      const wrapper = await mountLoadedDrawer(cryptoRow, detail)
+      const wrapper = await mountLoadedDrawer(cryptoRow, cryptoDetail(), {
+        entries: [withdrawalOf({ id: 'cw-1', date: '2026-04-01', quantity: 0.1 }), cryptoPurchase],
+      })
 
-      await deleteButton(ledgerItems(wrapper)[1]).trigger('click')
+      await deleteButton(ledgerItems(wrapper)[0]).trigger('click')
       await confirmDialog('Desfazer')
 
       expect(resultsApi.deleteCryptoWithdrawal).toHaveBeenCalledWith(
@@ -1205,7 +1278,7 @@ describe('HoldingDrawer', () => {
       vi.mocked(resultsApi.deleteFundWithdrawal).mockResolvedValue(undefined)
       const wrapper = await mountLoadedDrawer(fundRow, fundDetail())
 
-      await deleteButton(ledgerItems(wrapper)[1]).trigger('click')
+      await deleteButton(ledgerItems(wrapper)[0]).trigger('click')
       await flushPromises()
       expect(document.body.textContent).toContain('Desfazer resgate')
       await confirmDialog('Desfazer')
@@ -1216,9 +1289,9 @@ describe('HoldingDrawer', () => {
 
     it('lets the server reject undoing a withdrawal that is not the most recent, without reloading', async () => {
       vi.mocked(resultsApi.deleteStockWithdrawal).mockRejectedValue(new Error('409 Conflict'))
-      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals())
+      const wrapper = await mountHistoryDrawer()
 
-      await deleteButton(ledgerItems(wrapper)[2]).trigger('click')
+      await deleteButton(ledgerItems(wrapper)[1]).trigger('click')
       await confirmDialog('Desfazer')
 
       expect(resultsApi.deleteStockWithdrawal).toHaveBeenCalledWith('wallet-1', 'holding-1', 'w-1')
@@ -1235,24 +1308,24 @@ describe('HoldingDrawer', () => {
       })
     }
 
-    async function openEdit(wrapper: VueWrapper, index = 0) {
-      await ledgerItems(wrapper)[index].get('[data-testid="ledger-edit"]').trigger('click')
+    async function openEdit(wrapper: VueWrapper) {
+      await purchaseItem(wrapper).get('[data-testid="ledger-edit"]').trigger('click')
       await flushPromises()
     }
 
     it('shows dates as plain text and no inline date editor', async () => {
-      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals())
+      const wrapper = await mountHistoryDrawer()
 
       const items = ledgerItems(wrapper)
-      expect(items[0].get('[data-testid="ledger-date"]').text()).toBe('12/01/2026')
-      expect(items[2].get('[data-testid="ledger-date"]').text()).toBe('10/05/2026')
+      expect(items[3].get('[data-testid="ledger-date"]').text()).toBe('12/01/2026')
+      expect(items[1].get('[data-testid="ledger-date"]').text()).toBe('10/05/2026')
       expect(wrapper.find('button.date-edit').exists()).toBe(false)
-      expect(items[2].find('[data-testid="ledger-edit"]').exists()).toBe(false)
+      expect(items[1].find('[data-testid="ledger-edit"]').exists()).toBe(false)
     })
 
     it.each(kindCases)(
       'opens the add dialog prefilled for a $label entry and saves the correction',
-      async ({ row, detail, getHolding, updateEntry, entryId, dateField }) => {
+      async ({ row, detail, getHolding, updateEntry, entryId, dateField, purchase }) => {
         updateEntry.mockResolvedValue(undefined)
         const wrapper = await mountLoadedDrawer(row, detail())
 
@@ -1275,14 +1348,13 @@ describe('HoldingDrawer', () => {
         await save.trigger('click')
         await flushPromises()
 
-        const lot = isFund ? null : (detail() as StockHoldingDetail | CryptoHoldingDetail).lots[0]
         expect(updateEntry).toHaveBeenCalledWith(
           row.walletId,
           row.id,
           entryId,
           isFund
             ? { [dateField]: '2026-01-10', amount: 4500 }
-            : { [dateField]: lot!.lotDate, quantity: 3, price: lot!.price },
+            : { [dateField]: purchase.date, quantity: 3, price: purchase.unitPrice },
         )
         expect(getHolding).toHaveBeenCalledTimes(2)
         expect(wrapper.emitted('positionAdded')).toHaveLength(1)
@@ -1297,7 +1369,7 @@ describe('HoldingDrawer', () => {
       vi.mocked(holdingsApi.updateStockLot).mockRejectedValue(
         rejectionOf('A quantidade das compras não pode ficar abaixo da quantidade já vendida'),
       )
-      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals())
+      const wrapper = await mountHistoryDrawer()
 
       await openEdit(wrapper)
       await modalNumberInputs(wrapper)[0].setValue('10')
@@ -1361,7 +1433,7 @@ describe('HoldingDrawer', () => {
 
   describe('actions', () => {
     it('shows the buy action as its own button and every other action behind Mais ações', async () => {
-      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals())
+      const wrapper = await mountHistoryDrawer()
 
       expect(wrapper.get('[data-testid="holding-add-position"]').text()).toBe('Nova compra')
       expect(wrapper.find('[data-testid="holding-actions"] button').text()).toBe('Mais ações')
@@ -1668,7 +1740,7 @@ describe('HoldingDrawer', () => {
 
     describe('reinvest and move', () => {
       it('opens Reinvestir with this holding as the source and reports the relocation', async () => {
-        const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals())
+        const wrapper = await mountHistoryDrawer()
         const reinvestmentsStore = useReinvestmentsStore()
         vi.mocked(reinvestmentsStore.reinvest).mockResolvedValue(undefined)
         vi.mocked(holdingsApi.findAll).mockResolvedValue({
@@ -1692,7 +1764,7 @@ describe('HoldingDrawer', () => {
       })
 
       it('opens Mover with this holding preselected in its own wallet', async () => {
-        const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals())
+        const wrapper = await mountHistoryDrawer()
         const wallet: WalletResponse = {
           id: 'wallet-1',
           name: 'Carteira B3',
@@ -1776,6 +1848,104 @@ describe('HoldingDrawer', () => {
       await flushPromises()
 
       expect(wrapper.find('.loading-overlay').exists()).toBe(false)
+    })
+  })
+
+  describe('loading the history in pages', () => {
+    let observer: ReturnType<typeof stubIntersectionObserver>
+
+    beforeEach(() => {
+      observer = stubIntersectionObserver()
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    function page(from: number, count: number) {
+      return Array.from({ length: count }, (_, index) => purchaseOf({ id: `lot-${from + index}` }))
+    }
+
+    async function mountPagedDrawer(kindCase: KindCase) {
+      kindCase.getLedger.mockResolvedValueOnce(sliceOf(page(1, 10), false))
+      const wrapper = await mountLoadedDrawer(kindCase.row, {
+        ...kindCase.detail(),
+        movementCount: 23,
+        firstPurchaseDate: '2024-03-09',
+      })
+      await flushPromises()
+      return wrapper
+    }
+
+    async function scrollToEnd() {
+      observer.scrollIntoView()
+      await flushPromises()
+    }
+
+    it.each(kindCases)(
+      'loads the next ten of a $label holding when the end comes into view',
+      async (kindCase) => {
+        const wrapper = await mountPagedDrawer(kindCase)
+
+        expect(ledgerItems(wrapper)).toHaveLength(10)
+        expect(wrapper.get('.ledger-count').text()).toBe('23')
+        expect(stat(wrapper, 'stat-first-movement')).toBe('09/03/2024')
+        kindCase.getLedger.mockResolvedValueOnce({ ...sliceOf(page(11, 10), false), number: 1 })
+        await scrollToEnd()
+
+        expect(ledgerItems(wrapper)).toHaveLength(20)
+        expect(kindCase.getLedger).toHaveBeenLastCalledWith(
+          kindCase.row.walletId,
+          kindCase.row.id,
+          {
+            page: 1,
+            size: 10,
+          },
+        )
+        expect(observer.active()).toHaveLength(1)
+      },
+    )
+
+    it('does not retry a failed page on its own, only from Tentar de novo', async () => {
+      const [stock] = kindCases
+      const wrapper = await mountPagedDrawer(stock)
+      stock.getLedger.mockRejectedValueOnce(new Error('500'))
+
+      await scrollToEnd()
+      await scrollToEnd()
+
+      expect(stock.getLedger).toHaveBeenCalledTimes(2)
+      stock.getLedger.mockResolvedValueOnce({ ...sliceOf(page(11, 2)), number: 1 })
+      const retry = wrapper
+        .findAll('[data-testid="ledger-more"] button')
+        .find((button) => button.text() === 'Tentar de novo')!
+      await retry.trigger('click')
+      await flushPromises()
+
+      expect(ledgerItems(wrapper)).toHaveLength(12)
+      expect(wrapper.get('[data-testid="ledger-more"]').text()).toBe(
+        'Todas as movimentações foram carregadas',
+      )
+    })
+
+    it('keeps the loaded pages on screen after an entry is removed', async () => {
+      const [stock] = kindCases
+      vi.mocked(holdingsApi.deleteStockLot).mockResolvedValue(undefined)
+      const wrapper = await mountPagedDrawer(stock)
+      stock.getLedger.mockResolvedValueOnce({ ...sliceOf(page(11, 10), false), number: 1 })
+      await scrollToEnd()
+      stock.getLedger.mockResolvedValueOnce({ ...sliceOf(page(21, 10), false), number: 2 })
+      await scrollToEnd()
+      stock.getLedger.mockResolvedValueOnce(sliceOf(page(1, 30), false))
+
+      await deleteButton(ledgerItems(wrapper)[25]).trigger('click')
+      await confirmDialog('Remover')
+
+      expect(stock.getLedger).toHaveBeenLastCalledWith('wallet-1', 'holding-1', {
+        page: 0,
+        size: 30,
+      })
+      expect(ledgerItems(wrapper)).toHaveLength(30)
     })
   })
 })

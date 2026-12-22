@@ -133,23 +133,41 @@ export interface ContributionDetail {
   amount: number
 }
 
-/** One recorded exit from a holding, embedded in its detail response. */
+/** One recorded exit from a holding. */
 export type ResultType = 'WITHDRAWAL' | 'REINVESTMENT'
 
-export interface WithdrawalDetail {
+export type IncomeType = 'DIVIDEND' | 'INTEREST_ON_EQUITY' | 'DISTRIBUTION'
+
+export type LedgerEntryType = 'PURCHASE' | ResultType | 'INCOME'
+
+/** One movement of a holding — a row of `GET …-holdings/{id}/ledger`. */
+export interface HoldingLedgerEntry {
   id: string
-  resultType: ResultType
-  resultDate: string // ISO yyyy-mm-dd
+  type: LedgerEntryType
+  date: string // ISO yyyy-mm-dd
   quantity: number | null
-  grossAmount: number
-  fees: number
-  taxes: number
-  costBasis: number
+  unitPrice: number | null
+  grossAmount: number | null
+  fees: number | null
+  taxes: number | null
   netAmount: number
-  profit: number
+  profit: number | null
+  incomeType: IncomeType | null
 }
 
-export interface StockHoldingDetail extends Partial<HoldingStrategyTags> {
+export interface Slice<T> {
+  content: T[]
+  number: number
+  last: boolean
+}
+
+export interface HoldingHistorySummary {
+  movementCount: number
+  firstPurchaseDate: string | null // ISO yyyy-mm-dd
+  realizedProfit: number | null
+}
+
+export interface StockHoldingDetail extends Partial<HoldingStrategyTags>, HoldingHistorySummary {
   id: string
   walletId: string
   typeId: string
@@ -159,12 +177,12 @@ export interface StockHoldingDetail extends Partial<HoldingStrategyTags> {
   ticker: string
   name: string
   currentPrice: number | null
-  lots: LotDetail[]
   frozen: boolean
-  withdrawals: WithdrawalDetail[]
+  incomeTotal: number | null
+  lastIncomeType: IncomeType | null
 }
 
-export interface CryptoHoldingDetail extends Partial<HoldingStrategyTags> {
+export interface CryptoHoldingDetail extends Partial<HoldingStrategyTags>, HoldingHistorySummary {
   id: string
   walletId: string
   typeId: string | null
@@ -174,12 +192,10 @@ export interface CryptoHoldingDetail extends Partial<HoldingStrategyTags> {
   ticker: string
   name: string
   currentPrice: number | null
-  lots: LotDetail[]
   frozen: boolean
-  withdrawals: WithdrawalDetail[]
 }
 
-export interface FundHoldingDetail extends Partial<HoldingStrategyTags> {
+export interface FundHoldingDetail extends Partial<HoldingStrategyTags>, HoldingHistorySummary {
   id: string
   walletId: string
   typeId: string
@@ -192,9 +208,7 @@ export interface FundHoldingDetail extends Partial<HoldingStrategyTags> {
   performanceFeeRate: number | null
   maturityDate: string | null
   daysToMaturity: number | null
-  contributions: ContributionDetail[]
   frozen: boolean
-  withdrawals: WithdrawalDetail[]
 }
 
 export type HoldingDetail = StockHoldingDetail | CryptoHoldingDetail | FundHoldingDetail

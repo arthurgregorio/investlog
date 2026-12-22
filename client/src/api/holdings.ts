@@ -4,9 +4,11 @@ import type {
   CryptoHoldingDetail,
   FundHoldingDetail,
   HoldingDetail,
+  HoldingLedgerEntry,
   HoldingRow,
   LotDetail,
   PagedResponse,
+  Slice,
   StockHoldingDetail,
   WalletKind,
 } from '@/types'
@@ -33,6 +35,11 @@ export interface ReportPdf {
   fileName: string
 }
 
+export interface LedgerPageParams {
+  page: number
+  size: number
+}
+
 export interface HoldingsFilterParams {
   kind?: string
   typeLabel?: string | string[]
@@ -45,6 +52,20 @@ export interface HoldingsFilterParams {
 // walletId[]=a form.
 const REPEATED_KEYS = { indexes: null } as const
 
+function findLedger(
+  kind: WalletKind,
+  walletId: string,
+  holdingId: string,
+  params: LedgerPageParams,
+): Promise<Slice<HoldingLedgerEntry>> {
+  return apiClient
+    .get<Slice<HoldingLedgerEntry>>(
+      `/wallets/${walletId}/${HOLDING_PATH[kind]}/${holdingId}/ledger`,
+      { params },
+    )
+    .then((r) => r.data)
+}
+
 const DEFAULT_REPORT_FILE_NAME = 'relatorio-investimentos.pdf'
 
 function reportFileName(contentDisposition: unknown): string {
@@ -53,6 +74,18 @@ function reportFileName(contentDisposition: unknown): string {
 }
 
 export const holdingsApi = {
+  getStockLedger(walletId: string, holdingId: string, params: LedgerPageParams) {
+    return findLedger('STOCKS', walletId, holdingId, params)
+  },
+
+  getCryptoLedger(walletId: string, holdingId: string, params: LedgerPageParams) {
+    return findLedger('CRYPTO', walletId, holdingId, params)
+  },
+
+  getFundLedger(walletId: string, holdingId: string, params: LedgerPageParams) {
+    return findLedger('FUNDS', walletId, holdingId, params)
+  },
+
   findAll(
     params: HoldingsFilterParams & { sort?: string; page?: number; size?: number },
   ): Promise<PagedResponse<HoldingRow>> {
