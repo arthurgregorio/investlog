@@ -10,6 +10,7 @@ import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
 import { problemDetailMessage } from '@/utils/apiErrors'
 import { crossRate } from '@/utils/crossRate'
+import { toIsoDate } from '@/utils/isoDate'
 import { WALLET_TYPES, walletOptionLabel } from '@/utils/walletTypes'
 import type { CashReconciliation, CashSuggestion } from '@/types'
 
@@ -122,15 +123,11 @@ function removeLine(index: number) {
   lines.value.splice(index, 1)
 }
 
-function isoDateOf(date: Date): string {
-  return date.toISOString().slice(0, 10)
-}
-
 async function register(line: ReconciliationLine): Promise<string | null> {
   const { walletId, currency } = props.reconciliation
   const amount = amountOf(line)
   if (line.destination === 'keep') return null
-  const date = isoDateOf(line.date!)
+  const date = toIsoDate(line.date!)
   if (line.destination === 'bank') {
     const bankName = line.bankName.trim()
     await cashApi.withdrawToBank(walletId, {
@@ -324,7 +321,6 @@ async function submit() {
             v-model="line.amount"
             :prefix="fmt.sym(reconciliation.currency)"
             placeholder="0,00"
-            min="0"
             data-testid="reconciliation-amount"
           />
         </b-field>
@@ -332,10 +328,10 @@ async function submit() {
         <b-field label="Câmbio" class="column is-3-desktop is-6-tablet mb-0">
           <NumberInput
             :model-value="isCrossCurrency(line) ? line.rate : 1"
+            mode="decimal"
             :prefix="`1 ${reconciliation.currency} = ${fmt.sym(targetCurrencyOf(line))}`"
             :disabled="!isCrossCurrency(line)"
             placeholder="0,00"
-            min="0"
             data-testid="reconciliation-rate"
             @update:model-value="line.rate = $event"
           />

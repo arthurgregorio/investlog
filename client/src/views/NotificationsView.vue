@@ -32,6 +32,9 @@ const FREQUENCY_SCHEDULES: Record<PeriodicReportFrequency, string> = {
 const MINIMUM_GAIN_TIP =
   'Só avisa sobre congelados com ganho acima deste percentual. Use 0 para ser avisado com qualquer ganho positivo.'
 
+const MAXIMUM_GAIN_PERCENTAGE = 100
+const MAXIMUM_GAIN_ERROR = 'O ganho mínimo não pode passar de 100%.'
+
 const notificationPreferencesStore = useNotificationPreferencesStore()
 const { preferences, loading } = storeToRefs(notificationPreferencesStore)
 
@@ -76,6 +79,10 @@ async function commitMinimumGain() {
   const value = minimumGainDraft.value
   minimumGainDraft.value = undefined
   if (value === undefined || value === '') return
+  if (value > MAXIMUM_GAIN_PERCENTAGE) {
+    minimumGainError.value = MAXIMUM_GAIN_ERROR
+    return
+  }
   try {
     await saveChanges({ frozenAlertMinimumGainPercentage: value })
     minimumGainError.value = undefined
@@ -179,9 +186,6 @@ async function commitMinimumGain() {
             <NumberInput
               :model-value="minimumGainDraft ?? preferences.frozenAlertMinimumGainPercentage"
               suffix="%"
-              step="0.01"
-              min="0"
-              max="100"
               :disabled="!preferences.frozenAlertEnabled"
               data-testid="minimum-gain"
               @update:model-value="minimumGainDraft = $event"

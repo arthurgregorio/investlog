@@ -29,6 +29,7 @@ function commit() {
       <span>1 {{ rate.currencyCode }} =</span>
       <NumberInput
         :model-value="draft ?? rate.rate"
+        mode="decimal"
         :prefix="fmt.sym(baseCurrency)"
         @update:model-value="draft = $event"
         @blur="commit"

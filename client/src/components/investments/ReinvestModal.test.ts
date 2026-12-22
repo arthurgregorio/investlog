@@ -124,7 +124,7 @@ describe('ReinvestModal', () => {
       'holding-petr4',
     )
     expect((control(wrapper, 'reinvest-unit-price').element as HTMLInputElement).value).toBe(
-      '38.50',
+      '38,50',
     )
   })
 
@@ -207,7 +207,7 @@ describe('ReinvestModal', () => {
 
     await control(wrapper, 'reinvest-destination').setValue('holding-vale3')
     await control(wrapper, 'reinvest-quantity').setValue('40')
-    await control(wrapper, 'reinvest-unit-price').setValue('60')
+    await control(wrapper, 'reinvest-unit-price').setValue('60,00')
 
     const summary = wrapper.find('[data-testid="reinvest-summary"]').text()
     expect(summary).toContain('2.400,00')
@@ -370,7 +370,7 @@ describe('ReinvestModal', () => {
       await control(wrapper, 'reinvest-whole-position').setValue(true)
 
       const amountInput = control(wrapper, 'reinvest-amount')
-      expect((amountInput.element as HTMLInputElement).value).toBe('1234.56')
+      expect((amountInput.element as HTMLInputElement).value).toBe('1.234,56')
       expect(amountInput.attributes('disabled')).toBeDefined()
     })
 

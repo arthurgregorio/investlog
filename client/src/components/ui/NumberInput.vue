@@ -1,58 +1,77 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import {
+  formatNumberInput,
+  maskNumberInput,
+  parseNumberInput,
+  type NumberInputMode,
+  type NumberInputValue,
+} from '@/utils/numberInput'
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(
   defineProps<{
-    modelValue: number | ''
+    modelValue: NumberInputValue
+    mode?: NumberInputMode
     placeholder?: string
     prefix?: string
     suffix?: string
-    step?: string
-    min?: string
   }>(),
-  { placeholder: '', prefix: '', suffix: '', step: 'any', min: undefined },
+  { mode: 'cents', placeholder: '', prefix: '', suffix: '' },
 )
-const emit = defineEmits<{ 'update:modelValue': [number | ''] }>()
-
-const FIXED_DECIMALS = 2
-const PLAIN_DECIMAL = /^-?\d+(\.\d*)?$/
+const emit = defineEmits<{ 'update:modelValue': [value: NumberInputValue] }>()
 
 const hasAddon = computed(() => props.prefix !== '' || props.suffix !== '')
+const inputMode = computed(() => (props.mode === 'cents' ? 'numeric' : 'decimal'))
 
-function padDecimals(value: string): string {
-  if (!hasAddon.value || !PLAIN_DECIMAL.test(value)) return value
-  const [integerPart, decimalPart = ''] = value.split('.')
-  return `${integerPart}.${decimalPart.padEnd(FIXED_DECIMALS, '0')}`
-}
-
-function displayText(value: number | ''): string {
-  return value === '' ? '' : padDecimals(String(value))
-}
-
-function parse(value: string | number): number | '' {
-  return value === '' ? '' : Number(value)
-}
-
-// Vue's v-model hands a type="number" input's value over already cast to a number, which drops
-// trailing zeros. Holding that number (not a re-stringified copy) keeps v-model from rewriting the
-// field, so the text the user typed stays in the input until blur pads it.
-const text = ref<string | number>(displayText(props.modelValue))
+const text = ref(formatNumberInput(props.modelValue, props.mode))
+let selection: { start: number; end: number } | undefined
 
 watch(
   () => props.modelValue,
   (value) => {
-    if (value !== parse(text.value)) text.value = displayText(value)
+    if (value !== parseNumberInput(text.value)) text.value = formatNumberInput(value, props.mode)
   },
 )
 
-function onInput(value: string | number) {
-  text.value = value
-  emit('update:modelValue', parse(value))
+watch(
+  () => props.mode,
+  (mode) => {
+    text.value = formatNumberInput(props.modelValue, mode)
+  },
+)
+
+function rememberSelection(event: Event) {
+  const input = event.target as HTMLInputElement
+  selection = { start: input.selectionStart ?? 0, end: input.selectionEnd ?? 0 }
 }
 
-function onBlur(event: FocusEvent) {
-  text.value = padDecimals((event.target as HTMLInputElement).value)
+// Runs in the capture phase so the field already holds the masked text when b-input's own v-model
+// reads it. Masking afterwards would leave a refused character on screen: the model does not
+// change, so Vue has nothing to re-render.
+function maskTyped(event: Event) {
+  const input = event.target as HTMLInputElement
+  const { start, end } = selection ?? { start: 0, end: text.value.length }
+  selection = undefined
+  const replacesEverything = start === 0 && end === text.value.length
+
+  const masked = maskNumberInput(
+    {
+      previous: replacesEverything ? '' : text.value,
+      typed: input.value,
+      editStart: start,
+      caret: input.selectionStart ?? input.value.length,
+    },
+    props.mode,
+  )
+  input.value = masked.text
+  input.setSelectionRange(masked.caret, masked.caret)
+}
+
+function onInput(value: string) {
+  if (value === text.value) return
+  text.value = value
+  emit('update:modelValue', parseNumberInput(value))
 }
 </script>
 <template>
@@ -61,16 +80,15 @@ function onBlur(event: FocusEvent) {
       <span class="button is-static">{{ prefix }}</span>
     </div>
     <b-input
-      type="number"
+      type="text"
       :model-value="text"
       :placeholder="placeholder"
-      :step="step"
-      :min="min"
-      inputmode="decimal"
+      :inputmode="inputMode"
       expanded
       v-bind="$attrs"
+      @beforeinput="rememberSelection"
+      @input.capture="maskTyped"
       @update:model-value="onInput"
-      @blur="onBlur"
     />
     <div v-if="suffix" class="control">
       <span class="button is-static">{{ suffix }}</span>
@@ -78,13 +96,13 @@ function onBlur(event: FocusEvent) {
   </div>
   <b-input
     v-else
-    type="number"
+    type="text"
     :model-value="text"
     :placeholder="placeholder"
-    :step="step"
-    :min="min"
-    inputmode="decimal"
+    :inputmode="inputMode"
     v-bind="$attrs"
+    @beforeinput="rememberSelection"
+    @input.capture="maskTyped"
     @update:model-value="onInput"
   />
 </template>

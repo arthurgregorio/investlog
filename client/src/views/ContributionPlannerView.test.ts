@@ -99,7 +99,7 @@ describe('ContributionPlannerView', () => {
   it('splits an amount across classes and holdings and lists the ignored ones', async () => {
     const wrapper = await mountPlanner()
 
-    await typeAmount(wrapper, '300')
+    await typeAmount(wrapper, '300,00')
 
     expect(strategiesApi.planContribution).toHaveBeenCalledWith('strategy-long', 300)
     expect(wrapper.find('.page-desc').text()).toBe(
@@ -142,7 +142,7 @@ describe('ContributionPlannerView', () => {
     })
     const wrapper = await mountPlanner()
 
-    await typeAmount(wrapper, '50')
+    await typeAmount(wrapper, '50,00')
     expect(wrapper.find('[data-testid="plan-error"]').text()).toContain('Nenhuma classe')
 
     await typeAmount(wrapper, '')
@@ -160,7 +160,7 @@ describe('ContributionPlannerView', () => {
     )
     const wrapper = await mountPlanner()
 
-    await typeAmount(wrapper, '300')
+    await typeAmount(wrapper, '300,00')
 
     expect(wrapper.findAll('[data-testid="plan-class-row"]')[1].text()).toContain(
       'nenhum investimento recebe',
@@ -173,7 +173,7 @@ describe('ContributionPlannerView', () => {
     )
     const wrapper = await mountPlanner()
 
-    await typeAmount(wrapper, '300')
+    await typeAmount(wrapper, '300,00')
     await wrapper.find('select[data-testid="plan-strategy"]').setValue('strategy-retirement')
     await flushPromises()
 
@@ -196,7 +196,7 @@ describe('ContributionPlannerView', () => {
     const wrapper = await mountPlanner('strategy-unknown')
 
     expect(wrapper.find('.page-desc').text()).toBe('Antiga')
-    await typeAmount(wrapper, '100')
+    await typeAmount(wrapper, '100,00')
     expect(wrapper.find('[data-testid="plan-error"]').text()).toContain(
       'Não foi possível calcular a sugestão.',
     )
@@ -211,7 +211,7 @@ describe('ContributionPlannerView', () => {
     )
     const wrapper = await mountPlanner()
 
-    await typeAmount(wrapper, '300')
+    await typeAmount(wrapper, '300,00')
 
     expect(rowsText(wrapper)).toEqual([])
     expect(wrapper.find('[data-testid="plan-holdings-empty"]').exists()).toBe(true)

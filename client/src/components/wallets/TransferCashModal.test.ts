@@ -86,12 +86,12 @@ describe('TransferCashModal', () => {
 
     await chooseDestination(wrapper, 'wallet-reserve')
     const sameCurrencyRate = inputByTestId(wrapper, 'transfer-rate')
-    expect((sameCurrencyRate.element as HTMLInputElement).value).toBe('1.00')
+    expect((sameCurrencyRate.element as HTMLInputElement).value).toBe('1')
     expect(sameCurrencyRate.attributes('disabled')).toBeDefined()
 
     await chooseDestination(wrapper, 'wallet-br')
     const crossCurrencyRate = inputByTestId(wrapper, 'transfer-rate')
-    expect((crossCurrencyRate.element as HTMLInputElement).value).toBe('5.32')
+    expect((crossCurrencyRate.element as HTMLInputElement).value).toBe('5,32')
     expect(crossCurrencyRate.attributes('disabled')).toBeUndefined()
   })
 
@@ -99,7 +99,7 @@ describe('TransferCashModal', () => {
     const wrapper = mountModal()
 
     await chooseDestination(wrapper, 'wallet-br')
-    await inputByTestId(wrapper, 'transfer-amount').setValue('100')
+    await inputByTestId(wrapper, 'transfer-amount').setValue('100,00')
 
     const summary = wrapper.get('[data-testid="transfer-summary"]').text()
     expect(summary).toContain('Caixa disponível em Ações EUAUS$ 800,00')
@@ -111,13 +111,13 @@ describe('TransferCashModal', () => {
     const wrapper = mountModal()
     await chooseDestination(wrapper, 'wallet-reserve')
 
-    await inputByTestId(wrapper, 'transfer-amount').setValue('900')
+    await inputByTestId(wrapper, 'transfer-amount').setValue('900,00')
     expect(wrapper.text()).toContain('Maior que o caixa disponível (US$ 800,00)')
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
 
     await inputByTestId(wrapper, 'transfer-whole-cash').setValue(true)
     expect((inputByTestId(wrapper, 'transfer-amount').element as HTMLInputElement).value).toBe(
-      '800.00',
+      '800,00',
     )
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
   })
@@ -127,8 +127,8 @@ describe('TransferCashModal', () => {
     const wrapper = mountModal()
 
     await chooseDestination(wrapper, 'wallet-br')
-    await inputByTestId(wrapper, 'transfer-amount').setValue('100')
-    await inputByTestId(wrapper, 'transfer-rate').setValue('5.5')
+    await inputByTestId(wrapper, 'transfer-amount').setValue('100,00')
+    await inputByTestId(wrapper, 'transfer-rate').setValue('5,5')
     await submitButton(wrapper).trigger('click')
     await flushPromises()
 
@@ -147,7 +147,7 @@ describe('TransferCashModal', () => {
     const wrapper = mountModal()
 
     await chooseDestination(wrapper, 'wallet-reserve')
-    await inputByTestId(wrapper, 'transfer-amount').setValue('100')
+    await inputByTestId(wrapper, 'transfer-amount').setValue('100,00')
     await submitButton(wrapper).trigger('click')
     await flushPromises()
 
@@ -162,7 +162,7 @@ describe('TransferCashModal', () => {
     const wrapper = mountModal()
 
     await chooseDestination(wrapper, 'wallet-reserve')
-    await inputByTestId(wrapper, 'transfer-amount').setValue('100')
+    await inputByTestId(wrapper, 'transfer-amount').setValue('100,00')
     await submitButton(wrapper).trigger('click')
     await flushPromises()
 
@@ -175,7 +175,7 @@ describe('TransferCashModal', () => {
     const wrapper = mountModal()
 
     await chooseDestination(wrapper, 'wallet-reserve')
-    await inputByTestId(wrapper, 'transfer-amount').setValue('100')
+    await inputByTestId(wrapper, 'transfer-amount').setValue('100,00')
     await submitButton(wrapper).trigger('click')
     await flushPromises()
 
