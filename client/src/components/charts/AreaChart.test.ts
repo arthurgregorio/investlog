@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { nextTick } from 'vue'
 import { useAppearanceStore } from '@/stores/appearance'
+import { fmt } from '@/composables/useFormat'
 import { toDayNumber } from '@/utils/isoDate'
 import AreaChart from './AreaChart.vue'
 
@@ -140,6 +141,34 @@ function latestChart() {
 function yRange() {
   const { min, max } = latestChart().config.options.scales.y
   return { lo: min, hi: max }
+}
+
+const compactMoney = (value: number) => fmt.money(value, 'BRL', { compact: true })
+const fullMoney = (value: number) => fmt.money(value, 'BRL')
+
+function mountMoneyChart(data: number[]) {
+  return mountChart({
+    data,
+    dates: data.map((_, index) => `2026-09-${String(index + 1).padStart(2, '0')}`),
+    fmtY: compactMoney,
+    formatFullValue: fullMoney,
+  })
+}
+
+function yTickValues() {
+  const { min, max, ticks } = latestChart().config.options.scales.y
+  return Array.from(
+    { length: ticks.count },
+    (_, index) => min + ((max - min) * index) / (ticks.count - 1),
+  )
+}
+
+function yLabels() {
+  return yTickValues().map((value) => latestChart().config.options.scales.y.ticks.callback(value))
+}
+
+function tooltipLabel(value: number) {
+  return latestChart().config.options.plugins.tooltip.callbacks.label({ parsed: { y: value } })
 }
 
 function xTicks() {
@@ -286,6 +315,65 @@ describe('AreaChart', () => {
 
       expect(fakeCharts).toHaveLength(1)
       expect(latestChart().config.data.datasets[0].data).toEqual([])
+    })
+  })
+
+  describe('flat series', () => {
+    it.each([
+      { history: 'a single day', data: [4012.5], lo: 3811.875, hi: 4213.125 },
+      { history: 'a flat history', data: [4012.5, 4012.5], lo: 3811.875, hi: 4213.125 },
+      { history: 'a one cent move', data: [4012.5, 4012.51], lo: 3811.8745, hi: 4213.1355 },
+      { history: 'an empty wallet', data: [0, 0], lo: 0, hi: 1 },
+      { history: 'a few flat cents', data: [0.5, 0.5], lo: 0, hi: 1.5 },
+      { history: 'a flat negative history', data: [-100, -100], lo: -105, hi: -95 },
+    ])('gives $history an axis proportional to its value', ({ data, lo, hi }) => {
+      mountMoneyChart(data)
+
+      expect(yRange().lo).toBeCloseTo(lo)
+      expect(yRange().hi).toBeCloseTo(hi)
+      expect(new Set(yLabels()).size).toBe(5)
+    })
+
+    it('keeps the padding of a history that moved by a few cents or more', () => {
+      mountMoneyChart([100, 100.04])
+
+      expect(yRange().lo).toBeCloseTo(99.994)
+      expect(yRange().hi).toBeCloseTo(100.046)
+    })
+  })
+
+  describe('value axis labels', () => {
+    it.each([
+      { history: 'a nearly flat one in the thousands', data: [4012.5, 4013.1] },
+      { history: 'a nearly flat one in the millions', data: [1234567.89, 1234601.2] },
+      { history: 'a flat one in the millions', data: [1234567.89] },
+    ])('writes the values in full for $history', ({ data }) => {
+      mountMoneyChart(data)
+
+      expect(yLabels()).toEqual(yTickValues().map(fullMoney))
+      expect(new Set(yLabels()).size).toBe(5)
+      expect(tooltipLabel(data[0])).toBe(fullMoney(data[0]))
+    })
+
+    it('keeps the compact labels when all of them differ', () => {
+      mountMoneyChart([3000, 6000])
+
+      expect(yLabels()).toEqual(['R$ 2,5k', 'R$ 3,5k', 'R$ 4,5k', 'R$ 5,5k', 'R$ 6,5k'])
+      expect(tooltipLabel(4012.5)).toBe('R$ 4,0k')
+    })
+
+    it('chooses the labels again when the data changes', async () => {
+      const wrapper = mountMoneyChart([4012.5, 4013.1])
+
+      await wrapper.setProps({ data: [3000, 6000] })
+
+      expect(tooltipLabel(4012.5)).toBe('R$ 4,0k')
+    })
+
+    it('keeps the only formatter it has when the labels repeat', () => {
+      mountChart({ data: [4012.5, 4013.1], fmtY: compactMoney })
+
+      expect(tooltipLabel(4012.5)).toBe('R$ 4,0k')
     })
   })
 

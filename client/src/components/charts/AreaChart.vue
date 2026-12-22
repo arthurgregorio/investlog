@@ -20,6 +20,9 @@ import { fromDayNumber, toDayNumber } from '@/utils/isoDate'
 Chart.register(LineController, LineElement, PointElement, LinearScale, Filler, Tooltip)
 
 const MAX_X_LABELS = 6
+const Y_TICK_COUNT = 5
+const SMALLEST_SPREAD = 0.04
+const FLAT_PADDING_SHARE = 0.05
 
 const props = withDefaults(
   defineProps<{
@@ -31,6 +34,7 @@ const props = withDefaults(
     height?: number
     showGrid?: boolean
     fmtY?: (v: number) => string
+    formatFullValue?: (value: number) => string
   }>(),
   {
     stackedData: undefined,
@@ -39,6 +43,7 @@ const props = withDefaults(
     height: 240,
     showGrid: true,
     fmtY: (v: number) => String(v),
+    formatFullValue: undefined,
   },
 )
 
@@ -62,15 +67,19 @@ function refreshResolvedColors() {
 function computeYRange(data: number[]) {
   const min = Math.min(...data)
   const max = Math.max(...data)
-  const range = max - min || 1
-  const pad = range * 0.15
+  const spread = max - min
+  const pad =
+    spread < SMALLEST_SPREAD ? Math.max(Math.abs(max) * FLAT_PADDING_SHARE, 1) : spread * 0.15
   const lo = min >= 0 ? Math.max(0, min - pad) : min - pad
   const hi = max + pad
   return { lo, hi }
 }
 
-function formatYTick(value: number) {
-  return props.fmtY ? props.fmtY(value) : String(Math.round(value))
+function chooseValueFormat(lo: number, hi: number) {
+  const step = (hi - lo) / (Y_TICK_COUNT - 1)
+  const labels = Array.from({ length: Y_TICK_COUNT }, (_, index) => props.fmtY(lo + step * index))
+  const repeats = new Set(labels).size < labels.length
+  return repeats && props.formatFullValue ? props.formatFullValue : props.fmtY
 }
 
 function formatDay(dayNumber: number) {
@@ -116,6 +125,7 @@ function buildOptions(
   hi: number,
   stacked: boolean,
 ): ChartOptions<'line'> {
+  const formatValue = chooseValueFormat(lo, hi)
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -126,7 +136,7 @@ function buildOptions(
       tooltip: {
         callbacks: {
           title: (items) => formatDay(Number(items[0].parsed.x)),
-          label: (context) => formatYTick(Number(context.parsed.y)),
+          label: (context) => formatValue(Number(context.parsed.y)),
         },
       },
     },
@@ -140,8 +150,8 @@ function buildOptions(
         grid: { display: false },
         border: { display: false },
         ticks: {
-          count: 5,
-          callback: (value) => formatYTick(Number(value)),
+          count: Y_TICK_COUNT,
+          callback: (value) => formatValue(Number(value)),
           color: textMutedColor,
           font: { size: 12 },
         },
@@ -226,6 +236,7 @@ watch(
     () => props.color,
     () => props.stackedColor,
     () => props.fmtY,
+    () => props.formatFullValue,
     () => props.showGrid,
   ],
   () => {
