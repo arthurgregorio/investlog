@@ -28,6 +28,18 @@ describe('router auth guard', () => {
     expect(router.currentRoute.value.name).toBe('login')
   })
 
+  it.each([
+    ['/forgot-password', 'forgot-password'],
+    ['/recover-password#token=abc&email=maria%40example.com', 'recover-password'],
+  ])('opens %s without a session', async (path, name) => {
+    vi.resetModules()
+    const { router } = await import('./index')
+    router.push(path)
+    await router.isReady()
+
+    expect(router.currentRoute.value.name).toBe(name)
+  })
+
   it('allows navigation when an approved session exists', async () => {
     vi.resetModules()
     const auth = useAuthStore()

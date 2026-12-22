@@ -15,7 +15,11 @@ vi.mock('@/api/auth', () => ({
     enroll: vi.fn(),
     verify: vi.fn(),
     register: vi.fn(),
-    fetchConfig: vi.fn().mockResolvedValue({ googleAuthEnabled: false, demoModeEnabled: false }),
+    fetchConfig: vi.fn().mockResolvedValue({
+      googleAuthEnabled: false,
+      demoModeEnabled: false,
+      passwordRecoveryEnabled: false,
+    }),
     linkGoogleAccount: vi.fn(),
   },
 }))
@@ -34,6 +38,7 @@ describe('LoginView flow', () => {
       routes: [
         { path: '/', name: 'overview', component: { template: '<div />' } },
         { path: '/login', name: 'login', component: LoginView },
+        { path: '/forgot-password', name: 'forgot-password', component: { template: '<div />' } },
         { path: '/pending-approval', name: 'pending-approval', component: { template: '<div />' } },
       ],
     })
@@ -210,7 +215,7 @@ describe('LoginView flow', () => {
   it('explains a logout caused by inactivity', async () => {
     const wrapper = await openLogin('?reason=inactivity')
 
-    expect(wrapper.find('[data-testid="session-notice"]').text()).toBe(
+    expect(wrapper.find('[data-testid="login-notice"]').text()).toBe(
       'Sua sessão foi encerrada por inatividade. Entre novamente.',
     )
   })
@@ -218,7 +223,7 @@ describe('LoginView flow', () => {
   it('explains a session that expired on the server', async () => {
     const wrapper = await openLogin('?reason=expired')
 
-    expect(wrapper.find('[data-testid="session-notice"]').text()).toBe(
+    expect(wrapper.find('[data-testid="login-notice"]').text()).toBe(
       'Sua sessão expirou. Entre novamente.',
     )
   })
@@ -226,7 +231,7 @@ describe('LoginView flow', () => {
   it('shows no session notice for an unknown reason', async () => {
     const wrapper = await openLogin('?reason=something-else')
 
-    expect(wrapper.find('[data-testid="session-notice"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="login-notice"]').exists()).toBe(false)
   })
 
   it('clears the session notice once the visitor submits', async () => {
@@ -236,11 +241,47 @@ describe('LoginView flow', () => {
     const wrapper = await openLogin('?reason=inactivity')
     await submitCredentials(wrapper)
 
-    expect(wrapper.find('[data-testid="session-notice"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="login-notice"]').exists()).toBe(false)
+  })
+
+  it('confirms the new password after a recovery until the visitor submits', async () => {
+    vi.spyOn(useAuthStore(), 'login').mockRejectedValue(new Error('bad credentials'))
+
+    const wrapper = await openLogin('?reason=password-recovered')
+    const notice = wrapper.find('[data-testid="login-notice"]')
+    expect(notice.text()).toBe('Senha alterada. Entre com a nova senha.')
+    expect(notice.classes()).toContain('is-success')
+
+    await submitCredentials(wrapper)
+    expect(wrapper.find('[data-testid="login-notice"]').exists()).toBe(false)
+  })
+
+  it('opens the password recovery from the login when the instance can send the link', async () => {
+    vi.mocked(authApi.fetchConfig).mockResolvedValueOnce({
+      googleAuthEnabled: false,
+      demoModeEnabled: false,
+      passwordRecoveryEnabled: true,
+    })
+
+    const wrapper = await openLogin()
+    await wrapper.find('[data-testid="forgot-password"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/forgot-password')
+  })
+
+  it('does not offer the password recovery when the instance cannot send the link', async () => {
+    const wrapper = await openLogin()
+
+    expect(wrapper.find('[data-testid="forgot-password"]').exists()).toBe(false)
   })
 
   describe('demo mode', () => {
-    const demoConfig: AuthConfigResponse = { googleAuthEnabled: false, demoModeEnabled: true }
+    const demoConfig: AuthConfigResponse = {
+      googleAuthEnabled: false,
+      demoModeEnabled: true,
+      passwordRecoveryEnabled: false,
+    }
 
     function inputValue(wrapper: Awaited<ReturnType<typeof openLogin>>, selector: string) {
       return (wrapper.find(selector).element as HTMLInputElement).value

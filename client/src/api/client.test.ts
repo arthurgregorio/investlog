@@ -77,6 +77,18 @@ describe('apiClient error interceptor', () => {
     },
   )
 
+  it.each([
+    ['/auth/forgot-password', 429, { error: 'too_many_recovery_attempts' }],
+    ['/auth/recover-password', 400, { error: 'invalid_token' }],
+    ['/auth/recover-password', 400, { errors: ['A senha deve conter um número'] }],
+  ])('leaves a refused %s (%i) to the screen, which shows it inline', async (url, status, data) => {
+    apiClient.defaults.adapter = rejectWith(status, data)
+
+    await expect(apiClient.post(url, {})).rejects.toBeInstanceOf(AxiosError)
+
+    expect(toastOpen).not.toHaveBeenCalled()
+  })
+
   it('leaves a refused SMTP settings save to the page, which shows it inline', async () => {
     apiClient.defaults.adapter = rejectWith(400, { errors: ['Informe o servidor SMTP'] })
 

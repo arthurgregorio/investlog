@@ -156,7 +156,7 @@ All HTTP calls go through axios — `src/api/client.ts` creates the instance wit
 | `reinvestments.ts` | `POST /reinvestments` (exit one holding into another), `GET /reinvestments` (history) |
 | `assetTypes.ts` | `GET/POST/PUT/DELETE /holding-types` (each type carries the `kinds` it applies to; `GET` takes an optional `kind`) and `/segments` |
 | `rates.ts` | `GET /currency-rates`, `PUT /currency-rates/{code}` |
-| `auth.ts` | `POST /auth/login`, `/register`, `/totp/enroll`, `/totp/verify`, `/google/link`, `GET /auth/session`, `/auth/config`, `POST /auth/logout`, `GET`/`DELETE /auth/trusted-devices` |
+| `auth.ts` | `POST /auth/login`, `/register`, `/totp/enroll`, `/totp/verify`, `/google/link`, `/forgot-password`, `/recover-password`, `GET /auth/session`, `/auth/config`, `POST /auth/logout`, `GET`/`DELETE /auth/trusted-devices` |
 | `usersAdmin.ts` | `GET /users`, `PATCH /users/{id}/approve`\|`block`\|`unblock`\|`role`\|`totp-reset`, `DELETE /users/{id}` (admin-only) |
 | `profile.ts` | `GET`/`PATCH /profile`, `PATCH /profile/password`, `GET`/`PUT /profile/notifications` (the notification preferences, plus whether email is configured) |
 | `configurations.ts` | `GET /configurations`, `PATCH /configurations/{key}` (runtime feature toggles) |
@@ -223,7 +223,7 @@ not a reload, so nothing else clears them). A new user-data store gets a `reset(
 | `wallets/` | `WalletsView`'s `WalletCard` (on `EntityCard`, emitting `open` and `show-investments`) and the dashed `WalletAddCard` tile (emitting `create`); `WalletDetailView`'s `WalletDetailHeader` (identity, figures and the **Ações** dropdown emitting `rename`, `remove`, `move`, `reinvest` and `view-holdings`, above a strip of three `WalletHighlightCard`s with an `up`, `down` or `largest` rail), `WalletPerformanceCard` (the Desempenho chart and delta chips), `WalletDetailTabs` (the tabbed card, investments in its slot), `WalletLedgerTable` (the Movimentações tab, reading the `walletLedger` store), `TransferCashModal` and `WithdrawCashModal` (the two cash dialogs); `CashReconciliationView`'s `CashReconciliationCard` |
 | `strategies/` | `StrategiesView`'s pieces (#519): `StrategyRail` (the `.filter-rail` markup with one radio per strategy), `StrategyClassesEditor` (the Classes e metas tab: name, class rows with their target and split summary, the sum tag and progress, "Salvar" only at exactly 100%), `ClassHoldingTargets` (the expanded class's per-holding targets, blanks showing the computed share), `DefaultStrategyPanel` (Sem estratégia, locked, with Não definida's holdings), `ClassHoldingIdentity` (the two name and wallet cells of a class holding), `CreateStrategyModal` and `DistributeHoldingsModal` (moves many holdings between classes on the shared `.move-list` markup). The Alocação tab (#521) is `AllocationSummary` (the Não definida notice and the three KPIs, above the tabs), `ClassAllocationTable` (each class's target, actual, drift tag and money to target) and `ClassAllocationDetail` (the expanded class below the tabs, "Por ativo" or the read-only "Por segmento" donut), all fed by one `GET /strategies/{id}/allocation` the view loads; `PlanHoldingsTable` lists the planner's Sugeridos and Ignorados. Drift and money labels live in `utils/allocationLabels.ts`. The holding-target arithmetic shared by the editor and the card lives in `utils/strategyTargets.ts` |
 | `settings/` | The admin settings pieces — `SettingsSection` (the titled card frame with an optional `aside` slot and loading overlay), `CurrencyRateRow` (one rate with its own draft, emitting `commit` only for a rate above zero), `PriceSyncActions` (the manual price-sync buttons) and `TypesView`'s `AssetTypeTable` (with an "Aplica-se a" column of kind tags on the Tipos tab) and `HoldingTypeModal` (the create and edit dialog: a name and the Ações, Cripto and Fundos checkboxes, at least one required) |
-| `auth/` | `LoginView`'s steps — `CredentialsStep`, `RegisterStep`, `TotpEnrollStep`, `TotpVerifyStep`, `GoogleLinkStep`, the shared `TotpCodeInput` and the `AuthAside` panel; all props in and events out, the flow lives in `useLoginFlow` |
+| `auth/` | `AuthLayout`, the page shared by `LoginView`, `ForgotPasswordView` and `RecoverPasswordView` (`AuthAside` beside the `auth-card`, with the brand, title and subtitle above the slot), and `BackToLoginButton`; `LoginView`'s steps — `CredentialsStep`, `RegisterStep`, `TotpEnrollStep`, `TotpVerifyStep`, `GoogleLinkStep`, and the shared `TotpCodeInput`; all props in and events out, the flow lives in `useLoginFlow` |
 | `layout/` | App shell — `TheTopNav` and `TheNavbar`, rendered once in `App.vue` |
 | `icons/` | Inline SVG icon components (`LogoMark`) |
 
@@ -331,6 +331,18 @@ step, but `link` **is** a real step: the server redirects there with `?error=ema
 when the Google account's email already belongs to a local account, and the step collects that
 account's password to attach the two.
 
+Password recovery (#670) is two public views on the same `AuthLayout`. `/forgot-password` waits for
+`GET /auth/config` before showing anything but its title: with `passwordRecoveryEnabled` false it has
+no form and points to an administrator, and the login hides "Esqueci a senha". Its answer is the same
+for every address. `/recover-password#token=…&email=…` carries the token after the `#`, which browsers
+never send, so it stays out of nginx's access log. Two links differ only in that hash, so opening
+another one in the same tab neither reloads the page nor remounts the view: it watches the hash, and
+ignores it once the route is no longer its own, because the leaving page re-renders during the route
+fade. A missing parameter or an `invalid_token` answer replaces the form with the invalid-link state.
+Success creates no session and ends on
+`/login?reason=password-recovered`, through `auth.expireSession` when this browser still had one,
+since the guard would otherwise send it away from the login.
+
 **`v-if="auth.isAdmin"` and the router's role/status redirects are presentational only — they are
 not the security boundary.** The server enforces every gate independently (`ROLE_ADMIN` on
 `/users/**`, `STATUS_APPROVED` everywhere else, re-checked live via `CurrentUserProvider` — see
@@ -383,7 +395,7 @@ existing access, not for handling new signups (those stay on approve/delete).
 - `useAssetTypeActions` — `TypesView`'s copy and its two tabs (Tipos, Segmentos) plus the actions of the active one: a segment is created and renamed through a prompt, a type through `HoldingTypeModal` (the composable holds the modal's open state), and both are removed through the confirmation, routed to the matching `typesList` store action.
 - `useChartTheme` — chart colors/options derived from the active theme and accent.
 - `useModals` — app-shell modal injection.
-- `useLoginFlow` — `LoginView`'s whole state: the `step` ref, credentials, the Google `?error=`/`linkToken` handling, the `?reason=` session-end notice and the demo-credentials fill.
+- `useLoginFlow` — `LoginView`'s whole state: the `step` ref, credentials, the Google `?error=`/`linkToken` handling, the `?reason=` notice (`LOGIN_NOTICES`: a session that ended, or a recovered password) and the demo-credentials fill.
 - `useConfirmDialog` — the one way to open a Buefy confirm. Its `message` is typed `SafeHtml`, which only the `safeHtml` tagged template produces (it runs every interpolated value through `escapeHtml`), so an unescaped user value cannot reach the dialog's `innerHTML`.
 - `useHoldingDetail` — `HoldingDrawer`'s detail, ledger and actions (fetch, freeze, remove the holding, remove a purchase or contribution, undo a withdrawal), routed through one `HOLDING_KIND_OPERATIONS` table keyed by `STOCKS`/`CRYPTO`/`FUNDS`; the drawer calls its `load()` in `onMounted`.
 - `useDisplayMoney` — `formatConverted` and `toDisplayCurrency` for amounts shown in the user's display currency, plus `displayAmount`/`formatDisplayAmount`, which convert only when a component's `convert-to-display-currency` flag asks them to (the holdings row and drawer).

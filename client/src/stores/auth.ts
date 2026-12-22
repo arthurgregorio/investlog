@@ -12,7 +12,7 @@ export type LoginStatus =
   | 'totp_required'
   | 'invalid_totp_code'
 
-export type SessionEndReason = 'inactivity' | 'expired'
+export type SessionEndReason = 'inactivity' | 'expired' | 'password-recovered'
 
 async function enrollTotp(email: string, password: string): Promise<TotpEnrollResponse> {
   return authApi.enroll(email, password)
