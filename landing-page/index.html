@@ -4,26 +4,115 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>InvestLog — Seu diário de investimentos, sempre em dia</title>
-  <meta name="description" content="Seu diário de investimentos, sempre em dia. Registre aportes, resgates e reinvestimentos, acompanhe resultados por carteira e siga estratégias com metas." />
+  <meta name="description" content="Controle de investimentos de código aberto: registre aportes e resgates, acompanhe cada carteira de investimentos e siga metas, sem depender de planilha." />
+  <link rel="canonical" href="https://investlog.com.br/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://investlog.com.br/" />
   <meta property="og:site_name" content="InvestLog" />
-  <meta property="og:title" content="InvestLog" />
-  <meta property="og:description" content="Seu diário de investimentos, sempre em dia. Registre aportes, resgates e reinvestimentos, acompanhe resultados por carteira e siga estratégias com metas." />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:title" content="InvestLog — Seu diário de investimentos, sempre em dia" />
+  <meta property="og:description" content="Controle de investimentos de código aberto: registre aportes e resgates, acompanhe cada carteira de investimentos e siga metas, sem depender de planilha." />
   <meta property="og:image" content="https://investlog.com.br/assets/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="InvestLog" />
-  <meta name="twitter:description" content="Seu diário de investimentos, sempre em dia. Registre aportes, resgates e reinvestimentos, acompanhe resultados por carteira e siga estratégias com metas." />
+  <meta name="twitter:title" content="InvestLog — Seu diário de investimentos, sempre em dia" />
+  <meta name="twitter:description" content="Controle de investimentos de código aberto: registre aportes e resgates, acompanhe cada carteira de investimentos e siga metas, sem depender de planilha." />
   <meta name="twitter:image" content="https://investlog.com.br/assets/og-image.png" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <meta name="color-scheme" content="dark light"/>
   <script>try{var storedTheme=localStorage.getItem('investlog.landing.theme');if(storedTheme==='dark'||storedTheme==='light')document.documentElement.dataset.theme=storedTheme;}catch(error){}</script>
   <link rel="stylesheet" href="styles.css">
   <script src="theme.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://investlog.com.br/#website",
+        "name": "InvestLog",
+        "url": "https://investlog.com.br/",
+        "inLanguage": "pt-BR"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://investlog.com.br/#app",
+        "name": "InvestLog",
+        "description": "Controle de investimentos de código aberto: registre aportes e resgates, acompanhe cada carteira de investimentos e siga metas, sem depender de planilha.",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "url": "https://investlog.com.br/",
+        "image": "https://investlog.com.br/assets/og-image.png",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "sameAs": "https://github.com/arthurgregorio/investlog"
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://investlog.com.br/#faq",
+        "inLanguage": "pt-BR",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "O InvestLog é gratuito?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sim. O InvestLog é um software de código aberto, sob a licença Apache 2.0, e não tem plano pago. Você pode testar na demonstração ou instalar no seu próprio servidor."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Quais investimentos posso registrar?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Ações, FIIs, ETFs, fundos e criptoativos, em carteiras em reais ou em dólares. A visão geral converte tudo para a moeda que você escolher. As cotações de ações, FIIs e criptoativos podem ser atualizadas automaticamente, e o valor dos fundos é informado por você."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "O InvestLog substitui uma planilha de controle de investimentos?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sim, para registrar e acompanhar a sua carteira de investimentos. Você lança compras, aportes, resgates e reinvestimentos, e o InvestLog calcula o preço médio, o resultado, o caixa e a distribuição, sem fórmulas para manter. Os lançamentos são manuais: ele não importa planilhas nem se conecta à sua corretora."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Posso instalar o InvestLog no meu próprio servidor?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sim. Ele roda com Docker: baixe o repositório no GitHub, execute docker compose up -d e acesse pelo navegador. Os seus registros ficam no banco de dados do seu servidor."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Como funcionam as estratégias e o planejador de aportes?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Uma estratégia divide os seus investimentos em classes com percentuais-alvo que somam 100%, e cada ativo pode ter uma meta dentro da sua classe. O painel mostra o quanto cada classe e cada ativo está acima ou abaixo da meta. No planejador, você informa o valor do próximo aporte e recebe uma sugestão de divisão entre o que está abaixo da meta. Ele não registra nada sozinho nem faz recomendação de investimento."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Posso colocar meus dados reais na demonstração?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Não. Os dados da demonstração são apagados todos os dias, e o login de administrador é público, então qualquer pessoa pode ver o que for registrado nele. Use valores fictícios e leia os Termos de Uso. Para os seus dados reais, instale o InvestLog no seu servidor."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
 
@@ -59,7 +148,7 @@
       <div class="hero-grid">
         <div>
           <h1>Seu diário de investimentos, sempre em dia</h1>
-          <p class="hero-sub">Registre aportes, resgates e reinvestimentos de ações, fundos e criptomoedas, e acompanhe o resultado de cada ativo, carteira e período em um só lugar.</p>
+          <p class="hero-sub">Troque a planilha por um controle de investimentos feito para isso. Registre aportes, resgates e reinvestimentos de ações, fundos e criptomoedas, e acompanhe o resultado de cada ativo, carteira e período em um só lugar.</p>
           <div class="hero-actions">
             <a class="btn btn-primary btn-lg" href="https://demo.investlog.com.br" target="_blank" rel="noopener">Testar agora</a>
             <a class="btn btn-soft btn-lg" href="#video">Ver vídeo</a>
@@ -73,10 +162,10 @@
         </ul>
       </div>
       <button type="button" class="shot ratio-hero hero-shot" aria-label="Ampliar a visão geral"
-              data-shot="assets/hero.png" data-shot-dark="assets/hero-dark.png" data-title="Visão geral" data-caption="Visão geral com patrimônio, resultado total e atual, patrimônio mês a mês e o resumo do mês atual">
+              data-shot="assets/hero.webp" data-shot-dark="assets/hero-dark.webp" data-title="Visão geral" data-caption="Visão geral com patrimônio, resultado total e atual, patrimônio mês a mês e o resumo do mês atual">
         <picture>
-          <source srcset="assets/hero.png" media="(prefers-color-scheme: light)" data-light-source>
-          <img src="assets/hero-dark.png" fetchpriority="high" alt="Visão geral com patrimônio, resultado total e atual, patrimônio mês a mês e o resumo do mês atual">
+          <source srcset="assets/hero.webp" media="(prefers-color-scheme: light)" data-light-source>
+          <img src="assets/hero-dark.webp" width="2000" height="1175" fetchpriority="high" alt="Visão geral com patrimônio, resultado total e atual, patrimônio mês a mês e o resumo do mês atual">
         </picture>
         <span class="zoom-chip" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg>Ampliar</span>
       </button>
@@ -86,7 +175,7 @@
   <section class="chapter">
     <div class="wrap">
       <div class="wide-head">
-        <h2>Cada carteira com caixa, aportes e resgates</h2>
+        <h2>Cada carteira de investimentos com caixa, aportes e resgates</h2>
         <div>
           <p>Registre aportes, resgates com custos e impostos e reinvestimentos em outro ativo. O caixa de cada carteira separa o dinheiro que você colocou do lucro reinvestido, e transferências entre carteiras não contam nada duas vezes.</p>
           <ul class="tags">
@@ -97,10 +186,10 @@
         </div>
       </div>
       <button type="button" class="shot ratio-slide" aria-label="Ampliar o detalhe da carteira"
-              data-shot="assets/carteira-detalhe.png" data-shot-dark="assets/carteira-detalhe-dark.png" data-title="Detalhe da carteira" data-caption="Detalhe da carteira com caixa, resultado, melhor e pior desempenho e o valor ao longo do tempo">
+              data-shot="assets/carteira-detalhe.webp" data-shot-dark="assets/carteira-detalhe-dark.webp" data-title="Detalhe da carteira" data-caption="Detalhe da carteira com caixa, resultado, melhor e pior desempenho e o valor ao longo do tempo">
         <picture>
-          <source srcset="assets/carteira-detalhe.png" media="(prefers-color-scheme: light)" data-light-source>
-          <img src="assets/carteira-detalhe-dark.png" loading="lazy" alt="Detalhe da carteira com caixa, resultado, melhor e pior desempenho e o valor ao longo do tempo">
+          <source srcset="assets/carteira-detalhe.webp" media="(prefers-color-scheme: light)" data-light-source>
+          <img src="assets/carteira-detalhe-dark.webp" width="2000" height="1250" loading="lazy" alt="Detalhe da carteira com caixa, resultado, melhor e pior desempenho e o valor ao longo do tempo">
         </picture>
         <span class="zoom-chip" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg>Ampliar</span>
       </button>
@@ -110,10 +199,10 @@
   <section class="chapter">
     <div class="wrap split split-7-5">
       <button type="button" class="shot ratio-slide" aria-label="Ampliar as estratégias"
-              data-shot="assets/estrategias.png" data-shot-dark="assets/estrategias-dark.png" data-title="Estratégias" data-caption="Painel de alocação da estratégia comparando a carteira com as metas de cada classe">
+              data-shot="assets/estrategias.webp" data-shot-dark="assets/estrategias-dark.webp" data-title="Estratégias" data-caption="Painel de alocação da estratégia comparando a carteira com as metas de cada classe">
         <picture>
-          <source srcset="assets/estrategias.png" media="(prefers-color-scheme: light)" data-light-source>
-          <img src="assets/estrategias-dark.png" loading="lazy" alt="Painel de alocação da estratégia comparando a carteira com as metas de cada classe">
+          <source srcset="assets/estrategias.webp" media="(prefers-color-scheme: light)" data-light-source>
+          <img src="assets/estrategias-dark.webp" width="2000" height="1250" loading="lazy" alt="Painel de alocação da estratégia comparando a carteira com as metas de cada classe">
         </picture>
         <span class="zoom-chip" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg>Ampliar</span>
       </button>
@@ -125,7 +214,7 @@
           <li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Carteira real comparada ao plano</li>
           <li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Sugestão de onde colocar o próximo aporte</li>
         </ul>
-        <p><button type="button" class="see" aria-label="Ver tela: Planejador de aportes" data-shot="assets/planejador.png" data-shot-dark="assets/planejador-dark.png" data-title="Planejador de aportes" data-caption="Planejador dividindo um aporte de R$ 10.000 entre as classes e os ativos abaixo da meta">Ver o planejador<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button></p>
+        <p><button type="button" class="see" aria-label="Ver tela: Planejador de aportes" data-shot="assets/planejador.webp" data-shot-dark="assets/planejador-dark.webp" data-title="Planejador de aportes" data-caption="Planejador dividindo um aporte de R$ 10.000 entre as classes e os ativos abaixo da meta">Ver o planejador<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button></p>
       </div>
     </div>
   </section>
@@ -137,8 +226,8 @@
         <p>Baixe um PDF consolidado por classe e tipo, no formato de um extrato de custódia. Receba por e-mail um relatório periódico, o fechamento do mês e um aviso quando um ativo congelado volta ao positivo.</p>
       </div>
       <button type="button" class="shot ratio-slide" aria-label="Ampliar o relatório"
-              data-shot="assets/relatorio.png" data-title="Relatório em PDF" data-caption="Primeira página do relatório de investimentos em PDF, agrupado por classe e tipo">
-        <img src="assets/relatorio.png" loading="lazy" alt="Primeira página do relatório de investimentos em PDF, agrupado por classe e tipo">
+              data-shot="assets/relatorio.webp" data-title="Relatório em PDF" data-caption="Primeira página do relatório de investimentos em PDF, agrupado por classe e tipo">
+        <img src="assets/relatorio.webp" width="2000" height="1250" loading="lazy" alt="Primeira página do relatório de investimentos em PDF, agrupado por classe e tipo">
         <span class="zoom-chip" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg>Ampliar</span>
       </button>
     </div>
@@ -155,49 +244,49 @@
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>
           <b>Carteiras</b>
           <p>Todas as carteiras por tipo e moeda, com caixa disponível e o resultado de cada uma.</p>
-          <button type="button" class="see" aria-label="Ver tela: Carteiras" data-shot="assets/carteiras.png" data-shot-dark="assets/carteiras-dark.png" data-title="Carteiras" data-caption="Lista de carteiras por tipo e moeda, com caixa disponível, valor atual e resultado de cada uma">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
+          <button type="button" class="see" aria-label="Ver tela: Carteiras" data-shot="assets/carteiras.webp" data-shot-dark="assets/carteiras-dark.webp" data-title="Carteiras" data-caption="Lista de carteiras por tipo e moeda, com caixa disponível, valor atual e resultado de cada uma">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
         </li>
         <li>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
           <b>Investimentos</b>
           <p>Todos os ativos com filtros por tipo, carteira e busca.</p>
-          <button type="button" class="see" aria-label="Ver tela: Investimentos" data-shot="assets/investimentos.png" data-shot-dark="assets/investimentos-dark.png" data-title="Investimentos" data-caption="Lista de investimentos com filtros por tipo, carteira e busca">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
+          <button type="button" class="see" aria-label="Ver tela: Investimentos" data-shot="assets/investimentos.webp" data-shot-dark="assets/investimentos-dark.webp" data-title="Investimentos" data-caption="Lista de investimentos com filtros por tipo, carteira e busca">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
         </li>
         <li>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
           <b>Resultados</b>
           <p>Resultados realizados, com resgates descontando custos e impostos.</p>
-          <button type="button" class="see" aria-label="Ver tela: Resultados" data-shot="assets/resultados.png" data-shot-dark="assets/resultados-dark.png" data-title="Resultados" data-caption="Resultados com total resgatado, lucro realizado, custos e impostos, reinvestimentos e cada resgate">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
+          <button type="button" class="see" aria-label="Ver tela: Resultados" data-shot="assets/resultados.webp" data-shot-dark="assets/resultados-dark.webp" data-title="Resultados" data-caption="Resultados com total resgatado, lucro realizado, custos e impostos, reinvestimentos e cada resgate">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
         </li>
         <li>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg>
           <b>Notificações</b>
           <p>Relatório periódico, fechamento do mês e aviso de ativo congelado, cada um ligado ou desligado por você.</p>
-          <button type="button" class="see" aria-label="Ver tela: Notificações" data-shot="assets/notificacoes.png" data-shot-dark="assets/notificacoes-dark.png" data-title="Notificações" data-caption="Notificações por e-mail: relatório de desempenho, relatório de fim de mês e aviso de congelados no positivo">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
+          <button type="button" class="see" aria-label="Ver tela: Notificações" data-shot="assets/notificacoes.webp" data-shot-dark="assets/notificacoes-dark.webp" data-title="Notificações" data-caption="Notificações por e-mail: relatório de desempenho, relatório de fim de mês e aviso de congelados no positivo">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
         </li>
         <li>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>
           <b>Histórico de movimentações</b>
           <p>Compras, resgates, reinvestimentos e transferências de cada carteira, com o saldo em caixa.</p>
-          <button type="button" class="see" aria-label="Ver tela: Histórico de movimentações" data-shot="assets/historico.png" data-shot-dark="assets/historico-dark.png" data-title="Histórico de movimentações" data-caption="Movimentações de uma carteira: compras, resgates, reinvestimento, transferência e saque, com o saldo em caixa">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
+          <button type="button" class="see" aria-label="Ver tela: Histórico de movimentações" data-shot="assets/historico.webp" data-shot-dark="assets/historico-dark.webp" data-title="Histórico de movimentações" data-caption="Movimentações de uma carteira: compras, resgates, reinvestimento, transferência e saque, com o saldo em caixa">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
         </li>
         <li>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"></path><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path></svg>
           <b>Distribuição por segmento</b>
           <p>A participação de cada ativo ou segmento na carteira.</p>
-          <button type="button" class="see" aria-label="Ver tela: Distribuição por segmento" data-shot="assets/distribuicao-segmentos.png" data-shot-dark="assets/distribuicao-segmentos-dark.png" data-title="Distribuição por segmento" data-caption="Distribuição da carteira por segmento, por valor atual ou investido">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
+          <button type="button" class="see" aria-label="Ver tela: Distribuição por segmento" data-shot="assets/distribuicao-segmentos.webp" data-shot-dark="assets/distribuicao-segmentos-dark.webp" data-title="Distribuição por segmento" data-caption="Distribuição da carteira por segmento, por valor atual ou investido">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
         </li>
         <li>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"></path><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>
           <b>Tipos e segmentos</b>
           <p>Uma única lista de tipos, com segmentos para cada classe de ativo.</p>
-          <button type="button" class="see" aria-label="Ver tela: Tipos e segmentos" data-shot="assets/tipos-investimento.png" data-shot-dark="assets/tipos-investimento-dark.png" data-title="Tipos e segmentos" data-caption="Lista única de tipos de investimento, com os segmentos de cada classe">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
+          <button type="button" class="see" aria-label="Ver tela: Tipos e segmentos" data-shot="assets/tipos-investimento.webp" data-shot-dark="assets/tipos-investimento-dark.webp" data-title="Tipos e segmentos" data-caption="Lista única de tipos de investimento, com os segmentos de cada classe">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
         </li>
         <li>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.744 17.736a6 6 0 1 1-7.48-7.48"></path><path d="M15 6h1v4"></path><path d="m6.134 14.768.866-.5 2 3.464"></path><circle cx="16" cy="8" r="6"></circle></svg>
           <b>Multimoedas e modo escuro</b>
           <p>Carteiras em BRL ou USD e tema escuro em todo o sistema.</p>
-          <button type="button" class="see" aria-label="Ver tela: Multimoedas e modo escuro" data-shot="assets/modo-escuro.png" data-title="Multimoedas e modo escuro" data-caption="Visão geral no tema escuro">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
+          <button type="button" class="see" aria-label="Ver tela: Multimoedas e modo escuro" data-shot="assets/modo-escuro.webp" data-title="Multimoedas e modo escuro" data-caption="Visão geral no tema escuro">Ver tela<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
         </li>
         <li>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 18-1.535 1.605a5 5 0 0 1-8-1.5"></path><path d="M17 22v-4h-4"></path><path d="M20.996 15.251A4.5 4.5 0 0 0 17.495 8h-1.79a7 7 0 1 0-12.709 5.607"></path><path d="M7 10v4h4"></path><path d="m7 14 1.535-1.605a5 5 0 0 1 8 1.5"></path></svg>
@@ -226,6 +315,38 @@
         <button type="button" class="play" id="playVideo" aria-label="Reproduzir o vídeo de demonstração">
           <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.4-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5z"></path></svg>
         </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq">
+    <div class="wrap faq-grid">
+      <h2>Perguntas frequentes</h2>
+      <div class="faq-list">
+        <details>
+          <summary>O InvestLog é gratuito?<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></summary>
+          <p>Sim. O InvestLog é um software de código aberto, sob a licença Apache 2.0, e não tem plano pago. Você pode testar na <a href="https://demo.investlog.com.br" target="_blank" rel="noopener">demonstração</a> ou instalar no seu próprio servidor.</p>
+        </details>
+        <details>
+          <summary>Quais investimentos posso registrar?<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></summary>
+          <p>Ações, FIIs, ETFs, fundos e criptoativos, em carteiras em reais ou em dólares. A visão geral converte tudo para a moeda que você escolher. As cotações de ações, FIIs e criptoativos podem ser atualizadas automaticamente, e o valor dos fundos é informado por você.</p>
+        </details>
+        <details>
+          <summary>O InvestLog substitui uma planilha de controle de investimentos?<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></summary>
+          <p>Sim, para registrar e acompanhar a sua carteira de investimentos. Você lança compras, aportes, resgates e reinvestimentos, e o InvestLog calcula o preço médio, o resultado, o caixa e a distribuição, sem fórmulas para manter. Os lançamentos são manuais: ele não importa planilhas nem se conecta à sua corretora.</p>
+        </details>
+        <details>
+          <summary>Posso instalar o InvestLog no meu próprio servidor?<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></summary>
+          <p>Sim. Ele roda com Docker: baixe o <a href="https://github.com/arthurgregorio/investlog" target="_blank" rel="noopener">repositório no GitHub</a>, execute <code>docker compose up -d</code> e acesse pelo navegador. Os seus registros ficam no banco de dados do seu servidor.</p>
+        </details>
+        <details>
+          <summary>Como funcionam as estratégias e o planejador de aportes?<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></summary>
+          <p>Uma estratégia divide os seus investimentos em classes com percentuais-alvo que somam 100%, e cada ativo pode ter uma meta dentro da sua classe. O painel mostra o quanto cada classe e cada ativo está acima ou abaixo da meta. No planejador, você informa o valor do próximo aporte e recebe uma sugestão de divisão entre o que está abaixo da meta. Ele não registra nada sozinho nem faz recomendação de investimento.</p>
+        </details>
+        <details>
+          <summary>Posso colocar meus dados reais na demonstração?<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></summary>
+          <p>Não. Os dados da demonstração são apagados todos os dias, e o login de administrador é público, então qualquer pessoa pode ver o que for registrado nele. Use valores fictícios e leia os <a href="termos.html">Termos de Uso</a>. Para os seus dados reais, instale o InvestLog no seu servidor.</p>
+        </details>
       </div>
     </div>
   </section>
