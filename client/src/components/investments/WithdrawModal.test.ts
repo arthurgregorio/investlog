@@ -34,7 +34,7 @@ function mountModal(
 }
 
 function numberInputs(wrapper: ReturnType<typeof mountModal>) {
-  return wrapper.findAll('input[inputmode]')
+  return wrapper.findAll('input[inputmode]:not([inputmode="none"])')
 }
 
 function clickSubmit(wrapper: ReturnType<typeof mountModal>) {

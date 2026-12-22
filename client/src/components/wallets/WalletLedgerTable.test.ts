@@ -134,7 +134,7 @@ describe('WalletLedgerTable', () => {
     const { wrapper } = mountTable([purchase, contribution])
 
     const [purchaseRow, contributionRow] = rowsOf(wrapper)
-    expect(purchaseRow.text()).toContain('20 set 2026')
+    expect(purchaseRow.text()).toContain('20/09/2026')
     expect(purchaseRow.text()).toContain('VALE3')
     expect(purchaseRow.get('[data-testid="ledger-quantity"]').text()).toBe('10,5')
     expect(purchaseRow.get('[data-testid="ledger-amount"]').text()).toContain('630,00')

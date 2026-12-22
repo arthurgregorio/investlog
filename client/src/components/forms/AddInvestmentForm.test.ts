@@ -169,7 +169,9 @@ describe('AddInvestmentForm', () => {
       const form = buildForm()
       const wrapper = mountForm(form)
 
-      const [quantityInput, priceInput, currentPriceInput] = wrapper.findAll('input[inputmode]')
+      const [quantityInput, priceInput, currentPriceInput] = wrapper.findAll(
+        'input[inputmode]:not([inputmode="none"])',
+      )
       await quantityInput.setValue('12,5')
       await priceInput.setValue('36,90')
       await currentPriceInput.setValue('40,00')
@@ -183,7 +185,7 @@ describe('AddInvestmentForm', () => {
       const form = buildForm({ quantity: 5 })
       const wrapper = mountForm(form)
 
-      await wrapper.findAll('input[inputmode]')[0].setValue('')
+      await wrapper.findAll('input[inputmode]:not([inputmode="none"])')[0].setValue('')
 
       expect(form.quantity).toBe('')
     })
@@ -229,7 +231,7 @@ describe('AddInvestmentForm', () => {
       expect(labelsOf(wrapper)).not.toContain('Ticker')
       expect(wrapper.find('input[placeholder="BTC"]').exists()).toBe(true)
       expect(wrapper.find('input[placeholder="Bitcoin"]').exists()).toBe(true)
-      expect(wrapper.findAll('input[inputmode]')).toHaveLength(3)
+      expect(wrapper.findAll('input[inputmode]:not([inputmode="none"])')).toHaveLength(3)
     })
 
     it('offers an optional type picker with only the crypto types, and a segment picker', async () => {
@@ -298,13 +300,15 @@ describe('AddInvestmentForm', () => {
       expect(optionLabels).not.toContain('FII')
       expect(optionLabels).not.toContain('Moeda')
       expect(wrapper.find('input[placeholder="PETR4"]').exists()).toBe(false)
-      expect(wrapper.findAll('input[inputmode]')).toHaveLength(4)
+      expect(wrapper.findAll('input[inputmode]:not([inputmode="none"])')).toHaveLength(4)
     })
 
     it('shows the two fee rate fields empty and without a currency prefix', () => {
       const wrapper = mountForm(buildForm({ kind: 'FUNDS' }))
 
-      const [administrationInput, performanceInput] = wrapper.findAll('input[inputmode]')
+      const [administrationInput, performanceInput] = wrapper.findAll(
+        'input[inputmode]:not([inputmode="none"])',
+      )
       expect((administrationInput.element as HTMLInputElement).value).toBe('')
       expect((performanceInput.element as HTMLInputElement).value).toBe('')
       expect(wrapper.findAll('.button.is-static')).toHaveLength(2)
@@ -315,7 +319,9 @@ describe('AddInvestmentForm', () => {
         buildForm({ kind: 'FUNDS', administrationFeeRate: 1.5, performanceFeeRate: 20 }),
       )
 
-      const [administrationInput, performanceInput] = wrapper.findAll('input[inputmode]')
+      const [administrationInput, performanceInput] = wrapper.findAll(
+        'input[inputmode]:not([inputmode="none"])',
+      )
       expect((administrationInput.element as HTMLInputElement).value).toBe('1,50')
       expect((performanceInput.element as HTMLInputElement).value).toBe('20,00')
     })
@@ -324,7 +330,9 @@ describe('AddInvestmentForm', () => {
       const form = buildForm({ kind: 'FUNDS' })
       const wrapper = mountForm(form)
 
-      const [administrationInput, performanceInput] = wrapper.findAll('input[inputmode]')
+      const [administrationInput, performanceInput] = wrapper.findAll(
+        'input[inputmode]:not([inputmode="none"])',
+      )
       await administrationInput.setValue('1,50')
       await performanceInput.setValue('0,00')
 
@@ -336,7 +344,9 @@ describe('AddInvestmentForm', () => {
       const form = buildForm({ kind: 'FUNDS', administrationFeeRate: 1.5, performanceFeeRate: 20 })
       const wrapper = mountForm(form)
 
-      const [administrationInput, performanceInput] = wrapper.findAll('input[inputmode]')
+      const [administrationInput, performanceInput] = wrapper.findAll(
+        'input[inputmode]:not([inputmode="none"])',
+      )
       await administrationInput.setValue('')
       await performanceInput.setValue('')
 
@@ -349,7 +359,9 @@ describe('AddInvestmentForm', () => {
       const wrapper = mountForm(form)
 
       await wrapper.find('input[placeholder="ex.: Tesouro Selic 2029"]').setValue('Tesouro Selic')
-      const [, , amountInput, currentValueInput] = wrapper.findAll('input[inputmode]')
+      const [, , amountInput, currentValueInput] = wrapper.findAll(
+        'input[inputmode]:not([inputmode="none"])',
+      )
       await amountInput.setValue('1500,00')
       await currentValueInput.setValue('1520,50')
 

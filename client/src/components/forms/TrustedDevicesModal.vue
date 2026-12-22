@@ -2,6 +2,7 @@
 import { onMounted } from 'vue'
 import { useDialog, useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
+import { fmt } from '@/composables/useFormat'
 import { useTrustedDevicesStore } from '@/stores/trustedDevices'
 import { escapeHtml } from '@/utils/escapeHtml'
 
@@ -14,11 +15,6 @@ const trustedDevicesStore = useTrustedDevicesStore()
 onMounted(() => {
   trustedDevicesStore.load()
 })
-
-function formatDateTime(iso: string): string {
-  const date = new Date(iso)
-  return date.toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' })
-}
 
 function confirmRevoke(id: string, label: string) {
   dialog.confirm({
@@ -58,8 +54,9 @@ function confirmRevoke(id: string, label: string) {
         <div>
           <div class="trusted-device-label">{{ device.label }}</div>
           <div class="trusted-device-meta">
-            Último uso em {{ formatDateTime(device.lastUsedAt) }} · Expira em
-            {{ formatDateTime(device.expiresAt) }}
+            Último uso em
+            <span class="trusted-device-date">{{ fmt.dateTime(device.lastUsedAt) }}</span> · Expira
+            em <span class="trusted-device-date">{{ fmt.dateTime(device.expiresAt) }}</span>
           </div>
         </div>
         <b-button

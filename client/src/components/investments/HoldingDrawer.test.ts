@@ -401,7 +401,7 @@ function modalButton(wrapper: VueWrapper, label: string) {
 }
 
 function modalNumberInputs(wrapper: VueWrapper) {
-  return wrapper.findAll('.modal-card input[inputmode]')
+  return wrapper.findAll('.modal-card input[inputmode]:not([inputmode="none"])')
 }
 
 describe('HoldingDrawer', () => {
@@ -644,7 +644,7 @@ describe('HoldingDrawer', () => {
       expect(stat(wrapper, 'stat-quantity')).toBe('200')
       expect(stat(wrapper, 'stat-average-price')).toBe('R$ 28,26')
       expect(stat(wrapper, 'stat-invested')).toBe('R$ 5.652,00')
-      expect(stat(wrapper, 'stat-first-movement')).toBe('12 jan 2026')
+      expect(stat(wrapper, 'stat-first-movement')).toBe('12/01/2026')
     })
 
     it('sums the profit of every exit as the realised result', async () => {
@@ -691,7 +691,7 @@ describe('HoldingDrawer', () => {
       expect(stats).toContain('Taxa de performance (%)')
       expect(stats).not.toContain('Preço médio')
       expect(stat(wrapper, 'stat-invested')).toBe('R$ 3.000,00')
-      expect(stat(wrapper, 'stat-first-movement')).toBe('10 jan 2026')
+      expect(stat(wrapper, 'stat-first-movement')).toBe('10/01/2026')
     })
 
     it.each(kindCases)(
@@ -1235,8 +1235,8 @@ describe('HoldingDrawer', () => {
       const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithWithdrawals())
 
       const items = ledgerItems(wrapper)
-      expect(items[0].get('[data-testid="ledger-date"]').text()).toBe('12 jan 2026')
-      expect(items[2].get('[data-testid="ledger-date"]').text()).toBe('10 mai 2026')
+      expect(items[0].get('[data-testid="ledger-date"]').text()).toBe('12/01/2026')
+      expect(items[2].get('[data-testid="ledger-date"]').text()).toBe('10/05/2026')
       expect(wrapper.find('button.date-edit').exists()).toBe(false)
       expect(items[2].find('[data-testid="ledger-edit"]').exists()).toBe(false)
     })

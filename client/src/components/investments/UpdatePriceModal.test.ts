@@ -40,7 +40,7 @@ function mountModal(
 }
 
 function priceInput(wrapper: VueWrapper) {
-  return wrapper.find('input[inputmode]')
+  return wrapper.find('input[inputmode]:not([inputmode="none"])')
 }
 
 function buttonLabelled(wrapper: VueWrapper, label: string) {
@@ -99,7 +99,7 @@ describe('UpdatePriceModal', () => {
     (kind) => {
       const wrapper = mountModal({ kind, initialAdministrationFeeRate: 1.5 })
 
-      expect(wrapper.findAll('input[inputmode]')).toHaveLength(1)
+      expect(wrapper.findAll('input[inputmode]:not([inputmode="none"])')).toHaveLength(1)
       expect(document.body.textContent).not.toContain('Taxa de administração')
       expect(document.body.textContent).not.toContain('Taxa de performance')
     },
@@ -107,8 +107,9 @@ describe('UpdatePriceModal', () => {
 
   describe('fund fee rates', () => {
     function fundInputs(wrapper: VueWrapper) {
-      const [valueInput, administrationInput, performanceInput] =
-        wrapper.findAll('input[inputmode]')
+      const [valueInput, administrationInput, performanceInput] = wrapper.findAll(
+        'input[inputmode]:not([inputmode="none"])',
+      )
       return { valueInput, administrationInput, performanceInput }
     }
 

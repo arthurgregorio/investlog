@@ -88,7 +88,7 @@ describe('AddInvestmentModal', () => {
     expect(buttonLabelled(wrapper, 'Adicionar').attributes('disabled')).toBeDefined()
 
     await wrapper.find('input[placeholder="PETR4"]').setValue('petr4')
-    const [quantityInput, priceInput] = wrapper.findAll('input[inputmode]')
+    const [quantityInput, priceInput] = wrapper.findAll('input[inputmode]:not([inputmode="none"])')
     await quantityInput.setValue('10')
     await priceInput.setValue('36,50')
 
@@ -100,7 +100,7 @@ describe('AddInvestmentModal', () => {
     const wrapper = mountModal()
 
     await wrapper.find('input[placeholder="PETR4"]').setValue('petr4')
-    const [quantityInput, priceInput] = wrapper.findAll('input[inputmode]')
+    const [quantityInput, priceInput] = wrapper.findAll('input[inputmode]:not([inputmode="none"])')
     await quantityInput.setValue('10')
     await priceInput.setValue('36,50')
     await buttonLabelled(wrapper, 'Adicionar').trigger('click')
@@ -129,7 +129,7 @@ describe('AddInvestmentModal', () => {
     expect(wrapper.get<HTMLSelectElement>('select').element.value).toBe('stocks-2')
 
     await wrapper.find('input[placeholder="PETR4"]').setValue('itub4')
-    const [quantityInput, priceInput] = wrapper.findAll('input[inputmode]')
+    const [quantityInput, priceInput] = wrapper.findAll('input[inputmode]:not([inputmode="none"])')
     await quantityInput.setValue('5')
     await priceInput.setValue('30,00')
     await buttonLabelled(wrapper, 'Adicionar').trigger('click')
@@ -149,7 +149,7 @@ describe('AddInvestmentModal', () => {
     })
 
     await wrapper.find('input[placeholder="ex.: Tesouro Selic 2029"]').setValue('Tesouro Selic')
-    await wrapper.findAll('input[inputmode]')[2].setValue('1500,00')
+    await wrapper.findAll('input[inputmode]:not([inputmode="none"])')[2].setValue('1500,00')
     await buttonLabelled(wrapper, 'Adicionar').trigger('click')
     await flushPromises()
 
