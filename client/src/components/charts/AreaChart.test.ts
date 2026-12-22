@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { nextTick } from 'vue'
 import { useAppearanceStore } from '@/stores/appearance'
+import { toDayNumber } from '@/utils/isoDate'
 import AreaChart from './AreaChart.vue'
 
 interface FakeChartInstance {
@@ -20,21 +21,37 @@ interface TickOptions {
 
 interface AreaChartConfig {
   type: string
-  data: { labels: string[]; datasets: DatasetConfig[] }
+  data: { labels: number[]; datasets: DatasetConfig[] }
   options: {
     plugins: {
       legend: { display: boolean }
-      tooltip: { callbacks: { label: (context: { parsed: { y: number } }) => string } }
+      tooltip: {
+        callbacks: {
+          title: (items: { parsed: { x: number } }[]) => string
+          label: (context: { parsed: { y: number } }) => string
+        }
+      }
     }
     scales: {
       y: { display: boolean; stacked: boolean; min: number; max: number; ticks: TickOptions }
-      x: { ticks: { color: string } }
+      x: XScaleConfig
     }
   }
   plugins: GridPlugin[]
 }
 
+interface XScaleConfig {
+  type: string
+  bounds: string
+  min?: number
+  max?: number
+  ticks: { color: string; callback: (value: number) => string }
+  afterBuildTicks: (scale: { ticks: { value: number }[] }) => void
+}
+
 interface DatasetConfig {
+  cubicInterpolationMode: string
+  tension?: number
   data: number[]
   borderColor: string
   fill: boolean | string
@@ -77,7 +94,6 @@ vi.mock('chart.js', () => {
   }
   return {
     Chart: FakeChart,
-    CategoryScale: {},
     Filler: {},
     LinearScale: {},
     LineController: {},
@@ -107,9 +123,11 @@ function applyTheme(name: 'light' | 'dark') {
   }
 }
 
+const THREE_DAYS = ['2026-09-18', '2026-09-19', '2026-09-20']
+
 function mountChart(props: Record<string, unknown> = {}) {
   const wrapper = mount(AreaChart, {
-    props: { data: [10, 20, 30], ...props },
+    props: { data: [10, 20, 30], dates: THREE_DAYS, ...props },
     global: { plugins: [createTestingPinia({ stubActions: false })] },
   })
   return wrapper
@@ -122,6 +140,16 @@ function latestChart() {
 function yRange() {
   const { min, max } = latestChart().config.options.scales.y
   return { lo: min, hi: max }
+}
+
+function xTicks() {
+  const { afterBuildTicks, ticks } = latestChart().config.options.scales.x
+  const scale = { ticks: [] as { value: number }[] }
+  afterBuildTicks(scale)
+  return {
+    days: scale.ticks.map((tick) => tick.value),
+    labels: scale.ticks.map((tick) => ticks.callback(tick.value)),
+  }
 }
 
 function fakeDrawingContext() {
@@ -167,22 +195,17 @@ describe('AreaChart', () => {
   })
 
   describe('chart creation', () => {
-    it('builds one line chart on mount with the data, labels and line color', () => {
-      mountChart({ data: [5, 10, 15], xLabels: ['Jan', 'Fev', 'Mar'], color: '#2fb344' })
+    it('builds one line chart on mount with the data, days and line color', () => {
+      const dates = ['2026-09-01', '2026-09-08', '2026-09-09']
+      mountChart({ data: [5, 10, 15], dates, color: '#2fb344' })
 
       expect(fakeCharts).toHaveLength(1)
       const { config, canvas } = latestChart()
       expect(canvas).toBeInstanceOf(HTMLCanvasElement)
       expect(config.type).toBe('line')
-      expect(config.data.labels).toEqual(['Jan', 'Fev', 'Mar'])
+      expect(config.data.labels).toEqual(dates.map(toDayNumber))
       expect(config.data.datasets[0].data).toEqual([5, 10, 15])
       expect(config.data.datasets[0].borderColor).toBe('#2fb344')
-    })
-
-    it('falls back to empty labels when none are supplied', () => {
-      mountChart({ data: [5, 10, 15] })
-
-      expect(latestChart().config.data.labels).toEqual([])
     })
 
     it('sizes the wrapper to the height prop', () => {
@@ -297,6 +320,56 @@ describe('AreaChart', () => {
       mountChart()
 
       expect(latestChart().config.options.scales.y.ticks.count).toBe(5)
+    })
+  })
+
+  describe('date axis', () => {
+    it('is linear over the recorded days, leaving its ends for Chart.js to draw unclipped', () => {
+      mountChart()
+
+      const { x } = latestChart().config.options.scales
+      expect(x.type).toBe('linear')
+      expect(x.bounds).toBe('data')
+      expect(x.min).toBeUndefined()
+      expect(x.max).toBeUndefined()
+    })
+
+    it('labels a long history with at most six evenly spaced dates', () => {
+      mountChart({ data: [1, 2, 3], dates: ['2024-01-01', '2025-09-30', '2025-10-31'] })
+
+      const { days, labels } = xTicks()
+      expect(labels).toEqual(['01/01/2024', '14/05/2024', '25/09/2024', '06/02/2025', '20/06/2025'])
+      expect(new Set(days.slice(1).map((day, index) => day - days[index])).size).toBe(1)
+    })
+
+    it.each([
+      { dates: ['2026-09-18'], labels: ['18/09/2026'] },
+      { dates: ['2026-09-18', '2026-09-19'], labels: ['18/09/2026', '19/09/2026'] },
+      {
+        dates: ['2026-09-18', '2026-09-24'],
+        labels: ['18/09/2026', '20/09/2026', '22/09/2026', '24/09/2026'],
+      },
+      { dates: [], labels: [] },
+    ])('labels whole days only, never twice, for $dates', ({ dates, labels }) => {
+      mountChart({ data: dates.map(() => 10), dates })
+
+      expect(xTicks().labels).toEqual(labels)
+    })
+
+    it('titles the tooltip with the date of the hovered day', () => {
+      mountChart()
+
+      const { title } = latestChart().config.options.plugins.tooltip.callbacks
+      expect(title([{ parsed: { x: toDayNumber('2026-09-19') } }])).toBe('19/09/2026')
+    })
+
+    it('keeps the line within the recorded values between unevenly spaced days', () => {
+      mountChart({ stackedData: [1, 2, 3] })
+
+      for (const dataset of latestChart().config.data.datasets) {
+        expect(dataset.cubicInterpolationMode).toBe('monotone')
+        expect(dataset.tension).toBeUndefined()
+      }
     })
   })
 
@@ -468,15 +541,16 @@ describe('AreaChart', () => {
       expect(latestChart().config.data.datasets[0].borderColor).toBe('#d63939')
     })
 
-    it('rebuilds when the grid visibility or the labels change', async () => {
-      const wrapper = mountChart({ xLabels: ['a', 'b', 'c'] })
+    it('rebuilds when the grid visibility or the dates change', async () => {
+      const wrapper = mountChart()
 
       await wrapper.setProps({ showGrid: false })
-      await wrapper.setProps({ xLabels: ['x', 'y', 'z'] })
+      const laterDays = ['2026-10-01', '2026-10-02', '2026-10-03']
+      await wrapper.setProps({ dates: laterDays })
 
       expect(fakeCharts).toHaveLength(3)
       expect(latestChart().config.options.scales.y.display).toBe(false)
-      expect(latestChart().config.data.labels).toEqual(['x', 'y', 'z'])
+      expect(latestChart().config.data.labels).toEqual(laterDays.map(toDayNumber))
     })
 
     it('rebuilds when the stacked series or its color change', async () => {

@@ -14,7 +14,7 @@ const hasHistory = computed(() => props.detail.series.length > 0)
 
 const chartSeries = computed(() => ({
   data: props.detail.series.map((point) => point.currentValue),
-  labels: props.detail.series.map((point) => fmt.date(point.snapshotDate)),
+  dates: props.detail.series.map((point) => point.snapshotDate),
 }))
 
 const deltas = computed(() => [
@@ -57,7 +57,7 @@ function fmtY(value: number) {
       <div v-if="hasHistory" class="chart-wrap">
         <AreaChart
           :data="chartSeries.data"
-          :x-labels="chartSeries.labels"
+          :dates="chartSeries.dates"
           color="var(--primary)"
           :height="200"
           :fmt-y="fmtY"
