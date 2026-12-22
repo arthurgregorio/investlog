@@ -291,7 +291,7 @@ describe('NotificationsView', () => {
     it('shows the saved minimum gain with two decimals and a percent addon', async () => {
       const { wrapper } = await mountView()
 
-      expect(minimumGainInput(wrapper).element.value).toBe('1.00')
+      expect(minimumGainInput(wrapper).element.value).toBe('1,00')
       expect(wrapper.get('.button.is-static').text()).toBe('%')
     })
 
@@ -312,7 +312,7 @@ describe('NotificationsView', () => {
       savesSucceed(store)
       const input = minimumGainInput(wrapper)
 
-      await input.setValue('5.5')
+      await input.setValue('5,50')
 
       expect(store.save).not.toHaveBeenCalled()
 
@@ -326,7 +326,7 @@ describe('NotificationsView', () => {
         frozenAlertEnabled: true,
         frozenAlertMinimumGainPercentage: 5.5,
       })
-      expect(input.element.value).toBe('5.50')
+      expect(input.element.value).toBe('5,50')
     })
 
     it('saves once on Enter, even when the field is left afterwards', async () => {
@@ -334,7 +334,7 @@ describe('NotificationsView', () => {
       savesSucceed(store)
       const input = minimumGainInput(wrapper)
 
-      await input.setValue('2')
+      await input.setValue('2,00')
       await input.trigger('keydown', { key: 'Enter' })
       await input.trigger('blur')
       await flushPromises()
@@ -348,12 +348,12 @@ describe('NotificationsView', () => {
       savesSucceed(store)
       const input = minimumGainInput(wrapper)
 
-      await input.setValue('0')
+      await input.setValue('0,00')
       await input.trigger('blur')
       await flushPromises()
 
       expect(vi.mocked(store.save).mock.calls[0][0].frozenAlertMinimumGainPercentage).toBe(0)
-      expect(input.element.value).toBe('0.00')
+      expect(input.element.value).toBe('0,00')
     })
 
     it('saves nothing when left untouched or emptied', async () => {
@@ -366,7 +366,20 @@ describe('NotificationsView', () => {
       await flushPromises()
 
       expect(store.save).not.toHaveBeenCalled()
-      expect(input.element.value).toBe('1.00')
+      expect(input.element.value).toBe('1,00')
+    })
+
+    it('refuses a minimum above 100% inline without saving', async () => {
+      const { wrapper, store } = await mountView()
+      const input = minimumGainInput(wrapper)
+
+      await input.setValue('100,01')
+      await input.trigger('blur')
+      await flushPromises()
+
+      expect(wrapper.get('.help.is-danger').text()).toBe('O ganho mínimo não pode passar de 100%.')
+      expect(input.element.value).toBe('1,00')
+      expect(store.save).not.toHaveBeenCalled()
     })
 
     it('shows the server message inline and keeps the saved value on a 400', async () => {
@@ -376,14 +389,14 @@ describe('NotificationsView', () => {
       )
       const input = minimumGainInput(wrapper)
 
-      await input.setValue('150')
+      await input.setValue('50,00')
       await input.trigger('blur')
       await flushPromises()
 
       expect(wrapper.get('.help.is-danger').text()).toBe(
         'frozenAlertMinimumGainPercentage deve estar entre 0 e 100',
       )
-      expect(input.element.value).toBe('1.00')
+      expect(input.element.value).toBe('1,00')
     })
 
     it('clears the inline message after the next successful save', async () => {
@@ -391,16 +404,16 @@ describe('NotificationsView', () => {
       vi.mocked(store.save).mockRejectedValueOnce(badRequest('fora do intervalo'))
       const input = minimumGainInput(wrapper)
 
-      await input.setValue('150')
+      await input.setValue('50,00')
       await input.trigger('blur')
       await flushPromises()
       savesSucceed(store)
-      await input.setValue('3')
+      await input.setValue('3,00')
       await input.trigger('blur')
       await flushPromises()
 
       expect(wrapper.find('.help.is-danger').exists()).toBe(false)
-      expect(input.element.value).toBe('3.00')
+      expect(input.element.value).toBe('3,00')
     })
   })
 
@@ -418,7 +431,7 @@ describe('NotificationsView', () => {
     )
     const input = minimumGainInput(wrapper)
 
-    await input.setValue('5.5')
+    await input.setValue('5,50')
     await input.trigger('blur')
     savesSucceed(store)
     await switchInput(wrapper, 'frozen-alert-switch').setValue(false)

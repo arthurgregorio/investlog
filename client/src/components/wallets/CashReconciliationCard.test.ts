@@ -133,9 +133,9 @@ describe('CashReconciliationCard', () => {
     await wrapper.get('[data-testid="reconciliation-use-suggestion"]').trigger('click')
 
     expect((inputOf(wrapper, 'reconciliation-amount').element as HTMLInputElement).value).toBe(
-      '500.00',
+      '500,00',
     )
-    expect((inputOf(wrapper, 'reconciliation-rate').element as HTMLInputElement).value).toBe('5.32')
+    expect((inputOf(wrapper, 'reconciliation-rate').element as HTMLInputElement).value).toBe('5,32')
     await submit(wrapper)
 
     expect(cashApi.transfer).toHaveBeenCalledWith('wallet-us', {
@@ -157,7 +157,7 @@ describe('CashReconciliationCard', () => {
     await wrapper.get('[data-testid="reconciliation-use-suggestion"]').trigger('click')
 
     expect((inputOf(wrapper, 'reconciliation-amount').element as HTMLInputElement).value).toBe(
-      '300.00',
+      '300,00',
     )
   })
 
@@ -175,7 +175,7 @@ describe('CashReconciliationCard', () => {
     const wrapper = mountCard(reconciliationOf({ sources: [] }))
 
     await chooseDestination(wrapper, 'Banco')
-    await inputOf(wrapper, 'reconciliation-amount').setValue('100')
+    await inputOf(wrapper, 'reconciliation-amount').setValue('100,00')
     await submit(wrapper)
 
     expect(vi.mocked(cashApi.withdrawToBank).mock.calls[0]![1].withdrawalDate).toBe(
@@ -205,13 +205,13 @@ describe('CashReconciliationCard', () => {
     const wrapper = mountCard()
 
     await inputOf(wrapper, 'reconciliation-destination').setValue('wallet-br')
-    expect((inputOf(wrapper, 'reconciliation-rate').element as HTMLInputElement).value).toBe('5.40')
+    expect((inputOf(wrapper, 'reconciliation-rate').element as HTMLInputElement).value).toBe('5,4')
 
     await inputOf(wrapper, 'reconciliation-destination').setValue('wallet-reserve')
     const sameCurrencyRate = inputOf(wrapper, 'reconciliation-rate')
-    expect((sameCurrencyRate.element as HTMLInputElement).value).toBe('1.00')
+    expect((sameCurrencyRate.element as HTMLInputElement).value).toBe('1')
     expect(sameCurrencyRate.attributes('disabled')).toBeDefined()
-    await inputOf(wrapper, 'reconciliation-amount').setValue('1000')
+    await inputOf(wrapper, 'reconciliation-amount').setValue('1000,00')
     await submit(wrapper)
 
     expect(cashApi.transfer).toHaveBeenCalledWith('wallet-us', {
@@ -232,7 +232,7 @@ describe('CashReconciliationCard', () => {
 
     await chooseDestination(wrapper, 'Banco')
     await inputOf(wrapper, 'reconciliation-bank').setValue(' Itaú ')
-    await inputOf(wrapper, 'reconciliation-amount').setValue('600')
+    await inputOf(wrapper, 'reconciliation-amount').setValue('600,00')
     await wrapper.get('[data-testid="reconciliation-add-line"]').trigger('click')
     await chooseDestination(wrapper, 'Continua em caixa', 1)
 
@@ -258,7 +258,7 @@ describe('CashReconciliationCard', () => {
 
     await chooseDestination(wrapper, 'Banco')
     expect(inputOf(wrapper, 'reconciliation-rate').attributes('disabled')).toBeDefined()
-    await inputOf(wrapper, 'reconciliation-amount').setValue('1000')
+    await inputOf(wrapper, 'reconciliation-amount').setValue('1000,00')
     await submit(wrapper)
 
     expect(vi.mocked(cashApi.withdrawToBank).mock.calls[0]![1]).toEqual({
@@ -287,13 +287,13 @@ describe('CashReconciliationCard', () => {
     expect(wrapper.find('[data-testid="reconciliation-line-title"]').exists()).toBe(false)
 
     await chooseDestination(wrapper, 'Banco')
-    await inputOf(wrapper, 'reconciliation-amount').setValue('800')
+    await inputOf(wrapper, 'reconciliation-amount').setValue('800,00')
     await wrapper.get('[data-testid="reconciliation-add-line"]').trigger('click')
     expect(
       wrapper.findAll('[data-testid="reconciliation-line-title"]').map((title) => title.text()),
     ).toEqual(['Destino 1', 'Destino 2'])
     await chooseDestination(wrapper, 'Banco', 1)
-    await inputOf(wrapper, 'reconciliation-amount', 1).setValue('300')
+    await inputOf(wrapper, 'reconciliation-amount', 1).setValue('300,00')
 
     expect(wrapper.get('[data-testid="reconciliation-remaining"]').text()).toBe(
       'Excede o caixa em US$ 100,00',
@@ -310,7 +310,7 @@ describe('CashReconciliationCard', () => {
     const wrapper = mountCard()
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
 
-    await inputOf(wrapper, 'reconciliation-amount').setValue('100')
+    await inputOf(wrapper, 'reconciliation-amount').setValue('100,00')
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
 
     await inputOf(wrapper, 'reconciliation-destination').setValue('wallet-br')
@@ -326,7 +326,7 @@ describe('CashReconciliationCard', () => {
     const wrapper = mountCard()
 
     await chooseDestination(wrapper, 'Banco')
-    await inputOf(wrapper, 'reconciliation-amount').setValue('100')
+    await inputOf(wrapper, 'reconciliation-amount').setValue('100,00')
     await submit(wrapper)
 
     expect(wrapper.get('[data-testid="reconciliation-error"]').text()).toBe('Caixa insuficiente')

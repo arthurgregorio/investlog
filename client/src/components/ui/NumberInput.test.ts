@@ -4,247 +4,187 @@ import NumberInput from './NumberInput.vue'
 
 type InputWrapper = Omit<DOMWrapper<HTMLInputElement>, 'exists'>
 
-async function typeInto(input: InputWrapper, text: string) {
-  input.element.value = text
+async function edit(input: InputWrapper, start: number, end: number, inserted: string) {
+  await input.trigger('beforeinput')
+  input.element.setRangeText(inserted, start, end, 'end')
   await input.trigger('input')
 }
 
-async function leave(input: InputWrapper) {
-  await input.trigger('change')
-  await input.trigger('blur')
+async function press(input: InputWrapper, keys: string) {
+  for (const key of keys) {
+    const caret = input.element.selectionEnd!
+    await edit(input, caret, caret, key)
+  }
+}
+
+async function backspace(input: InputWrapper) {
+  const caret = input.element.selectionEnd!
+  await edit(input, caret - 1, caret, '')
+}
+
+async function replaceAll(input: InputWrapper, text: string) {
+  input.element.select()
+  await edit(input, 0, input.element.value.length, text)
+}
+
+function mountInput(props: Partial<InstanceType<typeof NumberInput>['$props']> = {}, attrs = {}) {
+  const wrapper = mount(NumberInput, {
+    props: {
+      modelValue: '' as const,
+      'onUpdate:modelValue': (modelValue: number | '') => wrapper.setProps({ modelValue }),
+      ...props,
+    },
+    attrs,
+  })
+  const input = wrapper.get('input')
+  input.element.setSelectionRange(input.element.value.length, input.element.value.length)
+  return { wrapper, input }
+}
+
+function lastEmitted(wrapper: ReturnType<typeof mountInput>['wrapper']) {
+  return wrapper.emitted('update:modelValue')?.slice(-1)[0][0]
 }
 
 describe('NumberInput', () => {
-  it('shows the current numeric value', () => {
-    const wrapper = mount(NumberInput, { props: { modelValue: 12.5 } })
+  it.each([
+    ['cents', 'numeric'],
+    ['decimal', 'decimal'],
+  ] as const)('renders a text field with the %s keypad', (mode, inputmode) => {
+    const { input } = mountInput({ mode, placeholder: '0,00' })
 
-    expect(wrapper.get('input').element.value).toBe('12.5')
+    expect(input.attributes()).toMatchObject({ type: 'text', inputmode, placeholder: '0,00' })
   })
 
-  it('shows an empty field for an empty model value', () => {
-    const wrapper = mount(NumberInput, { props: { modelValue: '' } })
+  it('renders the prefix before the input and the suffix after it', () => {
+    const { wrapper } = mountInput({ prefix: 'R$', suffix: '%' })
 
-    expect(wrapper.get('input').element.value).toBe('')
+    const children = Array.from(wrapper.get('.field.has-addons').element.children)
+    expect(children.map((child) => child.textContent)).toEqual(['R$', '', '%'])
+    expect(children[1].querySelector('input')).not.toBeNull()
   })
 
-  it('emits the parsed number when the user types', async () => {
-    const wrapper = mount(NumberInput, { props: { modelValue: '' } })
-
-    await wrapper.get('input').setValue('7.25')
-
-    expect(wrapper.emitted('update:modelValue')).toEqual([[7.25]])
-  })
-
-  it('emits an empty string rather than NaN when the field is cleared', async () => {
-    const wrapper = mount(NumberInput, { props: { modelValue: 3 } })
-
-    await wrapper.get('input').setValue('')
-
-    expect(wrapper.emitted('update:modelValue')).toEqual([['']])
-  })
-
-  it('renders the prefix as a static addon before the input', () => {
-    const wrapper = mount(NumberInput, { props: { modelValue: '', prefix: 'R$' } })
-
-    expect(wrapper.get('.button.is-static').text()).toBe('R$')
-    expect(wrapper.find('input').exists()).toBe(true)
-  })
-
-  it('renders no addon without a prefix', () => {
-    const wrapper = mount(NumberInput, { props: { modelValue: '' } })
+  it('renders no addon without a prefix or suffix', () => {
+    const { wrapper } = mountInput()
 
     expect(wrapper.find('.button.is-static').exists()).toBe(false)
   })
 
-  it('emits through the prefixed variant too', async () => {
-    const wrapper = mount(NumberInput, { props: { modelValue: '', prefix: 'R$' } })
-
-    await wrapper.get('input').setValue('9')
-
-    expect(wrapper.emitted('update:modelValue')).toEqual([[9]])
-  })
-
-  describe('money (with a prefix)', () => {
-    it('shows a prefilled value with two decimals', () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: 26.6, prefix: 'R$' } })
-
-      expect(wrapper.get('input').element.value).toBe('26.60')
-    })
-
-    it('pads a whole prefilled value to two decimals', () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: 26, prefix: 'R$' } })
-
-      expect(wrapper.get('input').element.value).toBe('26.00')
-    })
-
-    it('never truncates extra decimals', () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: 0.000123, prefix: 'R$' } })
-
-      expect(wrapper.get('input').element.value).toBe('0.000123')
-    })
-
-    it('keeps what the user types while typing', async () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: '', prefix: 'R$' } })
-      const input = wrapper.get('input')
-
-      await typeInto(input, '26.60')
-      await wrapper.setProps({ modelValue: 26.6 })
-
-      expect(input.element.value).toBe('26.60')
-      expect(wrapper.emitted('update:modelValue')).toEqual([[26.6]])
-    })
-
-    it('keeps the typed decimals after leaving the field', async () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: '', prefix: 'R$' } })
-      const input = wrapper.get('input')
-
-      await typeInto(input, '26.60')
-      await wrapper.setProps({ modelValue: 26.6 })
-      await leave(input)
-
-      expect(input.element.value).toBe('26.60')
-    })
-
-    it('does not pad a value while it is being typed', async () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: '', prefix: 'R$' } })
-      const input = wrapper.get('input')
-
-      await typeInto(input, '26')
-      await wrapper.setProps({ modelValue: 26 })
-
-      expect(input.element.value).toBe('26')
-    })
-
-    it('pads to two decimals on blur', async () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: '', prefix: 'R$' } })
-      const input = wrapper.get('input')
-
-      await typeInto(input, '26')
-      await wrapper.setProps({ modelValue: 26 })
-      await leave(input)
-
-      expect(input.element.value).toBe('26.00')
-    })
-
-    it('keeps a small price as typed on blur', async () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: '', prefix: 'R$' } })
-      const input = wrapper.get('input')
-
-      await typeInto(input, '0.000123')
-      await leave(input)
-
-      expect(input.element.value).toBe('0.000123')
-    })
-
-    it('leaves an empty field empty on blur', async () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: '', prefix: 'R$' } })
-      const input = wrapper.get('input')
+  it.each([[{}], [{ prefix: 'R$' }]])(
+    'still notifies a caller listening for blur',
+    async (props) => {
+      const onBlur = vi.fn()
+      const { wrapper, input } = mountInput({ modelValue: 5, ...props }, { onBlur })
 
       await input.trigger('blur')
 
-      expect(input.element.value).toBe('')
+      expect(onBlur).toHaveBeenCalledOnce()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    },
+  )
+
+  describe('cents', () => {
+    it('fills the decimals from the right while typing', async () => {
+      const { wrapper, input } = mountInput({ prefix: 'R$' })
+
+      await press(input, '12345')
+
+      expect(input.element.value).toBe('123,45')
+      expect(wrapper.emitted('update:modelValue')).toEqual([
+        [0.01],
+        [0.12],
+        [1.23],
+        [12.34],
+        [123.45],
+      ])
     })
 
-    it('re-syncs and pads when the value is set from outside', async () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: '', prefix: 'R$' } })
-      const input = wrapper.get('input')
+    it('shows a value set from outside with two decimals', async () => {
+      const { wrapper, input } = mountInput({ modelValue: 26.6 })
+      expect(input.element.value).toBe('26,60')
 
-      await typeInto(input, '10')
-      await wrapper.setProps({ modelValue: 42.5 })
+      await wrapper.setProps({ modelValue: 1234 })
 
-      expect(input.element.value).toBe('42.50')
+      expect(input.element.value).toBe('1.234,00')
+    })
+
+    it('removes a refused character from the field and emits nothing', async () => {
+      const { wrapper, input } = mountInput({ modelValue: 1.5 })
+
+      await press(input, '-a')
+
+      expect(input.element.value).toBe('1,50')
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+
+    it('emits an empty value when cleared or when a zero is erased', async () => {
+      const { wrapper, input } = mountInput({ modelValue: 3 })
+
+      await replaceAll(input, '')
+      expect(input.element.value).toBe('')
+      expect(lastEmitted(wrapper)).toBe('')
+
+      await press(input, '0')
+      expect(lastEmitted(wrapper)).toBe(0)
+      await backspace(input)
+      expect(input.element.value).toBe('')
+      expect(lastEmitted(wrapper)).toBe('')
+    })
+
+    it('keeps extra decimals while editing and drops them once replaced', async () => {
+      const { wrapper, input } = mountInput({ modelValue: 12.3456 })
+      expect(input.element.value).toBe('12,3456')
+
+      await backspace(input)
+      expect(input.element.value).toBe('1,2345')
+      expect(lastEmitted(wrapper)).toBe(1.2345)
+
+      await replaceAll(input, '5')
+      expect(input.element.value).toBe('0,05')
     })
 
     it('clears the field when the value is reset from outside', async () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: 12, prefix: 'R$' } })
+      const { wrapper, input } = mountInput({ modelValue: 12 })
 
       await wrapper.setProps({ modelValue: '' })
 
-      expect(wrapper.get('input').element.value).toBe('')
-    })
-
-    it('still notifies a caller listening for blur', async () => {
-      const onBlur = vi.fn()
-      const wrapper = mount(NumberInput, {
-        props: { modelValue: 5, prefix: 'R$' },
-        attrs: { onBlur },
-      })
-
-      await wrapper.get('input').trigger('blur')
-
-      expect(onBlur).toHaveBeenCalled()
+      expect(input.element.value).toBe('')
     })
   })
 
-  describe('percentage (with a suffix)', () => {
-    it('renders the suffix as a static addon after the input', () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: '', suffix: '%' } })
+  describe('decimal', () => {
+    it('groups thousands and keeps the decimals exactly as typed', async () => {
+      const { wrapper, input } = mountInput({ mode: 'decimal' })
 
-      const children = Array.from(wrapper.get('.field.has-addons').element.children)
-      expect(wrapper.get('.button.is-static').text()).toBe('%')
-      expect(children[children.length - 1].textContent).toBe('%')
-      expect(children[0].querySelector('input')).not.toBeNull()
+      await press(input, '350000.50')
+      await input.trigger('blur')
+
+      expect(input.element.value).toBe('350.000,50')
+      expect(lastEmitted(wrapper)).toBe(350000.5)
     })
 
-    it('shows a whole prefilled value with two decimals', () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: 1, suffix: '%' } })
+    it('keeps the caret beside a digit typed in the middle', async () => {
+      const { input } = mountInput({ mode: 'decimal', modelValue: 123 })
+      input.element.setSelectionRange(1, 1)
 
-      expect(wrapper.get('input').element.value).toBe('1.00')
+      await press(input, '9')
+
+      expect(input.element.value).toBe('1.923')
+      expect(input.element.selectionStart).toBe(3)
     })
 
-    it('pads to two decimals on blur', async () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: '', suffix: '%' } })
-      const input = wrapper.get('input')
+    it('shows every decimal of a value set from outside', () => {
+      const { input } = mountInput({ mode: 'decimal', modelValue: 0.1234567891 })
 
-      await typeInto(input, '2.5')
-      await leave(input)
-
-      expect(input.element.value).toBe('2.50')
-    })
-
-    it('emits the parsed number when the user types', async () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: '', suffix: '%' } })
-
-      await wrapper.get('input').setValue('0')
-
-      expect(wrapper.emitted('update:modelValue')).toEqual([[0]])
+      expect(input.element.value).toBe('0,1234567891')
     })
   })
 
-  describe('quantity (without a prefix)', () => {
-    it('does not pad a prefilled value', () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: 26.6 } })
+  it('formats the value again when the mode changes', async () => {
+    const { wrapper, input } = mountInput({ mode: 'decimal', modelValue: 5 })
 
-      expect(wrapper.get('input').element.value).toBe('26.6')
-    })
+    await wrapper.setProps({ mode: 'cents' })
 
-    it('does not pad on blur', async () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: '' } })
-      const input = wrapper.get('input')
-
-      await typeInto(input, '26')
-      await leave(input)
-
-      expect(input.element.value).toBe('26')
-    })
-
-    it('re-syncs when the value is set from outside', async () => {
-      const wrapper = mount(NumberInput, { props: { modelValue: 3 } })
-
-      await wrapper.setProps({ modelValue: 7 })
-
-      expect(wrapper.get('input').element.value).toBe('7')
-    })
-  })
-
-  it('forwards the placeholder, step and min to the input', () => {
-    const wrapper = mount(NumberInput, {
-      props: { modelValue: '', placeholder: '0,00', step: '0.01', min: '0' },
-    })
-
-    const input = wrapper.get('input')
-    expect(input.attributes('placeholder')).toBe('0,00')
-    expect(input.attributes('step')).toBe('0.01')
-    expect(input.attributes('min')).toBe('0')
+    expect(input.element.value).toBe('5,00')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 })

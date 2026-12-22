@@ -42,7 +42,7 @@ describe('StrategyClassesEditor', () => {
 
     const rows = wrapper.findAll('[data-testid="class-row"]')
     expect(rows).toHaveLength(2)
-    expect((targetInputs(wrapper)[0].element as HTMLInputElement).value).toBe('60')
+    expect((targetInputs(wrapper)[0].element as HTMLInputElement).value).toBe('60,00')
     expect(rows[0].text()).toContain('1 com meta · 2 dividem 70,00% (35,00% cada)')
     expect(rows[1].text()).toContain('Todos dividem igualmente · 100,00% cada')
     expect(wrapper.find('[data-testid="classes-sum"]').text()).toBe('Soma das metas: 100,00%')
@@ -55,7 +55,7 @@ describe('StrategyClassesEditor', () => {
 
     await wrapper.find('[data-testid="add-class"]').trigger('click')
     await wrapper.findAll('input[data-testid="class-name"]')[2].setValue('Renda fixa')
-    await targetInputs(wrapper)[0].setValue('50')
+    await targetInputs(wrapper)[0].setValue('50,00')
 
     expect(wrapper.find('[data-testid="classes-sum"]').text()).toBe(
       'Soma das metas: 90,00% · faltam 10,00 pp',
@@ -66,8 +66,18 @@ describe('StrategyClassesEditor', () => {
     )
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
 
-    await targetInputs(wrapper)[2].setValue('10')
+    await targetInputs(wrapper)[2].setValue('10,00')
     expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
+  it('blocks saving a target above 100%', async () => {
+    const wrapper = mountEditor()
+
+    await wrapper.findAll('[data-testid="remove-class"]')[1].trigger('click')
+    await targetInputs(wrapper)[0].setValue('100,01')
+
+    expect(wrapper.find('[data-testid="classes-sum-error"]').exists()).toBe(true)
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
   })
 
   it('saves the renamed strategy and the class list in order', async () => {
@@ -76,7 +86,7 @@ describe('StrategyClassesEditor', () => {
 
     await wrapper.find('input[data-testid="strategy-name"]').setValue('Longo prazo 2')
     await wrapper.findAll('[data-testid="remove-class"]')[1].trigger('click')
-    await targetInputs(wrapper)[0].setValue('100')
+    await targetInputs(wrapper)[0].setValue('100,00')
     await saveButton(wrapper).trigger('click')
     await flushPromises()
 
@@ -90,15 +100,15 @@ describe('StrategyClassesEditor', () => {
     const wrapper = mountEditor()
     const store = useStrategiesStore()
 
-    await targetInputs(wrapper)[0].setValue('70')
-    await targetInputs(wrapper)[1].setValue('30')
+    await targetInputs(wrapper)[0].setValue('70,00')
+    await targetInputs(wrapper)[1].setValue('30,00')
     await saveButton(wrapper).trigger('click')
     await flushPromises()
     expect(store.rename).not.toHaveBeenCalled()
 
-    await targetInputs(wrapper)[0].setValue('10')
+    await targetInputs(wrapper)[0].setValue('10,00')
     await wrapper.find('[data-testid="discard-classes"]').trigger('click')
-    expect((targetInputs(wrapper)[0].element as HTMLInputElement).value).toBe('60')
+    expect((targetInputs(wrapper)[0].element as HTMLInputElement).value).toBe('60,00')
   })
 
   it('needs every class named before saving', async () => {
@@ -163,7 +173,7 @@ describe('StrategyClassesEditor', () => {
     )
 
     await wrapper.find('input[data-testid="class-name"]').setValue('Renda fixa')
-    await targetInputs(wrapper)[0].setValue('100')
+    await targetInputs(wrapper)[0].setValue('100,00')
     expect(wrapper.find('[data-testid="discard-classes"]').attributes('disabled')).toBeUndefined()
     expect(wrapper.find('[data-testid="classes-sum-error"]').exists()).toBe(false)
 

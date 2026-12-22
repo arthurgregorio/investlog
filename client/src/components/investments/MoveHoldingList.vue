@@ -75,8 +75,8 @@ function displayName(holding: HoldingRow): string {
       >
         <NumberInput
           :model-value="quantities[holding.id] ?? ''"
+          mode="decimal"
           :placeholder="`Tudo (${fmt.qty(holding.quantity ?? 0)})`"
-          min="0"
           size="is-small"
           data-testid="move-quantity"
           @update:model-value="

@@ -324,7 +324,6 @@ async function submit() {
             v-model="line.amount"
             :prefix="fmt.sym(reconciliation.currency)"
             placeholder="0,00"
-            min="0"
             data-testid="reconciliation-amount"
           />
         </b-field>
@@ -332,10 +331,10 @@ async function submit() {
         <b-field label="Câmbio" class="column is-3-desktop is-6-tablet mb-0">
           <NumberInput
             :model-value="isCrossCurrency(line) ? line.rate : 1"
+            mode="decimal"
             :prefix="`1 ${reconciliation.currency} = ${fmt.sym(targetCurrencyOf(line))}`"
             :disabled="!isCrossCurrency(line)"
             placeholder="0,00"
-            min="0"
             data-testid="reconciliation-rate"
             @update:model-value="line.rate = $event"
           />
