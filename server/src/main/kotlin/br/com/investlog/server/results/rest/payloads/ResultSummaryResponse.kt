@@ -7,6 +7,7 @@ data class ResultSummaryResponse(
     val totalWithdrawn: BigDecimal,
     val totalNetReceived: BigDecimal,
     val totalProfit: BigDecimal,
+    val totalIncome: BigDecimal,
     val totalFees: BigDecimal,
     val totalTaxes: BigDecimal,
     val exitCount: Int,

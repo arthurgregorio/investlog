@@ -27,6 +27,7 @@ const nav = computed<NavItem[]>(() => {
     {
       label: 'Dashboards',
       icon: 'view-dashboard-outline',
+      activeFor: ['income-entry'],
       children: [
         { name: 'overview', label: 'Visão geral', icon: 'piggy-bank-outline' },
         { name: 'overview-results', label: 'Resultados', icon: 'cash-multiple' },

@@ -101,6 +101,7 @@ export interface MonthSummary {
   month: string // "YYYY-MM"
   contributions: number
   realizedProfit: number
+  income: number
   currentResultChange: number | null
   bestMover: MonthMover | null
   worstMover: MonthMover | null
@@ -133,23 +134,40 @@ export interface ContributionDetail {
   amount: number
 }
 
-/** One recorded exit from a holding, embedded in its detail response. */
+/** One recorded exit from a holding. */
 export type ResultType = 'WITHDRAWAL' | 'REINVESTMENT'
 
-export interface WithdrawalDetail {
+export type IncomeType = 'DIVIDEND' | 'INTEREST_ON_EQUITY' | 'DISTRIBUTION'
+
+export type LedgerEntryType = 'PURCHASE' | ResultType | 'INCOME'
+
+export interface HoldingLedgerEntry {
   id: string
-  resultType: ResultType
-  resultDate: string // ISO yyyy-mm-dd
+  type: LedgerEntryType
+  date: string
   quantity: number | null
-  grossAmount: number
-  fees: number
-  taxes: number
-  costBasis: number
+  unitPrice: number | null
+  grossAmount: number | null
+  fees: number | null
+  taxes: number | null
   netAmount: number
-  profit: number
+  profit: number | null
+  incomeType: IncomeType | null
 }
 
-export interface StockHoldingDetail extends Partial<HoldingStrategyTags> {
+export interface Slice<T> {
+  content: T[]
+  number: number
+  last: boolean
+}
+
+export interface HoldingHistorySummary {
+  movementCount: number
+  firstPurchaseDate: string | null
+  realizedProfit: number | null
+}
+
+export interface StockHoldingDetail extends Partial<HoldingStrategyTags>, HoldingHistorySummary {
   id: string
   walletId: string
   typeId: string
@@ -159,12 +177,12 @@ export interface StockHoldingDetail extends Partial<HoldingStrategyTags> {
   ticker: string
   name: string
   currentPrice: number | null
-  lots: LotDetail[]
   frozen: boolean
-  withdrawals: WithdrawalDetail[]
+  incomeTotal: number | null
+  lastIncomeType: IncomeType | null
 }
 
-export interface CryptoHoldingDetail extends Partial<HoldingStrategyTags> {
+export interface CryptoHoldingDetail extends Partial<HoldingStrategyTags>, HoldingHistorySummary {
   id: string
   walletId: string
   typeId: string | null
@@ -174,12 +192,10 @@ export interface CryptoHoldingDetail extends Partial<HoldingStrategyTags> {
   ticker: string
   name: string
   currentPrice: number | null
-  lots: LotDetail[]
   frozen: boolean
-  withdrawals: WithdrawalDetail[]
 }
 
-export interface FundHoldingDetail extends Partial<HoldingStrategyTags> {
+export interface FundHoldingDetail extends Partial<HoldingStrategyTags>, HoldingHistorySummary {
   id: string
   walletId: string
   typeId: string
@@ -192,9 +208,7 @@ export interface FundHoldingDetail extends Partial<HoldingStrategyTags> {
   performanceFeeRate: number | null
   maturityDate: string | null
   daysToMaturity: number | null
-  contributions: ContributionDetail[]
   frozen: boolean
-  withdrawals: WithdrawalDetail[]
 }
 
 export type HoldingDetail = StockHoldingDetail | CryptoHoldingDetail | FundHoldingDetail
@@ -227,6 +241,7 @@ export interface ResultSummary {
   totalProfit: number
   totalFees: number
   totalTaxes: number
+  totalIncome: number
   exitCount: number
 }
 
@@ -435,6 +450,7 @@ export type WalletLedgerEventType =
   | 'TRANSFER_IN'
   | 'TRANSFER_OUT'
   | 'CASH_WITHDRAWAL'
+  | 'INCOME'
 
 /** One event that touched a wallet — a row of `GET /wallets/{id}/ledger`. */
 export interface WalletLedgerEntry {
@@ -455,6 +471,8 @@ export interface WalletLedgerEntry {
   cashUsed: number | null
   newMoney: number | null
   cashBalance: number
+  incomeType: IncomeType | null
+  tax: number | null
 }
 
 export interface CashSource {
@@ -463,6 +481,8 @@ export interface CashSource {
   holdingName: string
   ticker: string | null
   amount: number
+  type: 'WITHDRAWAL' | 'INCOME'
+  incomeType: IncomeType | null
 }
 
 export interface CashSuggestion {
@@ -623,4 +643,46 @@ export interface ContributionPlan {
   totalValueAfter: number
   classes: ClassContribution[]
   leftOut: LeftOutHolding[]
+}
+
+// --- Stock income: dividends, JCP and FII distributions ---
+
+export type IncomeHoldingStatus = 'ACTIVE' | 'COMPLETED'
+
+export interface IncomeValues {
+  incomeDate: string
+  type: IncomeType
+  grossAmount: number
+  tax: number
+}
+
+export interface IncomePayment extends IncomeValues {
+  holdingId: string
+}
+
+export interface IncomeRow extends IncomeValues {
+  id: string
+  holdingId: string
+  ticker: string
+  holdingName: string
+  holdingStatus: IncomeHoldingStatus
+  walletId: string
+  walletName: string
+  walletCurrency: string
+  netAmount: number
+}
+
+export interface IncomeHolding {
+  id: string
+  walletId: string
+  walletName: string
+  walletCurrency: string
+  ticker: string
+  name: string
+  status: IncomeHoldingStatus
+}
+
+export interface IncomeLineError {
+  index: number
+  message: string
 }

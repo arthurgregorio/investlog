@@ -40,6 +40,8 @@ function entryOf(overrides: Partial<WalletLedgerEntry>): WalletLedgerEntry {
     cashUsed: null,
     newMoney: null,
     cashBalance: 0,
+    incomeType: null,
+    tax: null,
     ...overrides,
   }
 }
@@ -167,6 +169,22 @@ describe('WalletLedgerTable', () => {
     expect(moveOutRow.get('[data-testid="ledger-quantity"]').text()).toBe('3')
   })
 
+  it.each([
+    ['INTEREST_ON_EQUITY' as const, 54.6, 'JCP · imposto R$ 54,60 → caixa'],
+    ['DIVIDEND' as const, 0, 'Dividendo → caixa'],
+  ])('shows a %s payment entering the cash, with no action', (incomeType, tax, detail) => {
+    const { wrapper } = mountTable([
+      entryOf({ type: 'INCOME', quantity: null, amount: 257.4, incomeType, tax }),
+    ])
+
+    const row = rowsOf(wrapper)[0]!
+    expect(row.get('.wallet-ledger-event').text()).toBe('Provento')
+    expect(row.get('.wallet-ledger-event').classes()).toContain('is-in')
+    expect(row.get('[data-testid="ledger-detail"]').text()).toBe(detail)
+    expect(row.get('[data-testid="ledger-quantity"]').text()).toBe('—')
+    expect(row.find('button').exists()).toBe(false)
+  })
+
   it('names a removed counterpart wallet', () => {
     const { wrapper } = mountTable([{ ...moveOut, counterpartName: null }])
 
@@ -197,7 +215,7 @@ describe('WalletLedgerTable', () => {
     const empty = wrapper.get('[data-testid="wallet-ledger-empty"]')
     expect(empty.text()).toContain('Nenhuma movimentação')
     expect(empty.text()).toContain(
-      'Compras, aportes, resgates, transferências e saques desta carteira aparecem aqui.',
+      'Compras, aportes, resgates, proventos, transferências e saques desta carteira aparecem aqui.',
     )
   })
 
@@ -215,6 +233,8 @@ describe('WalletLedgerTable', () => {
       originalCurrency: 'USD',
       rate: 5.32,
       cashBalance: 4256,
+      incomeType: null,
+      tax: null,
     })
     const transferOut = entryOf({
       id: 'transfer-2',
@@ -226,6 +246,8 @@ describe('WalletLedgerTable', () => {
       amount: 500,
       counterpartName: 'Reserva',
       cashBalance: 3756,
+      incomeType: null,
+      tax: null,
     })
     const bankWithdrawal = entryOf({
       id: 'cash-withdrawal-1',
@@ -237,6 +259,8 @@ describe('WalletLedgerTable', () => {
       amount: 1000,
       counterpartName: 'Itaú',
       cashBalance: 2756,
+      incomeType: null,
+      tax: null,
     })
 
     it('labels transfers and bank withdrawals as cash events with their counterpart', () => {

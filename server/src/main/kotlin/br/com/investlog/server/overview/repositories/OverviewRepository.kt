@@ -7,6 +7,8 @@ import br.com.investlog.server.jooq.finances.tables.references.CURRENCY_RATES
 import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW
 import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_VALUED
 import br.com.investlog.server.jooq.finances.tables.references.HOLDING_DAILY_SNAPSHOTS
+import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
+import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_CASH
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAPSHOTS
@@ -109,6 +111,21 @@ class OverviewRepository(private val dsl: DSLContext) {
                     reinvestedProfit = record.get("reinvested_profit", BigDecimal::class.java)!!.withoutZeroScale(),
                 )
             }
+    }
+
+    fun findIncomeTotal(userId: Long, displayCurrency: String, from: LocalDate, to: LocalDate): BigDecimal {
+        val appliedRate = DSL.coalesce(CURRENCY_RATES.RATE, BigDecimal.ONE).div(displayCurrencyRate(displayCurrency))
+
+        return dsl.select(DSL.coalesce(DSL.sum(STOCK_INCOME.NET_AMOUNT.mul(appliedRate)), BigDecimal.ZERO))
+            .from(STOCK_INCOME)
+            .join(STOCK_HOLDINGS).on(STOCK_HOLDINGS.ID.eq(STOCK_INCOME.STOCK_HOLDING_ID))
+            .join(WALLETS).on(WALLETS.ID.eq(STOCK_HOLDINGS.WALLET_ID))
+            .leftJoin(CURRENCY_RATES).on(CURRENCY_RATES.CURRENCY_CODE.eq(WALLETS.CURRENCY))
+            .where(WALLETS.USER_ID.eq(userId))
+            .and(STOCK_INCOME.INCOME_DATE.between(from, to))
+            .fetchSingle()
+            .value1()!!
+            .withoutZeroScale()
     }
 
     fun findWalletSnapshotGains(userId: Long, displayCurrency: String): List<WalletSnapshotGain> {

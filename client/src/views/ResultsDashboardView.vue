@@ -1,29 +1,47 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Card from '@/components/ui/Card.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import KpiCard from '@/components/ui/KpiCard.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import TablePagination from '@/components/ui/TablePagination.vue'
+import IncomeModal from '@/components/investments/IncomeModal.vue'
+import IncomeTable from '@/components/investments/IncomeTable.vue'
 import ReinvestmentsTable from '@/components/investments/ReinvestmentsTable.vue'
 import WithdrawalsTable from '@/components/investments/WithdrawalsTable.vue'
 import { useResultsStore } from '@/stores/results'
+import { useIncomeStore } from '@/stores/income'
+import { useOverviewStore } from '@/stores/overview'
+import { useWalletsStore } from '@/stores/wallets'
+import { incomeApi } from '@/api/income'
+import { useToast } from 'buefy'
+import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
 import { fmt } from '@/composables/useFormat'
+import type { IncomeRow } from '@/types'
 
 const REINVESTMENTS_PAGE_SIZE = 10
 const WITHDRAWALS_PAGE_SIZE = 10
+const INCOME_PAGE_SIZE = 10
 
 const resultsStore = useResultsStore()
 const reinvestmentsStore = useReinvestmentsStore()
+const incomeStore = useIncomeStore()
+const walletsStore = useWalletsStore()
+const overviewStore = useOverviewStore()
+const toast = useToast()
 const router = useRouter()
+const { confirm } = useConfirmDialog()
+
+const editing = ref<IncomeRow | null>(null)
 
 onMounted(() => {
   Promise.all([
     resultsStore.loadSummary(),
     reinvestmentsStore.load(0, REINVESTMENTS_PAGE_SIZE),
     resultsStore.load(0, WITHDRAWALS_PAGE_SIZE),
+    incomeStore.load(0, INCOME_PAGE_SIZE),
   ])
 })
 
@@ -35,11 +53,58 @@ function onWithdrawalsPageChange(page: number) {
   resultsStore.load(page, WITHDRAWALS_PAGE_SIZE)
 }
 
+function onIncomePageChange(page: number) {
+  incomeStore.load(page, INCOME_PAGE_SIZE)
+}
+
+function openIncomeEntry() {
+  router.push({ name: 'income-entry' })
+}
+
+async function reloadAfterIncomeChange() {
+  await Promise.all([
+    resultsStore.loadSummary(),
+    incomeStore.refresh(),
+    walletsStore.refresh(),
+    overviewStore.refresh(),
+  ])
+}
+
+function removeIncome(income: IncomeRow) {
+  confirm({
+    title: 'Remover provento',
+    message: safeHtml`Esta ação <strong>não pode ser desfeita</strong>.`,
+    confirmText: 'Remover',
+    onConfirm: async () => {
+      try {
+        await incomeApi.remove(income.walletId, income.holdingId, income.id)
+      } catch {
+        return
+      }
+      toast.open({ message: 'Provento removido.', type: 'is-success' })
+      await reloadAfterIncomeChange()
+    },
+  })
+}
+
 const summary = computed(() => resultsStore.summary)
 const currency = computed(() => summary.value?.displayCurrency ?? 'BRL')
-const hasResults = computed(() => (summary.value?.exitCount ?? 0) > 0)
+const hasResults = computed(
+  () => (summary.value?.exitCount ?? 0) > 0 || (summary.value?.totalIncome ?? 0) > 0,
+)
+const exitsFoot = computed(() => {
+  const count = summary.value?.exitCount ?? 0
+  const netReceived = fmt.money(summary.value?.totalNetReceived ?? 0, currency.value, {
+    compact: true,
+  })
+  return `${count} ${count === 1 ? 'saída' : 'saídas'} · ${netReceived} líquidos`
+})
 const loading = computed(
-  () => resultsStore.summaryLoading || reinvestmentsStore.loading || resultsStore.loading,
+  () =>
+    resultsStore.summaryLoading ||
+    reinvestmentsStore.loading ||
+    resultsStore.loading ||
+    incomeStore.loading,
 )
 const profitClass = computed(() =>
   (summary.value?.totalProfit ?? 0) >= 0 ? 'has-text-success' : 'has-text-danger',
@@ -52,8 +117,17 @@ const profitClass = computed(() =>
 
     <PageHeader
       title="Resultados"
-      description="O que já foi resgatado, o lucro realizado e o que foi pago em custos"
-    />
+      description="O que já foi resgatado e recebido, o lucro realizado e os custos"
+    >
+      <b-button
+        type="is-primary"
+        icon-left="plus"
+        data-testid="register-income"
+        @click="openIncomeEntry"
+      >
+        Registrar proventos
+      </b-button>
+    </PageHeader>
 
     <template v-if="summary">
       <Card v-if="!hasResults" data-testid="results-empty">
@@ -61,7 +135,7 @@ const profitClass = computed(() =>
           <EmptyState
             icon="cash-multiple"
             title="Nenhum resultado realizado ainda"
-            text="Resgates e reinvestimentos aparecem aqui depois de registrados."
+            text="Resgates, reinvestimentos e proventos aparecem aqui depois de registrados."
           >
             <template #action>
               <b-button type="is-primary" @click="router.push({ name: 'wallets' })"
@@ -73,7 +147,7 @@ const profitClass = computed(() =>
       </Card>
 
       <template v-else>
-        <div class="fixed-grid has-4-cols has-1-cols-mobile">
+        <div class="fixed-grid has-5-cols has-1-cols-mobile">
           <div class="grid">
             <div class="cell">
               <KpiCard
@@ -83,7 +157,19 @@ const profitClass = computed(() =>
                 value-test-id="kpi-withdrawn"
               >
                 <template #foot>
-                  <span class="kpi-sub">{{ summary.exitCount }} saídas registradas</span>
+                  <span class="kpi-sub" data-testid="kpi-exits">{{ exitsFoot }}</span>
+                </template>
+              </KpiCard>
+            </div>
+            <div class="cell">
+              <KpiCard
+                data-testid="kpi"
+                label="Proventos recebidos"
+                :value="fmt.money(summary.totalIncome, currency, { compact: true })"
+                value-test-id="kpi-income"
+              >
+                <template #foot>
+                  <span class="kpi-sub">já somados ao lucro realizado</span>
                 </template>
               </KpiCard>
             </div>
@@ -95,12 +181,7 @@ const profitClass = computed(() =>
                 :value-class="profitClass"
                 value-test-id="kpi-profit"
               >
-                <template #foot>
-                  <span class="kpi-sub">
-                    {{ fmt.money(summary.totalNetReceived, currency, { compact: true }) }}
-                    líquidos recebidos
-                  </span>
-                </template>
+                <template #foot><span class="kpi-sub">de saídas e proventos</span></template>
               </KpiCard>
             </div>
             <div class="cell">
@@ -120,11 +201,40 @@ const profitClass = computed(() =>
                 :value="fmt.money(summary.totalTaxes, currency, { compact: true })"
                 value-test-id="kpi-taxes"
               >
-                <template #foot><span class="kpi-sub">retidos nas saídas</span></template>
+                <template #foot><span class="kpi-sub">nas saídas e nos proventos</span></template>
               </KpiCard>
             </div>
           </div>
         </div>
+
+        <Card class="table-card" data-testid="income">
+          <div class="px-5 pt-4">
+            <div class="chart-title">Proventos</div>
+            <div class="is-size-7 has-text-grey mt-1">Do mais recente para o mais antigo</div>
+          </div>
+          <div v-if="incomeStore.rows.length > 0" class="table-wrap">
+            <IncomeTable :rows="incomeStore.rows" @edit="editing = $event" @remove="removeIncome" />
+            <TablePagination
+              :page="incomeStore.page"
+              :page-size="incomeStore.pageSize"
+              :total-elements="incomeStore.totalElements"
+              @page-change="onIncomePageChange"
+            />
+          </div>
+          <div v-else-if="incomeStore.loaded" class="p-4">
+            <EmptyState
+              icon="hand-coin-outline"
+              title="Nenhum provento"
+              text="Dividendos, JCP e rendimentos das suas ações aparecem aqui depois de registrados."
+            >
+              <template #action>
+                <b-button type="is-primary" icon-left="plus" @click="openIncomeEntry"
+                  >Registrar proventos</b-button
+                >
+              </template>
+            </EmptyState>
+          </div>
+        </Card>
 
         <Card class="table-card" data-testid="reinvestments">
           <div class="px-5 pt-4">
@@ -173,5 +283,17 @@ const profitClass = computed(() =>
         </Card>
       </template>
     </template>
+
+    <IncomeModal
+      v-if="editing"
+      :wallet-id="editing.walletId"
+      :holding-id="editing.holdingId"
+      :wallet-name="editing.walletName"
+      :currency="editing.walletCurrency"
+      :holding-label="editing.ticker"
+      :entry="editing"
+      @saved="reloadAfterIncomeChange"
+      @close="editing = null"
+    />
   </div>
 </template>

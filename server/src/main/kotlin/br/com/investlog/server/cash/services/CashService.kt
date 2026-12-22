@@ -120,7 +120,7 @@ class CashService(
 
             val lastEmptyIndex = events.indexOfLast { event -> event.balance.signum() <= 0 }
             val sourceIds = events.drop(lastEmptyIndex + 1)
-                .filter { event -> event.eventType == CashReplayEvent.WITHDRAWAL }
+                .filter { event -> event.eventType in SOURCE_EVENT_TYPES }
                 .map { event -> event.eventId }
             val sources = cashRepository.findSources(sourceIds)
 
@@ -136,14 +136,11 @@ class CashService(
         }
     }
 
-    fun requireCoveredAfterUndo(userId: Long, walletId: UUID) {
+    fun requireCoveredAfterUndo(userId: Long, walletId: UUID, messageFor: (date: String) -> String) {
         val wallet = requireWallet(userId, walletId)
 
         shortfallOf(wallet.id)?.let { shortfall ->
-            throw CashNotCoveredException(
-                "O caixa deste resgate já saiu da carteira em ${shortfall.date.format(DATE_FORMAT)}. " +
-                    "Exclua a transferência ou o saque antes de desfazer o resgate."
-            )
+            throw CashNotCoveredException(messageFor(shortfall.date.format(DATE_FORMAT)))
         }
     }
 
@@ -243,10 +240,13 @@ class CashService(
         holdingName = holdingName,
         ticker = ticker,
         amount = amount,
+        type = type,
+        incomeType = incomeType,
     )
 
     companion object {
         private const val RATE_SCALE = 10
+        private val SOURCE_EVENT_TYPES = setOf(CashReplayEvent.WITHDRAWAL, CashReplayEvent.INCOME)
         private const val SUGGESTION_WINDOW_DAYS = 30L
         private val SUGGESTION_TOLERANCE = BigDecimal("0.25")
         private val BRAZILIAN_LOCALE: Locale = Locale.of("pt", "BR")

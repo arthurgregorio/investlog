@@ -8,6 +8,7 @@ import br.com.investlog.server.jooq.finances.tables.references.FUND_CONTRIBUTION
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
+import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_CASH_REPLAY
@@ -148,10 +149,14 @@ class CashRepository(private val dsl: DSLContext) {
             .execute()
     }
 
-    fun findSources(resultIds: Collection<UUID>): List<CashSource> {
-        if (resultIds.isEmpty()) return emptyList()
+    fun findSources(eventIds: Collection<UUID>): List<CashSource> {
+        if (eventIds.isEmpty()) return emptyList()
 
-        return dsl.select(
+        return (findExitSources(eventIds) + findIncomeSources(eventIds)).sortedBy { source -> source.resultDate }
+    }
+
+    private fun findExitSources(eventIds: Collection<UUID>): List<CashSource> =
+        dsl.select(
             RESULTS.EXTERNAL_ID,
             RESULTS.RESULT_DATE,
             RESULTS.NET_AMOUNT,
@@ -162,7 +167,7 @@ class CashRepository(private val dsl: DSLContext) {
             .leftJoin(STOCK_HOLDINGS).on(STOCK_HOLDINGS.ID.eq(RESULTS.STOCK_HOLDING_ID))
             .leftJoin(CRYPTO_HOLDINGS).on(CRYPTO_HOLDINGS.ID.eq(RESULTS.CRYPTO_HOLDING_ID))
             .leftJoin(FUND_HOLDINGS).on(FUND_HOLDINGS.ID.eq(RESULTS.FUND_HOLDING_ID))
-            .where(RESULTS.EXTERNAL_ID.`in`(resultIds))
+            .where(RESULTS.EXTERNAL_ID.`in`(eventIds))
             .orderBy(RESULTS.RESULT_DATE, RESULTS.ID)
             .fetch { record ->
                 CashSource(
@@ -171,9 +176,35 @@ class CashRepository(private val dsl: DSLContext) {
                     holdingName = record.get("holding_name", String::class.java)!!,
                     ticker = record.get("ticker", String::class.java),
                     amount = record.get(RESULTS.NET_AMOUNT)!!,
+                    type = CashReplayEvent.WITHDRAWAL,
+                    incomeType = null,
                 )
             }
-    }
+
+    private fun findIncomeSources(eventIds: Collection<UUID>): List<CashSource> =
+        dsl.select(
+            STOCK_INCOME.EXTERNAL_ID,
+            STOCK_INCOME.INCOME_DATE,
+            STOCK_INCOME.NET_AMOUNT,
+            STOCK_INCOME.INCOME_TYPE,
+            STOCK_HOLDINGS.NAME,
+            STOCK_HOLDINGS.TICKER,
+        )
+            .from(STOCK_INCOME)
+            .join(STOCK_HOLDINGS).on(STOCK_HOLDINGS.ID.eq(STOCK_INCOME.STOCK_HOLDING_ID))
+            .where(STOCK_INCOME.EXTERNAL_ID.`in`(eventIds))
+            .orderBy(STOCK_INCOME.INCOME_DATE, STOCK_INCOME.ID)
+            .fetch { record ->
+                CashSource(
+                    resultId = record.get(STOCK_INCOME.EXTERNAL_ID)!!,
+                    resultDate = record.get(STOCK_INCOME.INCOME_DATE)!!,
+                    holdingName = record.get(STOCK_HOLDINGS.NAME)!!,
+                    ticker = record.get(STOCK_HOLDINGS.TICKER),
+                    amount = record.get(STOCK_INCOME.NET_AMOUNT)!!,
+                    type = CashReplayEvent.INCOME,
+                    incomeType = record.get(STOCK_INCOME.INCOME_TYPE)!!,
+                )
+            }
 
     fun findPurchases(eventIds: Collection<UUID>): Map<UUID, FundedPurchase> {
         if (eventIds.isEmpty()) return emptyMap()

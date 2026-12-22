@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import OverviewView from '@/views/OverviewView.vue'
 import ResultsDashboardView from '@/views/ResultsDashboardView.vue'
+import IncomeEntryView from '@/views/IncomeEntryView.vue'
 import WalletsView from '@/views/WalletsView.vue'
 import WalletDetailView from '@/views/WalletDetailView.vue'
 import CashReconciliationView from '@/views/CashReconciliationView.vue'
@@ -31,6 +32,7 @@ export const router = createRouter({
     { path: '/pending-approval', name: 'pending-approval', component: PendingApprovalView },
     { path: '/overview', name: 'overview', component: OverviewView },
     { path: '/overview/resultados', name: 'overview-results', component: ResultsDashboardView },
+    { path: '/overview/resultados/proventos', name: 'income-entry', component: IncomeEntryView },
     { path: '/wallets', name: 'wallets', component: WalletsView },
     {
       path: '/wallets/conciliar',

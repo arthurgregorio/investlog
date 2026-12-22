@@ -21,6 +21,7 @@ data class CashReplayEvent(
 
     companion object {
         const val WITHDRAWAL = "WITHDRAWAL"
+        const val INCOME = "INCOME"
         const val TRANSFER_OUT = "TRANSFER_OUT"
         const val CASH_WITHDRAWAL = "CASH_WITHDRAWAL"
     }

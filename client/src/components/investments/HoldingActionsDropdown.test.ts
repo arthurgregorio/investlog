@@ -6,13 +6,14 @@ interface DropdownProps {
   isFund: boolean
   isFrozen: boolean
   isAdmin: boolean
+  takesIncome: boolean
 }
 
 let activeWrapper: VueWrapper | undefined
 
 function mountDropdown(props: Partial<DropdownProps> = {}) {
   activeWrapper = mount(HoldingActionsDropdown, {
-    props: { isFund: false, isFrozen: false, isAdmin: true, ...props },
+    props: { isFund: false, isFrozen: false, isAdmin: true, takesIncome: false, ...props },
     attachTo: document.body,
   })
   return activeWrapper
@@ -102,6 +103,15 @@ describe('HoldingActionsDropdown', () => {
     await choose(label)
 
     expect(wrapper.emitted(event)).toHaveLength(1)
+  })
+
+  it('offers Registrar provento first on a holding that takes income, frozen or not', async () => {
+    const wrapper = mountDropdown({ takesIncome: true, isFrozen: true })
+
+    expect(labels()[0]).toBe('Registrar provento')
+    await choose('Registrar provento')
+
+    expect(wrapper.emitted('record-income')).toHaveLength(1)
   })
 
   it('offers Descongelar on a frozen holding', () => {

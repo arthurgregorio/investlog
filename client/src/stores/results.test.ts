@@ -159,6 +159,7 @@ describe('useResultsStore', () => {
       totalFees: 7,
       totalTaxes: 3,
       exitCount: 2,
+      totalIncome: 0,
     }
     vi.mocked(resultsApi.getSummary).mockResolvedValue(summary)
     const store = useResultsStore()

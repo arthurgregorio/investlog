@@ -1,12 +1,18 @@
 <script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import GainChip from '@/components/ui/GainChip.vue'
 import { fmt } from '@/composables/useFormat'
 import { useDisplayMoney } from '@/composables/useDisplayMoney'
-import type { LedgerMovementType, LedgerRow } from '@/utils/holdingLedger'
-import type { HoldingRow } from '@/types'
+import { INCOME_TYPE_LABELS } from '@/utils/incomeLabels'
+import { LEDGER_PAGE_SIZE, type LedgerRow } from '@/utils/holdingLedger'
+import type { HoldingRow, LedgerEntryType } from '@/types'
 
 const props = defineProps<{
   entries: LedgerRow[]
+  count: number
+  hasMore: boolean
+  loadingPage: boolean
+  pageFailed: boolean
   isFund: boolean
   isAdmin: boolean
   row: HoldingRow
@@ -16,6 +22,9 @@ const emit = defineEmits<{
   'delete-purchase': [entryId: string]
   'delete-withdrawal': [resultId: string]
   'edit-purchase': [entry: LedgerRow]
+  'edit-income': [entry: LedgerRow]
+  'delete-income': [entryId: string]
+  'load-more': []
 }>()
 
 const { formatConverted, toDisplayCurrency } = useDisplayMoney()
@@ -28,45 +37,101 @@ function displayAmount(amount: number) {
   return toDisplayCurrency(amount, props.row.walletCurrency)
 }
 
-function movementLabel(type: LedgerMovementType): string {
+function movementLabel(type: LedgerEntryType): string {
+  if (type === 'INCOME') return 'Provento'
   if (type === 'REINVESTMENT') return 'Reinvestimento'
   if (type === 'WITHDRAWAL') return props.isFund ? 'Resgate' : 'Venda'
   return props.isFund ? 'Aporte' : 'Compra'
 }
 
-function tagClass(type: LedgerMovementType): string {
-  if (type === 'PURCHASE') return 'lt-purchase'
-  return type === 'REINVESTMENT' ? 'lt-reinvestment' : 'lt-withdrawal'
+const TAG_CLASSES: Record<LedgerEntryType, string> = {
+  PURCHASE: 'lt-purchase',
+  WITHDRAWAL: 'lt-withdrawal',
+  REINVESTMENT: 'lt-reinvestment',
+  INCOME: 'lt-income',
 }
 
-const AMOUNT_ONLY_LABELS: Record<LedgerMovementType, string> = {
+const AMOUNT_ONLY_LABELS: Record<LedgerEntryType, string> = {
   PURCHASE: 'Valor aportado',
   WITHDRAWAL: 'Valor resgatado',
   REINVESTMENT: 'Valor reinvestido',
+  INCOME: 'Valor recebido',
 }
 
 function movementDetail(entry: LedgerRow): string {
+  if (entry.incomeType) return INCOME_TYPE_LABELS[entry.incomeType]
   if (entry.quantity == null) return AMOUNT_ONLY_LABELS[entry.type]
   const signedQuantity = (entry.quantity >= 0 ? '+' : '−') + fmt.qty(Math.abs(entry.quantity))
   return entry.unitPrice == null ? signedQuantity : `${signedQuantity} × ${money(entry.unitPrice)}`
 }
 
+function isEditable(entry: LedgerRow): boolean {
+  return entry.type === 'PURCHASE' || entry.type === 'INCOME'
+}
+
+function isRemovable(entry: LedgerRow): boolean {
+  if (entry.type === 'INCOME') return true
+  return props.isAdmin && entry.type !== 'REINVESTMENT'
+}
+
+function editEntry(entry: LedgerRow) {
+  if (entry.type === 'INCOME') emit('edit-income', entry)
+  else emit('edit-purchase', entry)
+}
+
 function deleteEntry(entry: LedgerRow) {
-  if (entry.type === 'PURCHASE') emit('delete-purchase', entry.id)
+  if (entry.type === 'INCOME') emit('delete-income', entry.id)
+  else if (entry.type === 'PURCHASE') emit('delete-purchase', entry.id)
   else emit('delete-withdrawal', entry.id)
 }
+
+const line = useTemplateRef<HTMLElement>('line')
+
+const pageState = computed(() => {
+  if (props.pageFailed) return 'failed'
+  if (props.loadingPage) return 'loading'
+  if (props.hasMore) return 'more'
+  return props.count > LEDGER_PAGE_SIZE ? 'end' : null
+})
+
+let observer: IntersectionObserver | undefined
+
+watch(
+  [line, pageState, () => props.entries],
+  ([element, state]) => {
+    observer?.disconnect()
+    if (!element || state !== 'more') return
+    observer = new IntersectionObserver(
+      (records) => {
+        if (records.some((record) => record.isIntersecting)) emit('load-more')
+      },
+      { root: element.closest('.sidebar-content') },
+    )
+    observer.observe(element)
+  },
+  { flush: 'post' },
+)
+
+watch(pageState, async () => {
+  if (!line.value?.contains(document.activeElement)) return
+  await nextTick()
+  const target = line.value?.querySelector('button') ?? line.value
+  target?.focus({ preventScroll: true })
+})
+
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
   <div class="is-flex is-align-items-center is-gap-1 mb-1">
     <h3 class="ledger-title">Movimentações</h3>
-    <span class="ledger-count">{{ entries.length }}</span>
+    <span class="ledger-count">{{ count }}</span>
   </div>
 
   <ul class="ledger-list">
     <li v-for="entry in entries" :key="entry.id" class="ledger-item c-num">
       <div class="is-flex is-flex-direction-column is-align-items-flex-start is-gap-0.5">
-        <span class="ledger-tag" :class="tagClass(entry.type)">
+        <span class="ledger-tag" :class="TAG_CLASSES[entry.type]">
           {{ movementLabel(entry.type) }}
         </span>
         <span class="has-text-grey" data-testid="ledger-date">{{ fmt.date(entry.date) }}</span>
@@ -75,6 +140,9 @@ function deleteEntry(entry: LedgerRow) {
         <span data-testid="ledger-detail">{{ movementDetail(entry) }}</span>
         <span v-if="entry.costs != null" class="ledger-note" data-testid="ledger-costs">
           taxas + impostos {{ money(entry.costs) }}
+        </span>
+        <span v-if="entry.tax" class="ledger-note" data-testid="ledger-tax">
+          imposto {{ money(entry.tax) }}
         </span>
       </div>
       <div class="is-flex is-flex-direction-column is-align-items-flex-end is-gap-0.5">
@@ -90,16 +158,16 @@ function deleteEntry(entry: LedgerRow) {
       </div>
       <div class="is-flex is-justify-content-flex-end is-gap-0.5">
         <b-button
-          v-if="entry.type === 'PURCHASE'"
+          v-if="isEditable(entry)"
           type="is-ghost"
           size="is-small"
           icon-left="pencil"
           :aria-label="`Editar ${movementLabel(entry.type).toLowerCase()} de ${fmt.date(entry.date)}`"
           data-testid="ledger-edit"
-          @click="emit('edit-purchase', entry)"
+          @click="editEntry(entry)"
         />
         <b-button
-          v-if="isAdmin && entry.type !== 'REINVESTMENT'"
+          v-if="isRemovable(entry)"
           outlined
           type="is-danger"
           size="is-small"
@@ -111,6 +179,49 @@ function deleteEntry(entry: LedgerRow) {
       </div>
     </li>
   </ul>
+
+  <div
+    v-if="pageState"
+    ref="line"
+    class="ledger-more is-flex is-align-items-center is-justify-content-center is-gap-1 is-size-7"
+    tabindex="-1"
+    aria-live="polite"
+    data-testid="ledger-more"
+  >
+    <b-button
+      v-if="pageState === 'more'"
+      type="is-ghost"
+      size="is-small"
+      icon-left="chevron-down"
+      @click="emit('load-more')"
+    >
+      Carregar mais
+    </b-button>
+    <template v-else-if="pageState === 'loading'">
+      <b-icon icon="loading" size="is-small" custom-class="mdi-spin" />
+      Carregando mais movimentações…
+    </template>
+    <b-message
+      v-else-if="pageState === 'failed'"
+      type="is-danger"
+      size="is-small"
+      class="is-flex-grow-1 mb-0"
+    >
+      <div class="is-flex is-align-items-center is-justify-content-space-between is-gap-2">
+        <span>Não foi possível carregar mais movimentações.</span>
+        <b-button
+          type="is-danger"
+          outlined
+          size="is-small"
+          icon-left="refresh"
+          @click="emit('load-more')"
+        >
+          Tentar de novo
+        </b-button>
+      </div>
+    </b-message>
+    <template v-else>Todas as movimentações foram carregadas</template>
+  </div>
 </template>
 
 <style scoped>
@@ -181,8 +292,20 @@ function deleteEntry(entry: LedgerRow) {
   color: var(--primary-text);
 }
 
+.lt-income {
+  background: var(--income-soft);
+  color: var(--income-text);
+}
+
 .ledger-note {
   font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ledger-more {
+  min-height: 44px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-2);
   color: var(--text-muted);
 }
 </style>

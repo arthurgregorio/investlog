@@ -1044,6 +1044,26 @@ a {
   }
 }
 
+.position-total {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+@media (width <= 1023px) {
+  .income-entry {
+    flex-flow: column nowrap;
+    align-items: stretch;
+  }
+
+  .income-entry .investments-main {
+    flex: none;
+    width: 100%;
+  }
+}
+
 .form-stack {
   display: flex;
   flex-direction: column;

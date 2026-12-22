@@ -9,6 +9,8 @@ import br.com.investlog.server.shared.exceptions.HoldingTypeKindInUseException
 import br.com.investlog.server.shared.exceptions.HoldingTypeKindMismatchException
 import br.com.investlog.server.shared.exceptions.InvalidCashOperationException
 import br.com.investlog.server.shared.exceptions.InvalidCredentialsException
+import br.com.investlog.server.shared.exceptions.InvalidIncomeBatchException
+import br.com.investlog.server.shared.exceptions.InvalidIncomeException
 import br.com.investlog.server.shared.exceptions.InvalidLotUpdateException
 import br.com.investlog.server.shared.exceptions.InvalidMailSettingsException
 import br.com.investlog.server.shared.exceptions.InvalidRecoveryTokenException
@@ -174,6 +176,22 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, message)
         problemDetail.setProperty("timestamp", Instant.now())
 
+        return problemDetail
+    }
+
+    @ExceptionHandler(InvalidIncomeException::class)
+    fun handleInvalidIncome(ex: InvalidIncomeException): ProblemDetail {
+        val message = ex.message ?: "Provento inválido"
+        val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, message)
+        problemDetail.setProperty("timestamp", Instant.now())
+        return problemDetail
+    }
+
+    @ExceptionHandler(InvalidIncomeBatchException::class)
+    fun handleInvalidIncomeBatch(ex: InvalidIncomeBatchException): ProblemDetail {
+        val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, ex.message!!)
+        problemDetail.setProperty("lineErrors", ex.lineErrors)
+        problemDetail.setProperty("timestamp", Instant.now())
         return problemDetail
     }
 

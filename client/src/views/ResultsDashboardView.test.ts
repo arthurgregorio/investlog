@@ -5,9 +5,15 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import ResultsDashboardView from './ResultsDashboardView.vue'
 import { useResultsStore } from '@/stores/results'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
-import type { ReinvestmentRow, ResultRow, ResultSummary } from '@/types'
+import IncomeModal from '@/components/investments/IncomeModal.vue'
+import { incomeApi } from '@/api/income'
+import { useIncomeStore } from '@/stores/income'
+import { useOverviewStore } from '@/stores/overview'
+import { useWalletsStore } from '@/stores/wallets'
+import type { IncomeRow, ReinvestmentRow, ResultRow, ResultSummary } from '@/types'
 
 vi.mock('@/api/results', () => ({ resultsApi: { getSummary: vi.fn(), findAll: vi.fn() } }))
+vi.mock('@/api/income', () => ({ incomeApi: { remove: vi.fn(), update: vi.fn() } }))
 vi.mock('@/api/reinvestments', () => ({
   reinvestmentsApi: { findAll: vi.fn(), reinvest: vi.fn() },
 }))
@@ -20,6 +26,7 @@ const summary: ResultSummary = {
   totalFees: 7,
   totalTaxes: 3,
   exitCount: 2,
+  totalIncome: 0,
 }
 
 const reinvestment: ReinvestmentRow = {
@@ -48,6 +55,28 @@ const reinvestment: ReinvestmentRow = {
   taxes: 90,
   amount: 1900,
   profit: 500,
+}
+
+const income: IncomeRow = {
+  id: 'income-1',
+  holdingId: 'holding-1',
+  ticker: 'BBAS3',
+  holdingName: 'Banco do Brasil ON',
+  holdingStatus: 'ACTIVE',
+  walletId: 'wallet-1',
+  walletName: 'Ações',
+  walletCurrency: 'BRL',
+  incomeDate: '2026-12-11',
+  type: 'INTEREST_ON_EQUITY',
+  grossAmount: 312,
+  tax: 54.6,
+  netAmount: 257.4,
+}
+
+function dialogButton(label: string) {
+  return Array.from(document.body.querySelectorAll<HTMLButtonElement>('.dialog button')).find(
+    (button) => button.textContent?.trim() === label,
+  )!
 }
 
 function flushPromises() {
@@ -80,12 +109,15 @@ async function mountView(options: {
   totalPages?: number
   withdrawals?: ResultRow[]
   withdrawalsTotalElements?: number
+  income?: IncomeRow[]
+  incomeTotalElements?: number
 }) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/overview/resultados', name: 'overview-results', component: ResultsDashboardView },
       { path: '/wallets', name: 'wallets', component: {} },
+      { path: '/overview/resultados/proventos', name: 'income-entry', component: {} },
     ],
   })
   router.push('/overview/resultados')
@@ -105,10 +137,15 @@ async function mountView(options: {
   resultsStore.totalElements = options.withdrawalsTotalElements ?? withdrawals.length
   resultsStore.pageSize = 10
   resultsStore.loaded = true
+  const incomeStore = useIncomeStore()
+  incomeStore.rows = options.income ?? []
+  incomeStore.totalElements = options.incomeTotalElements ?? incomeStore.rows.length
+  incomeStore.pageSize = 10
+  incomeStore.loaded = true
 
   const wrapper = mount(ResultsDashboardView, { global: { plugins: [pinia, router] } })
   await flushPromises()
-  return { wrapper, router, resultsStore, reinvestmentsStore }
+  return { wrapper, router, resultsStore, reinvestmentsStore, incomeStore }
 }
 
 describe('ResultsDashboardView', () => {
@@ -127,8 +164,14 @@ describe('ResultsDashboardView', () => {
     expect(resultsStore.load).toHaveBeenCalledWith(0, 10)
   })
 
-  it('shows the four realised totals from the summary', async () => {
-    const { wrapper } = await mountView({ summary, reinvestments: [reinvestment] })
+  it('shows the five realised totals from the summary', async () => {
+    const { wrapper } = await mountView({
+      summary: { ...summary, totalIncome: 120 },
+      reinvestments: [reinvestment],
+    })
+
+    expect(wrapper.get('[data-testid="kpi-income"]').text()).toBe('R$ 120,00')
+    expect(wrapper.get('[data-testid="kpi-exits"]').text()).toBe('2 saídas · R$ 790,00 líquidos')
 
     expect(wrapper.get('[data-testid="kpi-withdrawn"]').text()).toBe('R$ 800,00')
     expect(wrapper.get('[data-testid="kpi-profit"]').text()).toBe('+R$ 190,00')
@@ -185,6 +228,7 @@ describe('ResultsDashboardView', () => {
     const { wrapper } = await mountView({ summary, reinvestments: [reinvestment] })
 
     expect(wrapper.findAll('.table-card').map((card) => card.attributes('data-testid'))).toEqual([
+      'income',
       'reinvestments',
       'withdrawals',
     ])
@@ -253,6 +297,122 @@ describe('ResultsDashboardView', () => {
 
     expect(wrapper.find('[data-testid="kpi-withdrawn"]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="reinvestments"]').text()).toContain('Nenhum reinvestimento')
+  })
+
+  it('shows the payments when there are no exits at all', async () => {
+    const { wrapper } = await mountView({
+      summary: { ...summary, exitCount: 0, totalIncome: 257.4 },
+      reinvestments: [],
+      withdrawals: [],
+      income: [income, { ...income, id: 'income-2', holdingStatus: 'COMPLETED', tax: 0 }],
+    })
+
+    expect(wrapper.find('[data-testid="results-empty"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="kpi-exits"]').text()).toBe('0 saídas · R$ 790,00 líquidos')
+    const [active, sold] = wrapper.findAll('[data-testid="income-row"]')
+    expect(active!.text()).toContain('11/12/2026')
+    expect(active!.text()).toContain('Banco do Brasil ON · Ações')
+    expect(active!.text()).toContain('JCP')
+    expect(active!.text()).toContain('R$ 312,00')
+    expect(active!.text()).toContain('R$ 54,60')
+    expect(active!.text()).toContain('R$ 257,40')
+    expect(active!.text()).not.toContain('Vendida')
+    expect(sold!.text()).toContain('Vendida')
+    expect(sold!.get('[data-testid="income-row-tax"]').text()).toBe('—')
+  })
+
+  it('counts a single exit in the singular', async () => {
+    const { wrapper } = await mountView({
+      summary: { ...summary, exitCount: 1 },
+      reinvestments: [],
+    })
+
+    expect(wrapper.get('[data-testid="kpi-exits"]').text()).toContain('1 saída ·')
+  })
+
+  it('loads the first ten payments and pages through them', async () => {
+    const { wrapper, incomeStore } = await mountView({
+      summary,
+      reinvestments: [],
+      income: [income],
+      incomeTotalElements: 41,
+    })
+    expect(incomeStore.load).toHaveBeenCalledWith(0, 10)
+
+    await wrapper.get('[data-testid="income"] .pagination-next').trigger('click')
+
+    expect(incomeStore.load).toHaveBeenLastCalledWith(1, 10)
+  })
+
+  it.each([
+    ['the header', '[data-testid="register-income"]'],
+    ['the empty payments card', '[data-testid="income"] button'],
+  ])('opens the entry page from %s', async (_place, selector) => {
+    const { wrapper, router } = await mountView({ summary, reinvestments: [] })
+    expect(wrapper.get('[data-testid="income"]').text()).toContain('Nenhum provento')
+
+    await wrapper.get(selector).trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('income-entry')
+  })
+
+  it('edits a payment and reloads everything it touches', async () => {
+    const { wrapper, incomeStore, resultsStore } = await mountView({
+      summary,
+      reinvestments: [],
+      income: [income],
+    })
+
+    await wrapper.get('[data-testid="income-edit"]').trigger('click')
+    const modal = wrapper.findComponent(IncomeModal)
+    expect(modal.props()).toMatchObject({ holdingLabel: 'BBAS3', entry: income })
+    vi.mocked(resultsStore.loadSummary).mockClear()
+    modal.vm.$emit('saved', income)
+    modal.vm.$emit('close')
+    await flushPromises()
+
+    expect(resultsStore.loadSummary).toHaveBeenCalled()
+    expect(incomeStore.refresh).toHaveBeenCalled()
+    expect(useWalletsStore().refresh).toHaveBeenCalled()
+    expect(useOverviewStore().refresh).toHaveBeenCalled()
+    expect(wrapper.findComponent(IncomeModal).exists()).toBe(false)
+  })
+
+  it('removes a payment after confirming', async () => {
+    vi.mocked(incomeApi.remove).mockResolvedValue()
+    const { wrapper, incomeStore } = await mountView({
+      summary,
+      reinvestments: [],
+      income: [income],
+    })
+
+    await wrapper.get('[data-testid="income-remove"]').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector('.dialog')!.textContent).toContain(
+      'Esta ação não pode ser desfeita.',
+    )
+    dialogButton('Remover').click()
+    await flushPromises()
+
+    expect(incomeApi.remove).toHaveBeenCalledWith('wallet-1', 'holding-1', 'income-1')
+    expect(incomeStore.refresh).toHaveBeenCalled()
+  })
+
+  it('changes nothing when the removal is refused', async () => {
+    vi.mocked(incomeApi.remove).mockRejectedValue(new Error('409'))
+    const { wrapper, incomeStore } = await mountView({
+      summary,
+      reinvestments: [],
+      income: [income],
+    })
+
+    await wrapper.get('[data-testid="income-remove"]').trigger('click')
+    await flushPromises()
+    dialogButton('Remover').click()
+    await flushPromises()
+
+    expect(incomeStore.refresh).not.toHaveBeenCalled()
   })
 
   it('shows the loading overlay only while the results summary is loading', async () => {

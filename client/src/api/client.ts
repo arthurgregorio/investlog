@@ -62,6 +62,19 @@ function isWithdrawalRequest(url: string | undefined): boolean {
   return url !== undefined && WITHDRAWAL_ENDPOINT.test(url)
 }
 
+const INCOME_ENDPOINT = /^(\/wallets\/[^/]+\/stock-holdings\/[^/]+\/income(\/[^/]+)?|\/income)$/
+
+function isIncomeFormError(error: {
+  config?: { method?: string; url?: string }
+  response?: { status?: number }
+}): boolean {
+  return (
+    ['post', 'put'].includes(error.config?.method ?? '') &&
+    [400, 409].includes(error.response?.status ?? 0) &&
+    INCOME_ENDPOINT.test(error.config?.url ?? '')
+  )
+}
+
 const MAIL_SETTINGS_INLINE_ERRORS = [
   { method: 'put', url: /^\/mail-settings$/, status: 400 },
   { method: 'post', url: /^\/mail-settings\/test$/, status: 422 },
@@ -77,6 +90,14 @@ function isMailSettingsInlineError(error: {
       error.response?.status === inlineError.status &&
       inlineError.url.test(error.config?.url ?? ''),
   )
+}
+
+const HOLDING_LEDGER_ENDPOINT = /^\/wallets\/[^/]+\/(stock|crypto|fund)-holdings\/[^/]+\/ledger$/
+
+function isNextLedgerPageRequest(
+  config: { url?: string; params?: { page?: number } } = {},
+): boolean {
+  return HOLDING_LEDGER_ENDPOINT.test(config.url ?? '') && (config.params?.page ?? 0) > 0
 }
 
 apiClient.interceptors.response.use(
@@ -114,7 +135,13 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 400 && isWithdrawalRequest(error.config?.url)) {
       return Promise.reject(error)
     }
+    if (isIncomeFormError(error)) {
+      return Promise.reject(error)
+    }
     if (isMailSettingsInlineError(error)) {
+      return Promise.reject(error)
+    }
+    if (isNextLedgerPageRequest(error.config)) {
       return Promise.reject(error)
     }
     const message: string =

@@ -527,6 +527,44 @@ SELECT r.id, m.destination_stock_id, m.destination_fund_id, r.net_amount, r.resu
 FROM new_results r
 JOIN moves m ON m.source_id = r.source_id;
 
+-- Dividends, JCP and FII distributions, with the tax withheld at source. A payment of the current month falls on today
+-- when the load comes before its day, so there is always one this month.
+INSERT INTO finances.stock_income (stock_holding_id, income_type, income_date, gross_amount, tax)
+SELECT sh.id, v.income_type::finances.income_type, pg_temp.seed_date(v.month_offset, v.day_of_month), v.gross_amount,
+       v.tax
+FROM (
+    VALUES
+        ('Ações e FIIs', 'BBAS3', 'INTEREST_ON_EQUITY', -18, 10, 80.00, 12.00),
+        ('Ações e FIIs', 'BBAS3', 'DIVIDEND', -15, 10, 48.00, 0),
+        ('Ações e FIIs', 'BBAS3', 'INTEREST_ON_EQUITY', -12, 10, 76.00, 11.40),
+        ('Ações e FIIs', 'BBAS3', 'DIVIDEND', -9, 10, 77.00, 0),
+        ('Ações e FIIs', 'BBAS3', 'INTEREST_ON_EQUITY', -6, 10, 126.00, 18.90),
+        ('Ações e FIIs', 'BBAS3', 'DIVIDEND', -3, 10, 132.00, 0),
+        ('Ações e FIIs', 'BBAS3', 'INTEREST_ON_EQUITY', 0, 10, 221.00, 33.15),
+        ('Ações e FIIs', 'BBDC4', 'INTEREST_ON_EQUITY', -5, 3, 120.00, 18.00),
+        ('Ações e FIIs', 'CPLE3', 'INTEREST_ON_EQUITY', -13, 27, 112.00, 16.80),
+        ('Ações e FIIs', 'CPLE3', 'DIVIDEND', -1, 27, 140.00, 0),
+        ('Ações e FIIs', 'KLBN4', 'DIVIDEND', -9, 18, 90.00, 0),
+        ('Ações e FIIs', 'KLBN4', 'DIVIDEND', -3, 18, 125.00, 0),
+        ('Ações e FIIs', 'WEGE3', 'DIVIDEND', -9, 16, 29.40, 0),
+        ('Ações e FIIs', 'WEGE3', 'INTEREST_ON_EQUITY', -3, 16, 45.00, 6.75),
+        ('Ações e FIIs', 'FIQE3', 'DIVIDEND', -2, 12, 126.00, 0),
+        ('Ações e FIIs', 'KNRI11', 'DISTRIBUTION', -1, 14, 20.00, 0),
+        ('Ações e FIIs', 'KNRI11', 'DISTRIBUTION', 0, 14, 20.00, 0),
+        ('Ações e FIIs', 'XPML11', 'DISTRIBUTION', -7, 25, 27.60, 0),
+        ('Ações e FIIs', 'XPML11', 'DISTRIBUTION', -1, 25, 36.80, 0),
+        ('Exterior', 'SGOV', 'DISTRIBUTION', -2, 5, 1.81, 0.54),
+        ('Exterior', 'SGOV', 'DISTRIBUTION', -1, 4, 1.74, 0.52),
+        ('Exterior', 'SGOV', 'DISTRIBUTION', 0, 3, 1.69, 0.51)
+    UNION ALL
+    SELECT 'Ações e FIIs', 'HGLG11', 'DISTRIBUTION', month_offset, 14,
+           CASE WHEN month_offset <= -11 THEN 22.00 ELSE 33.00 END, 0
+    FROM generate_series(-21, 0) AS month_offset
+) AS v(wallet_name, ticker, income_type, month_offset, day_of_month, gross_amount, tax)
+JOIN finances.wallets w ON w.name = v.wallet_name
+    AND w.user_id = (SELECT id FROM system.users WHERE email = 'admin@admin.com')
+JOIN finances.stock_holdings sh ON sh.wallet_id = w.id AND sh.ticker = v.ticker;
+
 -- The fund resgates' cash moves on to where the plan puts it: fixed income, stocks and FIIs, and the international
 -- wallet (BRL to USD). What is left in Fundos stays unreconciled for the reconciliation page.
 INSERT INTO finances.cash_transfers (origin_wallet_id, destination_wallet_id, transfer_date, amount, rate)

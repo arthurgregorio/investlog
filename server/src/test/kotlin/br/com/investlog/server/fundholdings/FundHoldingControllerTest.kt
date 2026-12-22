@@ -1,5 +1,7 @@
 package br.com.investlog.server.fundholdings
 
+import br.com.investlog.server.holdingledger.exitsOf
+import br.com.investlog.server.holdingledger.contributionsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
@@ -74,8 +76,8 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
         val h = createHolding()
         assertNotNull(h.id)
         assertEquals("Tesouro IPCA+", h.name)
-        assertEquals(1, h.contributions.size)
-        assertEquals("2024-01-10", h.contributions[0].contributionDate.toString())
+        assertEquals(1, contributionsOf(h.id).size)
+        assertEquals("2024-01-10", contributionsOf(h.id)[0].contributionDate.toString())
     }
 
     @Test
@@ -88,7 +90,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.page.totalElements").isEqualTo(1)
             .jsonPath("$.content[0].name").isEqualTo("Tesouro IPCA+")
-            .jsonPath("$.content[0].contributions").isArray()
+            .jsonPath("$.content[0].movementCount").isEqualTo(1)
     }
 
     @Test
@@ -553,7 +555,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     @Order(30)
     fun `updates a contribution's amount and date and the holding's invested amount follows`() {
         val holding = createHolding("Fundo EditadoA")
-        val firstContribution = holding.contributions.single()
+        val firstContribution = contributionsOf(holding.id).single()
         restTestClient.post()
             .uri("/private/v1/wallets/$walletId/fund-holdings/${holding.id}/contributions")
             .contentType(MediaType.APPLICATION_JSON)
@@ -580,7 +582,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     @Order(31)
     fun `a date-only body or a null amount changes only the contribution's date`() {
         val holding = createHolding("Fundo EditadoB")
-        val contribution = holding.contributions.single()
+        val contribution = contributionsOf(holding.id).single()
 
         patchContribution(holding.id, contribution.id, """{"contributionDate":"2024-01-20"}""")
             .expectStatus().isOk()
@@ -599,7 +601,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     @Order(32)
     fun `rejects a zero or negative contribution amount`() {
         val holding = createHolding("Fundo EditadoC")
-        val contribution = holding.contributions.single()
+        val contribution = contributionsOf(holding.id).single()
 
         patchContribution(holding.id, contribution.id, """{"contributionDate":"2024-01-10","amount":0}""")
             .expectStatus().isBadRequest()
@@ -607,14 +609,14 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
         patchContribution(holding.id, contribution.id, """{"contributionDate":"2024-01-10","amount":-10}""")
             .expectStatus().isBadRequest()
 
-        assertEquals(0, findHolding(holding.id).contributions.single().amount.compareTo(BigDecimal("5000")))
+        assertEquals(0, contributionsOf(holding.id).single().amount.compareTo(BigDecimal("5000")))
     }
 
     @Test
     @Order(33)
     fun `edits a contribution of a frozen holding`() {
         val holding = createHolding("Fundo EditadoD")
-        val contribution = holding.contributions.single()
+        val contribution = contributionsOf(holding.id).single()
         restTestClient.patch()
             .uri("/private/v1/wallets/$walletId/fund-holdings/${holding.id}")
             .contentType(MediaType.APPLICATION_JSON)
@@ -644,20 +646,20 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     @Order(35)
     fun `editing a contribution keeps the cost basis and profit of an existing redemption`() {
         val holding = createHolding("Fundo EditadoF")
-        val contribution = holding.contributions.single()
+        val contribution = contributionsOf(holding.id).single()
         restTestClient.post()
             .uri("/private/v1/wallets/$walletId/fund-holdings/${holding.id}/withdrawals")
             .contentType(MediaType.APPLICATION_JSON)
             .body("""{"resultDate":"2024-06-01","amount":1100.00}""")
             .exchange()
             .expectStatus().isCreated()
-        val redemptionBefore = findHolding(holding.id).withdrawals.single()
+        val redemptionBefore = exitsOf(holding.id).single()
 
         patchContribution(holding.id, contribution.id, """{"contributionDate":"2024-01-10","amount":6000.00}""")
             .expectStatus().isOk()
 
-        val redemptionAfter = findHolding(holding.id).withdrawals.single()
-        assertEquals(redemptionBefore.costBasis, redemptionAfter.costBasis)
+        val redemptionAfter = exitsOf(holding.id).single()
+        assertEquals(redemptionBefore.netAmount, redemptionAfter.netAmount)
         assertEquals(redemptionBefore.profit, redemptionAfter.profit)
 
         restTestClient.get()
@@ -810,4 +812,9 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk()
             .returnResult<FundHoldingResponse>()
             .responseBody!!
+
+
+    private fun contributionsOf(holdingId: UUID) = restTestClient.contributionsOf(walletId, holdingId)
+
+    private fun exitsOf(holdingId: UUID) = restTestClient.exitsOf(walletId, "fund", holdingId)
 }

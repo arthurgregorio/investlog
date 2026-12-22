@@ -87,6 +87,7 @@ class OverviewService(
             month = month.toString(),
             contributions = (current?.ownMoney ?: BigDecimal.ZERO) - (previous?.ownMoney ?: BigDecimal.ZERO),
             realizedProfit = (current?.reinvestedProfit ?: BigDecimal.ZERO) - (previous?.reinvestedProfit ?: BigDecimal.ZERO),
+            income = overviewRepository.findIncomeTotal(userId, displayCurrency, month.atDay(1), month.atEndOfMonth()),
             currentResultChange = currentResultChange,
             bestMover = movers.firstOrNull()?.takeIf { mover -> movers.size > 1 || mover.changePct.signum() > 0 },
             worstMover = movers.lastOrNull()?.takeIf { mover -> movers.size > 1 || mover.changePct.signum() <= 0 },

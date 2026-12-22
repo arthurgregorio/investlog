@@ -97,6 +97,29 @@ describe('apiClient error interceptor', () => {
     expect(toastOpen).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['post', '/wallets/w1/stock-holdings/h1/income', 400],
+    ['put', '/wallets/w1/stock-holdings/h1/income/i1', 409],
+    ['post', '/income', 400],
+  ] as const)('leaves a refused payment to its form (%s %s)', async (method, url, status) => {
+    apiClient.defaults.adapter = rejectWith(status, { detail: 'Recusado' })
+
+    await expect(apiClient[method](url, {})).rejects.toBeInstanceOf(AxiosError)
+
+    expect(toastOpen).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a refused removal', 'delete', '/wallets/w1/stock-holdings/h1/income/i1', 409],
+    ['a payment that is not found', 'put', '/wallets/w1/stock-holdings/h1/income/i1', 404],
+  ] as const)('still toasts %s', async (_case, method, url, status) => {
+    apiClient.defaults.adapter = rejectWith(status, { detail: 'Recusado' })
+
+    await expect(apiClient[method](url)).rejects.toBeInstanceOf(AxiosError)
+
+    expect(toastOpen).toHaveBeenCalled()
+  })
+
   it('leaves a failed test email to the page, which shows the SMTP message inline', async () => {
     apiClient.defaults.adapter = rejectWith(422, { detail: '535 Authentication failed' })
 
@@ -237,5 +260,36 @@ describe('apiClient cancelled requests', () => {
     await expect(apiClient.get('/holdings/report/pdf')).rejects.toBeInstanceOf(CanceledError)
 
     expect(toastOpen).not.toHaveBeenCalled()
+  })
+})
+
+describe('apiClient holding ledger errors', () => {
+  beforeEach(() => {
+    toastOpen.mockClear()
+  })
+
+  async function requestLedger(url: string, page: number) {
+    apiClient.defaults.adapter = rejectWith(500, {})
+    await expect(apiClient.get(url, { params: { page, size: 10 } })).rejects.toBeInstanceOf(
+      AxiosError,
+    )
+  }
+
+  it.each(['stock', 'crypto', 'fund'])(
+    'leaves a failed next page of a %s holding to the list',
+    async (kind) => {
+      await requestLedger(`/wallets/w-1/${kind}-holdings/h-1/ledger`, 1)
+
+      expect(toastOpen).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([
+    ['the first page or a reload', '/wallets/w-1/stock-holdings/h-1/ledger', 0],
+    ['a page of the wallet ledger', '/wallets/w-1/ledger', 1],
+  ])('still toasts when %s fails', async (_label, url, page) => {
+    await requestLedger(url, page)
+
+    expect(toastOpen).toHaveBeenCalledTimes(1)
   })
 })

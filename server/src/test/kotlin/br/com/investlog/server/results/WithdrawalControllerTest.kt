@@ -1,5 +1,8 @@
 package br.com.investlog.server.results
 
+import br.com.investlog.server.holdingledger.rest.payloads.HoldingLedgerEntryType
+import br.com.investlog.server.holdingledger.exitsOf
+import br.com.investlog.server.holdingledger.contributionsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
@@ -363,18 +366,21 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isOk()
             .expectBody()
-            .jsonPath("$.lots.length()").isEqualTo(1)
-            .jsonPath("$.withdrawals.length()").isEqualTo(1)
-            .jsonPath("$.withdrawals[0].quantity").isEqualTo(8)
-            .jsonPath("$.withdrawals[0].grossAmount").isEqualTo(360.0)
-            .jsonPath("$.withdrawals[0].fees").isEqualTo(1.0)
-            .jsonPath("$.withdrawals[0].taxes").isEqualTo(2.0)
-            .jsonPath("$.withdrawals[0].netAmount").isEqualTo(357.0)
+            .jsonPath("$.movementCount").isEqualTo(2)
+            .jsonPath("$.firstPurchaseDate").isEqualTo("2024-01-15")
+
+        val withdrawal = restTestClient.exitsOf(stocksWalletId, "stock", holdingId).single()
+
+        assertAmount("8", withdrawal.quantity)
+        assertAmount("360", withdrawal.grossAmount)
+        assertAmount("1", withdrawal.fees)
+        assertAmount("2", withdrawal.taxes)
+        assertAmount("357", withdrawal.netAmount)
     }
 
     @Test
     @Order(11)
-    fun `a stock holding with no withdrawals returns an empty withdrawals list`() {
+    fun `a stock holding with no withdrawals has no realized profit`() {
 
         val holdingId = createStockHolding("TAEE11", "5", "30.00", "32.00")
 
@@ -383,27 +389,25 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isOk()
             .expectBody()
-            .jsonPath("$.withdrawals.length()").isEqualTo(0)
+            .jsonPath("$.movementCount").isEqualTo(1)
+            .jsonPath("$.realizedProfit").isEqualTo(null)
     }
 
     @Test
     @Order(12)
-    fun `a fund holding's detail response lists its withdrawals alongside its contributions`() {
+    fun `a fund holding's ledger lists its withdrawals alongside its contributions`() {
 
         val holdingId = createFundHolding("Fundo Multimercado", "4000.00", "4000.00")
 
         withdrawFromFund(holdingId, """{"resultDate":"2026-09-19","amount":1000.00,"fees":5,"taxes":10}""")
             .expectStatus().isCreated()
 
-        restTestClient.get()
-            .uri("/private/v1/wallets/$fundsWalletId/fund-holdings/$holdingId")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.contributions.length()").isEqualTo(1)
-            .jsonPath("$.withdrawals.length()").isEqualTo(1)
-            .jsonPath("$.withdrawals[0].grossAmount").isEqualTo(1000.0)
-            .jsonPath("$.withdrawals[0].netAmount").isEqualTo(985.0)
+        assertEquals(1, restTestClient.contributionsOf(fundsWalletId, holdingId).size)
+
+        val withdrawal = restTestClient.exitsOf(fundsWalletId, "fund", holdingId).single()
+
+        assertAmount("1000", withdrawal.grossAmount)
+        assertAmount("985", withdrawal.netAmount)
     }
 
     @Test
@@ -530,24 +534,21 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
             """{"resultDate":"2026-09-19","quantity":0.5,"unitPrice":150.00,"fees":1,"taxes":2}""",
         ).expectStatus().isCreated()
 
-        restTestClient.get()
-            .uri("/private/v1/wallets/$cryptoWalletId/crypto-holdings/$holdingId")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.withdrawals.length()").isEqualTo(1)
-            .jsonPath("$.withdrawals[0].quantity").isEqualTo(0.5)
-            .jsonPath("$.withdrawals[0].grossAmount").isEqualTo(75.0)
-            .jsonPath("$.withdrawals[0].netAmount").isEqualTo(72.0)
-            .jsonPath("$.withdrawals[0].profit").isEqualTo(22.0)
+        val withdrawal = restTestClient.exitsOf(cryptoWalletId, "crypto", holdingId).single()
+
+        assertEquals(HoldingLedgerEntryType.WITHDRAWAL, withdrawal.type)
+        assertAmount("0.5", withdrawal.quantity)
+        assertAmount("75", withdrawal.grossAmount)
+        assertAmount("72", withdrawal.netAmount)
+        assertAmount("22", withdrawal.profit)
 
         restTestClient.get()
             .uri("/private/v1/wallets/$cryptoWalletId/crypto-holdings")
             .exchange()
             .expectStatus().isOk()
             .expectBody()
-            .jsonPath("$.content[0].withdrawals.length()").isEqualTo(1)
-            .jsonPath("$.content[0].withdrawals[0].resultType").isEqualTo("WITHDRAWAL")
+            .jsonPath("$.content[0].movementCount").isEqualTo(2)
+            .jsonPath("$.content[0].realizedProfit").isEqualTo(22.0)
     }
 
     @Test
@@ -590,7 +591,7 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
 
     @Test
     @Order(20)
-    fun `a stock withdrawal is listed with the holding in the list endpoint`() {
+    fun `the list endpoint counts a stock withdrawal and sums its profit`() {
 
         val listedWalletId = createWallet("Stocks Wallet 20", "stocks")
         val holdingId = restTestClient.post()
@@ -625,15 +626,13 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isOk()
             .expectBody()
-            .jsonPath("$.content[0].withdrawals.length()").isEqualTo(1)
-            .jsonPath("$.content[0].withdrawals[0].quantity").isEqualTo(4)
-            .jsonPath("$.content[0].withdrawals[0].netAmount").isEqualTo(77.0)
-            .jsonPath("$.content[0].withdrawals[0].profit").isEqualTo(37.0)
+            .jsonPath("$.content[0].movementCount").isEqualTo(2)
+            .jsonPath("$.content[0].realizedProfit").isEqualTo(37.0)
     }
 
     @Test
     @Order(21)
-    fun `a fund withdrawal is listed with the holding in the list endpoint`() {
+    fun `the list endpoint counts a fund withdrawal and sums its profit`() {
 
         val listedWalletId = createWallet("Funds Wallet 21", "funds")
         restTestClient.post()
@@ -670,9 +669,8 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isOk()
             .expectBody()
-            .jsonPath("$.content[0].withdrawals.length()").isEqualTo(1)
-            .jsonPath("$.content[0].withdrawals[0].grossAmount").isEqualTo(500.0)
-            .jsonPath("$.content[0].withdrawals[0].netAmount").isEqualTo(485.0)
+            .jsonPath("$.content[0].movementCount").isEqualTo(2)
+            .jsonPath("$.content[0].realizedProfit").isEqualTo(235.0)
     }
 
     @Test
@@ -738,4 +736,8 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
         withdrawFromCrypto(cryptoWalletId, stockHoldingId, """{"resultDate":"2026-09-19","quantity":1,"unitPrice":10.00}""")
             .expectStatus().isNotFound()
     }
+
+
+    private fun assertAmount(expected: String, actual: BigDecimal?) =
+        assertEquals(0, BigDecimal(expected).compareTo(actual), "expected $expected but was $actual")
 }

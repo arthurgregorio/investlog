@@ -1,5 +1,7 @@
 package br.com.investlog.server.reinvestments
 
+import br.com.investlog.server.holdingledger.rest.payloads.HoldingLedgerEntryType
+import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
@@ -437,12 +439,10 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
 
         val resultId = dsl.selectFrom(RESULTS).orderBy(RESULTS.ID.desc()).limit(1).fetchSingle().externalId!!
 
-        restTestClient.get()
-            .uri("/private/v1/wallets/$stocksWalletId/stock-holdings/$holdingId")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.withdrawals[0].resultType").isEqualTo("REINVESTMENT")
+        assertEquals(
+            HoldingLedgerEntryType.REINVESTMENT,
+            restTestClient.exitsOf(stocksWalletId, "stock", holdingId).single().type,
+        )
 
         assertNothingWritten {
             restTestClient.delete()

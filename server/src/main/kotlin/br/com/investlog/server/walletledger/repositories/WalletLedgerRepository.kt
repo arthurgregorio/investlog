@@ -44,6 +44,8 @@ class WalletLedgerRepository(private val dsl: DSLContext) {
                     originalAmount = record.originalAmount,
                     originalCurrency = record.originalCurrency,
                     rate = record.rate,
+                    incomeType = record.incomeType,
+                    tax = record.tax,
                 )
             }
 

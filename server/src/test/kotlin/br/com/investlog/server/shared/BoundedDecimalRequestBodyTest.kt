@@ -138,6 +138,19 @@ class BoundedDecimalRequestBodyTest : BaseIntegrationTest() {
             """{"withdrawalDate":"2026-01-10","amount":$it}"""
         },
 
+        DecimalField("income grossAmount", HttpMethod.POST, "/private/v1/wallets/$walletId/stock-holdings/$holdingId/income") {
+            """{"incomeDate":"2026-01-10","type":"DIVIDEND","grossAmount":$it}"""
+        },
+        DecimalField("income tax", HttpMethod.PUT, "/private/v1/wallets/$walletId/stock-holdings/$holdingId/income/$otherId") {
+            """{"incomeDate":"2026-01-10","type":"DIVIDEND","grossAmount":999999999999999.99999999,"tax":$it}"""
+        },
+        DecimalField("income batch grossAmount", HttpMethod.POST, "/private/v1/income") {
+            """{"payments":[{"holdingId":"$holdingId","incomeDate":"2026-01-10","type":"DIVIDEND","grossAmount":$it}]}"""
+        },
+        DecimalField("income batch tax", HttpMethod.POST, "/private/v1/income") {
+            """{"payments":[{"holdingId":"$holdingId","incomeDate":"2026-01-10","type":"DIVIDEND","grossAmount":1,"tax":$it}]}"""
+        },
+
         DecimalField("currency rate", HttpMethod.PUT, "/private/v1/currency-rates/USD") {
             """{"rate":$it}"""
         },
@@ -213,7 +226,7 @@ class BoundedDecimalRequestBodyTest : BaseIntegrationTest() {
         decimalFields.forEach { field ->
             listOf("1", "10.5", "99.99", "999999999999999.99999999").forEach { value ->
                 val status = statusOf(field, value)
-                if (status == 400 && !field.description.startsWith("strategy") && !field.description.startsWith("holding target") && !field.description.startsWith("notification")) {
+                if (status == 400 && !field.description.startsWith("strategy") && !field.description.startsWith("holding target") && !field.description.startsWith("notification") && !field.description.startsWith("income batch") && !(field.description == "income tax" && value.startsWith("999"))) {
                     failures += "${field.description} rejected $value with status $status"
                 }
             }

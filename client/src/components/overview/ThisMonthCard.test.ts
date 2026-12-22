@@ -7,6 +7,7 @@ const month: MonthSummary = {
   month: '2026-11',
   contributions: 18100,
   realizedProfit: 0,
+  income: 0,
   currentResultChange: -13000,
   bestMover: { kind: 'STOCKS', ticker: 'ITUB4', name: 'Itaú', changePct: 6.82 },
   worstMover: { kind: 'CRYPTO', ticker: 'BTC', name: 'Bitcoin', changePct: -14.3 },
@@ -31,12 +32,33 @@ describe('ThisMonthCard', () => {
       'BTC',
     ])
     expect(wrapper.get('[data-testid="month-contributions"]').text()).toBe('R$ 18,1k')
-    expect(wrapper.get('[data-testid="month-realized"]').text()).toBe('Nenhum resgate')
+    expect(wrapper.get('[data-testid="month-realized"]').text()).toBe('Nada realizado')
     expect(wrapper.get('[data-testid="month-change"]').text()).toBe('−R$ 13,0k')
     expect(wrapper.get('[data-testid="month-change"]').classes()).toContain('gl-down')
     expect(wrapper.get('[data-testid="month-change-icon"]').classes()).toContain(
       'has-background-danger',
     )
+  })
+
+  it('says how much of the realized profit came from payments, when any did', () => {
+    const detail = (overrides: Partial<MonthSummary>) =>
+      mountCard(overrides).get('[data-testid="month-realized-detail"]').text()
+
+    expect(detail({ realizedProfit: 1600, income: 576.7 })).toBe('inclui R$ 576,70 de proventos')
+    expect(detail({})).toBe('vendas, resgates e proventos')
+  })
+
+  it('is not empty while payments offset the losses of the month', () => {
+    const wrapper = mountCard({
+      contributions: 0,
+      realizedProfit: 0,
+      income: 10,
+      currentResultChange: null,
+      bestMover: null,
+      worstMover: null,
+    })
+
+    expect(wrapper.find('[data-testid="month-realized"]').exists()).toBe(true)
   })
 
   it('shows realized profit and a rising current result in green', () => {
@@ -102,6 +124,7 @@ describe('ThisMonthCard', () => {
     const wrapper = mountCard({
       contributions: 0,
       realizedProfit: 0,
+      income: 0,
       currentResultChange: null,
       bestMover: null,
       worstMover: null,

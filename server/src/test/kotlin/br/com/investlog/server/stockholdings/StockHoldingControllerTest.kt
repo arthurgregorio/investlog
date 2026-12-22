@@ -1,5 +1,7 @@
 package br.com.investlog.server.stockholdings
 
+import br.com.investlog.server.holdingledger.exitsOf
+import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.stockholdings.rest.payloads.LotResponse
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
@@ -77,8 +79,8 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
         val h = createHolding("PETR4")
         assertNotNull(h.id)
         assertEquals("PETR4", h.ticker)
-        assertEquals(1, h.lots.size)
-        assertEquals("2024-01-15", h.lots[0].lotDate.toString())
+        assertEquals(1, lotsOf(h.id).size)
+        assertEquals("2024-01-15", lotsOf(h.id)[0].lotDate.toString())
     }
 
     @Test
@@ -91,7 +93,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.page.totalElements").isEqualTo(1)
             .jsonPath("$.content[0].ticker").isEqualTo("PETR4")
-            .jsonPath("$.content[0].lots").isArray()
+            .jsonPath("$.content[0].movementCount").isEqualTo(1)
     }
 
     @Test
@@ -491,7 +493,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     @Order(27)
     fun `updates a lot's quantity and price and the holding's average price follows`() {
         val holding = createHolding("EDTA3")
-        val firstLot = holding.lots.single()
+        val firstLot = lotsOf(holding.id).single()
         addLot(holding.id, """{"lotDate":"2024-02-01","quantity":100,"price":50.00}""")
 
         patchLot(holding.id, firstLot.id, """{"lotDate":"2024-01-20","quantity":300,"price":30.00}""")
@@ -515,7 +517,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     @Order(28)
     fun `a date-only body changes only the lot's date`() {
         val holding = createHolding("EDTB3")
-        val lot = holding.lots.single()
+        val lot = lotsOf(holding.id).single()
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-25"}""")
             .expectStatus().isOk()
@@ -529,7 +531,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     @Order(29)
     fun `null quantity or price keeps the stored value`() {
         val holding = createHolding("EDTC3")
-        val lot = holding.lots.single()
+        val lot = lotsOf(holding.id).single()
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-15","quantity":150,"price":null}""")
             .expectStatus().isOk()
@@ -548,7 +550,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     @Order(30)
     fun `rejects a zero quantity or a negative price`() {
         val holding = createHolding("EDTD3")
-        val lot = holding.lots.single()
+        val lot = lotsOf(holding.id).single()
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-15","quantity":0}""")
             .expectStatus().isBadRequest()
@@ -556,7 +558,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-15","price":-1}""")
             .expectStatus().isBadRequest()
 
-        val storedLot = findHolding(holding.id).lots.single()
+        val storedLot = lotsOf(holding.id).single()
         assertEquals(0, storedLot.quantity.compareTo(BigDecimal("100")))
         assertEquals(0, storedLot.price.compareTo(BigDecimal("35")))
     }
@@ -565,7 +567,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     @Order(31)
     fun `rejects lowering a lot below the quantity already sold`() {
         val holding = createHolding("EDTE3")
-        val lot = holding.lots.single()
+        val lot = lotsOf(holding.id).single()
         withdraw(holding.id, """{"resultDate":"2024-06-01","quantity":60,"unitPrice":40.00}""")
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-15","quantity":50}""")
@@ -574,7 +576,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .jsonPath("$.detail")
             .isEqualTo("A quantidade das compras não pode ficar abaixo da quantidade já vendida ou resgatada")
 
-        assertEquals(0, findHolding(holding.id).lots.single().quantity.compareTo(BigDecimal("100")))
+        assertEquals(0, lotsOf(holding.id).single().quantity.compareTo(BigDecimal("100")))
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-15","quantity":70}""")
             .expectStatus().isOk()
@@ -586,7 +588,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     @Order(32)
     fun `edits a lot of a frozen holding`() {
         val holding = createHolding("EDTF3")
-        val lot = holding.lots.single()
+        val lot = lotsOf(holding.id).single()
         restTestClient.patch()
             .uri("/private/v1/wallets/$walletId/stock-holdings/${holding.id}")
             .contentType(MediaType.APPLICATION_JSON)
@@ -617,15 +619,15 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     @Order(34)
     fun `editing a lot keeps the cost basis and profit of an existing sale`() {
         val holding = createHolding("EDTH3")
-        val lot = holding.lots.single()
+        val lot = lotsOf(holding.id).single()
         withdraw(holding.id, """{"resultDate":"2024-06-01","quantity":40,"unitPrice":50.00}""")
-        val saleBefore = findHolding(holding.id).withdrawals.single()
+        val saleBefore = exitsOf(holding.id).single()
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-15","quantity":120,"price":40.00}""")
             .expectStatus().isOk()
 
-        val saleAfter = findHolding(holding.id).withdrawals.single()
-        assertEquals(saleBefore.costBasis, saleAfter.costBasis)
+        val saleAfter = exitsOf(holding.id).single()
+        assertEquals(saleBefore.netAmount, saleAfter.netAmount)
         assertEquals(saleBefore.profit, saleAfter.profit)
 
         restTestClient.get()
@@ -777,4 +779,9 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk()
             .returnResult<StockHoldingResponse>()
             .responseBody!!
+
+
+    private fun lotsOf(holdingId: UUID) = restTestClient.lotsOf(walletId, "stock", holdingId)
+
+    private fun exitsOf(holdingId: UUID) = restTestClient.exitsOf(walletId, "stock", holdingId)
 }

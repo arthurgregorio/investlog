@@ -5,6 +5,7 @@ import TablePagination from '@/components/ui/TablePagination.vue'
 import { cashApi } from '@/api/cash'
 import { fmt } from '@/composables/useFormat'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
+import { INCOME_TYPE_LABELS } from '@/utils/incomeLabels'
 import { useWalletDetailStore } from '@/stores/walletDetail'
 import { useWalletLedgerStore } from '@/stores/walletLedger'
 import { useWalletsStore } from '@/stores/wallets'
@@ -26,6 +27,7 @@ const EVENT_TYPES: Record<WalletLedgerEventType, EventTypeMeta> = {
   TRANSFER_IN: { label: 'Transferência recebida', icon: 'bank-transfer-in', tone: 'is-in' },
   TRANSFER_OUT: { label: 'Transferência enviada', icon: 'bank-transfer-out', tone: 'is-out' },
   CASH_WITHDRAWAL: { label: 'Saque para o banco', icon: 'bank-outline', tone: 'is-out' },
+  INCOME: { label: 'Provento', icon: 'hand-coin-outline', tone: 'is-in' },
 }
 
 const CASH_EVENTS: WalletLedgerEventType[] = ['TRANSFER_IN', 'TRANSFER_OUT', 'CASH_WITHDRAWAL']
@@ -72,6 +74,12 @@ function transferInDetail(entry: WalletLedgerEntry): string {
   return `${origin} · ${fmt.money(originalAmount, originalCurrency)} a ${fmt.money(rate, props.currency)}`
 }
 
+function incomeDetail(entry: WalletLedgerEntry): string {
+  const type = INCOME_TYPE_LABELS[entry.incomeType!]
+  const tax = entry.tax ? ` · imposto ${fmt.money(entry.tax, props.currency)}` : ''
+  return `${type}${tax} → caixa`
+}
+
 function detail(entry: WalletLedgerEntry): string {
   switch (entry.type) {
     case 'MOVE_IN':
@@ -81,6 +89,8 @@ function detail(entry: WalletLedgerEntry): string {
       return entry.counterpartName ? `→ ${entry.counterpartName}` : ''
     case 'WITHDRAWAL':
       return '→ caixa'
+    case 'INCOME':
+      return incomeDetail(entry)
     case 'TRANSFER_IN':
       return transferInDetail(entry)
     case 'TRANSFER_OUT':
@@ -206,7 +216,7 @@ async function onPageChange(page: number) {
       <EmptyState
         icon="swap-horizontal"
         title="Nenhuma movimentação"
-        text="Compras, aportes, resgates, transferências e saques desta carteira aparecem aqui."
+        text="Compras, aportes, resgates, proventos, transferências e saques desta carteira aparecem aqui."
       />
     </div>
   </div>

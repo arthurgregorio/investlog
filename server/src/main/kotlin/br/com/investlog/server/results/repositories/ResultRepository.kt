@@ -4,17 +4,20 @@ import br.com.investlog.server.currencyrates.repositories.CurrencyRateRepository
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.enums.ResultType
 import br.com.investlog.server.jooq.finances.enums.WalletKind
+import br.com.investlog.server.jooq.finances.tables.CurrencyRates
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.CURRENCY_RATES
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
+import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.results.rest.payloads.ResultResponse
 import br.com.investlog.server.results.rest.payloads.ResultSummaryResponse
 import br.com.investlog.server.shared.utils.pagedModelOf
 import org.jooq.DSLContext
+import org.jooq.Field
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
@@ -255,6 +258,8 @@ class ResultRepository(
             to?.let { results.RESULT_DATE.le(it) },
         )
 
+        val (totalIncome, totalIncomeTax) = findIncomeTotals(userId, appliedRate, currencyRates, from, to)
+
         return dsl.select(
             DSL.coalesce(DSL.sum(results.GROSS_AMOUNT.mul(appliedRate)), BigDecimal.ZERO),
             DSL.coalesce(DSL.sum(results.NET_AMOUNT.mul(appliedRate)), BigDecimal.ZERO),
@@ -277,12 +282,42 @@ class ResultRepository(
                     displayCurrency = displayCurrency,
                     totalWithdrawn = record.value1(),
                     totalNetReceived = record.value2(),
-                    totalProfit = record.value3(),
+                    totalProfit = record.value3() + totalIncome,
+                    totalIncome = totalIncome,
                     totalFees = record.value4(),
-                    totalTaxes = record.value5(),
+                    totalTaxes = record.value5() + totalIncomeTax,
                     exitCount = record.value6(),
                 )
             }
+    }
+
+    private fun findIncomeTotals(
+        userId: Long,
+        appliedRate: Field<BigDecimal?>,
+        currencyRates: CurrencyRates,
+        from: LocalDate?,
+        to: LocalDate?,
+    ): Pair<BigDecimal, BigDecimal> {
+        val stockIncome = STOCK_INCOME.`as`("stock_income")
+        val stockHoldings = STOCK_HOLDINGS.`as`("stock_holdings")
+        val wallets = WALLETS.`as`("wallets")
+
+        val dateRange = listOfNotNull(
+            from?.let { stockIncome.INCOME_DATE.ge(it) },
+            to?.let { stockIncome.INCOME_DATE.le(it) },
+        )
+
+        return dsl.select(
+            DSL.coalesce(DSL.sum(stockIncome.NET_AMOUNT.mul(appliedRate)), BigDecimal.ZERO),
+            DSL.coalesce(DSL.sum(stockIncome.TAX.mul(appliedRate)), BigDecimal.ZERO),
+        )
+            .from(stockIncome)
+            .join(stockHoldings).on(stockHoldings.ID.eq(stockIncome.STOCK_HOLDING_ID))
+            .join(wallets).on(wallets.ID.eq(stockHoldings.WALLET_ID))
+            .leftJoin(currencyRates).on(currencyRates.CURRENCY_CODE.eq(wallets.CURRENCY))
+            .where(wallets.USER_ID.eq(userId))
+            .and(DSL.and(dateRange))
+            .fetchSingle { record -> record.value1() to record.value2() }
     }
 
     private fun holdingColumnOf(position: HoldingPosition) = when (position.kind) {
