@@ -115,7 +115,7 @@ layout — `<feature>/<Controller>.kt` plus `services/`, `repositories/` and `re
 | `wallets` | Wallet CRUD |
 | `stockholdings`, `cryptoholdings`, `fundholdings` | The three holding kinds — see **Holdings** |
 | `holdingsoverview` | `GET /holdings`, the paginated cross-kind view |
-| `holdingledger` | `GET .../{stock|crypto|fund}-holdings/{holdingId}/ledger`, one holding's history — see **Holding ledger** |
+| `holdingledger` | `GET …/ledger` under each holding kind, one holding's history — see **Holding ledger** |
 | `results` | Withdrawals, `finances.results`, and the average-cost exit math — see **Results and withdrawals** |
 | `stockincome` | Dividends, JCP and FII distributions on stock holdings, `finances.stock_income` — see **Stock income** |
 | `walletmoves` | Relocating holdings between wallets and `finances.wallet_moves` — see **Wallet moves** |
