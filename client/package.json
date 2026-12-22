@@ -47,5 +47,11 @@
     "vite": "^8.4.5",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.3.11"
+  },
+  "overrides": {
+    "js-beautify": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.8"
+    }
   }
 }
