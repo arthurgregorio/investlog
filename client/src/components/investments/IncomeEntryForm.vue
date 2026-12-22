@@ -16,6 +16,7 @@ const { date, type, grossAmount, tax, dateError, taxError, valid, values, clearA
 
 const holdingId = ref<string | null>(null)
 const holdingSelect = ref<{ focus: () => void } | null>(null)
+const dateInput = ref<InstanceType<typeof DateInput> | null>(null)
 
 const selected = computed(() => props.holdings.find((holding) => holding.id === holdingId.value))
 const sym = computed(() => fmt.sym(selected.value?.walletCurrency))
@@ -46,6 +47,7 @@ async function add() {
   if (!canAdd.value) return
   emit('add', selected.value!, values())
   clearAmounts()
+  dateInput.value?.close()
   await nextTick()
   holdingSelect.value?.focus()
 }
@@ -69,7 +71,7 @@ async function add() {
       </b-select>
     </b-field>
     <b-field label="Data" class="mb-0" :type="dateError ? 'is-danger' : ''" :message="dateError">
-      <DateInput v-model="date" />
+      <DateInput ref="dateInput" v-model="date" />
     </b-field>
     <b-field label="Tipo" class="mb-0">
       <b-select v-model="type" expanded data-testid="income-entry-type">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, nextTick } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { useToast } from 'buefy'
 import Card from '@/components/ui/Card.vue'
@@ -93,6 +93,8 @@ function lineErrorsOf(error: unknown): IncomeLineError[] {
   )
 }
 
+const refusalBox = ref<HTMLElement | null>(null)
+
 async function register() {
   const sent = [...drafts.value]
   failure.value = ''
@@ -106,6 +108,8 @@ async function register() {
       sent[lineError.index]!.error = lineError.message
     }
     failure.value = refusalMessage(error) ?? 'Não foi possível registrar os proventos.'
+    await nextTick()
+    refusalBox.value?.scrollIntoView({ block: 'nearest' })
     return
   } finally {
     saving.value = false
@@ -167,16 +171,17 @@ onBeforeRouteLeave(() => {
       />
 
       <div class="investments-main is-flex is-flex-direction-column is-gap-2.5">
-        <b-message
-          v-if="refusal"
-          type="is-danger"
-          has-icon
-          :closable="false"
-          class="mb-0"
-          data-testid="income-refusal"
-        >
-          <strong>Nada foi registrado</strong><br />{{ refusal }}
-        </b-message>
+        <div v-if="refusal" ref="refusalBox">
+          <b-message
+            type="is-danger"
+            has-icon
+            :closable="false"
+            class="mb-0"
+            data-testid="income-refusal"
+          >
+            <strong>Nada foi registrado</strong><br />{{ refusal }}
+          </b-message>
+        </div>
 
         <Card class="mb-0 is-relative">
           <b-loading :is-full-page="false" :model-value="loading" />

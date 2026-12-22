@@ -183,6 +183,21 @@ describe('IncomeEntryView', () => {
     expect(registerButton(wrapper).text()).toBe('Registrar 3 proventos')
   })
 
+  it('takes a typed date and closes the calendar when a payment is added', async () => {
+    const { wrapper } = await mountView()
+    const dateField = wrapper.getComponent(DateInput).get('input')
+    wrapper.getComponent(DateInput).findComponent({ name: 'BDatepicker' }).vm.togglePicker(true)
+    await flushPromises()
+    const calendar = wrapper.getComponent(DateInput).get('.dropdown')
+    expect(calendar.classes()).toContain('is-active')
+
+    await dateField.setValue('10/12/2026')
+    await addPayment(wrapper, 'bbas', '312,00')
+
+    expect(draftRows(wrapper)[0]!.text()).toContain('10/12/2026')
+    expect(calendar.classes()).not.toContain('is-active')
+  })
+
   it('uses the currency of the chosen stock and marks an invalid date and tax', async () => {
     const { wrapper } = await mountView()
     await inputOf(wrapper, 'income-holding').setValue('vcit')
@@ -239,6 +254,19 @@ describe('IncomeEntryView', () => {
     expect(document.body.textContent).toContain('2 proventos registrados!')
     expect(dialogText()).toBeUndefined()
     expect(router.currentRoute.value.name).toBe('overview-results')
+  })
+
+  it('brings the refusal into view', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    vi.mocked(incomeApi.createMany).mockRejectedValue(new Error('refused'))
+    const { wrapper } = await mountView()
+    await addPayment(wrapper, 'bbas', '312,00')
+
+    await registerButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
   })
 
   it('marks each refused line and holds Registrar until they are edited or removed', async () => {
