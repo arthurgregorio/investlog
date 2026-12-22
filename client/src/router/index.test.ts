@@ -30,7 +30,7 @@ describe('router auth guard', () => {
 
   it.each([
     ['/forgot-password', 'forgot-password'],
-    ['/recover-password?token=abc&email=maria%40example.com', 'recover-password'],
+    ['/recover-password#token=abc&email=maria%40example.com', 'recover-password'],
   ])('opens %s without a session', async (path, name) => {
     vi.resetModules()
     const { router } = await import('./index')

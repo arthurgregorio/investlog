@@ -334,9 +334,12 @@ account's password to attach the two.
 Password recovery (#670) is two public views on the same `AuthLayout`. `/forgot-password` waits for
 `GET /auth/config` before showing anything but its title: with `passwordRecoveryEnabled` false it has
 no form and points to an administrator, and the login hides "Esqueci a senha". Its answer is the same
-for every address. `/recover-password?token=…&email=…` reads the query once, at setup, because the
-leaving page re-renders during the route fade; a missing parameter or an `invalid_token` answer
-replaces the form with the invalid-link state. Success creates no session and ends on
+for every address. `/recover-password#token=…&email=…` carries the token after the `#`, which browsers
+never send, so it stays out of nginx's access log. Two links differ only in that hash, so opening
+another one in the same tab neither reloads the page nor remounts the view: it watches the hash, and
+ignores it once the route is no longer its own, because the leaving page re-renders during the route
+fade. A missing parameter or an `invalid_token` answer replaces the form with the invalid-link state.
+Success creates no session and ends on
 `/login?reason=password-recovered`, through `auth.expireSession` when this browser still had one,
 since the guard would otherwise send it away from the login.
 

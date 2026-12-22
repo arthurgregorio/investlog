@@ -9,14 +9,15 @@ import { useAuthStore } from '@/stores/auth'
 import { fieldValidationMessage, hasErrorCode } from '@/utils/apiErrors'
 import { meetsPasswordRequirements } from '@/utils/passwordRules'
 
+const RECOVERY_HASH = /^#token=([^&]+)&email=(.+)$/
+
 const router = useRouter()
-const { query } = useRoute()
+const route = useRoute()
 const auth = useAuthStore()
 
-const token = typeof query.token === 'string' ? query.token : ''
-const email = typeof query.email === 'string' ? query.email : ''
-
-const linkInvalid = ref(!token || !email)
+const token = ref('')
+const email = ref('')
+const linkInvalid = ref(false)
 const newPassword = ref('')
 const confirmPassword = ref('')
 const newPasswordError = ref('')
@@ -34,6 +35,24 @@ watch(newPassword, () => {
   newPasswordError.value = ''
 })
 
+watch(
+  () => route.hash,
+  (hash) => {
+    if (route.name === 'recover-password') readLink(hash)
+  },
+)
+
+readLink(route.hash)
+
+function readLink(hash: string) {
+  const [, linkToken = '', linkEmail = ''] = RECOVERY_HASH.exec(hash) ?? []
+  token.value = linkToken
+  email.value = linkEmail
+  linkInvalid.value = !linkToken
+  newPassword.value = ''
+  confirmPassword.value = ''
+}
+
 async function goToLogin() {
   if (auth.session) {
     await auth.expireSession('password-recovered')
@@ -47,7 +66,7 @@ async function submit() {
   newPasswordError.value = ''
   submitting.value = true
   try {
-    await authApi.recoverPassword(token, email, newPassword.value)
+    await authApi.recoverPassword(token.value, email.value, newPassword.value)
     await goToLogin()
   } catch (caughtError) {
     linkInvalid.value = hasErrorCode(caughtError, 'invalid_token')

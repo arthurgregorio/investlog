@@ -10,7 +10,11 @@ import RecoverPasswordView from './RecoverPasswordView.vue'
 vi.mock('@/api/auth', () => ({ authApi: { recoverPassword: vi.fn() } }))
 
 const EMAIL = 'maria.souza@example.com'
-const RECOVERY_LINK = `/recover-password?token=abc123&email=${encodeURIComponent(EMAIL)}`
+const RECOVERY_LINK = recoveryLink('abc123', EMAIL)
+
+function recoveryLink(token: string, email: string) {
+  return `/recover-password#token=${token}&email=${encodeURIComponent(email)}`
+}
 
 function rejectionWith(status: number, data: unknown) {
   const config = {} as InternalAxiosRequestConfig
@@ -104,6 +108,43 @@ describe('RecoverPasswordView', () => {
     expect(wrapper.find('h1').text()).toBe('Criar nova senha')
   })
 
+  it.each(['maria+teste@example.com', 'maria&teste@example.com', 'maria%25teste@example.com'])(
+    'sends the address %s exactly as the link carries it',
+    async (email) => {
+      const { wrapper } = await openView(recoveryLink('abc123', email))
+
+      await savePassword(wrapper)
+
+      expect(authApi.recoverPassword).toHaveBeenCalledExactlyOnceWith(
+        'abc123',
+        email,
+        'Carteira2026',
+      )
+    },
+  )
+
+  it('starts over when another link opens in the same tab', async () => {
+    vi.mocked(authApi.recoverPassword).mockRejectedValueOnce(
+      rejectionWith(400, { error: 'invalid_token' }),
+    )
+    const { router, wrapper } = await openView()
+    await savePassword(wrapper)
+    expect(wrapper.find('h1').text()).toBe('Link inválido ou expirado')
+
+    await router.push(recoveryLink('def456', 'joao@example.com'))
+    await flushPromises()
+
+    expect(wrapper.find('.auth-sub').text()).toBe('Para a conta joao@example.com.')
+    expect(wrapper.find<HTMLInputElement>('input').element.value).toBe('')
+
+    await savePassword(wrapper)
+    expect(authApi.recoverPassword).toHaveBeenLastCalledWith(
+      'def456',
+      'joao@example.com',
+      'Carteira2026',
+    )
+  })
+
   it('ends a session still open in this browser, so the login is reachable', async () => {
     const { wrapper } = await openView()
     const auth = useAuthStore()
@@ -139,9 +180,10 @@ describe('RecoverPasswordView', () => {
 
   it.each([
     '/recover-password',
-    '/recover-password?token=abc123',
-    `/recover-password?email=${EMAIL}`,
-    `/recover-password?token=&email=${EMAIL}`,
+    '/recover-password#token=abc123',
+    `/recover-password#email=${EMAIL}`,
+    `/recover-password#token=&email=${EMAIL}`,
+    `/recover-password?token=abc123&email=${EMAIL}`,
   ])('shows the invalid link straight away for %s', async (path) => {
     const { wrapper } = await openView(path)
 
