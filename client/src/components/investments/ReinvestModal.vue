@@ -6,6 +6,7 @@ import DateInput from '@/components/ui/DateInput.vue'
 import ReinvestDestinationSelect from '@/components/investments/ReinvestDestinationSelect.vue'
 import { useReinvestForm } from '@/composables/useReinvestForm'
 import { holdingDisplayName } from '@/utils/sortHoldingsByDisplayName'
+import { nameWithMaturity } from '@/utils/maturity'
 import { fmt } from '@/composables/useFormat'
 import type { HoldingRow } from '@/types'
 
@@ -79,7 +80,8 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
         data-testid="reinvest-source"
       >
         <option v-for="holding in sources" :key="holding.id" :value="holding.id">
-          {{ holdingDisplayName(holding) }} · {{ availableLabel(holding) }}
+          {{ nameWithMaturity(holdingDisplayName(holding), holding) }} ·
+          {{ availableLabel(holding) }}
         </option>
       </b-select>
     </b-field>

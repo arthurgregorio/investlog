@@ -7,6 +7,8 @@ import type { HoldingRow } from '@/types'
 function holdingOf(overrides: Partial<HoldingRow>): HoldingRow {
   return {
     id: 'holding-petr4',
+    maturityDate: null,
+    daysToMaturity: null,
     kind: 'STOCKS',
     name: 'Petrobras',
     ticker: 'PETR4',
@@ -124,5 +126,12 @@ describe('MoveHoldingList', () => {
 
     const emptyWrapper = mountList({ holdings: [] })
     expect(emptyWrapper.find('[data-testid="move-all"] input').attributes('disabled')).toBeDefined()
+  })
+
+  it('puts the maturity date before the amount of a dated fund', () => {
+    const dated = { ...fund, maturityDate: '2027-01-15', daysToMaturity: 25 }
+    const wrapper = mountList({ holdings: [dated] })
+
+    expect(wrapper.get('.t-name').text()).toMatch(/^Vence em 15\/01\/2027 · R\$\s1\.000,00$/)
   })
 })

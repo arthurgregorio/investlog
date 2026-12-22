@@ -26,6 +26,7 @@ interface AddInvestmentFormState {
   currentValue: number | ''
   administrationFeeRate: number | ''
   performanceFeeRate: number | ''
+  maturityDate: Date | null
   submitting: boolean
   walletsOfKind: WalletResponse[]
   valid: boolean
@@ -58,6 +59,7 @@ export function useAddInvestmentForm(
     currentValue: '' as number | '',
     administrationFeeRate: '' as number | '',
     performanceFeeRate: '' as number | '',
+    maturityDate: null as Date | null,
     submitting: false,
 
     walletsOfKind: computed(() =>
@@ -191,6 +193,7 @@ export function useAddInvestmentForm(
           ...(form.performanceFeeRate !== '' && {
             performanceFeeRate: Number(form.performanceFeeRate),
           }),
+          ...(form.maturityDate && { maturityDate: toIsoDate(form.maturityDate) }),
           contribution: { contributionDate: dateStr, amount: Number(form.amount) },
         })
       }

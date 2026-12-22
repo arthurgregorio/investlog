@@ -15,6 +15,8 @@ const defaults: NotificationPreferencesResponse = {
   monthEndReportEnabled: true,
   frozenAlertEnabled: true,
   frozenAlertMinimumGainPercentage: 1,
+  maturityAlertEnabled: true,
+  maturityAlertDaysBefore: 30,
   emailConfigured: true,
 }
 
@@ -66,6 +68,10 @@ function minimumGainInput(wrapper: VueWrapper) {
   return wrapper.get<HTMLInputElement>('input[data-testid="minimum-gain"]')
 }
 
+function daysBeforeInput(wrapper: VueWrapper) {
+  return wrapper.get<HTMLInputElement>('input[data-testid="days-before"]')
+}
+
 describe('NotificationsView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -82,7 +88,7 @@ describe('NotificationsView', () => {
     expect(store.load).toHaveBeenCalledOnce()
   })
 
-  it('shows the page header and the three sections', async () => {
+  it('shows the page header and the four sections', async () => {
     const { wrapper } = await mountView()
 
     expect(wrapper.get('.page-title').text()).toBe('Notificações')
@@ -93,16 +99,18 @@ describe('NotificationsView', () => {
       'Relatório de desempenho',
       'Relatório de fim de mês',
       'Congelados no positivo',
+      'Vencimento de fundos',
     ])
   })
 
   it('renders no controls and no warning until the preferences arrive', async () => {
     const { wrapper } = await mountView(null)
 
-    expect(wrapper.findAll('.settings-title')).toHaveLength(3)
+    expect(wrapper.findAll('.settings-title')).toHaveLength(4)
     expect(wrapper.find('.segmented').exists()).toBe(false)
     expect(wrapper.find('.switch').exists()).toBe(false)
     expect(wrapper.find('input[data-testid="minimum-gain"]').exists()).toBe(false)
+    expect(wrapper.find('input[data-testid="days-before"]').exists()).toBe(false)
     expect(wrapper.find('.message.is-warning').exists()).toBe(false)
   })
 
@@ -190,6 +198,8 @@ describe('NotificationsView', () => {
         monthEndReportEnabled: true,
         frozenAlertEnabled: true,
         frozenAlertMinimumGainPercentage: 1,
+        maturityAlertEnabled: true,
+        maturityAlertDaysBefore: 30,
       })
       expect(activeFrequency(wrapper)).toBe('Semanal')
       expect(wrapper.find('.message.is-info').exists()).toBe(false)
@@ -237,6 +247,8 @@ describe('NotificationsView', () => {
         monthEndReportEnabled: false,
         frozenAlertEnabled: true,
         frozenAlertMinimumGainPercentage: 1,
+        maturityAlertEnabled: true,
+        maturityAlertDaysBefore: 30,
       })
       expect(switchInput(wrapper, 'month-end-switch').element.checked).toBe(false)
     })
@@ -267,6 +279,8 @@ describe('NotificationsView', () => {
         monthEndReportEnabled: true,
         frozenAlertEnabled: false,
         frozenAlertMinimumGainPercentage: 1,
+        maturityAlertEnabled: true,
+        maturityAlertDaysBefore: 30,
       })
       expect(minimumGainInput(wrapper).element.disabled).toBe(true)
     })
@@ -325,6 +339,8 @@ describe('NotificationsView', () => {
         monthEndReportEnabled: true,
         frozenAlertEnabled: true,
         frozenAlertMinimumGainPercentage: 5.5,
+        maturityAlertEnabled: true,
+        maturityAlertDaysBefore: 30,
       })
       expect(input.element.value).toBe('5,50')
     })
@@ -417,6 +433,120 @@ describe('NotificationsView', () => {
     })
   })
 
+  describe('fund maturity reminder', () => {
+    async function commitDays(wrapper: VueWrapper, value: string) {
+      const input = daysBeforeInput(wrapper)
+      await input.setValue(value)
+      await input.trigger('blur')
+      await flushPromises()
+    }
+
+    it('saves the whole preferences when turned off and disables the number of days', async () => {
+      const { wrapper, store } = await mountView()
+      savesSucceed(store)
+
+      expect(daysBeforeInput(wrapper).element.disabled).toBe(false)
+
+      await switchInput(wrapper, 'maturity-alert-switch').setValue(false)
+      await flushPromises()
+
+      expect(store.save).toHaveBeenCalledWith({
+        periodicReportFrequency: 'DAILY',
+        monthEndReportEnabled: true,
+        frozenAlertEnabled: true,
+        frozenAlertMinimumGainPercentage: 1,
+        maturityAlertEnabled: false,
+        maturityAlertDaysBefore: 30,
+      })
+      expect(daysBeforeInput(wrapper).element.disabled).toBe(true)
+    })
+
+    it('switches back to the saved value when saving fails', async () => {
+      const { wrapper, store } = await mountView()
+      vi.mocked(store.save).mockRejectedValue(new Error('boom'))
+
+      await switchInput(wrapper, 'maturity-alert-switch').setValue(false)
+      await flushPromises()
+
+      expect(switchInput(wrapper, 'maturity-alert-switch').element.checked).toBe(true)
+    })
+
+    it('shows the saved number of days as a whole number, with no addon', async () => {
+      const { wrapper } = await mountView()
+
+      expect(daysBeforeInput(wrapper).element.value).toBe('30')
+      expect(wrapper.findAll('.button.is-static')).toHaveLength(1)
+    })
+
+    it('explains the number of days in a tooltip on the label', async () => {
+      const { wrapper } = await mountView()
+
+      const [, label] = wrapper.findAll('.label')
+      expect(label.text()).toContain('Antecedência (dias)')
+      expect(label.get('.tooltip-content').text()).toBe(
+        'Quantos dias antes do vencimento o primeiro aviso é enviado.',
+      )
+    })
+
+    it('saves the number of days on blur', async () => {
+      const { wrapper, store } = await mountView()
+      savesSucceed(store)
+
+      await commitDays(wrapper, '45')
+
+      expect(vi.mocked(store.save).mock.calls[0][0].maturityAlertDaysBefore).toBe(45)
+      expect(daysBeforeInput(wrapper).element.value).toBe('45')
+    })
+
+    it('saves the number of days on Enter', async () => {
+      const { wrapper, store } = await mountView()
+      savesSucceed(store)
+      const input = daysBeforeInput(wrapper)
+
+      await input.setValue('7')
+      await input.trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+
+      expect(vi.mocked(store.save).mock.calls[0][0].maturityAlertDaysBefore).toBe(7)
+    })
+
+    it('saves nothing when left untouched or emptied', async () => {
+      const { wrapper, store } = await mountView()
+
+      await daysBeforeInput(wrapper).trigger('blur')
+      await commitDays(wrapper, '')
+
+      expect(store.save).not.toHaveBeenCalled()
+      expect(daysBeforeInput(wrapper).element.value).toBe('30')
+    })
+
+    it('refuses a fraction of a day without saving', async () => {
+      const { wrapper, store } = await mountView()
+
+      await commitDays(wrapper, '1,5')
+
+      expect(wrapper.get('.help.is-danger').text()).toBe(
+        'A antecedência deve ser um número inteiro de 1 a 365.',
+      )
+      expect(daysBeforeInput(wrapper).element.value).toBe('30')
+      expect(store.save).not.toHaveBeenCalled()
+    })
+
+    it.each(['0', '366'])('shows the server message for %s days', async (value) => {
+      const { wrapper, store } = await mountView()
+      vi.mocked(store.save).mockRejectedValue(
+        badRequest('maturityAlertDaysBefore deve estar entre 1 e 365'),
+      )
+
+      await commitDays(wrapper, value)
+
+      expect(wrapper.get('.help.is-danger').text()).toBe(
+        'maturityAlertDaysBefore deve estar entre 1 e 365',
+      )
+      expect(daysBeforeInput(wrapper).element.value).toBe('30')
+    })
+  })
+
   it('waits for a pending save so the next one keeps its change', async () => {
     const { wrapper, store } = await mountView()
     let resolveFirstSave: () => void = () => undefined
@@ -448,6 +578,8 @@ describe('NotificationsView', () => {
       monthEndReportEnabled: true,
       frozenAlertEnabled: false,
       frozenAlertMinimumGainPercentage: 5.5,
+      maturityAlertEnabled: true,
+      maturityAlertDaysBefore: 30,
     })
   })
 })

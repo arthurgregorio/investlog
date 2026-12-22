@@ -43,6 +43,7 @@ function buildForm(overrides: Partial<AddInvestmentFormState> = {}): AddInvestme
     currentValue: '',
     administrationFeeRate: '',
     performanceFeeRate: '',
+    maturityDate: null,
     submitting: false,
     walletsOfKind: [wallet()],
     valid: true,
@@ -283,6 +284,7 @@ describe('AddInvestmentForm', () => {
         'Tipo',
         'Segmento (opcional)',
         'Nome do fundo',
+        'Vencimento (opcional)',
         'Taxa de administração (% a.a.)',
         'Taxa de performance (%)',
         'Data do aporte',
@@ -420,8 +422,9 @@ describe('AddInvestmentForm', () => {
       (kind) => {
         const wrapper = mountForm(buildForm({ kind }))
 
-        expect(wrapper.findAll('.grid > .cell.is-col-span-2')).toHaveLength(9)
-        expect(wrapper.findAll('.grid > .cell.is-col-span-3')).toHaveLength(2)
+        const [thirds, halves] = kind === 'FUNDS' ? [6, 6] : [9, 2]
+        expect(wrapper.findAll('.grid > .cell.is-col-span-2')).toHaveLength(thirds)
+        expect(wrapper.findAll('.grid > .cell.is-col-span-3')).toHaveLength(halves)
         expect(wrapper.find('.help').exists()).toBe(false)
         expect(tooltipsOf(wrapper)).toEqual([
           kind === 'FUNDS'

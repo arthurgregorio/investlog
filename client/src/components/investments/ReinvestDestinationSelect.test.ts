@@ -7,6 +7,8 @@ import type { HoldingRow } from '@/types'
 function holdingOf(overrides: Partial<HoldingRow>): HoldingRow {
   return {
     id: 'holding-vale3',
+    maturityDate: null,
+    daysToMaturity: null,
     kind: 'STOCKS',
     name: 'Vale',
     ticker: 'VALE3',
@@ -95,5 +97,12 @@ describe('ReinvestDestinationSelect', () => {
       'BTC não tem preço atual. Defina o preço atual do investimento de destino antes de reinvestir nele.',
     )
     expect(wrapper.find('.help').classes()).toContain('is-danger')
+  })
+
+  it('adds the maturity date after a fund name', () => {
+    const dated = { ...treasury, maturityDate: '2029-05-18', daysToMaturity: 879 }
+    const wrapper = mountSelect({ groups: [{ walletName: 'Fundos', holdings: [dated] }] })
+
+    expect(wrapper.get('option:not([disabled])').text()).toBe('Tesouro Selic · vence em 18/05/2029')
   })
 })

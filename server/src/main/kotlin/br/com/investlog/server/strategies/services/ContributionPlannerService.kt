@@ -104,6 +104,8 @@ class ContributionPlannerService(private val strategyAllocationService: Strategy
                     walletName = holdingGap.holding.walletName,
                     ticker = holdingGap.holding.ticker,
                     name = holdingGap.holding.name,
+                    maturityDate = holdingGap.holding.maturityDate,
+                    daysToMaturity = holdingGap.holding.daysToMaturity,
                     amount = holdingAmount,
                 )
             },
@@ -118,6 +120,8 @@ class ContributionPlannerService(private val strategyAllocationService: Strategy
             walletName = holding.walletName,
             ticker = holding.ticker,
             name = holding.name,
+            maturityDate = holding.maturityDate,
+            daysToMaturity = holding.daysToMaturity,
             className = strategyClass.strategyClass.name,
             reason = reason,
         )

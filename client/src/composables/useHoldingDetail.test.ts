@@ -49,6 +49,8 @@ vi.mock('@/api/results', () => ({
 
 const stockRow: HoldingRow = {
   id: 'holding-1',
+  maturityDate: null,
+  daysToMaturity: null,
   kind: 'STOCKS',
   name: 'Petróleo Brasileiro',
   ticker: 'PETR4',
@@ -116,6 +118,8 @@ const cryptoDetail: CryptoHoldingDetail = {
 
 const fundDetail: FundHoldingDetail = {
   id: 'holding-2',
+  maturityDate: null,
+  daysToMaturity: null,
   walletId: 'wallet-2',
   typeId: 'type-2',
   typeName: 'Renda Fixa',

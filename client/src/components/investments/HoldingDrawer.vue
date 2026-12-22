@@ -5,11 +5,13 @@ import UpdatePriceModal from '@/components/investments/UpdatePriceModal.vue'
 import WithdrawModal from '@/components/investments/WithdrawModal.vue'
 import ReinvestModal from '@/components/investments/ReinvestModal.vue'
 import EditHoldingTagsModal from '@/components/investments/EditHoldingTagsModal.vue'
+import EditMaturityModal from '@/components/investments/EditMaturityModal.vue'
 import MoveHoldingsModal from '@/components/investments/MoveHoldingsModal.vue'
 import HoldingActionsDropdown from '@/components/investments/HoldingActionsDropdown.vue'
 import HoldingLedgerTable from '@/components/investments/HoldingLedgerTable.vue'
 import FrozenBadge from '@/components/ui/FrozenBadge.vue'
 import GainChip from '@/components/ui/GainChip.vue'
+import HoldingSubtitle from '@/components/ui/HoldingSubtitle.vue'
 import TickerBadge from '@/components/ui/TickerBadge.vue'
 import { useDisplayMoney } from '@/composables/useDisplayMoney'
 import { fmt } from '@/composables/useFormat'
@@ -21,7 +23,14 @@ import type { LedgerRow } from '@/utils/holdingLedger'
 import type { FundHoldingDetail, HoldingRow } from '@/types'
 
 type HoldingModal =
-  'addPosition' | 'editPurchase' | 'updatePrice' | 'editTags' | 'withdraw' | 'reinvest' | 'move'
+  | 'addPosition'
+  | 'editPurchase'
+  | 'updatePrice'
+  | 'editTags'
+  | 'editMaturity'
+  | 'withdraw'
+  | 'reinvest'
+  | 'move'
 
 interface DrawerStat {
   testId: string
@@ -62,7 +71,6 @@ const activeModal = ref<HoldingModal | null>(null)
 const editedPurchase = ref<PositionEntry | null>(null)
 
 const displayName = computed(() => props.row.ticker ?? props.row.name)
-const secondLine = computed(() => (props.row.ticker ? props.row.name : 'Fundo de investimento'))
 
 const fundDetail = computed(() =>
   isFund.value && detail.value ? (detail.value as FundHoldingDetail) : null,
@@ -100,6 +108,11 @@ const stats = computed<DrawerStat[]>(() => {
     return [
       { testId: 'stat-invested', label: 'Investido', value: money(props.row.costBasis) },
       { testId: 'stat-first-movement', label: 'Primeiro aporte', value: firstMovementDate.value },
+      {
+        testId: 'stat-maturity',
+        label: 'Vencimento',
+        value: props.row.maturityDate ? fmt.date(props.row.maturityDate) : '—',
+      },
       {
         testId: 'administration-fee-rate',
         label: 'Taxa de administração (% a.a.)',
@@ -214,7 +227,7 @@ onMounted(() => {
           />
           <div class="drawer-identity">
             <h2 :id="titleId" class="drawer-title">{{ displayName }}</h2>
-            <p class="t-name">{{ secondLine }}</p>
+            <HoldingSubtitle :holding="row" />
             <div class="is-flex is-flex-wrap-wrap is-gap-0.5 mt-2">
               <span
                 class="type-tag"
@@ -278,6 +291,7 @@ onMounted(() => {
             :is-admin="auth.isAdmin"
             @update-price="activeModal = 'updatePrice'"
             @edit-tags="activeModal = 'editTags'"
+            @edit-maturity="activeModal = 'editMaturity'"
             @withdraw="activeModal = 'withdraw'"
             @reinvest="activeModal = 'reinvest'"
             @move="activeModal = 'move'"
@@ -351,6 +365,17 @@ onMounted(() => {
     :initial-type-id="detail.typeId"
     :initial-segment-id="detail.segmentId"
     :initial-strategy-class-id="detail.strategyClassId ?? null"
+    @updated="refresh"
+    @close="closeModal"
+  />
+
+  <EditMaturityModal
+    v-if="activeModal === 'editMaturity'"
+    :holding-id="row.id"
+    :wallet-id="row.walletId"
+    :holding-name="displayName"
+    :wallet-name="row.walletName"
+    :initial-maturity-date="row.maturityDate"
     @updated="refresh"
     @close="closeModal"
   />

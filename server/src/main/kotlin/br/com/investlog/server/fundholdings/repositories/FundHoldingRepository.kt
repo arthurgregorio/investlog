@@ -3,6 +3,7 @@ package br.com.investlog.server.fundholdings.repositories
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionCreateRequest
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.fundholdings.services.MaturityCalendar
 import br.com.investlog.server.jooq.finances.tables.references.FUND_CONTRIBUTIONS
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.HOLDING_TYPES
@@ -19,12 +20,14 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
 
 @Repository
 class FundHoldingRepository(
-    private val dsl: DSLContext
+    private val dsl: DSLContext,
+    private val maturityCalendar: MaturityCalendar,
 ) {
 
     fun findAll(walletInternalId: Long, pageable: Pageable): PagedModel<FundHoldingResponse> {
@@ -81,6 +84,7 @@ class FundHoldingRepository(
             fundHoldings.CURRENT_VALUE,
             fundHoldings.ADMINISTRATION_FEE_RATE,
             fundHoldings.PERFORMANCE_FEE_RATE,
+            fundHoldings.MATURITY_DATE,
             fundHoldings.FROZEN,
             strategies.EXTERNAL_ID,
             strategies.NAME,
@@ -111,6 +115,8 @@ class FundHoldingRepository(
                     currentValue = rec.get(fundHoldings.CURRENT_VALUE),
                     administrationFeeRate = rec.get(fundHoldings.ADMINISTRATION_FEE_RATE),
                     performanceFeeRate = rec.get(fundHoldings.PERFORMANCE_FEE_RATE),
+                    maturityDate = rec.get(fundHoldings.MATURITY_DATE),
+                    daysToMaturity = maturityCalendar.daysTo(rec.get(fundHoldings.MATURITY_DATE)),
                     frozen = rec.get(fundHoldings.FROZEN)!!,
                     strategyId = rec.get(strategies.EXTERNAL_ID)!!,
                     strategyName = rec.get(strategies.NAME)!!,
@@ -137,6 +143,7 @@ class FundHoldingRepository(
         currentValue: BigDecimal?,
         administrationFeeRate: BigDecimal?,
         performanceFeeRate: BigDecimal?,
+        maturityDate: LocalDate?,
         contribution: ContributionCreateRequest
     ): FundHoldingResponse {
         val holdingId = dsl.insertInto(FUND_HOLDINGS)
@@ -148,6 +155,7 @@ class FundHoldingRepository(
             .set(FUND_HOLDINGS.CURRENT_VALUE, currentValue)
             .set(FUND_HOLDINGS.ADMINISTRATION_FEE_RATE, administrationFeeRate)
             .set(FUND_HOLDINGS.PERFORMANCE_FEE_RATE, performanceFeeRate)
+            .set(FUND_HOLDINGS.MATURITY_DATE, maturityDate)
             .returning(FUND_HOLDINGS.ID)
             .fetchSingle(FUND_HOLDINGS.ID)!!
 
@@ -163,6 +171,18 @@ class FundHoldingRepository(
     fun updateSegment(walletInternalId: Long, externalId: UUID, segmentInternalId: Long?): FundHoldingResponse? {
         val holdingId = dsl.update(FUND_HOLDINGS)
             .set(FUND_HOLDINGS.SEGMENT_ID, segmentInternalId)
+            .set(FUND_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
+            .where(FUND_HOLDINGS.WALLET_ID.eq(walletInternalId))
+            .and(FUND_HOLDINGS.EXTERNAL_ID.eq(externalId))
+            .returning(FUND_HOLDINGS.ID)
+            .fetchOne(FUND_HOLDINGS.ID) ?: return null
+
+        return findByInternalId(holdingId, walletInternalId)
+    }
+
+    fun updateMaturityDate(walletInternalId: Long, externalId: UUID, maturityDate: LocalDate?): FundHoldingResponse? {
+        val holdingId = dsl.update(FUND_HOLDINGS)
+            .set(FUND_HOLDINGS.MATURITY_DATE, maturityDate)
             .set(FUND_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
             .where(FUND_HOLDINGS.WALLET_ID.eq(walletInternalId))
             .and(FUND_HOLDINGS.EXTERNAL_ID.eq(externalId))
@@ -279,6 +299,7 @@ class FundHoldingRepository(
             fundHoldings.CURRENT_VALUE,
             fundHoldings.ADMINISTRATION_FEE_RATE,
             fundHoldings.PERFORMANCE_FEE_RATE,
+            fundHoldings.MATURITY_DATE,
             fundHoldings.FROZEN,
             strategies.EXTERNAL_ID,
             strategies.NAME,
@@ -307,6 +328,8 @@ class FundHoldingRepository(
                     currentValue = rec.get(fundHoldings.CURRENT_VALUE),
                     administrationFeeRate = rec.get(fundHoldings.ADMINISTRATION_FEE_RATE),
                     performanceFeeRate = rec.get(fundHoldings.PERFORMANCE_FEE_RATE),
+                    maturityDate = rec.get(fundHoldings.MATURITY_DATE),
+                    daysToMaturity = maturityCalendar.daysTo(rec.get(fundHoldings.MATURITY_DATE)),
                     frozen = rec.get(fundHoldings.FROZEN)!!,
                     strategyId = rec.get(strategies.EXTERNAL_ID)!!,
                     strategyName = rec.get(strategies.NAME)!!,

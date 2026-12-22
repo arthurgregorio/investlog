@@ -7,6 +7,7 @@ import {
   takesQuantity,
   type MoveQuantity,
 } from '@/composables/useMoveHoldingsForm'
+import { maturityDateText } from '@/utils/maturity'
 import { badgeColor } from '@/utils/walletTypes'
 import type { HoldingRow } from '@/types'
 
@@ -26,6 +27,16 @@ const emit = defineEmits<{
 
 function displayName(holding: HoldingRow): string {
   return holding.ticker ?? holding.name
+}
+
+function amountLine(holding: HoldingRow): string {
+  return holding.quantity != null
+    ? `Disponível: ${fmt.qty(holding.quantity)}`
+    : fmt.money(holding.costBasis, holding.walletCurrency)
+}
+
+function secondLine(holding: HoldingRow): string {
+  return [maturityDateText(holding), amountLine(holding)].filter(Boolean).join(' · ')
 }
 </script>
 
@@ -60,12 +71,7 @@ function displayName(holding: HoldingRow): string {
       />
       <div class="move-item-meta">
         <div class="t-ticker">{{ displayName(holding) }}</div>
-        <div class="t-name">
-          <template v-if="holding.quantity != null">
-            Disponível: {{ fmt.qty(holding.quantity) }}
-          </template>
-          <template v-else>{{ fmt.money(holding.costBasis, holding.walletCurrency) }}</template>
-        </div>
+        <div class="t-name">{{ secondLine(holding) }}</div>
       </div>
       <b-field
         v-if="takesQuantity(holding) && selected[holding.id] && !moveAll"

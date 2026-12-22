@@ -6,4 +6,5 @@ enum class NotificationDeliveryKind {
     BIWEEKLY_REPORT,
     MONTH_END_REPORT,
     FROZEN_ALERT,
+    MATURITY_ALERT,
 }

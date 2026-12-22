@@ -34,6 +34,8 @@ class NotificationPreferencesService(
             monthEndReportEnabled = request.monthEndReportEnabled,
             frozenAlertEnabled = request.frozenAlertEnabled,
             frozenAlertMinimumGainPercentage = request.frozenAlertMinimumGainPercentage,
+            maturityAlertEnabled = request.maturityAlertEnabled,
+            maturityAlertDaysBefore = request.maturityAlertDaysBefore,
         )
 
         return notificationPreferencesRepository.save(user.id, preferences).toResponse()
@@ -44,6 +46,8 @@ class NotificationPreferencesService(
         monthEndReportEnabled = monthEndReportEnabled,
         frozenAlertEnabled = frozenAlertEnabled,
         frozenAlertMinimumGainPercentage = frozenAlertMinimumGainPercentage,
+        maturityAlertEnabled = maturityAlertEnabled,
+        maturityAlertDaysBefore = maturityAlertDaysBefore,
         emailConfigured = mailSettingsRepository.isConfiguredAndEnabled(),
     )
 }

@@ -954,6 +954,10 @@ a {
   min-width: 0;
 }
 
+.move-item-meta .t-name {
+  max-width: none;
+}
+
 .move-item-quantity {
   width: 150px;
 }

@@ -301,6 +301,25 @@ describe('useAddInvestmentForm', () => {
       )
     })
 
+    it('sends the maturity date as the local day when one is picked', async () => {
+      const { form, submit } = useAddInvestmentForm('FUNDS')
+      fillRequiredFundFields(form)
+      form.maturityDate = new Date(2029, 4, 18)
+
+      await submit()
+
+      expect(createFundPayload()).toHaveProperty('maturityDate', '2029-05-18')
+    })
+
+    it('leaves the maturity date out of the payload without one', async () => {
+      const { form, submit } = useAddInvestmentForm('FUNDS')
+      fillRequiredFundFields(form)
+
+      await submit()
+
+      expect(createFundPayload()).not.toHaveProperty('maturityDate')
+    })
+
     it('leaves both rates out of the payload when they are blank', async () => {
       const { form, submit } = useAddInvestmentForm('FUNDS')
       fillRequiredFundFields(form)

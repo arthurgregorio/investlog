@@ -1,6 +1,7 @@
 package br.com.investlog.server.holdingsoverview.rest.payloads
 
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.util.UUID
 
 data class HoldingRowResponse(
@@ -20,6 +21,8 @@ data class HoldingRowResponse(
     val frozen: Boolean,
     val gain: BigDecimal?,
     val gainPct: BigDecimal?,
+    val maturityDate: LocalDate?,
+    val daysToMaturity: Int?,
     val strategyId: UUID? = null,
     val strategyName: String? = null,
     val strategyClassId: UUID? = null,
