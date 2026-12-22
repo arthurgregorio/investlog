@@ -115,6 +115,7 @@ layout — `<feature>/<Controller>.kt` plus `services/`, `repositories/` and `re
 | `wallets` | Wallet CRUD |
 | `stockholdings`, `cryptoholdings`, `fundholdings` | The three holding kinds — see **Holdings** |
 | `holdingsoverview` | `GET /holdings`, the paginated cross-kind view |
+| `holdingledger` | `GET …/ledger` under each holding kind, one holding's history — see **Holding ledger** |
 | `results` | Withdrawals, `finances.results`, and the average-cost exit math — see **Results and withdrawals** |
 | `stockincome` | Dividends, JCP and FII distributions on stock holdings, `finances.stock_income` — see **Stock income** |
 | `walletmoves` | Relocating holdings between wallets and `finances.wallet_moves` — see **Wallet moves** |
@@ -161,6 +162,9 @@ In detail:
   unblock itself (issue #489).
 - `shared/persistence` — `pagedModelOf(content, pageable, total)`, the single place jOOQ page
   results become `org.springframework.data.web.PagedModel<T>` for collection endpoints.
+  A list with a pager keeps `PagedModel`. A list loaded while scrolling returns a Spring `Slice`
+  (`SliceImpl`) instead: it reads `size + 1` rows, runs no count query and tells the client only
+  whether there is a next page (`content`, `number`, `last`).
 - `shared/exceptions` — domain exceptions (`NotFoundException`, `InvalidCredentialsException`,
   `InvalidTotpCodeException`, `TotpAlreadyEnabledException`, `TotpRequiredException`,
   `UserNotApprovedException`, `SelfActionNotAllowedException`), each mapped by
@@ -271,6 +275,12 @@ A stock or crypto destination buys at its own `current_price`, so one without a 
 **A reinvestment cannot be undone.** `WithdrawalService.deleteWithdrawal` rejects `REINVESTMENT` results with 409, since deleting the result would leave the destination's lot or contribution behind.
 
 **A wallet move that merges and deletes a holding repoints its reinvestments first.** `MovableHoldingRepository.reattachChildren` moves `reinvestments.destination_*_holding_id` to the matched holding along with the lots, because the destination FKs cascade and a holding that only received a reinvestment has no results to stop the delete.
+
+### Holding ledger
+
+`holdingledger` serves `GET /private/v1/wallets/{walletId}/{stock|crypto|fund}-holdings/{holdingId}/ledger`, the history the holding drawer loads while scrolling (issue #688). It returns a `Slice` of `{id, type, date, quantity, unitPrice, grossAmount, fees, taxes, netAmount, profit, incomeType}`, newest first by date, then `created_at`, then id. `PURCHASE` rows come from the kind's lot or contribution table (`netAmount` is quantity × price, or the contribution's amount; funds have no quantity or unit price), `WITHDRAWAL` and `REINVESTMENT` from `finances.results` (unit price is gross ÷ quantity) and, on stocks only, `INCOME` from `finances.stock_income` (gross, the tax in `taxes`, the net in `netAmount` and `incomeType`; no quantity or profit). `id` is the lot's, contribution's, result's or payment's external id, which is what the edit and delete endpoints take. A holding that isn't the user's, or is of another kind, is 404 "Investimento não encontrado". Wallet moves are not events here, and lots that came from a move show as purchases.
+
+The holding payloads carry no lists. `movementCount` (purchases, exits and payments), `firstPurchaseDate` and `realizedProfit` (the exits' profit, payments left out, null without exits) stand in for what the client computed from them, built once in `HoldingFigureFields` as scalar correlated subqueries, never joins. Stock payloads add `incomeTotal` (net) and `lastIncomeType`, from `StockIncomeFields`, both null without payments. `HoldingLedgerSource` is the one place that maps a kind to its tables, so a new source of events goes there, in `HoldingLedgerRepository` and in the figures.
 
 ### Frozen holdings
 

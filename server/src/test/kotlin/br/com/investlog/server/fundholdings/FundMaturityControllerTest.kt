@@ -2,6 +2,7 @@ package br.com.investlog.server.fundholdings
 
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingsoverview.rest.payloads.HoldingRowResponse
 import br.com.investlog.server.shared.security.MutableClock
 import br.com.investlog.server.strategies.rest.payloads.ClassHoldingResponse
@@ -176,7 +177,7 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isCreated()
 
-        assertEquals(1, findFund(walletId, fund.id).withdrawals.size)
+        assertEquals(1, restTestClient.exitsOf(walletId, "fund", fund.id).size)
         assertEquals(-11, holdings(walletId, "asset,asc").single().daysToMaturity)
     }
 

@@ -1,18 +1,17 @@
 package br.com.investlog.server.fundholdings.repositories
 
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionCreateRequest
-import br.com.investlog.server.fundholdings.rest.payloads.ContributionResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.fundholdings.services.MaturityCalendar
+import br.com.investlog.server.holdingledger.repositories.HoldingFigureFields
+import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.FUND_CONTRIBUTIONS
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.HOLDING_TYPES
-import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.SEGMENTS
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGIES
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_CLASSES
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
-import br.com.investlog.server.results.rest.payloads.WithdrawalResponse
 import br.com.investlog.server.shared.utils.pagedModelOf
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -38,40 +37,7 @@ class FundHoldingRepository(
         val strategyClasses = STRATEGY_CLASSES.`as`("strategy_classes")
         val strategies = STRATEGIES.`as`("strategies")
 
-        val contributionsField = DSL.multiset(
-            DSL.selectFrom(FUND_CONTRIBUTIONS)
-                .where(FUND_CONTRIBUTIONS.FUND_HOLDING_ID.eq(fundHoldings.ID))
-                .orderBy(FUND_CONTRIBUTIONS.CONTRIBUTION_DATE)
-        ).`as`("contributions").convertFrom { r ->
-            r.map { rec ->
-                ContributionResponse(
-                    id = rec.get(FUND_CONTRIBUTIONS.EXTERNAL_ID)!!,
-                    contributionDate = rec.get(FUND_CONTRIBUTIONS.CONTRIBUTION_DATE)!!,
-                    amount = rec.get(FUND_CONTRIBUTIONS.AMOUNT)!!,
-                )
-            }
-        }
-
-        val withdrawalsField = DSL.multiset(
-            DSL.selectFrom(RESULTS)
-                .where(RESULTS.FUND_HOLDING_ID.eq(fundHoldings.ID))
-                .orderBy(RESULTS.RESULT_DATE)
-        ).`as`("withdrawals").convertFrom { r ->
-            r.map { rec ->
-                WithdrawalResponse(
-                    id = rec.get(RESULTS.EXTERNAL_ID)!!,
-                    resultType = rec.get(RESULTS.RESULT_TYPE)!!.literal,
-                    resultDate = rec.get(RESULTS.RESULT_DATE)!!,
-                    quantity = rec.get(RESULTS.QUANTITY),
-                    grossAmount = rec.get(RESULTS.GROSS_AMOUNT)!!,
-                    fees = rec.get(RESULTS.FEES)!!,
-                    taxes = rec.get(RESULTS.TAXES)!!,
-                    costBasis = rec.get(RESULTS.COST_BASIS)!!,
-                    netAmount = rec.get(RESULTS.NET_AMOUNT)!!,
-                    profit = rec.get(RESULTS.PROFIT)!!,
-                )
-            }
-        }
+        val figures = HoldingFigureFields(WalletKind.FUNDS, fundHoldings.ID)
 
         val content = dsl.select(
             fundHoldings.EXTERNAL_ID,
@@ -90,8 +56,9 @@ class FundHoldingRepository(
             strategies.NAME,
             strategyClasses.EXTERNAL_ID,
             strategyClasses.NAME,
-            contributionsField,
-            withdrawalsField
+            figures.movementCount,
+            figures.firstPurchaseDate,
+            figures.realizedProfit
         )
             .from(fundHoldings)
             .join(wallets).on(wallets.ID.eq(fundHoldings.WALLET_ID))
@@ -122,8 +89,9 @@ class FundHoldingRepository(
                     strategyName = rec.get(strategies.NAME)!!,
                     strategyClassId = rec.get(strategyClasses.EXTERNAL_ID)!!,
                     strategyClassName = rec.get(strategyClasses.NAME)!!,
-                    contributions = rec.get(contributionsField),
-                    withdrawals = rec.get(withdrawalsField),
+                    movementCount = rec.get(figures.movementCount)!!,
+                    firstPurchaseDate = rec.get(figures.firstPurchaseDate),
+                    realizedProfit = rec.get(figures.realizedProfit),
                 )
             }
 
@@ -253,40 +221,7 @@ class FundHoldingRepository(
         val strategyClasses = STRATEGY_CLASSES.`as`("strategy_classes")
         val strategies = STRATEGIES.`as`("strategies")
 
-        val contributionsField = DSL.multiset(
-            DSL.selectFrom(FUND_CONTRIBUTIONS)
-                .where(FUND_CONTRIBUTIONS.FUND_HOLDING_ID.eq(fundHoldings.ID))
-                .orderBy(FUND_CONTRIBUTIONS.CONTRIBUTION_DATE)
-        ).`as`("contributions").convertFrom { r ->
-            r.map { rec ->
-                ContributionResponse(
-                    id = rec.get(FUND_CONTRIBUTIONS.EXTERNAL_ID)!!,
-                    contributionDate = rec.get(FUND_CONTRIBUTIONS.CONTRIBUTION_DATE)!!,
-                    amount = rec.get(FUND_CONTRIBUTIONS.AMOUNT)!!,
-                )
-            }
-        }
-
-        val withdrawalsField = DSL.multiset(
-            DSL.selectFrom(RESULTS)
-                .where(RESULTS.FUND_HOLDING_ID.eq(fundHoldings.ID))
-                .orderBy(RESULTS.RESULT_DATE)
-        ).`as`("withdrawals").convertFrom { r ->
-            r.map { rec ->
-                WithdrawalResponse(
-                    id = rec.get(RESULTS.EXTERNAL_ID)!!,
-                    resultType = rec.get(RESULTS.RESULT_TYPE)!!.literal,
-                    resultDate = rec.get(RESULTS.RESULT_DATE)!!,
-                    quantity = rec.get(RESULTS.QUANTITY),
-                    grossAmount = rec.get(RESULTS.GROSS_AMOUNT)!!,
-                    fees = rec.get(RESULTS.FEES)!!,
-                    taxes = rec.get(RESULTS.TAXES)!!,
-                    costBasis = rec.get(RESULTS.COST_BASIS)!!,
-                    netAmount = rec.get(RESULTS.NET_AMOUNT)!!,
-                    profit = rec.get(RESULTS.PROFIT)!!,
-                )
-            }
-        }
+        val figures = HoldingFigureFields(WalletKind.FUNDS, fundHoldings.ID)
 
         return dsl.select(
             fundHoldings.EXTERNAL_ID,
@@ -305,8 +240,9 @@ class FundHoldingRepository(
             strategies.NAME,
             strategyClasses.EXTERNAL_ID,
             strategyClasses.NAME,
-            contributionsField,
-            withdrawalsField
+            figures.movementCount,
+            figures.firstPurchaseDate,
+            figures.realizedProfit
         )
             .from(fundHoldings)
             .join(wallets).on(wallets.ID.eq(fundHoldings.WALLET_ID))
@@ -335,8 +271,9 @@ class FundHoldingRepository(
                     strategyName = rec.get(strategies.NAME)!!,
                     strategyClassId = rec.get(strategyClasses.EXTERNAL_ID)!!,
                     strategyClassName = rec.get(strategyClasses.NAME)!!,
-                    contributions = rec.get(contributionsField),
-                    withdrawals = rec.get(withdrawalsField),
+                    movementCount = rec.get(figures.movementCount)!!,
+                    firstPurchaseDate = rec.get(figures.firstPurchaseDate),
+                    realizedProfit = rec.get(figures.realizedProfit),
                 )
             }
     }
