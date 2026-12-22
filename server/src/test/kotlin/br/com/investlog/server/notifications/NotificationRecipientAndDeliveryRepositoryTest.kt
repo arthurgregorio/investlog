@@ -1,6 +1,7 @@
 package br.com.investlog.server.notifications
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.jooq.system.tables.references.NOTIFICATION_PREFERENCES
 import br.com.investlog.server.jooq.system.tables.references.USERS
 import br.com.investlog.server.notifications.repositories.NotificationDeliveryKind
 import br.com.investlog.server.notifications.repositories.NotificationDeliveryRepository
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -50,6 +52,8 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
             monthEndReportEnabled = false,
             frozenAlertEnabled = true,
             frozenAlertMinimumGainPercentage = BigDecimal("5.25"),
+            maturityAlertEnabled = false,
+            maturityAlertDaysBefore = 45,
         )
         notificationPreferencesRepository.save(approved, savedPreferences)
         notificationPreferencesRepository.save(blocked, savedPreferences)
@@ -111,6 +115,23 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
         NotificationDeliveryKind.entries.forEach { kind ->
             assertTrue(notificationDeliveryRepository.claim(userId, kind, periodEnd))
         }
+    }
+
+    @Test
+    @Order(5)
+    fun `preferences saved before the maturity reminder existed have it on, 30 days ahead`() {
+
+        val userId = createUser("antigo@example.com", CurrentUser.Status.APPROVED)
+
+        dsl.insertInto(NOTIFICATION_PREFERENCES)
+            .set(NOTIFICATION_PREFERENCES.USER_ID, userId)
+            .set(NOTIFICATION_PREFERENCES.UPDATED_AT, OffsetDateTime.now())
+            .execute()
+
+        val preferences = notificationPreferencesRepository.find(userId)
+
+        assertTrue(preferences.maturityAlertEnabled)
+        assertEquals(30, preferences.maturityAlertDaysBefore)
     }
 
     private fun createUser(email: String, status: CurrentUser.Status): Long {
