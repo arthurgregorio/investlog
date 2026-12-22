@@ -140,11 +140,10 @@ export type IncomeType = 'DIVIDEND' | 'INTEREST_ON_EQUITY' | 'DISTRIBUTION'
 
 export type LedgerEntryType = 'PURCHASE' | ResultType | 'INCOME'
 
-/** One movement of a holding — a row of `GET …-holdings/{id}/ledger`. */
 export interface HoldingLedgerEntry {
   id: string
   type: LedgerEntryType
-  date: string // ISO yyyy-mm-dd
+  date: string
   quantity: number | null
   unitPrice: number | null
   grossAmount: number | null
@@ -163,7 +162,7 @@ export interface Slice<T> {
 
 export interface HoldingHistorySummary {
   movementCount: number
-  firstPurchaseDate: string | null // ISO yyyy-mm-dd
+  firstPurchaseDate: string | null
   realizedProfit: number | null
 }
 
