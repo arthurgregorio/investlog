@@ -11,8 +11,9 @@ import { useWalletsStore } from '@/stores/wallets'
 import { problemDetailMessage } from '@/utils/apiErrors'
 import { crossRate } from '@/utils/crossRate'
 import { toIsoDate } from '@/utils/isoDate'
+import { INCOME_TYPE_LABELS } from '@/utils/incomeLabels'
 import { WALLET_TYPES, walletOptionLabel } from '@/utils/walletTypes'
-import type { CashReconciliation, CashSuggestion } from '@/types'
+import type { CashReconciliation, CashSource, CashSuggestion } from '@/types'
 
 type Destination = 'wallet' | 'bank' | 'keep'
 
@@ -52,6 +53,10 @@ const error = ref('')
 const destinationWallets = computed(() =>
   walletsStore.wallets.filter((wallet) => wallet.id !== props.reconciliation.walletId),
 )
+
+function sourceLabel(source: CashSource): string {
+  return source.type === 'INCOME' ? INCOME_TYPE_LABELS[source.incomeType!] : 'Resgate'
+}
 
 function parseIsoDate(isoDate: string): Date {
   return new Date(`${isoDate}T12:00:00`)
@@ -197,7 +202,7 @@ async function submit() {
       </div>
     </template>
 
-    <div class="sub-caption mb-1">Resgates que formaram este caixa</div>
+    <div class="sub-caption mb-1">Resgates e proventos que formaram este caixa</div>
     <div
       v-for="source in reconciliation.sources"
       :key="source.resultId"
@@ -205,9 +210,13 @@ async function submit() {
       data-testid="reconciliation-source"
     >
       <span class="is-flex is-align-items-center is-gap-1">
-        <b-icon icon="cash-minus" size="is-small" type="is-grey" />
+        <b-icon
+          :icon="source.type === 'INCOME' ? 'hand-coin-outline' : 'cash-minus'"
+          size="is-small"
+          type="is-grey"
+        />
         <span class="has-text-weight-semibold">{{ source.ticker ?? source.holdingName }}</span>
-        <span class="has-text-grey">{{ fmt.date(source.date) }}</span>
+        <span class="has-text-grey">{{ sourceLabel(source) }} · {{ fmt.date(source.date) }}</span>
       </span>
       <strong>{{ fmt.money(source.amount, reconciliation.currency) }}</strong>
     </div>

@@ -43,8 +43,18 @@ function reconciliationOf(overrides: Partial<CashReconciliation> = {}): CashReco
         holdingName: 'Nvidia',
         ticker: 'NVDA',
         amount: 420,
+        type: 'WITHDRAWAL',
+        incomeType: null,
       },
-      { resultId: 'result-1', date: '2026-09-15', holdingName: 'Apple', ticker: null, amount: 580 },
+      {
+        resultId: 'result-1',
+        date: '2026-09-15',
+        holdingName: 'Apple',
+        ticker: null,
+        amount: 580,
+        type: 'WITHDRAWAL',
+        incomeType: null,
+      },
     ],
     suggestion: {
       walletId: 'wallet-br',
@@ -115,6 +125,24 @@ afterEach(() => {
 })
 
 describe('CashReconciliationCard', () => {
+  it('says whether each source is a redemption or which kind of payment', () => {
+    const [withdrawal] = reconciliationOf().sources
+    const wrapper = mountCard(
+      reconciliationOf({
+        sources: [
+          withdrawal!,
+          { ...withdrawal!, resultId: 'income-1', type: 'INCOME', incomeType: 'DIVIDEND' },
+        ],
+      }),
+    )
+
+    expect(wrapper.text()).toContain('Resgates e proventos que formaram este caixa')
+    expect(byTestId(wrapper, 'reconciliation-source', 0).text()).toContain('Resgate · 06/10/2026')
+    const payment = byTestId(wrapper, 'reconciliation-source', 1)
+    expect(payment.text()).toContain('Dividendo · 06/10/2026')
+    expect(payment.find('.mdi-hand-coin-outline').exists()).toBe(true)
+  })
+
   it('shows the wallet, its cash and the exits that formed it', () => {
     const wrapper = mountCard()
 
@@ -122,7 +150,7 @@ describe('CashReconciliationCard', () => {
     expect(wrapper.get('[data-testid="reconciliation-cash"]').text()).toBe('US$ 1.000,00')
     expect(
       wrapper.findAll('[data-testid="reconciliation-source"]').map((source) => source.text()),
-    ).toEqual(['NVDA06/10/2026US$ 420,00', 'Apple15/09/2026US$ 580,00'])
+    ).toEqual(['NVDAResgate · 06/10/2026US$ 420,00', 'AppleResgate · 15/09/2026US$ 580,00'])
   })
 
   it('describes the suggestion and fills the first line from it', async () => {

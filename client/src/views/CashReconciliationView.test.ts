@@ -25,6 +25,8 @@ function reconciliationOf(walletId: string, walletName: string): CashReconciliat
         holdingName: 'Vale',
         ticker: 'VALE3',
         amount: 500,
+        type: 'WITHDRAWAL',
+        incomeType: null,
       },
     ],
     suggestion: null,

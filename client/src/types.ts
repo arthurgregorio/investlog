@@ -101,6 +101,7 @@ export interface MonthSummary {
   month: string // "YYYY-MM"
   contributions: number
   realizedProfit: number
+  income: number
   currentResultChange: number | null
   bestMover: MonthMover | null
   worstMover: MonthMover | null
@@ -240,6 +241,7 @@ export interface ResultSummary {
   totalProfit: number
   totalFees: number
   totalTaxes: number
+  totalIncome: number
   exitCount: number
 }
 
@@ -447,6 +449,7 @@ export type WalletLedgerEventType =
   | 'TRANSFER_IN'
   | 'TRANSFER_OUT'
   | 'CASH_WITHDRAWAL'
+  | 'INCOME'
 
 /** One event that touched a wallet — a row of `GET /wallets/{id}/ledger`. */
 export interface WalletLedgerEntry {
@@ -467,6 +470,8 @@ export interface WalletLedgerEntry {
   cashUsed: number | null
   newMoney: number | null
   cashBalance: number
+  incomeType: IncomeType | null
+  tax: number | null
 }
 
 export interface CashSource {
@@ -475,6 +480,8 @@ export interface CashSource {
   holdingName: string
   ticker: string | null
   amount: number
+  type: 'WITHDRAWAL' | 'INCOME'
+  incomeType: IncomeType | null
 }
 
 export interface CashSuggestion {
@@ -635,4 +642,46 @@ export interface ContributionPlan {
   totalValueAfter: number
   classes: ClassContribution[]
   leftOut: LeftOutHolding[]
+}
+
+// --- Stock income: dividends, JCP and FII distributions ---
+
+export type IncomeHoldingStatus = 'ACTIVE' | 'COMPLETED'
+
+export interface IncomeValues {
+  incomeDate: string
+  type: IncomeType
+  grossAmount: number
+  tax: number
+}
+
+export interface IncomePayment extends IncomeValues {
+  holdingId: string
+}
+
+export interface IncomeRow extends IncomeValues {
+  id: string
+  holdingId: string
+  ticker: string
+  holdingName: string
+  holdingStatus: IncomeHoldingStatus
+  walletId: string
+  walletName: string
+  walletCurrency: string
+  netAmount: number
+}
+
+export interface IncomeHolding {
+  id: string
+  walletId: string
+  walletName: string
+  walletCurrency: string
+  ticker: string
+  name: string
+  status: IncomeHoldingStatus
+}
+
+export interface IncomeLineError {
+  index: number
+  message: string
 }

@@ -216,13 +216,3 @@ async function submit() {
     </template>
   </AppModal>
 </template>
-
-<style scoped>
-.position-total {
-  margin-top: 16px;
-  padding: 12px 14px;
-  border: 1px solid var(--border-2);
-  border-radius: 8px;
-  background: var(--surface-2);
-}
-</style>

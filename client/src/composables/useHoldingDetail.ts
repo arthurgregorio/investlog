@@ -2,6 +2,7 @@ import { computed, ref, toValue, type MaybeRefOrGetter } from 'vue'
 import { useToast } from 'buefy'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { holdingsApi, type LedgerPageParams } from '@/api/holdings'
+import { incomeApi } from '@/api/income'
 import { resultsApi } from '@/api/results'
 import { LEDGER_PAGE_SIZE, toLedgerRow } from '@/utils/holdingLedger'
 import type { HoldingDetail, HoldingLedgerEntry, HoldingRow, Slice, WalletKind } from '@/types'
@@ -88,11 +89,12 @@ const IRREVERSIBLE = safeHtml`Esta ação <strong>não pode ser desfeita</strong
 export interface HoldingDetailCallbacks {
   onChanged: () => void
   onRemoved: () => void
+  onCashChanged: () => void
 }
 
 export function useHoldingDetail(
   row: MaybeRefOrGetter<HoldingRow>,
-  { onChanged, onRemoved }: HoldingDetailCallbacks,
+  { onChanged, onRemoved, onCashChanged }: HoldingDetailCallbacks,
 ) {
   const toast = useToast()
   const { confirm } = useConfirmDialog()
@@ -177,6 +179,11 @@ export function useHoldingDetail(
     onChanged()
   }
 
+  async function refreshAfterIncomeChange() {
+    onCashChanged()
+    await refresh()
+  }
+
   function success(message: string) {
     toast.open({ message, type: 'is-success' })
   }
@@ -235,6 +242,24 @@ export function useHoldingDetail(
     })
   }
 
+  function confirmRemoveIncome(incomeId: string) {
+    const { walletId, id } = target()
+    confirm({
+      title: 'Remover provento',
+      message: IRREVERSIBLE,
+      confirmText: 'Remover',
+      onConfirm: async () => {
+        try {
+          await incomeApi.remove(walletId, id, incomeId)
+        } catch {
+          return
+        }
+        success('Provento removido.')
+        await refreshAfterIncomeChange()
+      },
+    })
+  }
+
   return {
     detail,
     loading,
@@ -251,5 +276,7 @@ export function useHoldingDetail(
     confirmRemoveHolding,
     confirmRemoveEntry,
     confirmRemoveWithdrawal,
+    confirmRemoveIncome,
+    refreshAfterIncomeChange,
   }
 }

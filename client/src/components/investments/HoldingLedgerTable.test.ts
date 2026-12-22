@@ -38,6 +38,8 @@ const purchase: LedgerRow = {
   amount: 1500,
   profit: null,
   incomeType: null,
+  grossAmount: null,
+  tax: null,
 }
 
 const withdrawal: LedgerRow = {
@@ -50,6 +52,8 @@ const withdrawal: LedgerRow = {
   amount: 795,
   profit: 195,
   incomeType: null,
+  grossAmount: null,
+  tax: null,
 }
 
 const losingWithdrawal: LedgerRow = { ...withdrawal, id: 'w-2', profit: -40 }
@@ -73,6 +77,8 @@ const payment: LedgerRow = {
   amount: 33,
   profit: null,
   incomeType: 'DISTRIBUTION',
+  grossAmount: 33,
+  tax: 0,
 }
 
 interface ListProps {
@@ -113,6 +119,30 @@ function items(wrapper: ReturnType<typeof mountList>) {
 }
 
 describe('HoldingLedgerTable', () => {
+  it('lists a payment with its type and tax, and lets any user edit or remove it', async () => {
+    const taxed: LedgerRow = { ...payment, incomeType: 'INTEREST_ON_EQUITY', tax: 4 }
+    const wrapper = mountList({ entries: [taxed], isAdmin: false })
+    const [item] = items(wrapper)
+
+    expect(item.get('.ledger-tag').classes()).toContain('lt-income')
+    expect(item.get('[data-testid="ledger-detail"]').text()).toBe('JCP')
+    expect(item.get('[data-testid="ledger-tax"]').text()).toBe('imposto R$ 20,00')
+    expect(item.get('[data-testid="ledger-amount"]').text()).toBe('R$ 165,00')
+    await item.get('[aria-label="Editar provento de 14/12/2026"]').trigger('click')
+    await item.get('[aria-label="Remover provento de 14/12/2026"]').trigger('click')
+
+    expect(wrapper.emitted('edit-income')).toEqual([[taxed]])
+    expect(wrapper.emitted('delete-income')).toEqual([['i-1']])
+    expect(wrapper.emitted('edit-purchase')).toBeUndefined()
+    expect(wrapper.emitted('delete-withdrawal')).toBeUndefined()
+  })
+
+  it('leaves the tax line out of an untaxed payment', () => {
+    const [item] = items(mountList({ entries: [payment] }))
+
+    expect(item.find('[data-testid="ledger-tax"]').exists()).toBe(false)
+  })
+
   it('heads the movements with their count', () => {
     const wrapper = mountList()
 
@@ -247,7 +277,7 @@ describe('HoldingLedgerTable', () => {
     expect(wrapper.find('.datepicker').exists()).toBe(false)
   })
 
-  it('lists a payment with its label, type and net amount, and no actions', () => {
+  it('lists a payment with its label, type and net amount, and no costs or result', () => {
     const item = items(mountList({ entries: [payment] }))[0]
 
     expect(item.get('.ledger-tag').text()).toBe('Provento')
@@ -255,7 +285,6 @@ describe('HoldingLedgerTable', () => {
     expect(item.get('[data-testid="ledger-amount"]').text()).toBe('R$ 165,00')
     expect(item.find('[data-testid="ledger-costs"]').exists()).toBe(false)
     expect(item.find('[data-testid="ledger-result"]').exists()).toBe(false)
-    expect(item.find('button').exists()).toBe(false)
   })
 
   describe('the line below the list', () => {

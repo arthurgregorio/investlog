@@ -20,18 +20,27 @@ export interface ConfirmOptions {
   confirmText: string
   danger?: boolean
   onConfirm: () => void | Promise<void>
+  onCancel?: () => void
 }
 
 export function useConfirmDialog() {
   const dialog = useDialog()
 
-  function confirm({ title, message, confirmText, danger = true, onConfirm }: ConfirmOptions) {
+  function confirm({
+    title,
+    message,
+    confirmText,
+    danger = true,
+    onConfirm,
+    onCancel,
+  }: ConfirmOptions) {
     dialog.confirm({
       title,
       message,
       confirmText,
       cancelText: 'Cancelar',
       onConfirm,
+      ...(onCancel ? { onCancel } : {}),
       ...(danger ? { type: 'is-danger', hasIcon: true } : {}),
     })
   }

@@ -26,6 +26,8 @@ const purchase: WalletLedgerEntry = {
   cashUsed: null,
   newMoney: null,
   cashBalance: 0,
+  incomeType: null,
+  tax: null,
 }
 
 function pageOf(rows: WalletLedgerEntry[], totalElements = rows.length) {
