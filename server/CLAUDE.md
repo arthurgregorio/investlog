@@ -116,6 +116,7 @@ layout — `<feature>/<Controller>.kt` plus `services/`, `repositories/` and `re
 | `stockholdings`, `cryptoholdings`, `fundholdings` | The three holding kinds — see **Holdings** |
 | `holdingsoverview` | `GET /holdings`, the paginated cross-kind view |
 | `results` | Withdrawals, `finances.results`, and the average-cost exit math — see **Results and withdrawals** |
+| `stockincome` | Dividends, JCP and FII distributions on stock holdings, `finances.stock_income` — see **Stock income** |
 | `walletmoves` | Relocating holdings between wallets and `finances.wallet_moves` — see **Wallet moves** |
 | `reinvestments` | Exiting one holding into another and `finances.reinvestments` — see **Reinvestments** |
 | `walletdetail` | `GET /wallets/{id}/detail`, the per-wallet dashboard payload — see **Wallet detail** |
@@ -189,7 +190,7 @@ In detail:
   `finances.capital_timeline` (issue #509). Each row is one event in its wallet's currency, split
   into `own_money_amount` and `reinvested_profit_amount`. Own money is a purchase's `new_money`
   from the cash replay, plus transfers in, minus transfers out and bank withdrawals. Reinvested
-  profit is every exit's `profit`. Two corrections keep the total exact: a reinvestment adds its
+  profit is every exit's `profit` and every stock payment's `net_amount`, on its `income_date`. Two corrections keep the total exact: a reinvestment adds its
   lot's `purchase_amount` and takes away its exit's net amount, and a move's lot counts only when
   it has a `purchase_amount`, which is only true of lots written before that column existed.
   Summed over a user's wallets, the last point equals `totalCostBasis + totalCash` to the cent.
@@ -215,7 +216,7 @@ In detail:
   last `wallet_daily_snapshots` row in that month, converted at today's rates). The current month's
   `result` is the live `lifetimeResult`, and `marketValued` marks the points whose result includes a
   snapshot gain. `GET /overview/month` is the current month's contributions and realized profit (the
-  last two series points apart), the live `totalGain` against each wallet's last snapshot before the
+  last two series points apart), `income`, the month's net stock payments, already inside that profit, the live `totalGain` against each wallet's last snapshot before the
   month (else its first in the month), and the best and worst stock or crypto holding by price change
   since the same baseline in `finances.holding_daily_snapshots`, which `WalletSnapshotService` fills
   for every active holding alongside the wallet rows. "Today" is the `Clock` bean in
@@ -245,13 +246,19 @@ In detail:
 
 A wallet whose holdings have all been completed reports the same shape as an empty wallet — `holdingCount` 0, `totalInvested` 0, a null `currentValue` — because `wallet_totals` has no row for such a wallet and `WalletRepository` LEFT JOINs it. That is the intended outcome, and the wallets view already renders that shape.
 
-`GET /private/v1/results/summary` sums every `finances.results` row, reinvestments included, into totals in the user's preferred currency, optionally restricted to a `from`/`to` range on `result_date`. Conversion goes through `CurrencyRateRepository.findRateOrAnchor`, the same lookup `OverviewRepository` uses, and the controller calls `ResultRepository` directly because there is no work to do between the query and the response.
+`GET /private/v1/results/summary` sums every `finances.results` row, reinvestments included, into totals in the user's preferred currency, optionally restricted to a `from`/`to` range on `result_date`. Stock payments are summed by a second query over `income_date`, never joined to results: `totalIncome` is their net, `totalProfit` includes it and `totalTaxes` includes their tax, while `totalWithdrawn`, `totalNetReceived`, `totalFees` and `exitCount` stay exits only. Conversion goes through `CurrencyRateRepository.findRateOrAnchor`, the same lookup `OverviewRepository` uses, and the controller calls `ResultRepository` directly because there is no work to do between the query and the response.
+
+### Stock income
+
+`stockincome` records what a stock or FII pays (issue #687, umbrella #663). A row of `finances.stock_income` is a `DIVIDEND`, `INTEREST_ON_EQUITY` or `DISTRIBUTION` with a gross amount, the tax withheld and a generated `net_amount`. It is profit and cash on its `income_date` and nothing else: quantity, average price, cost basis and the holding's gain do not change, so no view over the holdings reads it.
+
+`POST`/`PUT`/`DELETE /private/v1/wallets/{walletId}/stock-holdings/{holdingId}/income` manage one payment, `POST /private/v1/income` records 1 to 100 of them in one transaction, `GET /private/v1/income` pages them all newest first and `GET /private/v1/income/holdings` lists every stock holding the user owns, sold ones included. No admin role is needed, and frozen and `COMPLETED` holdings take payments. A date after today (the `Clock` bean in `America/Sao_Paulo`) is refused. A batch with any wrong line saves nothing and answers 400 with `lineErrors: [{index, message}]`, so its lines are validated in `StockIncomeService` rather than by `@Valid`. Deleting a holding cascades its payments.
 
 ### Wallet moves
 
 `walletmoves` relocates holdings between two wallets of the same kind and currency (issue #245). `POST /private/v1/wallets/{originWalletId}/moves` takes a destination and a list of holdings, each with an optional `quantity`; `GET /private/v1/wallets/{walletId}/moves` pages the audit rows in and out of a wallet. A move is not an exit: it writes no `finances.results` row and works entirely through the lot, contribution and holding tables, so neither view needs to know about it.
 
-**A holding that has withdrawals is never deleted by a move.** `finances.results` cascades on holding delete, so the spec's merge (reattach the lots, delete the origin) is only used when the origin has no results. Otherwise `WalletMoveService` takes the moved quantity out at the net average from `holdings_overview` — shrinking the origin's lots and rescaling their prices so the cost drops by exactly `average × moved` — and a fully-moved origin is marked `COMPLETED` in place. The decision and its reasoning are on #245.
+**A holding that has withdrawals or payments is never deleted by a move.** `finances.results` cascades on holding delete, so the spec's merge (reattach the lots, delete the origin) is only used when the origin has no results. Otherwise `WalletMoveService` takes the moved quantity out at the net average from `holdings_overview` — shrinking the origin's lots and rescaling their prices so the cost drops by exactly `average × moved` — and a fully-moved origin is marked `COMPLETED` in place. The decision and its reasoning are on #245. An origin with payments and no withdrawals keeps its cost untouched: a whole move into a matching holding reattaches its lots and then completes the origin instead of deleting it, because `finances.stock_income` cascades too.
 
 `finances.wallet_moves` stores the holdings by external id with no FK and snapshots their name and ticker, because a merge deletes the origin holding; its wallet FKs are `SET NULL`, so deleting an emptied origin wallet keeps the move in the destination's history.
 
@@ -291,7 +298,7 @@ This one earns its `@Service`. `WalletDetailService` runs three repository queri
 
 ### Wallet ledger
 
-`walletledger` serves `GET /private/v1/wallets/{walletId}/ledger`, the paginated feed behind the wallet detail's Movimentações tab (issue #462). Each row is one event read from `finances.wallet_ledger`, a `UNION ALL` view over what is already stored: `PURCHASE` from the two lot tables, `CONTRIBUTION` from `fund_contributions`, `WITHDRAWAL` and `REINVESTMENT` from `finances.results`, `MOVE_IN` / `MOVE_OUT` from `finances.wallet_moves`, one branch per side, and `TRANSFER_IN` / `TRANSFER_OUT` / `CASH_WITHDRAWAL` from the two cash tables (#508), whose `counterpart_name` is the other wallet or the bank. Rows come newest first, ordered by `event_date`, then `created_at`, then `event_id`, so pages stay stable. `WalletLedgerService` joins each page to the wallet's cash replay: purchases and contributions get `cashUsed` / `newMoney`, and every row gets `cashBalance` — the replay's balance for a cash event, otherwise the balance as of the row's date and `created_at`.
+`walletledger` serves `GET /private/v1/wallets/{walletId}/ledger`, the paginated feed behind the wallet detail's Movimentações tab (issue #462). Each row is one event read from `finances.wallet_ledger`, a `UNION ALL` view over what is already stored: `PURCHASE` from the two lot tables, `CONTRIBUTION` from `fund_contributions`, `WITHDRAWAL` and `REINVESTMENT` from `finances.results`, `INCOME` from `finances.stock_income` (its `amount` is the net, and `income_type` and `tax` are set only on these rows), `MOVE_IN` / `MOVE_OUT` from `finances.wallet_moves`, one branch per side, and `TRANSFER_IN` / `TRANSFER_OUT` / `CASH_WITHDRAWAL` from the two cash tables (#508), whose `counterpart_name` is the other wallet or the bank. Rows come newest first, ordered by `event_date`, then `created_at`, then `event_id`, so pages stay stable. `WalletLedgerService` joins each page to the wallet's cash replay: purchases and contributions get `cashUsed` / `newMoney`, and every row gets `cashBalance` — the replay's balance for a cash event, otherwise the balance as of the row's date and `created_at`.
 
 **The view has no status filter.** The events of `COMPLETED` holdings are the reason it exists: once a holding is fully exited it leaves the investments list, and the ledger is the only place its purchases and withdrawals still show. Only a holding deleted outright drops out, because its lots, contributions and results cascade with it.
 
@@ -299,7 +306,7 @@ This one earns its `@Service`. `WalletDetailService` runs three repository queri
 
 ### Wallet cash
 
-`cash` gives every wallet a cash balance in its own currency (issue #508). It belongs to no strategy and is never a holding. **It is replayed, not stored**: `finances.wallet_cash_replay(wallet_id)`, a `plpgsql` set-returning function, walks the wallet's events in date order (credits before debits on the same date, then `created_at`, then id) and returns each one with the running `balance`. A `WITHDRAWAL` result and a transfer in credit the balance. A transfer out and a bank withdrawal debit their whole amount. A purchase lot or contribution takes `min(balance, amount)` as its `cash_used`, and the rest is `new_money`. **The balance is kept in whole cents** (issue #563): lot amounts are quantity × price and cross-currency transfers amount × rate, so the replay rounds the running balance to two decimals after every event, and a purchase whose `new_money` would round to zero is paid entirely from cash. Without that, a wallet emptied by a purchase kept a fraction of a cent that every `cash > 0` check read as cash, and the own-money series picked up sub-cent amounts. Storing a running total would go wrong on every backdated entry, and reconciliation registers 2025 transfers on purpose. `finances.wallet_cash` is the last balance per wallet. `WalletRepository`, `WalletDetailService` and `OverviewRepository.findSummary` add it to the current value, never to the gain.
+`cash` gives every wallet a cash balance in its own currency (issue #508). It belongs to no strategy and is never a holding. **It is replayed, not stored**: `finances.wallet_cash_replay(wallet_id)`, a `plpgsql` set-returning function, walks the wallet's events in date order (credits before debits on the same date, then `created_at`, then id) and returns each one with the running `balance`. A `WITHDRAWAL` result, a stock payment (`INCOME`, its net amount) and a transfer in credit the balance. A transfer out and a bank withdrawal debit their whole amount. A purchase lot or contribution takes `min(balance, amount)` as its `cash_used`, and the rest is `new_money`. **The balance is kept in whole cents** (issue #563): lot amounts are quantity × price and cross-currency transfers amount × rate, so the replay rounds the running balance to two decimals after every event, and a purchase whose `new_money` would round to zero is paid entirely from cash. Without that, a wallet emptied by a purchase kept a fraction of a cent that every `cash > 0` check read as cash, and the own-money series picked up sub-cent amounts. Storing a running total would go wrong on every backdated entry, and reconciliation registers 2025 transfers on purpose. `finances.wallet_cash` is the last balance per wallet. `WalletRepository`, `WalletDetailService` and `OverviewRepository.findSummary` add it to the current value, never to the gain.
 
 **Only `origin = 'PURCHASE'` lots and contributions spend cash.** `lot_origin` on `stock_lots`, `crypto_lots` and `fund_contributions` marks the ones `ReinvestmentRepository` (`REINVESTMENT`) and `MovableHoldingRepository` (`MOVE`) write. A reinvestment's result and its destination lot both stay out of the replay, so it leaves no cash behind and counts nothing twice. Rows written before the column existed were tagged by matching `created_at` with their reinvestment or move row, since both are inserted in one transaction.
 
@@ -309,9 +316,10 @@ This one earns its `@Service`. `WalletDetailService` runs three repository queri
 - a new transfer or bank withdrawal (400, "Maior que o caixa disponível em …");
 - deleting a transfer the destination already spent (409);
 - undoing a resgate whose cash left (`WithdrawalService.deleteWithdrawal`, 409);
-- a move that carries a holding's results away from cash that was already sent on (`WalletMoveService`, 400).
+- editing or deleting a payment whose cash left (`StockIncomeService`, 409);
+- a move that carries a holding's results or payments away from cash that was already sent on (`WalletMoveService`, 400).
 
-`GET /cash-reconciliation` lists the wallets with `cash_reconciled = FALSE` and cash above zero. Each entry carries the resgates credited since the balance was last zero, and a suggestion: the purchase in another wallet, 0–30 days after the first source, whose new money converted at current rates is closest to the cash, within 25%. The migration flagged every wallet holding cash on release. `POST /wallets/{id}/cash-reconciliation` ("Continua em caixa") clears the flag, and a wallet whose cash reaches zero simply drops off the list.
+`GET /cash-reconciliation` lists the wallets with `cash_reconciled = FALSE` and cash above zero. Each entry carries the resgates and payments credited since the balance was last zero (`type` tells them apart, and `resultId` is the payment's id for an `INCOME` source), and a suggestion: the purchase in another wallet, 0–30 days after the first source, whose new money converted at current rates is closest to the cash, within 25%. The migration flagged every wallet holding cash on release. `POST /wallets/{id}/cash-reconciliation` ("Continua em caixa") clears the flag, and a wallet whose cash reaches zero simply drops off the list.
 
 ### Investment report PDF
 

@@ -1,5 +1,6 @@
 package br.com.investlog.server.walletledger.repositories
 
+import br.com.investlog.server.jooq.finances.enums.IncomeType
 import br.com.investlog.server.walletledger.rest.payloads.WalletLedgerEventType
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -22,4 +23,6 @@ data class WalletLedgerRow(
     val originalAmount: BigDecimal?,
     val originalCurrency: String?,
     val rate: BigDecimal?,
+    val incomeType: IncomeType?,
+    val tax: BigDecimal?,
 )

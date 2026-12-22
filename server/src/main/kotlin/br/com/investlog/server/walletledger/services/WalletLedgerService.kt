@@ -56,6 +56,8 @@ class WalletLedgerService(
             originalAmount = originalAmount,
             originalCurrency = originalCurrency,
             rate = rate,
+            incomeType = incomeType,
+            tax = tax,
             cashUsed = cashEvent?.cashUsed,
             newMoney = cashEvent?.newMoney,
             cashBalance = cashBalance,

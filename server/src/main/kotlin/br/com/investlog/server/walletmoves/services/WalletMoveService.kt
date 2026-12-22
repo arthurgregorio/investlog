@@ -61,7 +61,7 @@ class WalletMoveService(
 
         cashService.shortfallOf(origin.id)?.let { shortfall ->
             throw InvalidWalletMoveException(
-                "O caixa dos resgates desse investimento já saiu da carteira de origem em " +
+                "O caixa dos resgates e proventos desse investimento já saiu da carteira de origem em " +
                     "${shortfall.date.format(DATE_FORMAT)}. Exclua a transferência ou o saque antes de mover."
             )
         }
@@ -117,7 +117,11 @@ class WalletMoveService(
             if (holding.kind == WalletKind.FUNDS) {
                 movableHoldingRepository.transferFundCurrentValue(holding, match)
             }
-            movableHoldingRepository.delete(holding)
+            if (holding.hasIncome) {
+                movableHoldingRepository.markCompleted(holding)
+            } else {
+                movableHoldingRepository.delete(holding)
+            }
             return match
         }
 

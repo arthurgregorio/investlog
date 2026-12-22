@@ -1,5 +1,6 @@
 package br.com.investlog.server.walletledger.rest.payloads
 
+import br.com.investlog.server.jooq.finances.enums.IncomeType
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
@@ -19,6 +20,8 @@ data class WalletLedgerEntryResponse(
     val originalAmount: BigDecimal?,
     val originalCurrency: String?,
     val rate: BigDecimal?,
+    val incomeType: IncomeType?,
+    val tax: BigDecimal?,
     val cashUsed: BigDecimal?,
     val newMoney: BigDecimal?,
     val cashBalance: BigDecimal,

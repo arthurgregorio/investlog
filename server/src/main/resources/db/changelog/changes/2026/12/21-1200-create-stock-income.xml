@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="21-1200-1" author="${claude}">
+        <sql>
+            CREATE TYPE finances.income_type AS ENUM ('DIVIDEND', 'INTEREST_ON_EQUITY', 'DISTRIBUTION');
+
+            CREATE TABLE finances.stock_income (
+                id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                external_id UUID NOT NULL DEFAULT gen_random_uuid() UNIQUE,
+                stock_holding_id BIGINT NOT NULL REFERENCES finances.stock_holdings(id) ON DELETE CASCADE,
+                income_type finances.income_type NOT NULL,
+                income_date DATE NOT NULL,
+                gross_amount NUMERIC NOT NULL CHECK (gross_amount > 0),
+                tax NUMERIC NOT NULL DEFAULT 0 CHECK (tax >= 0),
+                net_amount NUMERIC GENERATED ALWAYS AS (gross_amount - tax) STORED,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                CONSTRAINT stock_income_tax_below_gross CHECK (tax &lt; gross_amount)
+            );
+            CREATE INDEX idx_stock_income_stock_holding_id ON finances.stock_income (stock_holding_id);
+            CREATE INDEX idx_stock_income_income_date ON finances.stock_income (income_date);
+        </sql>
+        <rollback>
+            <sql>
+                DROP TABLE finances.stock_income;
+                DROP TYPE finances.income_type;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="21-1200-2" author="${claude}">
+        <sqlFile path="21-1200-wallet-cash-replay-income.sql"
+                 relativeToChangelogFile="true"
+                 splitStatements="false"/>
+        <rollback>
+            <sqlFile path="../11/08-1000-wallet-cash-replay-whole-cents.sql"
+                     relativeToChangelogFile="true"
+                     splitStatements="false"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="21-1200-3" author="${claude}">
+        <sqlFile path="21-1200-capital-timeline-income.sql"
+                 relativeToChangelogFile="true"
+                 splitStatements="true"/>
+        <rollback>
+            <sqlFile path="21-1200-capital-timeline-rollback.sql"
+                     relativeToChangelogFile="true"
+                     splitStatements="true"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="21-1200-4" author="${claude}">
+        <sqlFile path="21-1200-wallet-ledger-income.sql"
+                 relativeToChangelogFile="true"
+                 splitStatements="true"/>
+        <rollback>
+            <sqlFile path="../10/25-1000-wallet-ledger-with-cash.sql"
+                     relativeToChangelogFile="true"
+                     splitStatements="true"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
