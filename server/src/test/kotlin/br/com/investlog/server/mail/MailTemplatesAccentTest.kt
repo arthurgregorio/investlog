@@ -2,6 +2,7 @@ package br.com.investlog.server.mail
 
 import br.com.investlog.server.mail.services.MailTheme
 import br.com.investlog.server.notifications.services.FrozenHoldingAlertLine
+import br.com.investlog.server.notifications.services.MaturityAlertLine
 import br.com.investlog.server.profile.rest.payloads.AccentColor
 import org.thymeleaf.context.Context
 import java.io.File
@@ -45,6 +46,30 @@ class MailTemplatesAccentTest {
         assertTrue(html.contains(Regex("""class="mail-desktop"[^>]*>R\$ 11\.120,00</td>""")), html)
         assertTrue(html.contains(Regex("""class="mail-phone"[^>]*>.*R\$ 11\.120,00""", RegexOption.DOT_MATCHES_ALL)), html)
         assertNoTealGreen("frozen-holdings-positive")
+    }
+
+    @Test
+    fun `the fund maturity mail paints the button and the links in the recipient brand color and moves the value on a phone`() {
+        val html = render(
+            "fund-maturity",
+            mapOf(
+                "title" to "1 fundo vence hoje e 1 vence em 30 dias",
+                "lines" to listOf(
+                    maturityLine(currentValue = "R$ 8.420,00", daysToMaturity = "hoje", maturesToday = true),
+                    maturityLine(currentValue = "R$ 10.845,00", daysToMaturity = "em 30 dias", maturesToday = false),
+                ),
+            ),
+        )
+
+        assertTrue(html.contains("background-color: $YELLOW_BRAND; border-radius: 8px"), html)
+        assertTrue(html.contains("color: $YELLOW_BRAND; text-decoration: underline"), html)
+        assertTrue(html.contains("""href="https://investlog.example.com/investments?filter=FUNDS""""), html)
+        assertTrue(html.contains("""href="https://investlog.example.com/notifications""""), html)
+        assertTrue(html.contains("""<span style="font-size: 12px; font-weight: 700; color: #1d273b;">hoje</span>"""), html)
+        assertTrue(html.contains("""<span style="font-size: 12px; color: #5f6b7a;">em 30 dias</span>"""), html)
+        assertTrue(html.contains(Regex("""class="mail-desktop"[^>]*>R\$ 8\.420,00</td>""")), html)
+        assertTrue(html.contains(Regex("""class="mail-phone"[^>]*><span>R\$ 8\.420,00</span>""")), html)
+        assertNoTealGreen("fund-maturity")
     }
 
     @Test
@@ -111,6 +136,16 @@ class MailTemplatesAccentTest {
 
         return mailTemplateEngine.process(templateName, context)
     }
+
+    private fun maturityLine(currentValue: String, daysToMaturity: String, maturesToday: Boolean) = MaturityAlertLine(
+        badge = "LCA",
+        title = "LCA 96% CDI",
+        subtitle = "Fundos · Renda Fixa",
+        currentValue = currentValue,
+        maturityDate = "21/12/2026",
+        daysToMaturity = daysToMaturity,
+        maturesToday = maturesToday,
+    )
 
     private fun assertNoTealGreen(templateName: String) {
         val source = checkNotNull(javaClass.getResource("/templates/mail/$templateName.html")).readText()

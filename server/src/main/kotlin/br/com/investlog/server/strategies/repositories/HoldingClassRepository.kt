@@ -1,5 +1,6 @@
 package br.com.investlog.server.strategies.repositories
 
+import br.com.investlog.server.fundholdings.services.MaturityCalendar
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
@@ -17,7 +18,10 @@ import java.math.BigDecimal
 import java.util.UUID
 
 @Repository
-class HoldingClassRepository(private val dsl: DSLContext) {
+class HoldingClassRepository(
+    private val dsl: DSLContext,
+    private val maturityCalendar: MaturityCalendar,
+) {
 
     private data class HoldingTable(
         val table: Table<*>,
@@ -70,6 +74,7 @@ class HoldingClassRepository(private val dsl: DSLContext) {
             overview.NAME,
             overview.TYPE_LABEL,
             overview.SEGMENT_LABEL,
+            overview.MATURITY_DATE,
             overview.FROZEN,
             holdingClasses.CLASS_TARGET_PERCENTAGE,
         )
@@ -91,6 +96,8 @@ class HoldingClassRepository(private val dsl: DSLContext) {
                 name = record.get(overview.NAME)!!,
                 typeLabel = record.get(overview.TYPE_LABEL),
                 segmentLabel = record.get(overview.SEGMENT_LABEL),
+                maturityDate = record.get(overview.MATURITY_DATE),
+                daysToMaturity = maturityCalendar.daysTo(record.get(overview.MATURITY_DATE)),
                 frozen = record.get(overview.FROZEN)!!,
                 targetPercentage = record.get(holdingClasses.CLASS_TARGET_PERCENTAGE),
                 effectiveTargetPercentage = effective[index],

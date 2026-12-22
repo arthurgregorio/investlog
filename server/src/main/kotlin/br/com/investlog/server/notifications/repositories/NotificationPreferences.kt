@@ -9,6 +9,8 @@ data class NotificationPreferences(
     val monthEndReportEnabled: Boolean,
     val frozenAlertEnabled: Boolean,
     val frozenAlertMinimumGainPercentage: BigDecimal,
+    val maturityAlertEnabled: Boolean,
+    val maturityAlertDaysBefore: Int,
 ) {
 
     companion object {
@@ -17,6 +19,8 @@ data class NotificationPreferences(
             monthEndReportEnabled = true,
             frozenAlertEnabled = true,
             frozenAlertMinimumGainPercentage = BigDecimal("1.00"),
+            maturityAlertEnabled = true,
+            maturityAlertDaysBefore = 30,
         )
 
         fun from(record: NotificationPreferencesRecord?): NotificationPreferences =
@@ -28,6 +32,8 @@ data class NotificationPreferences(
                     monthEndReportEnabled = record.monthEndReportEnabled!!,
                     frozenAlertEnabled = record.frozenAlertEnabled!!,
                     frozenAlertMinimumGainPercentage = record.frozenAlertMinimumGainPercentage!!,
+                    maturityAlertEnabled = record.maturityAlertEnabled!!,
+                    maturityAlertDaysBefore = record.maturityAlertDaysBefore!!,
                 )
             }
     }

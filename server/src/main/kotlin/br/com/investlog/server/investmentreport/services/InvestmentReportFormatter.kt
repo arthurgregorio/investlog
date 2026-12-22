@@ -5,6 +5,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Currency
@@ -64,6 +65,11 @@ class InvestmentReportFormatter(private val displayCurrency: String) {
         "1 ${exchangeRate.currency} = ${currencySymbol()} ${rateFormat.format(exchangeRate.rate)}"
 
     fun date(dateTime: ZonedDateTime): String = dateTime.format(DATE_FORMAT)
+
+    fun maturity(maturityDate: LocalDate, generatedAt: ZonedDateTime): String {
+        val label = if (maturityDate.isBefore(generatedAt.toLocalDate())) "vencido em" else "vence em"
+        return "· $label ${maturityDate.format(DATE_FORMAT)}"
+    }
 
     fun time(dateTime: ZonedDateTime): String = dateTime.format(TIME_FORMAT)
 

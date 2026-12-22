@@ -1,5 +1,6 @@
 package br.com.investlog.server.fundholdings.rest
 
+import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingMaturityDateRequest
 import br.com.investlog.server.fundholdings.services.FundHoldingService
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionCreateRequest
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionResponse
@@ -61,6 +62,14 @@ class FundHoldingController(
         @RequestBody request: HoldingSegmentRequest,
     ): ResponseEntity<FundHoldingResponse> =
         ResponseEntity.ok(service.updateSegment(walletId, holdingId, request))
+
+    @PutMapping("/{holdingId}/maturity-date")
+    fun updateMaturityDate(
+        @PathVariable walletId: UUID,
+        @PathVariable holdingId: UUID,
+        @RequestBody request: FundHoldingMaturityDateRequest,
+    ): ResponseEntity<FundHoldingResponse> =
+        ResponseEntity.ok(service.updateMaturityDate(walletId, holdingId, request))
 
     @PutMapping("/{holdingId}/class")
     fun updateClass(

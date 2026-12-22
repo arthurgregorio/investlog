@@ -38,6 +38,8 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
         assertTrue(response.monthEndReportEnabled)
         assertTrue(response.frozenAlertEnabled)
         assertEquals("1.00", response.frozenAlertMinimumGainPercentage.toPlainString())
+        assertTrue(response.maturityAlertEnabled)
+        assertEquals(30, response.maturityAlertDaysBefore)
         assertFalse(response.emailConfigured)
     }
 
@@ -46,13 +48,15 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     fun `saving the preferences returns and persists them`() {
 
         val saved = savePreferences(
-            """{"periodicReportFrequency":"WEEKLY","monthEndReportEnabled":false,"frozenAlertEnabled":false,"frozenAlertMinimumGainPercentage":5}"""
+            """{"periodicReportFrequency":"WEEKLY","monthEndReportEnabled":false,"frozenAlertEnabled":false,"frozenAlertMinimumGainPercentage":5,"maturityAlertEnabled":false,"maturityAlertDaysBefore":15}"""
         )
 
         assertEquals(PeriodicReportFrequency.WEEKLY, saved.periodicReportFrequency)
         assertFalse(saved.monthEndReportEnabled)
         assertFalse(saved.frozenAlertEnabled)
         assertEquals("5.00", saved.frozenAlertMinimumGainPercentage.toPlainString())
+        assertFalse(saved.maturityAlertEnabled)
+        assertEquals(15, saved.maturityAlertDaysBefore)
         assertEquals(saved, findPreferences())
     }
 
@@ -61,7 +65,7 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     fun `saving again replaces the previous preferences`() {
 
         savePreferences(
-            """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":0}"""
+            """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":0,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}"""
         )
 
         val response = findPreferences()
@@ -70,6 +74,8 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
         assertTrue(response.monthEndReportEnabled)
         assertTrue(response.frozenAlertEnabled)
         assertEquals(0, response.frozenAlertMinimumGainPercentage.compareTo(BigDecimal.ZERO))
+        assertTrue(response.maturityAlertEnabled)
+        assertEquals(30, response.maturityAlertDaysBefore)
     }
 
     @Test
@@ -77,13 +83,13 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     fun `the minimum gain accepts both ends of the range with two decimals`() {
 
         val highest = savePreferences(
-            """{"periodicReportFrequency":"BIWEEKLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":100.00}"""
+            """{"periodicReportFrequency":"BIWEEKLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":100.00,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}"""
         )
 
         assertEquals("100.00", highest.frozenAlertMinimumGainPercentage.toPlainString())
 
         val withTwoDecimals = savePreferences(
-            """{"periodicReportFrequency":"BIWEEKLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":2.35}"""
+            """{"periodicReportFrequency":"BIWEEKLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":2.35,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}"""
         )
 
         assertEquals("2.35", withTwoDecimals.frozenAlertMinimumGainPercentage.toPlainString())
@@ -113,7 +119,7 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
         restTestClient.put()
             .uri(PREFERENCES_URI)
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"periodicReportFrequency":"HOURLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1}""")
+            .body("""{"periodicReportFrequency":"HOURLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}""")
             .exchange()
             .expectStatus().isBadRequest()
     }
@@ -146,7 +152,7 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
             .uri(PREFERENCES_URI)
             .header("Cookie", cookie)
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"periodicReportFrequency":"DAILY","monthEndReportEnabled":false,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":3.5}""")
+            .body("""{"periodicReportFrequency":"DAILY","monthEndReportEnabled":false,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":3.5,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}""")
             .exchange()
             .expectStatus().isOk()
             .expectBody()
@@ -188,6 +194,27 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
         assertFalse(findPreferences().emailConfigured)
     }
 
+    @Test
+    @Order(12)
+    fun `the maturity reminder accepts both ends of the range`() {
+        assertEquals(1, savePreferences(preferencesWithDaysBefore("1")).maturityAlertDaysBefore)
+        assertEquals(365, savePreferences(preferencesWithDaysBefore("365")).maturityAlertDaysBefore)
+    }
+
+    @Test
+    @Order(13)
+    fun `a maturity reminder outside 1 to 365 days is rejected and keeps the saved value`() {
+
+        for (daysBefore in listOf("-1", "0", "366")) {
+            reject(preferencesWithDaysBefore(daysBefore), "maturityAlertDaysBefore deve estar entre 1 e 365")
+        }
+
+        assertEquals(365, findPreferences().maturityAlertDaysBefore)
+    }
+
+    private fun preferencesWithDaysBefore(daysBefore: String): String =
+        """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1,"maturityAlertEnabled":true,"maturityAlertDaysBefore":$daysBefore}"""
+
     private fun findPreferences(): NotificationPreferencesResponse =
         restTestClient.get()
             .uri(PREFERENCES_URI)
@@ -206,11 +233,16 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
             .returnResult<NotificationPreferencesResponse>()
             .responseBody!!
 
-    private fun rejectMinimumGain(minimumGain: String, message: String) {
+    private fun rejectMinimumGain(minimumGain: String, message: String) = reject(
+        """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":$minimumGain,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}""",
+        message,
+    )
+
+    private fun reject(body: String, message: String) {
         val response = restTestClient.put()
             .uri(PREFERENCES_URI)
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":$minimumGain}""")
+            .body(body)
             .exchange()
             .expectStatus().isBadRequest()
             .returnResult<Map<String, Any?>>()
