@@ -8,6 +8,7 @@ defineProps<{
 const emit = defineEmits<{
   'update-price': []
   'edit-tags': []
+  'edit-maturity': []
   withdraw: []
   reinvest: []
   move: []
@@ -46,6 +47,14 @@ const emit = defineEmits<{
       @click="emit('edit-tags')"
     >
       <b-icon icon="tag-outline" size="is-small" /> Editar tags
+    </b-dropdown-item>
+    <b-dropdown-item
+      v-if="isFund"
+      aria-role="listitem"
+      data-testid="holding-edit-maturity"
+      @click="emit('edit-maturity')"
+    >
+      <b-icon icon="calendar-edit" size="is-small" /> Editar vencimento
     </b-dropdown-item>
     <b-dropdown-item
       aria-role="listitem"

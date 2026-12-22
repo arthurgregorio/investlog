@@ -3,6 +3,7 @@ package br.com.investlog.server.walletmoves.repositories
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.util.UUID
 
 data class MovableHolding(
@@ -14,6 +15,7 @@ data class MovableHolding(
     val ticker: String?,
     val typeId: Long?,
     val segmentId: Long?,
+    val maturityDate: LocalDate?,
     val currentPrice: BigDecimal?,
     val currentValue: BigDecimal?,
     val quantity: BigDecimal?,

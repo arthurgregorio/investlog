@@ -213,8 +213,6 @@ async function save() {
                     v-model="strategyClass.targetPercentage"
                     size="is-small"
                     expanded
-                    min="0"
-                    max="100"
                     custom-class="has-text-right"
                     aria-label="Meta da classe"
                     data-testid="class-target"

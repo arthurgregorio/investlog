@@ -7,6 +7,7 @@ import TickerBadge from '@/components/ui/TickerBadge.vue'
 import { strategiesApi } from '@/api/strategies'
 import { useStrategiesStore } from '@/stores/strategies'
 import { badgeColor } from '@/utils/walletTypes'
+import { maturityDateText } from '@/utils/maturity'
 import { holdingCountLabel } from '@/utils/allocationLabels'
 import type { ClassHolding } from '@/types'
 
@@ -90,6 +91,10 @@ onMounted(async () => {
 
 function displayName(holding: ClassHolding): string {
   return holding.ticker ?? holding.name
+}
+
+function secondLine(holding: ClassHolding): string {
+  return [maturityDateText(holding), holding.walletName].filter(Boolean).join(' · ')
 }
 
 async function submit() {
@@ -177,7 +182,7 @@ async function submit() {
         />
         <div class="move-item-meta">
           <div class="t-ticker">{{ displayName(holding) }}</div>
-          <div class="t-name">{{ holding.walletName }}</div>
+          <div class="t-name">{{ secondLine(holding) }}</div>
         </div>
       </div>
     </div>

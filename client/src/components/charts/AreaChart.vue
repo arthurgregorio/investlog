@@ -137,6 +137,7 @@ function buildOptions(lo: number, hi: number, stacked: boolean): ChartOptions<'l
         ticks: {
           maxRotation: 0,
           autoSkip: true,
+          autoSkipPadding: 24,
           maxTicksLimit: 6,
           color: textMutedColor,
           font: { size: 11.5 },

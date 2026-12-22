@@ -115,7 +115,13 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
             .expectStatus().isCreated()
     }
 
-    private fun createFundHolding(walletId: UUID, name: String, contribution: String, currentValue: String): UUID =
+    private fun createFundHolding(
+        walletId: UUID,
+        name: String,
+        contribution: String,
+        currentValue: String,
+        maturityDate: String? = null,
+    ): UUID =
         restTestClient.post()
             .uri("/private/v1/wallets/$walletId/fund-holdings")
             .contentType(MediaType.APPLICATION_JSON)
@@ -125,6 +131,7 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
                   "typeId":"$fundTypeId",
                   "name":"$name",
                   "currentValue":$currentValue,
+                  "maturityDate":${maturityDate?.let { date -> "\"$date\"" }},
                   "contribution":{"contributionDate":"2024-01-10","amount":$contribution}
                 }
                 """.trimIndent()
@@ -723,6 +730,52 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.title").isEqualTo("Erro de validação")
             .jsonPath("$.errors[0]").isEqualTo("O investimento é obrigatório")
+    }
+
+    @Test
+    @Order(25)
+    fun `a fund merges into a same-named fund only when both share the maturity date or have none`() {
+        val name = "CDB 118% CDI"
+        val destination = createWallet("Destino Vencimento", "funds")
+        createFundHolding(destination, name, "1000", "1000", "2027-05-18")
+
+        fun moveFund(contribution: String, maturityDate: String?) {
+            val origin = createWallet("Origem Vencimento $contribution", "funds")
+            val holdingId = createFundHolding(origin, name, contribution, contribution, maturityDate)
+            move(origin, """{"destinationWalletId":"$destination","items":[{"holdingId":"$holdingId"}]}""")
+                .expectStatus().isCreated()
+        }
+
+        moveFund("200", "2029-05-18")
+        assertEquals(mapOf<String?, String>("2027-05-18" to "1000.00", "2029-05-18" to "200.00"), activeCostByMaturity(destination, name))
+
+        moveFund("30", null)
+        assertEquals(
+            mapOf("2027-05-18" to "1000.00", "2029-05-18" to "200.00", null to "30.00"),
+            activeCostByMaturity(destination, name),
+        )
+
+        moveFund("500", "2027-05-18")
+        moveFund("7", null)
+        assertEquals(
+            mapOf("2027-05-18" to "1500.00", "2029-05-18" to "200.00", null to "37.00"),
+            activeCostByMaturity(destination, name),
+        )
+        assertEquals(3, positions(destination, name).size)
+    }
+
+    private fun activeCostByMaturity(walletId: UUID, name: String): Map<String?, String> {
+        val overview = HOLDINGS_OVERVIEW.`as`("overview")
+
+        return dsl.select(overview.MATURITY_DATE, overview.COST_BASIS)
+            .from(overview)
+            .where(overview.WALLET_EXTERNAL_ID.eq(walletId))
+            .and(overview.NAME.eq(name))
+            .and(overview.STATUS.eq(HoldingStatus.ACTIVE))
+            .fetch()
+            .associate { record ->
+                record.get(overview.MATURITY_DATE)?.toString() to record.get(overview.COST_BASIS)!!.setScale(2).toPlainString()
+            }
     }
 
     private data class Classification(val typeLabel: String?, val segmentLabel: String?)

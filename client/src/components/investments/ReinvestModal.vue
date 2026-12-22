@@ -6,6 +6,7 @@ import DateInput from '@/components/ui/DateInput.vue'
 import ReinvestDestinationSelect from '@/components/investments/ReinvestDestinationSelect.vue'
 import { useReinvestForm } from '@/composables/useReinvestForm'
 import { holdingDisplayName } from '@/utils/sortHoldingsByDisplayName'
+import { nameWithMaturity } from '@/utils/maturity'
 import { fmt } from '@/composables/useFormat'
 import type { HoldingRow } from '@/types'
 
@@ -79,7 +80,8 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
         data-testid="reinvest-source"
       >
         <option v-for="holding in sources" :key="holding.id" :value="holding.id">
-          {{ holdingDisplayName(holding) }} · {{ availableLabel(holding) }}
+          {{ nameWithMaturity(holdingDisplayName(holding), holding) }} ·
+          {{ availableLabel(holding) }}
         </option>
       </b-select>
     </b-field>
@@ -109,7 +111,6 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
             v-model="amount"
             :prefix="fmt.sym(currency)"
             placeholder="0,00"
-            min="0"
             :disabled="wholePosition"
             data-testid="reinvest-amount"
           />
@@ -135,8 +136,8 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
             <div class="control is-expanded">
               <NumberInput
                 v-model="quantity"
+                mode="decimal"
                 :placeholder="`Até ${fmt.qty(source.quantity ?? 0)}`"
-                min="0"
                 :disabled="wholePosition"
                 data-testid="reinvest-quantity"
               />
@@ -153,9 +154,9 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
           <b-field label="Preço unitário de venda">
             <NumberInput
               v-model="unitPrice"
+              :mode="source.kind === 'CRYPTO' ? 'decimal' : 'cents'"
               :prefix="fmt.sym(currency)"
               placeholder="0,00"
-              min="0"
               data-testid="reinvest-unit-price"
             />
           </b-field>
@@ -165,10 +166,10 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
       <div class="fixed-grid has-2-cols mb-3">
         <div class="grid">
           <b-field label="Taxas (opcional)" class="mb-0">
-            <NumberInput v-model="fees" :prefix="fmt.sym(currency)" placeholder="0,00" min="0" />
+            <NumberInput v-model="fees" :prefix="fmt.sym(currency)" placeholder="0,00" />
           </b-field>
           <b-field label="Impostos (opcional)">
-            <NumberInput v-model="taxes" :prefix="fmt.sym(currency)" placeholder="0,00" min="0" />
+            <NumberInput v-model="taxes" :prefix="fmt.sym(currency)" placeholder="0,00" />
           </b-field>
         </div>
       </div>

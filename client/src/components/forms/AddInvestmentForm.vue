@@ -6,6 +6,7 @@ import FieldLabel from '@/components/ui/FieldLabel.vue'
 import { useTypesListStore } from '@/stores/typesList'
 import { useStrategiesStore } from '@/stores/strategies'
 import { fmt } from '@/composables/useFormat'
+import { MATURITY_YEARS_RANGE } from '@/utils/maturity'
 import type { AddInvestmentForm } from '@/composables/useAddInvestmentForm'
 import type { WalletKind } from '@/types'
 
@@ -133,10 +134,15 @@ const kindLabelPt = computed(() =>
             <DateInput v-model="form.date" />
           </b-field>
           <b-field label="Quantidade" :class="THIRD">
-            <NumberInput v-model="form.quantity" placeholder="0" min="0" />
+            <NumberInput v-model="form.quantity" mode="decimal" placeholder="0" />
           </b-field>
           <b-field label="Preço na aquisição" :class="THIRD">
-            <NumberInput v-model="form.price" placeholder="0,00" :prefix="sym" min="0" />
+            <NumberInput
+              v-model="form.price"
+              :mode="form.kind === 'CRYPTO' ? 'decimal' : 'cents'"
+              placeholder="0,00"
+              :prefix="sym"
+            />
           </b-field>
           <b-field :class="THIRD">
             <template #label>
@@ -145,34 +151,46 @@ const kindLabelPt = computed(() =>
                 tip="Preencha para acompanhar lucro/prejuízo."
               />
             </template>
-            <NumberInput v-model="form.currentPrice" placeholder="0,00" :prefix="sym" min="0" />
+            <NumberInput
+              v-model="form.currentPrice"
+              :mode="form.kind === 'CRYPTO' ? 'decimal' : 'cents'"
+              placeholder="0,00"
+              :prefix="sym"
+            />
           </b-field>
         </template>
 
         <template v-else>
-          <b-field label="Nome do fundo" :class="THIRD">
+          <b-field label="Nome do fundo" :class="HALF">
             <b-input v-model="form.name" placeholder="ex.: Tesouro Selic 2029" />
           </b-field>
+          <b-field label="Vencimento (opcional)" :class="HALF">
+            <DateInput
+              v-model="form.maturityDate"
+              :years-range="MATURITY_YEARS_RANGE"
+              data-testid="maturity-date"
+            />
+          </b-field>
           <b-field label="Taxa de administração (% a.a.)" :class="THIRD">
-            <NumberInput v-model="form.administrationFeeRate" placeholder="0,00" min="0" />
+            <NumberInput v-model="form.administrationFeeRate" placeholder="0,00" />
           </b-field>
           <b-field label="Taxa de performance (%)" :class="THIRD">
-            <NumberInput v-model="form.performanceFeeRate" placeholder="0,00" min="0" />
+            <NumberInput v-model="form.performanceFeeRate" placeholder="0,00" />
           </b-field>
           <b-field label="Data do aporte" :class="THIRD">
             <DateInput v-model="form.date" />
           </b-field>
-          <b-field label="Valor aportado" :class="THIRD">
-            <NumberInput v-model="form.amount" placeholder="0,00" :prefix="sym" min="0" />
+          <b-field label="Valor aportado" :class="HALF">
+            <NumberInput v-model="form.amount" placeholder="0,00" :prefix="sym" />
           </b-field>
-          <b-field :class="THIRD">
+          <b-field :class="HALF">
             <template #label>
               <FieldLabel
                 text="Valor atual (opcional)"
                 tip="Saldo atual do fundo, para calcular o rendimento."
               />
             </template>
-            <NumberInput v-model="form.currentValue" placeholder="0,00" :prefix="sym" min="0" />
+            <NumberInput v-model="form.currentValue" placeholder="0,00" :prefix="sym" />
           </b-field>
         </template>
 

@@ -58,6 +58,7 @@ class MovableHoldingRepository(private val dsl: DSLContext) {
             overview.CURRENT_VALUE,
             overview.QUANTITY,
             overview.COST_BASIS,
+            overview.MATURITY_DATE,
         )
             .from(overview)
             .where(overview.WALLET_ID.eq(walletInternalId))
@@ -81,6 +82,7 @@ class MovableHoldingRepository(private val dsl: DSLContext) {
             ticker = position.get(overview.TICKER),
             typeId = classification.get(columns.typeId),
             segmentId = classification.get(columns.segmentId),
+            maturityDate = position.get(overview.MATURITY_DATE),
             currentPrice = position.get(overview.CURRENT_PRICE),
             currentValue = position.get(overview.CURRENT_VALUE),
             quantity = position.get(overview.QUANTITY),
@@ -97,7 +99,9 @@ class MovableHoldingRepository(private val dsl: DSLContext) {
         val sameAsset = when (holding.kind) {
             WalletKind.STOCKS -> DSL.upper(STOCK_HOLDINGS.TICKER).eq(holding.ticker!!.uppercase())
             WalletKind.CRYPTO -> DSL.upper(CRYPTO_HOLDINGS.TICKER).eq(holding.ticker!!.uppercase())
-            WalletKind.FUNDS -> FUND_HOLDINGS.NAME.eq(holding.name).and(FUND_HOLDINGS.HOLDING_TYPE_ID.eq(holding.typeId))
+            WalletKind.FUNDS -> FUND_HOLDINGS.NAME.eq(holding.name)
+                .and(FUND_HOLDINGS.HOLDING_TYPE_ID.eq(holding.typeId))
+                .and(FUND_HOLDINGS.MATURITY_DATE.isNotDistinctFrom(holding.maturityDate))
         }
 
         return dsl.select(columns.id, columns.externalId)

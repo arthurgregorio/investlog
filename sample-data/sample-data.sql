@@ -16,6 +16,12 @@ CREATE FUNCTION pg_temp.seed_date(month_offset INTEGER, day_of_month INTEGER) RE
                      (date_trunc('month', CURRENT_DATE) + make_interval(months => month_offset))::date + (day_of_month - 1))
     $$;
 
+CREATE FUNCTION pg_temp.maturity_in(months INTEGER) RETURNS DATE
+    LANGUAGE sql STABLE
+    AS $$
+        SELECT (CURRENT_DATE + make_interval(months => months))::date
+    $$;
+
 INSERT INTO finances.segments (name) VALUES
     ('Bancos'),
     ('Seguradoras'),
@@ -246,26 +252,30 @@ JOIN finances.wallets w ON w.name = 'Cripto'
 JOIN finances.crypto_holdings ch ON ch.wallet_id = w.id AND ch.ticker = v.ticker;
 
 INSERT INTO finances.fund_holdings (wallet_id, holding_type_id, segment_id, name, current_value, administration_fee_rate,
-                                    performance_fee_rate, strategy_class_id, class_target_percentage, status)
+                                    performance_fee_rate, strategy_class_id, class_target_percentage, status, maturity_date)
 SELECT w.id, ht.id, sg.id, v.name, v.current_value, v.administration_fee_rate, v.performance_fee_rate, sc.id,
-       v.class_target_percentage, v.status::finances.holding_status
+       v.class_target_percentage, v.status::finances.holding_status, v.maturity_date
 FROM (VALUES
-    ('Renda Fixa', 'CDB', 'Pós-fixado', 'CDB Liquidez Diária 100% CDI', 61840.00, NULL, NULL, 'Renda Fixa', 35, 'ACTIVE'),
-    ('Renda Fixa', 'CDB', 'Pós-fixado', 'CDB 112% CDI 2028', 23650.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE'),
-    ('Renda Fixa', 'LCA', 'Pós-fixado', 'LCA 94% CDI 2027', 11050.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE'),
-    ('Renda Fixa', 'Tesouro Direto', 'Inflação', 'Tesouro IPCA+ 2035', 26480.00, NULL, NULL, 'Renda Fixa', 25, 'ACTIVE'),
-    ('Renda Fixa', 'Debênture', 'Inflação', 'Debênture Taesa IPCA+ 6,80% 2032', 6890.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE'),
-    ('Renda Fixa', 'Debênture', 'Inflação', 'Debênture Copasa IPCA+ 6,45% 2030', 6210.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE'),
-    ('Renda Fixa', 'Tesouro Direto', 'Prefixado', 'Tesouro Prefixado 2029', 10820.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE'),
-    ('Fundos', 'Fundo de Ações', 'Renda Variável', 'BTG Pactual Int Lo FIF Ações', 27350.00, 2.00, 20.00, NULL, NULL, 'ACTIVE'),
-    ('Fundos', 'Fundo de Ações', 'Renda Variável', 'RR Palmeiras I FIF Ações', 0, 2.00, 20.00, NULL, NULL, 'COMPLETED'),
-    ('Fundos', 'Fundo Multimercado', 'Multimercado', 'Growth Numeric Unlimited FIM IE', 15900.00, 1.90, 20.00, NULL, NULL, 'ACTIVE'),
-    ('Fundos', 'Fundo Multimercado', 'Multimercado', 'Hawker FIF Classe FIM CP RL', 19650.00, 2.00, 20.00, NULL, NULL, 'ACTIVE'),
-    ('Fundos', 'Fundo de Renda Fixa', 'Crédito Privado', 'Oak FI RF CP', 30150.00, 0.90, NULL, NULL, NULL, 'ACTIVE'),
-    ('Fundos', 'Fundo de Renda Fixa', 'Crédito Privado', 'BB TOP RF Ativa LP FIF RL', 34400.00, 0.70, NULL, NULL, NULL, 'ACTIVE'),
-    ('Fundos', 'COE', 'Estruturado', 'COE Autocallable Ibovespa 2029', 0, NULL, NULL, NULL, NULL, 'COMPLETED')
+    ('Renda Fixa', 'CDB', 'Pós-fixado', 'CDB Liquidez Diária 100% CDI', 61840.00, NULL, NULL, 'Renda Fixa', 35, 'ACTIVE', NULL),
+    ('Renda Fixa', 'CDB', 'Pós-fixado', 'CDB 112% CDI 2028', 23650.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE', DATE '2028-11-16'),
+    ('Renda Fixa', 'LCA', 'Pós-fixado', 'LCA 94% CDI 2027', 11050.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE', DATE '2027-12-15'),
+    ('Renda Fixa', 'Tesouro Direto', 'Inflação', 'Tesouro IPCA+ 2035', 26480.00, NULL, NULL, 'Renda Fixa', 25, 'ACTIVE', DATE '2035-05-15'),
+    ('Renda Fixa', 'Debênture', 'Inflação', 'Debênture Taesa IPCA+ 6,80% 2032', 6890.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE', DATE '2032-07-15'),
+    ('Renda Fixa', 'Debênture', 'Inflação', 'Debênture Copasa IPCA+ 6,45% 2030', 6210.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE', DATE '2030-09-16'),
+    ('Renda Fixa', 'Tesouro Direto', 'Prefixado', 'Tesouro Prefixado 2029', 10820.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE', DATE '2029-01-01'),
+    ('Renda Fixa', 'CDB', 'Pós-fixado', 'CDB 118% CDI', 8720.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE', pg_temp.maturity_in(5)),
+    ('Renda Fixa', 'CDB', 'Pós-fixado', 'CDB 118% CDI', 5260.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE', pg_temp.maturity_in(29)),
+    ('Renda Fixa', 'LCA', 'Pós-fixado', 'LCA 92% CDI', 6640.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE', CURRENT_DATE + 25),
+    ('Renda Fixa', 'CDB', 'Prefixado', 'CDB Prefixado 13,10%', 4530.00, NULL, NULL, 'Renda Fixa', NULL, 'ACTIVE', CURRENT_DATE - 10),
+    ('Fundos', 'Fundo de Ações', 'Renda Variável', 'BTG Pactual Int Lo FIF Ações', 27350.00, 2.00, 20.00, NULL, NULL, 'ACTIVE', NULL),
+    ('Fundos', 'Fundo de Ações', 'Renda Variável', 'RR Palmeiras I FIF Ações', 0, 2.00, 20.00, NULL, NULL, 'COMPLETED', NULL),
+    ('Fundos', 'Fundo Multimercado', 'Multimercado', 'Growth Numeric Unlimited FIM IE', 15900.00, 1.90, 20.00, NULL, NULL, 'ACTIVE', NULL),
+    ('Fundos', 'Fundo Multimercado', 'Multimercado', 'Hawker FIF Classe FIM CP RL', 19650.00, 2.00, 20.00, NULL, NULL, 'ACTIVE', NULL),
+    ('Fundos', 'Fundo de Renda Fixa', 'Crédito Privado', 'Oak FI RF CP', 30150.00, 0.90, NULL, NULL, NULL, 'ACTIVE', NULL),
+    ('Fundos', 'Fundo de Renda Fixa', 'Crédito Privado', 'BB TOP RF Ativa LP FIF RL', 34400.00, 0.70, NULL, NULL, NULL, 'ACTIVE', NULL),
+    ('Fundos', 'COE', 'Estruturado', 'COE Autocallable Ibovespa 2029', 0, NULL, NULL, NULL, NULL, 'COMPLETED', NULL)
 ) AS v(wallet_name, type_name, segment_name, name, current_value, administration_fee_rate, performance_fee_rate,
-       class_name, class_target_percentage, status)
+       class_name, class_target_percentage, status, maturity_date)
 JOIN finances.wallets w ON w.name = v.wallet_name
     AND w.user_id = (SELECT id FROM system.users WHERE email = 'admin@admin.com')
 JOIN finances.holding_types ht ON ht.name = v.type_name
@@ -288,6 +298,8 @@ FROM (VALUES
     ('Debênture Taesa IPCA+ 6,80% 2032', -16, 20, 6000.00),
     ('Debênture Copasa IPCA+ 6,45% 2030', -13, 6, 5500.00),
     ('Tesouro Prefixado 2029', -5, 23, 10000.00),
+    ('LCA 92% CDI', -11, 18, 6000.00),
+    ('CDB Prefixado 13,10%', -12, 11, 4000.00),
     ('BTG Pactual Int Lo FIF Ações', -22, 10, 15000.00),
     ('BTG Pactual Int Lo FIF Ações', -15, 15, 10000.00),
     ('BTG Pactual Int Lo FIF Ações', -9, 20, 8000.00),
@@ -306,6 +318,18 @@ FROM (VALUES
     ('COE Autocallable Ibovespa 2029', -19, 5, 10000.00)
 ) AS v(name, month_offset, day_of_month, amount)
 JOIN finances.fund_holdings fh ON fh.name = v.name
+JOIN finances.wallets w ON w.id = fh.wallet_id
+    AND w.user_id = (SELECT id FROM system.users WHERE email = 'admin@admin.com');
+
+-- The two "CDB 118% CDI" differ only in maturity, so the name alone would give each of them both contributions.
+INSERT INTO finances.fund_contributions (fund_holding_id, contribution_date, amount)
+SELECT fh.id, pg_temp.seed_date(v.month_offset, v.day_of_month), v.amount
+FROM (VALUES
+    (5, -7, 16, 8000.00),
+    (29, -4, 21, 5000.00)
+) AS v(maturity_months, month_offset, day_of_month, amount)
+JOIN finances.fund_holdings fh ON fh.name = 'CDB 118% CDI'
+    AND fh.maturity_date = pg_temp.maturity_in(v.maturity_months)
 JOIN finances.wallets w ON w.id = fh.wallet_id
     AND w.user_id = (SELECT id FROM system.users WHERE email = 'admin@admin.com');
 

@@ -11,6 +11,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.Collator
 import java.time.Clock
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Locale
@@ -94,7 +95,7 @@ class InvestmentReportService(
 
         private fun HoldingRowResponse.mergeKey(): MergeKey {
             val identity = if (kind == WalletKind.FUNDS.text) name else (ticker ?: name).uppercase()
-            return MergeKey(kind, typeLabel, identity)
+            return MergeKey(kind, typeLabel, identity, maturityDate)
         }
 
         private fun merge(rows: List<HoldingRowResponse>): InvestmentReportPosition {
@@ -108,6 +109,7 @@ class InvestmentReportService(
                 ticker = rows.firstNotNullOfOrNull { row -> row.ticker }?.uppercase(),
                 name = rows.map { row -> row.name }.firstOrNull { name -> name.isNotBlank() } ?: rows.first().name,
                 segment = rows.firstNotNullOfOrNull { row -> row.segmentLabel },
+                maturityDate = rows.first().maturityDate,
                 quantity = quantity,
                 averagePrice = unitPriceOf(costBasis, quantity),
                 currentPrice = currentValue?.let { unitPriceOf(it, quantity) },
@@ -130,7 +132,10 @@ class InvestmentReportService(
                 .map { (typeLabel, typePositions) ->
                     val positions = typePositions
                         .map { mergedPosition -> mergedPosition.position }
-                        .sortedWith(compareBy(collator) { position -> sortKey(kind, position) })
+                        .sortedWith(
+                            compareBy<InvestmentReportPosition, String>(collator) { position -> sortKey(kind, position) }
+                                .thenBy(nullsLast()) { position -> position.maturityDate }
+                        )
                     InvestmentReportTypeGroup(typeLabel, positions, totals(positions, reportCurrentValue))
                 }
                 .sortedWith(compareBy(collator) { typeGroup -> typeGroup.label })
@@ -164,7 +169,7 @@ class InvestmentReportService(
             if (whole.signum() != 0) part.divide(whole, CALCULATION_SCALE, RoundingMode.HALF_UP).multiply(ONE_HUNDRED) else null
     }
 
-    private data class MergeKey(val kind: String, val typeLabel: String?, val identity: String)
+    private data class MergeKey(val kind: String, val typeLabel: String?, val identity: String, val maturityDate: LocalDate?)
 
     private data class MergedPosition(val kind: String, val typeLabel: String?, val position: InvestmentReportPosition)
 }

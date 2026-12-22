@@ -31,6 +31,8 @@ export interface WalletResponse {
 
 export interface HoldingRow {
   id: string
+  maturityDate: string | null
+  daysToMaturity: number | null
   kind: WalletKind
   name: string
   ticker: string | null
@@ -188,6 +190,8 @@ export interface FundHoldingDetail extends Partial<HoldingStrategyTags> {
   currentValue: number | null
   administrationFeeRate: number | null
   performanceFeeRate: number | null
+  maturityDate: string | null
+  daysToMaturity: number | null
   contributions: ContributionDetail[]
   frozen: boolean
   withdrawals: WithdrawalDetail[]
@@ -405,6 +409,8 @@ export interface NotificationPreferencesResponse {
   monthEndReportEnabled: boolean
   frozenAlertEnabled: boolean
   frozenAlertMinimumGainPercentage: number
+  maturityAlertEnabled: boolean
+  maturityAlertDaysBefore: number
   emailConfigured: boolean
 }
 
@@ -517,6 +523,8 @@ export interface ClassHolding {
   typeLabel: string | null
   segmentLabel: string | null
   frozen: boolean
+  maturityDate: string | null
+  daysToMaturity: number | null
   targetPercentage: number | null
   effectiveTargetPercentage: number
 }
@@ -531,6 +539,8 @@ export interface HoldingAllocation {
   typeLabel: string | null
   segmentLabel: string | null
   frozen: boolean
+  maturityDate: string | null
+  daysToMaturity: number | null
   targetPercentage: number
   typed: boolean
   actualPercentage: number
@@ -577,6 +587,8 @@ export interface HoldingContribution {
   walletName: string
   ticker: string | null
   name: string
+  maturityDate: string | null
+  daysToMaturity: number | null
   amount: number
 }
 
@@ -597,6 +609,8 @@ export interface LeftOutHolding {
   walletName: string
   ticker: string | null
   name: string
+  maturityDate: string | null
+  daysToMaturity: number | null
   className: string
   reason: LeftOutReason
 }

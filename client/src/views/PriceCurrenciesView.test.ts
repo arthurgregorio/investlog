@@ -85,15 +85,15 @@ describe('PriceCurrenciesView', () => {
     expect(wrapper.find('.base-chip').text()).toContain('BRL')
     expect(rateRow(wrapper, 'BRL').find('.rate-base').text()).toContain('Moeda base')
     expect(rateRow(wrapper, 'BRL').find('input').exists()).toBe(false)
-    expect(rateRow(wrapper, 'USD').find('input').element.value).toBe('5.20')
-    expect(rateRow(wrapper, 'EUR').find('input').element.value).toBe('6.10')
+    expect(rateRow(wrapper, 'USD').find('input').element.value).toBe('5,2')
+    expect(rateRow(wrapper, 'EUR').find('input').element.value).toBe('6,1')
   })
 
   it('upserts an edited rate as a non-base rate when the input loses focus', async () => {
     const { wrapper, ratesStore } = await mountView()
 
     const input = rateRow(wrapper, 'USD').find('input')
-    await input.setValue('5.5')
+    await input.setValue('5,5')
     await input.trigger('blur')
     await flushPromises()
 
@@ -101,7 +101,7 @@ describe('PriceCurrenciesView', () => {
     expect(document.body.textContent).toContain('Taxa de conversão atualizada.')
   })
 
-  it.each([['0'], ['-3'], ['']])(
+  it.each([['0'], ['-'], ['']])(
     'discards the draft rate "%s" without calling the store',
     async (draft) => {
       const { wrapper, ratesStore } = await mountView()

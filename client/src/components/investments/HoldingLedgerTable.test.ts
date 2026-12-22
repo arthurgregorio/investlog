@@ -8,6 +8,8 @@ import type { HoldingRow } from '@/types'
 
 const row: HoldingRow = {
   id: 'holding-1',
+  maturityDate: null,
+  daysToMaturity: null,
   kind: 'STOCKS',
   name: 'Apple',
   ticker: 'AAPL',
@@ -99,7 +101,7 @@ describe('HoldingLedgerTable', () => {
     const [purchaseItem] = items(mountList())
 
     expect(purchaseItem.get('.ledger-tag').text()).toBe('Compra')
-    expect(purchaseItem.get('[data-testid="ledger-date"]').text()).toBe('12 jan 2026')
+    expect(purchaseItem.get('[data-testid="ledger-date"]').text()).toBe('12/01/2026')
     expect(purchaseItem.get('[data-testid="ledger-detail"]').text()).toBe('+10 × R$ 750,00')
     expect(purchaseItem.get('[data-testid="ledger-amount"]').text()).toBe('R$ 7.500,00')
     expect(purchaseItem.find('[data-testid="ledger-costs"]').exists()).toBe(false)
@@ -176,7 +178,7 @@ describe('HoldingLedgerTable', () => {
     const wrapper = mountList()
 
     expect(items(wrapper)[1].get('[data-testid="ledger-delete"]').attributes('aria-label')).toBe(
-      'Remover venda de 10 mai 2026',
+      'Remover venda de 10/05/2026',
     )
   })
 
@@ -193,7 +195,7 @@ describe('HoldingLedgerTable', () => {
     const wrapper = mountList({ entries: [purchase, withdrawal, reinvestment] })
 
     const editButton = items(wrapper)[0].get('[data-testid="ledger-edit"]')
-    expect(editButton.attributes('aria-label')).toBe('Editar compra de 12 jan 2026')
+    expect(editButton.attributes('aria-label')).toBe('Editar compra de 12/01/2026')
     expect(items(wrapper)[1].find('[data-testid="ledger-edit"]').exists()).toBe(false)
     expect(items(wrapper)[2].find('[data-testid="ledger-edit"]').exists()).toBe(false)
 
@@ -206,7 +208,7 @@ describe('HoldingLedgerTable', () => {
     const wrapper = mountList({ isAdmin: false, isFund: true, entries: [fundContribution] })
 
     expect(items(wrapper)[0].get('[data-testid="ledger-edit"]').attributes('aria-label')).toBe(
-      'Editar aporte de 12 jan 2026',
+      'Editar aporte de 12/01/2026',
     )
     expect(wrapper.find('[data-testid="ledger-delete"]').exists()).toBe(false)
   })
@@ -215,8 +217,8 @@ describe('HoldingLedgerTable', () => {
     const wrapper = mountList()
 
     expect(items(wrapper).map((item) => item.get('[data-testid="ledger-date"]').text())).toEqual([
-      '12 jan 2026',
-      '10 mai 2026',
+      '12/01/2026',
+      '10/05/2026',
     ])
     expect(wrapper.find('button.date-edit').exists()).toBe(false)
     expect(wrapper.find('.datepicker').exists()).toBe(false)

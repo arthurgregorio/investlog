@@ -23,6 +23,8 @@ function stockDetail(overrides: Partial<StockHoldingDetail> = {}): StockHoldingD
 function fundDetail(overrides: Partial<FundHoldingDetail> = {}): FundHoldingDetail {
   return {
     id: 'holding-2',
+    maturityDate: null,
+    daysToMaturity: null,
     walletId: 'wallet-1',
     typeId: 'type-2',
     typeName: 'Renda Fixa',

@@ -41,6 +41,8 @@ vi.mock('@/api/walletMoves', () => ({ walletMovesApi: { findAll: vi.fn(), move: 
 
 const stockRow: HoldingRow = {
   id: 'holding-1',
+  maturityDate: null,
+  daysToMaturity: null,
   kind: 'STOCKS',
   name: 'Petróleo Brasileiro',
   ticker: 'PETR4',
@@ -60,6 +62,8 @@ const stockRow: HoldingRow = {
 
 const cryptoRow: HoldingRow = {
   id: 'holding-2',
+  maturityDate: null,
+  daysToMaturity: null,
   kind: 'CRYPTO',
   name: 'Bitcoin',
   ticker: 'BTC',
@@ -79,6 +83,8 @@ const cryptoRow: HoldingRow = {
 
 const fundRow: HoldingRow = {
   id: 'holding-3',
+  maturityDate: null,
+  daysToMaturity: null,
   kind: 'FUNDS',
   name: 'Tesouro IPCA+',
   ticker: null,
@@ -1240,6 +1246,8 @@ describe('InvestmentsView', () => {
       segmentId: null,
       segmentName: null,
       name: 'Tesouro IPCA+',
+      maturityDate: null,
+      daysToMaturity: null,
       currentValue: 3300,
       administrationFeeRate: null,
       performanceFeeRate: null,

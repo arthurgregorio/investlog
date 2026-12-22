@@ -3,6 +3,7 @@ import { useToast } from 'buefy'
 import { holdingsApi } from '@/api/holdings'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
 import { problemDetailMessage } from '@/utils/apiErrors'
+import { toIsoDate } from '@/utils/isoDate'
 import { compareDisplayNames, sortHoldingsByDisplayName } from '@/utils/sortHoldingsByDisplayName'
 import type { HoldingRow } from '@/types'
 
@@ -163,7 +164,7 @@ export function useReinvestForm(onDone?: () => void) {
         sourceHoldingId: currentSource.id,
         destinationKind: currentDestination.kind,
         destinationHoldingId: currentDestination.id,
-        reinvestmentDate: date.value.toISOString().slice(0, 10),
+        reinvestmentDate: toIsoDate(date.value),
         ...(isFundSource.value
           ? { amount: Number(amount.value) }
           : { quantity: Number(quantity.value), unitPrice: Number(unitPrice.value) }),

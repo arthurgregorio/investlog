@@ -86,14 +86,19 @@ async function submit() {
     <div class="fixed-grid has-2-cols">
       <div class="grid is-gap-2">
         <b-field :label="isFund ? 'Valor atual' : 'Preço atual'" class="cell is-col-span-2">
-          <NumberInput v-model="priceInput" :prefix="sym" placeholder="0,00" min="0" />
+          <NumberInput
+            v-model="priceInput"
+            :mode="kind === 'CRYPTO' ? 'decimal' : 'cents'"
+            :prefix="sym"
+            placeholder="0,00"
+          />
         </b-field>
         <template v-if="isFund">
           <b-field label="Taxa de administração (% a.a.)" class="cell is-col-span-2-mobile">
-            <NumberInput v-model="administrationFeeRateInput" placeholder="0,00" min="0" />
+            <NumberInput v-model="administrationFeeRateInput" placeholder="0,00" />
           </b-field>
           <b-field label="Taxa de performance (%)" class="cell is-col-span-2-mobile">
-            <NumberInput v-model="performanceFeeRateInput" placeholder="0,00" min="0" />
+            <NumberInput v-model="performanceFeeRateInput" placeholder="0,00" />
           </b-field>
         </template>
       </div>

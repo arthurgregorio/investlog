@@ -2,6 +2,7 @@ package br.com.investlog.server.strategies.repositories
 
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.util.UUID
 
 data class ValuedHoldingRow(
@@ -13,6 +14,8 @@ data class ValuedHoldingRow(
     val name: String,
     val typeLabel: String?,
     val segmentLabel: String?,
+    val maturityDate: LocalDate?,
+    val daysToMaturity: Int?,
     val frozen: Boolean,
     val strategyClassId: Long,
     val targetPercentage: BigDecimal?,

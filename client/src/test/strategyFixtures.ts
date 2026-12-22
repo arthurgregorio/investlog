@@ -72,6 +72,8 @@ export function classHolding(overrides: Partial<ClassHolding> = {}): ClassHoldin
   return {
     kind: 'STOCKS',
     id: 'holding-petr4',
+    maturityDate: null,
+    daysToMaturity: null,
     walletId: 'wallet-brazil',
     walletName: 'Ações Brasil',
     ticker: 'PETR4',
@@ -89,6 +91,8 @@ export function holdingAllocation(overrides: Partial<HoldingAllocation> = {}): H
   return {
     kind: 'STOCKS',
     id: 'holding-petr4',
+    maturityDate: null,
+    daysToMaturity: null,
     walletId: 'wallet-brazil',
     walletName: 'Ações Brasil',
     ticker: 'PETR4',
@@ -215,6 +219,8 @@ export function contributionPlan(overrides: Partial<ContributionPlan> = {}): Con
           {
             kind: 'STOCKS',
             id: 'holding-vale3',
+            maturityDate: null,
+            daysToMaturity: null,
             walletId: 'wallet-brazil',
             walletName: 'Ações Brasil',
             ticker: 'VALE3',
@@ -228,6 +234,8 @@ export function contributionPlan(overrides: Partial<ContributionPlan> = {}): Con
       {
         kind: 'STOCKS',
         id: 'holding-petr4',
+        maturityDate: null,
+        daysToMaturity: null,
         walletId: 'wallet-brazil',
         walletName: 'Ações Brasil',
         ticker: 'PETR4',
@@ -238,6 +246,8 @@ export function contributionPlan(overrides: Partial<ContributionPlan> = {}): Con
       {
         kind: 'STOCKS',
         id: 'holding-itub4',
+        maturityDate: null,
+        daysToMaturity: null,
         walletId: 'wallet-brazil',
         walletName: 'Ações Brasil',
         ticker: 'ITUB4',
@@ -248,6 +258,8 @@ export function contributionPlan(overrides: Partial<ContributionPlan> = {}): Con
       {
         kind: 'STOCKS',
         id: 'holding-aapl',
+        maturityDate: null,
+        daysToMaturity: null,
         walletId: 'wallet-usa',
         walletName: 'Ações EUA',
         ticker: 'AAPL',

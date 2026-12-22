@@ -1,5 +1,6 @@
 package br.com.investlog.server.holdingsoverview.repositories
 
+import br.com.investlog.server.fundholdings.services.MaturityCalendar
 import br.com.investlog.server.holdingsoverview.rest.payloads.HoldingRowResponse
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW
@@ -20,7 +21,10 @@ import java.util.UUID
 import br.com.investlog.server.jooq.finances.enums.WalletKind as JooqWalletKind
 
 @Repository
-class HoldingsOverviewRepository(private val dsl: DSLContext) {
+class HoldingsOverviewRepository(
+    private val dsl: DSLContext,
+    private val maturityCalendar: MaturityCalendar,
+) {
 
     fun findAll(
         userId: Long,
@@ -47,7 +51,7 @@ class HoldingsOverviewRepository(private val dsl: DSLContext) {
             DSL.noCondition()
         }
 
-        val sortFields: List<SortField<*>> = pageable.sort.mapNotNull { order ->
+        val sortFields: List<SortField<*>> = pageable.sort.toList().flatMap { order ->
             val field: Field<*>? = when (order.property) {
                 "wallet" -> overview.WALLET_NAME
                 "price" -> overview.CURRENT_PRICE
@@ -58,7 +62,9 @@ class HoldingsOverviewRepository(private val dsl: DSLContext) {
                 "asset" -> DSL.lower(DSL.coalesce(overview.TICKER, overview.NAME))
                 else -> null
             }
-            field?.let { if (order.isAscending) it.asc().nullsLast() else it.desc().nullsLast() }
+            val sortField = field?.let { if (order.isAscending) it.asc().nullsLast() else it.desc().nullsLast() }
+            val tieBreaker = if (order.property == "asset") overview.MATURITY_DATE.asc().nullsLast() else null
+            listOfNotNull(sortField, tieBreaker)
         }.ifEmpty { listOf(overview.COST_BASIS.desc().nullsLast()) }
 
         val content = dsl.select(
@@ -78,6 +84,7 @@ class HoldingsOverviewRepository(private val dsl: DSLContext) {
             overview.GAIN,
             overview.GAIN_PCT,
             overview.SEGMENT_LABEL,
+            overview.MATURITY_DATE,
             strategies.EXTERNAL_ID,
             strategies.NAME,
             strategyClasses.EXTERNAL_ID,
@@ -109,6 +116,8 @@ class HoldingsOverviewRepository(private val dsl: DSLContext) {
                     currentValue = record.get(overview.CURRENT_VALUE),
                     gain = record.get(overview.GAIN),
                     gainPct = record.get(overview.GAIN_PCT),
+                    maturityDate = record.get(overview.MATURITY_DATE),
+                    daysToMaturity = maturityCalendar.daysTo(record.get(overview.MATURITY_DATE)),
                     strategyId = record.get(strategies.EXTERNAL_ID),
                     strategyName = record.get(strategies.NAME),
                     strategyClassId = record.get(strategyClasses.EXTERNAL_ID),
@@ -163,6 +172,7 @@ class HoldingsOverviewRepository(private val dsl: DSLContext) {
             reportRows.GAIN,
             reportRows.GAIN_PCT,
             reportRows.SEGMENT_LABEL,
+            reportRows.MATURITY_DATE,
         )
             .from(reportRows)
             .where(baseCondition).and(kindCondition).and(typeLabelCondition).and(walletIdCondition).and(frozenCondition).and(searchCondition)
@@ -185,6 +195,8 @@ class HoldingsOverviewRepository(private val dsl: DSLContext) {
                     currentValue = record.get(reportRows.CURRENT_VALUE),
                     gain = record.get(reportRows.GAIN),
                     gainPct = record.get(reportRows.GAIN_PCT),
+                    maturityDate = record.get(reportRows.MATURITY_DATE),
+                    daysToMaturity = maturityCalendar.daysTo(record.get(reportRows.MATURITY_DATE)),
                 )
             }
     }

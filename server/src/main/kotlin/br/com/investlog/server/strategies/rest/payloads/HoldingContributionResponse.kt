@@ -1,6 +1,7 @@
 package br.com.investlog.server.strategies.rest.payloads
 
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.util.UUID
 
 data class HoldingContributionResponse(
@@ -10,5 +11,7 @@ data class HoldingContributionResponse(
     val walletName: String,
     val ticker: String?,
     val name: String,
+    val maturityDate: LocalDate?,
+    val daysToMaturity: Int?,
     val amount: BigDecimal,
 )

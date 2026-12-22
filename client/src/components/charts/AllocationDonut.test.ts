@@ -31,6 +31,8 @@ const DonutChartStub = defineComponent({
 function rowOf(overrides: Partial<HoldingRow>): HoldingRow {
   return {
     id: 'holding-1',
+    maturityDate: null,
+    daysToMaturity: null,
     kind: 'STOCKS',
     name: 'Petrobras',
     ticker: 'PETR4',

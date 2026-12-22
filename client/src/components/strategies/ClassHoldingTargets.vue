@@ -160,8 +160,6 @@ async function save() {
                     v-model="targets[holding.id]"
                     size="is-small"
                     expanded
-                    min="0"
-                    max="100"
                     custom-class="has-text-right"
                     :placeholder="fmt.decimal(share ?? 0)"
                     :aria-label="`Meta de ${holding.ticker ?? holding.name}`"

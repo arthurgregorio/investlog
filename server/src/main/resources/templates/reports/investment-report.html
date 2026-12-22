@@ -556,7 +556,7 @@ h2 {
                         <td th:class="${formatter.tone(typeGroup.totals.result)}" th:text="${formatter.signedPercentage(typeGroup.totals.resultPercentage)}">0</td>
                     </tr>
                     <tr class="position-row" data-continuation="(continuação)" th:each="position, positionStatus : ${typeGroup.positions}" th:with="sectionAnchor=${!section.showsTypeGroups and typeStatus.first and positionStatus.first} ? |section-${sectionStatus.index}| : null">
-                        <td class="left asset" th:if="${funds}" th:id="${sectionAnchor}" th:text="${position.name}">Fundo</td>
+                        <td class="left asset" th:if="${funds}" th:id="${sectionAnchor}"><span th:text="${position.name}">Fundo</span><th:block th:if="${position.maturityDate != null}"> <span class="muted" th:text="${formatter.maturity(position.maturityDate, report.generatedAt)}">· vence em 01/01/2026</span></th:block></td>
                         <td class="left asset" th:unless="${funds}" th:id="${sectionAnchor}"><strong th:text="${position.ticker}">TICK</strong> <span class="muted" th:if="${position.name != position.ticker}" th:text="${position.name}">Nome</span></td>
                         <td class="left asset" th:if="${stocks}" th:text="${position.segment} ?: '—'">Segmento</td>
                         <td th:unless="${funds}" th:text="${formatter.quantity(position.quantity, section.kind)}">0</td>

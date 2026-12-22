@@ -39,8 +39,8 @@ describe('TrustedDevicesModal', () => {
       {
         id: '1',
         label: 'Chrome em Windows',
-        lastUsedAt: '2026-08-01T10:00:00Z',
-        expiresAt: '2026-08-31T10:00:00Z',
+        lastUsedAt: new Date(2026, 7, 1, 14, 30).toISOString(),
+        expiresAt: new Date(2026, 7, 31, 9, 5).toISOString(),
       },
     ])
 
@@ -48,6 +48,8 @@ describe('TrustedDevicesModal', () => {
     await flushPromises()
 
     expect(document.body.textContent).toContain('Chrome em Windows')
+    expect(document.body.textContent).toContain('01/08/2026 às 14:30')
+    expect(document.body.textContent).toContain('31/08/2026 às 09:05')
   })
 
   it('shows an empty state when there are no trusted devices', async () => {

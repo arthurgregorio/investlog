@@ -4,6 +4,7 @@ import { holdingsApi } from '@/api/holdings'
 import { useWalletsStore } from '@/stores/wallets'
 import { useTypesListStore } from '@/stores/typesList'
 import { useStrategiesStore } from '@/stores/strategies'
+import { toIsoDate } from '@/utils/isoDate'
 import type { WalletKind, WalletResponse } from '@/types'
 
 export type InvestmentKind = WalletKind
@@ -25,6 +26,7 @@ interface AddInvestmentFormState {
   currentValue: number | ''
   administrationFeeRate: number | ''
   performanceFeeRate: number | ''
+  maturityDate: Date | null
   submitting: boolean
   walletsOfKind: WalletResponse[]
   valid: boolean
@@ -57,6 +59,7 @@ export function useAddInvestmentForm(
     currentValue: '' as number | '',
     administrationFeeRate: '' as number | '',
     performanceFeeRate: '' as number | '',
+    maturityDate: null as Date | null,
     submitting: false,
 
     walletsOfKind: computed(() =>
@@ -151,7 +154,7 @@ export function useAddInvestmentForm(
   async function submit() {
     if (!form.valid || !form.date || form.submitting) return
     form.submitting = true
-    const dateStr = form.date.toISOString().slice(0, 10)
+    const dateStr = toIsoDate(form.date)
     const currentPriceNum = Number(form.currentPrice) > 0 ? Number(form.currentPrice) : undefined
 
     try {
@@ -190,6 +193,7 @@ export function useAddInvestmentForm(
           ...(form.performanceFeeRate !== '' && {
             performanceFeeRate: Number(form.performanceFeeRate),
           }),
+          ...(form.maturityDate && { maturityDate: toIsoDate(form.maturityDate) }),
           contribution: { contributionDate: dateStr, amount: Number(form.amount) },
         })
       }

@@ -534,6 +534,10 @@ a {
   font-weight: 600;
 }
 
+.trusted-device-date {
+  white-space: nowrap;
+}
+
 .trusted-device-meta {
   color: var(--text-muted);
   font-size: 0.85rem;
@@ -948,6 +952,10 @@ a {
 .move-item-meta {
   flex: 1;
   min-width: 0;
+}
+
+.move-item-meta .t-name {
+  max-width: none;
 }
 
 .move-item-quantity {

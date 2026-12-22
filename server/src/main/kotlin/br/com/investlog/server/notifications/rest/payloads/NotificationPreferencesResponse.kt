@@ -7,5 +7,7 @@ data class NotificationPreferencesResponse(
     val monthEndReportEnabled: Boolean,
     val frozenAlertEnabled: Boolean,
     val frozenAlertMinimumGainPercentage: BigDecimal,
+    val maturityAlertEnabled: Boolean,
+    val maturityAlertDaysBefore: Int,
     val emailConfigured: Boolean,
 )

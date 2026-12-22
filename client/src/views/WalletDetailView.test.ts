@@ -68,6 +68,8 @@ function detailOf(overrides: Partial<WalletDetail> = {}): WalletDetail {
 
 const mockRow: HoldingRow = {
   id: 'holding-1',
+  maturityDate: null,
+  daysToMaturity: null,
   kind: 'STOCKS',
   name: 'Petrobras',
   ticker: 'PETR4',
