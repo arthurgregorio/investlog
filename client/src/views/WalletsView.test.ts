@@ -157,6 +157,9 @@ describe('WalletsView', () => {
         '2 carteiras têm caixa de resgates antigos · R$ 600,00',
       )
       expect(useCurrencyStore().convert).toHaveBeenCalledWith(100, 'USD')
+      expect(
+        wrapper.get('[data-testid="cash-reconciliation-banner"]').text().replace(/\s+/g, ' '),
+      ).toContain('esse valor conta como caixa nestas carteiras e como dinheiro novo')
     })
 
     it('uses the singular for one wallet and opens the reconciliation page', async () => {
@@ -167,6 +170,9 @@ describe('WalletsView', () => {
       expect(wrapper.get('[data-testid="cash-reconciliation-banner"]').text()).toContain(
         '1 carteira tem caixa de resgates antigos',
       )
+      expect(
+        wrapper.get('[data-testid="cash-reconciliation-banner"]').text().replace(/\s+/g, ' '),
+      ).toContain('esse valor conta como caixa nesta carteira e como dinheiro novo')
       await wrapper.get('[data-testid="cash-reconciliation-open"]').trigger('click')
       await flushPromises()
 
