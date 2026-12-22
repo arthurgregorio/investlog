@@ -201,7 +201,7 @@ describe('useAddInvestmentForm', () => {
     form.quantity = 0.5
     form.price = 300000
     form.currentPrice = 310000
-    form.date = new Date('2024-06-01')
+    form.date = new Date(2024, 5, 1)
 
     await submit()
 
@@ -225,7 +225,7 @@ describe('useAddInvestmentForm', () => {
     form.name = '  Tesouro Direto  '
     form.amount = 500
     form.currentValue = 520
-    form.date = new Date('2024-06-01')
+    form.date = new Date(2024, 5, 1)
 
     await submit()
 
@@ -242,7 +242,7 @@ describe('useAddInvestmentForm', () => {
     const { form, submit } = useAddInvestmentForm('FUNDS')
     form.name = 'Tesouro Direto'
     form.amount = 500
-    form.date = new Date('2024-06-01')
+    form.date = new Date(2024, 5, 1)
 
     await submit()
 
@@ -256,7 +256,7 @@ describe('useAddInvestmentForm', () => {
     function fillRequiredFundFields(form: ReturnType<typeof useAddInvestmentForm>['form']) {
       form.name = 'Tesouro Direto'
       form.amount = 500
-      form.date = new Date('2024-06-01')
+      form.date = new Date(2024, 5, 1)
     }
 
     function createFundPayload() {
@@ -369,7 +369,7 @@ describe('useAddInvestmentForm', () => {
       form.ticker = 'PETR4'
       form.quantity = 10
       form.price = 36.5
-      form.date = new Date('2024-06-01')
+      form.date = new Date(2024, 5, 1)
       form.administrationFeeRate = 1.5
 
       await submit()
@@ -404,7 +404,7 @@ describe('useAddInvestmentForm', () => {
     form.ticker = 'PETR4'
     form.quantity = 10
     form.price = 36.5
-    form.date = new Date('2024-06-01')
+    form.date = new Date(2024, 5, 1)
 
     await expect(submit()).rejects.toThrow('network')
 
@@ -424,7 +424,7 @@ describe('useAddInvestmentForm', () => {
     form.ticker = 'PETR4'
     form.quantity = 10
     form.price = 36.5
-    form.date = new Date('2024-06-01')
+    form.date = new Date(2024, 5, 1)
 
     const firstSubmit = submit()
     await submit()
@@ -537,7 +537,7 @@ describe('useAddInvestmentForm', () => {
         form.ticker = 'BTC'
         form.quantity = 1
         form.price = 300000
-        form.date = new Date('2024-06-01')
+        form.date = new Date(2024, 5, 1)
       }
 
       it('is optional: no type is selected and the form is still valid', () => {
@@ -610,7 +610,7 @@ describe('useAddInvestmentForm', () => {
     form.ticker = 'PETR4'
     form.quantity = 10
     form.price = 36.5
-    form.date = new Date('2024-06-01')
+    form.date = new Date(2024, 5, 1)
     form.typeId = 'type-1'
 
     await submit()
@@ -641,7 +641,7 @@ describe('useAddInvestmentForm', () => {
     form.ticker = 'TAEE11'
     form.quantity = 1
     form.price = 30
-    form.date = new Date('2024-06-01')
+    form.date = new Date(2024, 5, 1)
 
     await submit()
     expect(holdingsApiModule.holdingsApi.createStockHolding).toHaveBeenLastCalledWith(
@@ -705,7 +705,7 @@ describe('useAddInvestmentForm', () => {
       form.ticker = 'PETR4'
       form.quantity = 10
       form.price = 30
-      form.date = new Date('2024-06-01')
+      form.date = new Date(2024, 5, 1)
 
       await submit()
 
