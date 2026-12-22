@@ -1,6 +1,7 @@
 import { useConfigurationsStore } from '@/stores/configurations'
 import { useCurrencyStore } from '@/stores/currency'
 import { useHoldingsListStore } from '@/stores/holdingsList'
+import { useIncomeStore } from '@/stores/income'
 import { useMailSettingsStore } from '@/stores/mailSettings'
 import { useNotificationPreferencesStore } from '@/stores/notificationPreferences'
 import { useOverviewStore } from '@/stores/overview'
@@ -22,6 +23,7 @@ export function resetUserStores() {
   useWalletDetailStore().reset()
   useWalletLedgerStore().reset()
   useResultsStore().reset()
+  useIncomeStore().reset()
   useStrategiesStore().reset()
   useReinvestmentsStore().reset()
   useTypesListStore().reset()

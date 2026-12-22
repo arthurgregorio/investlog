@@ -5,3 +5,5 @@ export const INCOME_TYPE_LABELS: Record<IncomeType, string> = {
   INTEREST_ON_EQUITY: 'JCP',
   DISTRIBUTION: 'Rendimento',
 }
+
+export const INCOME_TYPES = Object.keys(INCOME_TYPE_LABELS) as IncomeType[]

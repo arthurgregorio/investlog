@@ -27,6 +27,7 @@
   --ticker-fallback: #5b6dd8;
   --ticker-fallback-funds: #2a8f6f;
   --withdrawal-soft: rgb(184 134 11 / 14%);
+  --income-soft: rgb(112 72 232 / 13%);
   --bulma-modal-content-width: 460px;
 }
 
@@ -89,6 +90,7 @@
   --tag-bg: #f0f3f8;
   --wt-crypto-text: #b06f06;
   --withdrawal-text: #9c7209;
+  --income-text: #6238d9;
   --primary-text: var(--primary-d);
   --nav-active-text: var(--primary-d);
   --shadow-raised: 0 10px 40px rgb(15 23 42 / 8%);
@@ -120,6 +122,7 @@
   --wt-funds: #1fc093;
   --wt-crypto-text: var(--wt-crypto);
   --withdrawal-text: #f0a821;
+  --income-text: #b197fc;
   --primary-text: var(--primary);
   --nav-active-text: #7fb3ec;
   --shadow-raised: 0 12px 44px rgb(0 0 0 / 32%);

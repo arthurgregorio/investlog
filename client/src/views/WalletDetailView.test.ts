@@ -236,6 +236,8 @@ describe('WalletDetailView', () => {
         cashUsed: null,
         newMoney: null,
         cashBalance: 0,
+        incomeType: null,
+        tax: null,
       },
       {
         id: 'move-out',
@@ -255,6 +257,8 @@ describe('WalletDetailView', () => {
         cashUsed: null,
         newMoney: null,
         cashBalance: 0,
+        incomeType: null,
+        tax: null,
       },
     ])
 
@@ -804,6 +808,8 @@ describe('WalletDetailView', () => {
       cashUsed: null,
       newMoney: null,
       cashBalance: 0,
+      incomeType: null,
+      tax: null,
     }
 
     it('shows the page overlay only while the wallet detail is loading', async () => {

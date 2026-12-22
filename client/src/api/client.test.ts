@@ -85,6 +85,29 @@ describe('apiClient error interceptor', () => {
     expect(toastOpen).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['post', '/wallets/w1/stock-holdings/h1/income', 400],
+    ['put', '/wallets/w1/stock-holdings/h1/income/i1', 409],
+    ['post', '/income', 400],
+  ] as const)('leaves a refused payment to its form (%s %s)', async (method, url, status) => {
+    apiClient.defaults.adapter = rejectWith(status, { detail: 'Recusado' })
+
+    await expect(apiClient[method](url, {})).rejects.toBeInstanceOf(AxiosError)
+
+    expect(toastOpen).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a refused removal', 'delete', '/wallets/w1/stock-holdings/h1/income/i1', 409],
+    ['a payment that is not found', 'put', '/wallets/w1/stock-holdings/h1/income/i1', 404],
+  ] as const)('still toasts %s', async (_case, method, url, status) => {
+    apiClient.defaults.adapter = rejectWith(status, { detail: 'Recusado' })
+
+    await expect(apiClient[method](url)).rejects.toBeInstanceOf(AxiosError)
+
+    expect(toastOpen).toHaveBeenCalled()
+  })
+
   it('leaves a failed test email to the page, which shows the SMTP message inline', async () => {
     apiClient.defaults.adapter = rejectWith(422, { detail: '535 Authentication failed' })
 

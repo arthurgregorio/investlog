@@ -72,6 +72,7 @@ const month: MonthSummary = {
   month: '2026-11',
   contributions: 1000,
   realizedProfit: 500,
+  income: 0,
   currentResultChange: 300,
   bestMover: null,
   worstMover: null,

@@ -56,6 +56,7 @@ const mockMonth: MonthSummary = {
   month: '2024-02',
   contributions: 5000,
   realizedProfit: 0,
+  income: 0,
   currentResultChange: 200,
   bestMover: null,
   worstMover: null,

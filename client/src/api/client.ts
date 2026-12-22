@@ -51,6 +51,19 @@ function isWithdrawalRequest(url: string | undefined): boolean {
   return url !== undefined && WITHDRAWAL_ENDPOINT.test(url)
 }
 
+const INCOME_ENDPOINT = /^(\/wallets\/[^/]+\/stock-holdings\/[^/]+\/income(\/[^/]+)?|\/income)$/
+
+function isIncomeFormError(error: {
+  config?: { method?: string; url?: string }
+  response?: { status?: number }
+}): boolean {
+  return (
+    ['post', 'put'].includes(error.config?.method ?? '') &&
+    [400, 409].includes(error.response?.status ?? 0) &&
+    INCOME_ENDPOINT.test(error.config?.url ?? '')
+  )
+}
+
 const MAIL_SETTINGS_INLINE_ERRORS = [
   { method: 'put', url: /^\/mail-settings$/, status: 400 },
   { method: 'post', url: /^\/mail-settings\/test$/, status: 422 },
@@ -109,6 +122,9 @@ apiClient.interceptors.response.use(
       return Promise.reject(error)
     }
     if (error.response?.status === 400 && isWithdrawalRequest(error.config?.url)) {
+      return Promise.reject(error)
+    }
+    if (isIncomeFormError(error)) {
       return Promise.reject(error)
     }
     if (isMailSettingsInlineError(error)) {

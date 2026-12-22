@@ -60,7 +60,7 @@ async function onRegistered(descriptions: string[]) {
 
     <PageHeader
       title="Conciliar caixa"
-      description="Informe para onde foi o dinheiro dos resgates realizados"
+      description="Informe para onde foi o dinheiro dos resgates e proventos"
     />
 
     <template v-if="loaded">

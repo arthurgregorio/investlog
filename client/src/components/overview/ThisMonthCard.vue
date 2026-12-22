@@ -16,9 +16,16 @@ const isEmpty = computed(
   () =>
     props.month.contributions === 0 &&
     props.month.realizedProfit === 0 &&
+    props.month.income === 0 &&
     props.month.currentResultChange == null &&
     props.month.bestMover == null &&
     props.month.worstMover == null,
+)
+
+const realizedDetail = computed(() =>
+  props.month.income > 0
+    ? `inclui ${fmt.money(props.month.income, props.currency)} de proventos`
+    : 'vendas, resgates e proventos',
 )
 
 const change = computed(() => props.month.currentResultChange)
@@ -70,7 +77,7 @@ function signClass(value: number): string {
           class="is-flex-grow-1"
           icon="calendar-blank-outline"
           title="Nada neste mês ainda"
-          :text="`Aportes, resgates e a variação das suas posições em ${monthLabel} aparecem aqui assim que acontecerem.`"
+          :text="`Aportes, resgates, proventos e a variação das suas posições em ${monthLabel} aparecem aqui assim que acontecerem.`"
         />
         <template v-else>
           <div class="month-row is-flex is-align-items-center is-gap-1.5">
@@ -98,7 +105,9 @@ function signClass(value: number): string {
             <span class="type-ic has-background-success"><b-icon icon="cash-check" /></span>
             <div>
               <div class="type-name">Lucro realizado no mês</div>
-              <div class="is-size-7 has-text-grey">vendas e resgates</div>
+              <div class="is-size-7 has-text-grey" data-testid="month-realized-detail">
+                {{ realizedDetail }}
+              </div>
             </div>
             <div
               v-if="month.realizedProfit !== 0"
@@ -113,7 +122,7 @@ function signClass(value: number): string {
               class="month-figure ml-auto has-text-grey has-text-weight-semibold"
               data-testid="month-realized"
             >
-              Nenhum resgate
+              Nada realizado
             </div>
           </div>
           <div class="month-row is-flex is-align-items-center is-gap-1.5">
