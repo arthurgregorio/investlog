@@ -1,6 +1,6 @@
 # InvestLog
 
-A self-hosted logbook for your investments. Record wallets of stocks and FIIs, crypto and funds, every purchase, contribution, withdrawal and reinvestment, and see a consolidated, multi-currency view of your portfolio: what you put in, what it is worth, what you realised and how each wallet and strategy is doing. Stock, FII and crypto prices update automatically. The interface is in Brazilian Portuguese.
+A self-hosted logbook for your investments. Record wallets of stocks and FIIs, crypto and funds, every purchase, contribution, withdrawal, reinvestment and dividend, and see a consolidated, multi-currency view of your portfolio: what you put in, what it is worth, what you realised and how each wallet and strategy is doing. Stock, FII and crypto prices update automatically. The interface is in Brazilian Portuguese.
 
 - **Website:** https://investlog.com.br
 - **Live demo:** https://demo.investlog.com.br
