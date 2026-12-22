@@ -122,3 +122,21 @@ describe('holdingsApi.downloadReportPdf', () => {
     await expect(holdingsApi.downloadReportPdf(params)).resolves.toBeNull()
   })
 })
+
+describe('holdingsApi ledger pages', () => {
+  it.each([
+    ['getStockLedger', 'stock-holdings'],
+    ['getCryptoLedger', 'crypto-holdings'],
+    ['getFundLedger', 'fund-holdings'],
+  ] as const)('%s reads a slice of the holding history', async (method, path) => {
+    const slice = { content: [], number: 1, last: true }
+    vi.mocked(apiClient.get).mockResolvedValue({ data: slice })
+
+    const result = await holdingsApi[method]('wallet-1', 'holding-1', { page: 1, size: 10 })
+
+    expect(apiClient.get).toHaveBeenCalledWith(`/wallets/wallet-1/${path}/holding-1/ledger`, {
+      params: { page: 1, size: 10 },
+    })
+    expect(result).toEqual(slice)
+  })
+})

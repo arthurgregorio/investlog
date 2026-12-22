@@ -54,7 +54,11 @@ const {
   loading,
   isFund,
   ledger,
+  hasMore,
+  loadingPage,
+  pageFailed,
   load,
+  loadMore,
   refresh,
   toggleFrozen,
   confirmRemoveHolding,
@@ -90,17 +94,15 @@ const gain = computed(() =>
     : displayAmount(props.row.gain, props.row.walletCurrency, props.convertToDisplayCurrency),
 )
 
-const firstMovementDate = computed(() => {
-  const purchaseDates = ledger.value
-    .filter((entry) => entry.type === 'PURCHASE')
-    .map((entry) => entry.date)
-  return purchaseDates.length ? fmt.date(purchaseDates.sort()[0]) : '—'
-})
+const firstMovementDate = computed(() =>
+  detail.value?.firstPurchaseDate ? fmt.date(detail.value.firstPurchaseDate) : '—',
+)
 
 const realizedResult = computed(() => {
-  if (!detail.value || detail.value.withdrawals.length === 0) return null
-  const profit = detail.value.withdrawals.reduce((sum, withdrawal) => sum + withdrawal.profit, 0)
-  return displayAmount(profit, props.row.walletCurrency, props.convertToDisplayCurrency)
+  const profit = detail.value?.realizedProfit
+  return profit == null
+    ? null
+    : displayAmount(profit, props.row.walletCurrency, props.convertToDisplayCurrency)
 })
 
 const stats = computed<DrawerStat[]>(() => {
@@ -319,12 +321,17 @@ onMounted(() => {
         <section class="drawer-section">
           <HoldingLedgerTable
             :entries="ledger"
+            :count="detail.movementCount"
+            :has-more="hasMore"
+            :loading-page="loadingPage"
+            :page-failed="pageFailed"
             :is-fund="isFund"
             :is-admin="auth.isAdmin"
             :row="row"
             @delete-purchase="confirmRemoveEntry"
             @delete-withdrawal="confirmRemoveWithdrawal"
             @edit-purchase="editPurchase"
+            @load-more="loadMore"
           />
         </section>
       </template>

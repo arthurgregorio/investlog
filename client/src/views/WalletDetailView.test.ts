@@ -32,6 +32,9 @@ vi.mock('@/api/holdings', () => ({
     getStockHolding: vi.fn(),
     getCryptoHolding: vi.fn(),
     getFundHolding: vi.fn(),
+    getStockLedger: vi.fn().mockResolvedValue({ content: [], number: 0, last: true }),
+    getCryptoLedger: vi.fn().mockResolvedValue({ content: [], number: 0, last: true }),
+    getFundLedger: vi.fn().mockResolvedValue({ content: [], number: 0, last: true }),
   },
 }))
 

@@ -227,3 +227,34 @@ describe('apiClient cancelled requests', () => {
     expect(toastOpen).not.toHaveBeenCalled()
   })
 })
+
+describe('apiClient holding ledger errors', () => {
+  beforeEach(() => {
+    toastOpen.mockClear()
+  })
+
+  async function requestLedger(url: string, page: number) {
+    apiClient.defaults.adapter = rejectWith(500, {})
+    await expect(apiClient.get(url, { params: { page, size: 10 } })).rejects.toBeInstanceOf(
+      AxiosError,
+    )
+  }
+
+  it.each(['stock', 'crypto', 'fund'])(
+    'leaves a failed next page of a %s holding to the list',
+    async (kind) => {
+      await requestLedger(`/wallets/w-1/${kind}-holdings/h-1/ledger`, 1)
+
+      expect(toastOpen).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([
+    ['the first page or a reload', '/wallets/w-1/stock-holdings/h-1/ledger', 0],
+    ['a page of the wallet ledger', '/wallets/w-1/ledger', 1],
+  ])('still toasts when %s fails', async (_label, url, page) => {
+    await requestLedger(url, page)
+
+    expect(toastOpen).toHaveBeenCalledTimes(1)
+  })
+})

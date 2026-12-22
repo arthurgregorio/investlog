@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import HoldingLedgerTable from './HoldingLedgerTable.vue'
 import { useCurrencyStore } from '@/stores/currency'
+import { stubIntersectionObserver } from '@/test/intersectionObserver'
 import type { LedgerRow } from '@/utils/holdingLedger'
 import type { HoldingRow } from '@/types'
 
@@ -33,12 +34,10 @@ const purchase: LedgerRow = {
   date: '2026-01-12',
   quantity: 10,
   unitPrice: 150,
-  fees: null,
-  taxes: null,
   costs: null,
   amount: 1500,
   profit: null,
-  balance: 10,
+  incomeType: null,
 }
 
 const withdrawal: LedgerRow = {
@@ -47,12 +46,10 @@ const withdrawal: LedgerRow = {
   date: '2026-05-10',
   quantity: -4,
   unitPrice: 200,
-  fees: 2,
-  taxes: 3,
   costs: 5,
   amount: 795,
   profit: 195,
-  balance: 6,
+  incomeType: null,
 }
 
 const losingWithdrawal: LedgerRow = { ...withdrawal, id: 'w-2', profit: -40 }
@@ -64,24 +61,50 @@ const fundContribution: LedgerRow = {
   id: 'c-1',
   quantity: null,
   unitPrice: null,
-  balance: null,
+}
+
+const payment: LedgerRow = {
+  type: 'INCOME',
+  id: 'i-1',
+  date: '2026-12-14',
+  quantity: null,
+  unitPrice: null,
+  costs: null,
+  amount: 33,
+  profit: null,
+  incomeType: 'DISTRIBUTION',
 }
 
 interface ListProps {
   entries: LedgerRow[]
+  count: number
+  hasMore: boolean
+  loadingPage: boolean
+  pageFailed: boolean
   isFund: boolean
   isAdmin: boolean
   row: HoldingRow
 }
 
-function mountList(props: Partial<ListProps> = {}) {
+function mountList(props: Partial<ListProps> = {}, attachTo?: HTMLElement) {
   const pinia = createTestingPinia()
   const currencyStore = useCurrencyStore()
   currencyStore.displayCurrency = 'BRL'
   vi.mocked(currencyStore.convert).mockImplementation((amount) => amount * 5)
   return mount(HoldingLedgerTable, {
-    props: { entries: [purchase, withdrawal], isFund: false, isAdmin: true, row, ...props },
+    props: {
+      entries: [purchase, withdrawal],
+      count: props.entries?.length ?? 2,
+      hasMore: false,
+      loadingPage: false,
+      pageFailed: false,
+      isFund: false,
+      isAdmin: true,
+      row,
+      ...props,
+    },
     global: { plugins: [pinia] },
+    attachTo,
   })
 }
 
@@ -222,5 +245,140 @@ describe('HoldingLedgerTable', () => {
     ])
     expect(wrapper.find('button.date-edit').exists()).toBe(false)
     expect(wrapper.find('.datepicker').exists()).toBe(false)
+  })
+
+  it('lists a payment with its label, type and net amount, and no actions', () => {
+    const item = items(mountList({ entries: [payment] }))[0]
+
+    expect(item.get('.ledger-tag').text()).toBe('Provento')
+    expect(item.get('[data-testid="ledger-detail"]').text()).toBe('Rendimento')
+    expect(item.get('[data-testid="ledger-amount"]').text()).toBe('R$ 165,00')
+    expect(item.find('[data-testid="ledger-costs"]').exists()).toBe(false)
+    expect(item.find('[data-testid="ledger-result"]').exists()).toBe(false)
+    expect(item.find('button').exists()).toBe(false)
+  })
+
+  describe('the line below the list', () => {
+    let observer: ReturnType<typeof stubIntersectionObserver>
+
+    beforeEach(() => {
+      observer = stubIntersectionObserver()
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    function line(wrapper: ReturnType<typeof mountList>) {
+      return wrapper.find('[data-testid="ledger-more"]')
+    }
+
+    it('heads the list with the count of the holding, not of the loaded entries', () => {
+      const wrapper = mountList({ count: 23, hasMore: true })
+
+      expect(wrapper.get('.ledger-count').text()).toBe('23')
+    })
+
+    it('is absent while the whole history fits in one page', () => {
+      expect(line(mountList({ count: 10 })).exists()).toBe(false)
+    })
+
+    it('says everything was loaded once the last of several pages is in', () => {
+      expect(line(mountList({ count: 11 })).text()).toBe('Todas as movimentações foram carregadas')
+    })
+
+    it('offers to load more while there is a next page', async () => {
+      const wrapper = mountList({ count: 23, hasMore: true })
+
+      await line(wrapper).get('button').trigger('click')
+
+      expect(line(wrapper).get('button').text()).toBe('Carregar mais')
+      expect(wrapper.emitted('load-more')).toHaveLength(1)
+    })
+
+    it('shows a spinner while a page is loading', () => {
+      const wrapper = mountList({ count: 23, hasMore: true, loadingPage: true })
+
+      expect(line(wrapper).text()).toBe('Carregando mais movimentações…')
+      expect(line(wrapper).find('.mdi-loading.mdi-spin').exists()).toBe(true)
+      expect(line(wrapper).find('button').exists()).toBe(false)
+    })
+
+    it('reports a failed page and retries only on request', async () => {
+      const wrapper = mountList({ count: 23, hasMore: true, pageFailed: true })
+
+      expect(line(wrapper).text()).toContain('Não foi possível carregar mais movimentações.')
+      expect(observer.active()).toHaveLength(0)
+      await line(wrapper).get('button').trigger('click')
+
+      expect(line(wrapper).get('button').text()).toBe('Tentar de novo')
+      expect(wrapper.emitted('load-more')).toHaveLength(1)
+    })
+
+    async function mountPaged(attachTo?: HTMLElement) {
+      const wrapper = mountList({ count: 23, hasMore: true }, attachTo)
+      await flushPromises()
+      return wrapper
+    }
+
+    it('asks for the next page when the line comes into view', async () => {
+      const wrapper = await mountPaged()
+
+      observer.active()[0].intersect(false)
+      expect(wrapper.emitted('load-more')).toBeUndefined()
+      observer.scrollIntoView()
+
+      expect(wrapper.emitted('load-more')).toHaveLength(1)
+      expect(observer.active()[0].target).toBe(line(wrapper).element)
+    })
+
+    it('watches again after a page arrives, so a line still in view loads the next one', async () => {
+      const wrapper = await mountPaged()
+      const [first] = observer.active()
+
+      await wrapper.setProps({ loadingPage: true })
+      expect(observer.active()).toHaveLength(0)
+      await wrapper.setProps({ loadingPage: false, entries: [purchase, withdrawal, reinvestment] })
+
+      expect(observer.active()).toHaveLength(1)
+      expect(observer.active()[0]).not.toBe(first)
+    })
+
+    it('scrolls inside the drawer and stops watching when it goes away', async () => {
+      const host = document.createElement('div')
+      host.className = 'sidebar-content'
+      host.appendChild(document.createElement('div'))
+      document.body.appendChild(host)
+
+      const wrapper = await mountPaged(host.firstElementChild as HTMLElement)
+
+      expect(observer.active()[0].root).toBe(host)
+      wrapper.unmount()
+      expect(observer.active()).toHaveLength(0)
+    })
+
+    it('keeps the focus on the line while loading and returns it to the button', async () => {
+      const wrapper = await mountPaged(document.body)
+      line(wrapper).get('button').element.focus()
+
+      await wrapper.setProps({ loadingPage: true })
+      await flushPromises()
+      expect(document.activeElement).toBe(line(wrapper).element)
+      await wrapper.setProps({ loadingPage: false })
+      await flushPromises()
+
+      expect(document.activeElement).toBe(line(wrapper).get('button').element)
+      wrapper.unmount()
+    })
+
+    it('leaves the focus alone when it was elsewhere', async () => {
+      const wrapper = await mountPaged(document.body)
+
+      await wrapper.setProps({ loadingPage: true })
+      await flushPromises()
+
+      expect(document.activeElement).toBe(document.body)
+      wrapper.unmount()
+    })
   })
 })
