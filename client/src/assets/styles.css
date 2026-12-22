@@ -994,7 +994,7 @@ a {
   align-items: center;
   gap: 10px;
   min-height: 38px;
-  padding: 0 8px;
+  padding: 6px 8px;
   border-radius: 7px;
   cursor: pointer;
   font-size: 13.5px;
@@ -1026,9 +1026,7 @@ a {
 .rail-label {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .rail-side {
