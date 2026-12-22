@@ -6,6 +6,7 @@ import FieldLabel from '@/components/ui/FieldLabel.vue'
 import { useTypesListStore } from '@/stores/typesList'
 import { useStrategiesStore } from '@/stores/strategies'
 import { fmt } from '@/composables/useFormat'
+import { MATURITY_YEARS_RANGE } from '@/utils/maturity'
 import type { AddInvestmentForm } from '@/composables/useAddInvestmentForm'
 import type { WalletKind } from '@/types'
 
@@ -160,8 +161,15 @@ const kindLabelPt = computed(() =>
         </template>
 
         <template v-else>
-          <b-field label="Nome do fundo" :class="THIRD">
+          <b-field label="Nome do fundo" :class="HALF">
             <b-input v-model="form.name" placeholder="ex.: Tesouro Selic 2029" />
+          </b-field>
+          <b-field label="Vencimento (opcional)" :class="HALF">
+            <DateInput
+              v-model="form.maturityDate"
+              :years-range="MATURITY_YEARS_RANGE"
+              data-testid="maturity-date"
+            />
           </b-field>
           <b-field label="Taxa de administração (% a.a.)" :class="THIRD">
             <NumberInput v-model="form.administrationFeeRate" placeholder="0,00" />
@@ -172,10 +180,10 @@ const kindLabelPt = computed(() =>
           <b-field label="Data do aporte" :class="THIRD">
             <DateInput v-model="form.date" />
           </b-field>
-          <b-field label="Valor aportado" :class="THIRD">
+          <b-field label="Valor aportado" :class="HALF">
             <NumberInput v-model="form.amount" placeholder="0,00" :prefix="sym" />
           </b-field>
-          <b-field :class="THIRD">
+          <b-field :class="HALF">
             <template #label>
               <FieldLabel
                 text="Valor atual (opcional)"

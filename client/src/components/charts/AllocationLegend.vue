@@ -5,6 +5,7 @@ export interface AllocationLegendEntry {
   key: string
   label: string
   name?: string | null
+  nameIsMaturity?: boolean
   hint?: string
   color: string
   share: string
@@ -24,6 +25,7 @@ withDefaults(
       v-for="entry in entries"
       :key="entry.key"
       class="legend-row"
+      :class="{ 'has-maturity': entry.nameIsMaturity }"
       data-testid="allocation-legend-entry"
     >
       <span class="legend-dot" :style="{ background: entry.color }" />
@@ -32,7 +34,12 @@ withDefaults(
           <span class="legend-hint" data-testid="allocation-legend-hint">{{ entry.label }}</span>
         </b-tooltip>
         <span v-else>{{ entry.label }}</span>
-        <span v-if="entry.name" class="is-size-7 has-text-grey ml-2">{{ entry.name }}</span>
+        <span
+          v-if="entry.name"
+          class="is-size-7 has-text-grey"
+          :class="entry.nameIsMaturity ? 'legend-maturity' : 'ml-2'"
+          >{{ entry.name }}</span
+        >
       </span>
       <progress
         v-if="detailed"
@@ -126,6 +133,21 @@ withDefaults(
   color: inherit;
 }
 
+.is-detailed .has-maturity .legend-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  white-space: normal;
+}
+
+.is-detailed .has-maturity .legend-label > :first-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .is-detailed .legend-pct {
   font-weight: inherit;
   text-align: right;
@@ -140,5 +162,21 @@ withDefaults(
 
 .is-detailed .progress {
   height: 6px;
+}
+
+@media (width <= 680px) {
+  .is-detailed .legend-row.has-maturity {
+    grid-template-columns: 12px minmax(0, 1fr) 64px 110px;
+    row-gap: 4px;
+    padding-block: 6px;
+  }
+
+  .is-detailed .has-maturity .legend-label {
+    grid-column: 2 / -1;
+  }
+
+  .is-detailed .has-maturity .progress {
+    grid-column: 2;
+  }
 }
 </style>

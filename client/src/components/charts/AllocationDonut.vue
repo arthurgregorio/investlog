@@ -93,6 +93,7 @@ const legendEntries = computed(() =>
     key: entry.key,
     label: entry.label,
     name: entry.name,
+    nameIsMaturity: entry.nameIsMaturity,
     color: entry.color,
     share: fmt.pct(entry.share),
     value: entry.value,

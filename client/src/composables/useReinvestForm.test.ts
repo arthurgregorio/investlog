@@ -16,6 +16,8 @@ vi.mock('buefy', () => ({ useToast: () => ({ open: toastOpen }) }))
 function holdingOf(overrides: Partial<HoldingRow>): HoldingRow {
   return {
     id: 'holding-petr4',
+    maturityDate: null,
+    daysToMaturity: null,
     kind: 'STOCKS',
     name: 'Petrobras',
     ticker: 'PETR4',

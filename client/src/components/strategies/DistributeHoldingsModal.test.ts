@@ -119,4 +119,21 @@ describe('DistributeHoldingsModal', () => {
     await select(wrapper, 'destination-strategy').setValue('strategy-default')
     expect(optionTexts(wrapper, 'destination-class')).toEqual(['Não definida'])
   })
+
+  it('puts the maturity date before the wallet of a dated fund', async () => {
+    vi.mocked(strategiesApi.findClassHoldings).mockResolvedValue([
+      classHolding({
+        kind: 'FUNDS',
+        ticker: null,
+        walletName: 'Renda Fixa',
+        maturityDate: '2026-12-10',
+        daysToMaturity: -11,
+      }),
+    ])
+    const wrapper = await mountModal('class-undefined')
+
+    expect(wrapper.get('[data-testid="distribute-item"] .t-name').text()).toBe(
+      'Vencido em 10/12/2026 · Renda Fixa',
+    )
+  })
 })

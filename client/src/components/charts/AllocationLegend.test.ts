@@ -43,6 +43,24 @@ describe('AllocationLegend', () => {
     expect(second.findAll('.legend-label span')).toHaveLength(1)
   })
 
+  it('marks a row named by its maturity so the date can wrap and stay visible', () => {
+    const dated = { ...entries[0]!, key: 'lca', label: 'LCA', name: 'Vence em 15/01/2027' }
+    const wrapper = mount(AllocationLegend, {
+      props: {
+        entries: [entries[0]!, { ...dated, nameIsMaturity: true }],
+        currency: 'BRL',
+        detailed: true,
+      },
+    })
+    const [undatedRow, datedRow] = legendRows(wrapper)
+
+    expect(undatedRow!.classes()).not.toContain('has-maturity')
+    expect(undatedRow!.get('.legend-label .has-text-grey').classes()).toContain('ml-2')
+    expect(datedRow!.classes()).toContain('has-maturity')
+    expect(datedRow!.get('.legend-maturity').text()).toBe('Vence em 15/01/2027')
+    expect(datedRow!.get('.legend-maturity').classes()).not.toContain('ml-2')
+  })
+
   it('leaves out the share bars in the compact layout', () => {
     const wrapper = mountLegend()
 

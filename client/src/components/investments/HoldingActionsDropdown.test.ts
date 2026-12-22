@@ -75,8 +75,17 @@ describe('HoldingActionsDropdown', () => {
       'Mover para outra carteira',
       'Atualizar valor atual',
       'Editar tags',
+      'Editar vencimento',
       'Congelar',
     ])
+  })
+
+  it('emits Editar vencimento as edit-maturity', async () => {
+    const wrapper = mountDropdown({ isFund: true })
+
+    await choose('Editar vencimento')
+
+    expect(wrapper.emitted('edit-maturity')).toHaveLength(1)
   })
 
   it.each([

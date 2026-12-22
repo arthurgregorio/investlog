@@ -8,6 +8,8 @@ vi.mock('@/api/holdings')
 
 const makeRow = (id: string, kind: 'STOCKS' | 'CRYPTO' | 'FUNDS' = 'STOCKS'): HoldingRow => ({
   id,
+  maturityDate: null,
+  daysToMaturity: null,
   kind,
   name: 'Test Holding',
   ticker: 'TEST3',

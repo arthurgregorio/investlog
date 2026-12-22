@@ -9,6 +9,8 @@ import type { HoldingRow } from '@/types'
 function holdingOf(id: string, ticker: string | null, name: string): HoldingRow {
   return {
     id,
+    maturityDate: null,
+    daysToMaturity: null,
     kind: ticker ? 'STOCKS' : 'FUNDS',
     name,
     ticker,
@@ -78,5 +80,19 @@ describe('sortHoldingsByDisplayName', () => {
     sortHoldingsByDisplayName(holdings)
 
     expect(holdings).toEqual([vale, itausa4])
+  })
+
+  it('breaks a tie between equal names by maturity date, undated last', () => {
+    const undated = holdingOf('holding-undated', null, 'CDB')
+    const later = { ...holdingOf('holding-later', null, 'CDB'), maturityDate: '2029-05-18' }
+    const sooner = { ...holdingOf('holding-sooner', null, 'CDB'), maturityDate: '2027-05-18' }
+
+    const sorted = sortHoldingsByDisplayName([undated, later, sooner])
+
+    expect(sorted.map((holding) => holding.id)).toEqual([
+      'holding-sooner',
+      'holding-later',
+      'holding-undated',
+    ])
   })
 })

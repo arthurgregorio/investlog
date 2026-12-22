@@ -8,6 +8,8 @@ import type { HoldingRow } from '@/types'
 
 const row: HoldingRow = {
   id: 'holding-1',
+  maturityDate: null,
+  daysToMaturity: null,
   kind: 'STOCKS',
   name: 'Apple',
   ticker: 'AAPL',
