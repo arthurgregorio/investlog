@@ -1,7 +1,7 @@
 package br.com.investlog.server.stockholdings.rest.payloads
 
-import br.com.investlog.server.results.rest.payloads.WithdrawalResponse
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.util.UUID
 
 data class StockHoldingResponse(
@@ -19,6 +19,7 @@ data class StockHoldingResponse(
     val strategyName: String,
     val strategyClassId: UUID,
     val strategyClassName: String,
-    val lots: List<LotResponse>,
-    val withdrawals: List<WithdrawalResponse>,
+    val movementCount: Int,
+    val firstPurchaseDate: LocalDate?,
+    val realizedProfit: BigDecimal?,
 )
