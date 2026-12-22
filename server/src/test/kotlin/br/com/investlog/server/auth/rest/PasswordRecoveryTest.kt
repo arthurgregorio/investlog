@@ -93,7 +93,7 @@ class PasswordRecoveryTest : BaseIntegrationTest() {
 
         val link = linkIn(awaitMessages(account.email, RECOVERY_SUBJECT, 1).single())
 
-        assertTrue(link.url.startsWith("$PUBLIC_URL/recover-password?token="), link.url)
+        assertTrue(link.url.startsWith("$PUBLIC_URL/recover-password#token="), link.url)
         assertTrue(link.url.endsWith("&email=maria.souza%2Bteste%40example.com"), link.url)
         assertEquals(account.email, link.email)
 
@@ -569,7 +569,7 @@ class PasswordRecoveryTest : BaseIntegrationTest() {
     private fun linkIn(message: MimeMessage): RecoveryLink {
         val (plainText, html) = partsOf(message)
         val url = assertNotNull(RECOVERY_LINK.find(plainText), plainText).value
-        val (token, email) = url.substringAfter("?").split("&").map { parameter ->
+        val (token, email) = url.substringAfter("#").split("&").map { parameter ->
             URLDecoder.decode(parameter.substringAfter("="), Charsets.UTF_8)
         }
 
@@ -617,7 +617,7 @@ class PasswordRecoveryTest : BaseIntegrationTest() {
         private const val SENTINEL_SUBJECT = "Sentinela"
         private const val PARALLEL_ROUNDS = 5
         private val WAIT = Duration.ofSeconds(10)
-        private val RECOVERY_LINK = Regex("https://\\S+/recover-password\\?token=\\S+")
+        private val RECOVERY_LINK = Regex("https://\\S+/recover-password#token=\\S+")
         private val CHANGED_AT = Regex("Quando \\d{2}/\\d{2}/\\d{4} às \\d{2}:\\d{2}")
         private val TIMESTAMP = Regex("\"timestamp\":\"[^\"]+\"")
         private val WHITESPACE = Regex("\\s+")

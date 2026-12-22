@@ -73,7 +73,7 @@ class AccountMailNotifier(
                 templateName = PASSWORD_RECOVERY_TEMPLATE,
                 variables = mapOf(
                     "userName" to user.name,
-                    "recoveryPath" to "/recover-password?token=${encoded(token)}&email=${encoded(user.email)}",
+                    "recoveryPath" to "/recover-password#token=${encoded(token)}&email=${encoded(user.email)}",
                 ),
                 accentColor = user.accentColor,
             )

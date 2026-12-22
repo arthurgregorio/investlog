@@ -80,7 +80,7 @@ class MailTemplatesAccentTest {
     fun `the password recovery mail uses the brand color and keeps the neutral pill`() {
         val html = render(
             "password-recovery",
-            mapOf("userName" to "Maria", "recoveryPath" to "/recover-password?token=abc&email=maria%40example.com"),
+            mapOf("userName" to "Maria", "recoveryPath" to "/recover-password#token=abc&email=maria%40example.com"),
         )
 
         assertTrue(html.contains("background-color: $YELLOW_BRAND; border-radius: 8px"), html)
