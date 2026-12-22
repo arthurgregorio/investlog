@@ -207,6 +207,7 @@ describe('computeAllocation', () => {
     )
 
     expect(entries.map((entry) => entry.name)).toEqual(['Empresa A', null, null])
+    expect(entries.some((entry) => entry.nameIsMaturity)).toBe(false)
   })
 
   it('puts the maturity text in the name of a dated fund', () => {
@@ -224,6 +225,7 @@ describe('computeAllocation', () => {
     )
 
     expect(entries.map((entry) => entry.name)).toEqual(['Vence em 15/01/2027 · 25 dias'])
+    expect(entries[0]!.nameIsMaturity).toBe(true)
   })
 
   it('names the Outros entry after how many holdings it groups', () => {

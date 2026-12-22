@@ -26,6 +26,7 @@ export interface AllocationEntry {
   key: string
   label: string
   name: string | null
+  nameIsMaturity?: boolean
   value: number
   share: number
   isOthers: boolean
@@ -77,14 +78,19 @@ const GROUP_DIMENSIONS: Record<Exclude<AllocationGrouping, 'holding'>, GroupDime
 }
 
 function holdingEntries(counted: CountedRow[], total: number): AllocationEntry[] {
-  return counted.map(({ row, value }) => ({
-    key: row.id,
-    label: row.ticker ?? row.name,
-    name: row.ticker && row.name && row.name !== row.ticker ? row.name : maturityText(row),
-    value,
-    share: (value / total) * 100,
-    isOthers: false,
-  }))
+  return counted.map(({ row, value }) => {
+    const maturity = row.ticker ? null : maturityText(row)
+    const companyName = row.ticker && row.name !== row.ticker ? row.name : null
+    return {
+      key: row.id,
+      label: row.ticker ?? row.name,
+      name: maturity ?? (companyName || null),
+      ...(maturity !== null && { nameIsMaturity: true }),
+      value,
+      share: (value / total) * 100,
+      isOthers: false,
+    }
+  })
 }
 
 function groupedEntries(
