@@ -26,6 +26,10 @@ const deltas = computed(() => [
 function fmtY(value: number) {
   return fmt.money(value, props.detail.currency, { compact: true })
 }
+
+function formatFullValue(value: number) {
+  return fmt.money(value, props.detail.currency)
+}
 </script>
 
 <template>
@@ -61,6 +65,7 @@ function fmtY(value: number) {
           color="var(--primary)"
           :height="200"
           :fmt-y="fmtY"
+          :format-full-value="formatFullValue"
         />
       </div>
       <EmptyState
