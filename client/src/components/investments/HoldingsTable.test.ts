@@ -38,6 +38,8 @@ const UpdatePriceModalStub = {
 
 const firstRow: HoldingRow = {
   id: 'holding-1',
+  maturityDate: null,
+  daysToMaturity: null,
   kind: 'STOCKS',
   name: 'Petróleo Brasileiro',
   ticker: 'PETR4',

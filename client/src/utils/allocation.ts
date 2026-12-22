@@ -1,3 +1,4 @@
+import { maturityText } from '@/utils/maturity'
 import type { HoldingRow, WalletKind } from '@/types'
 
 export type AllocationMetric = 'currentValue' | 'costBasis'
@@ -79,7 +80,7 @@ function holdingEntries(counted: CountedRow[], total: number): AllocationEntry[]
   return counted.map(({ row, value }) => ({
     key: row.id,
     label: row.ticker ?? row.name,
-    name: row.ticker && row.name && row.name !== row.ticker ? row.name : null,
+    name: row.ticker && row.name && row.name !== row.ticker ? row.name : maturityText(row),
     value,
     share: (value / total) * 100,
     isOthers: false,

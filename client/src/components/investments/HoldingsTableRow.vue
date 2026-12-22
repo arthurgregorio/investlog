@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import FrozenBadge from '@/components/ui/FrozenBadge.vue'
 import GainChip from '@/components/ui/GainChip.vue'
+import HoldingSubtitle from '@/components/ui/HoldingSubtitle.vue'
 import TickerBadge from '@/components/ui/TickerBadge.vue'
 import { useDisplayMoney } from '@/composables/useDisplayMoney'
 import { fmt } from '@/composables/useFormat'
@@ -21,7 +22,6 @@ const { displayAmount, formatDisplayAmount } = useDisplayMoney()
 
 const isFund = computed(() => props.row.kind === 'FUNDS')
 const displayName = computed(() => props.row.ticker ?? props.row.name)
-const secondLine = computed(() => (props.row.ticker ? props.row.name : 'Fundo de investimento'))
 
 const averagePrice = computed(() =>
   !isFund.value && props.row.quantity ? props.row.costBasis / props.row.quantity : null,
@@ -61,7 +61,7 @@ function money(amount: number): string {
           >
             {{ displayName }}
           </button>
-          <div class="t-name">{{ secondLine }}</div>
+          <HoldingSubtitle :holding="row" />
         </div>
       </div>
     </td>

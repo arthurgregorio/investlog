@@ -43,6 +43,7 @@ vi.mock('@/api/holdings', () => ({
     updateStockLot: vi.fn(),
     updateCryptoLot: vi.fn(),
     updateFundContribution: vi.fn(),
+    updateFundMaturityDate: vi.fn(),
   },
 }))
 
@@ -65,6 +66,8 @@ vi.mock('@/api/wallets', () => ({ walletsApi: { findAll: vi.fn() } }))
 
 const stockRow: HoldingRow = {
   id: 'holding-1',
+  maturityDate: null,
+  daysToMaturity: null,
   kind: 'STOCKS',
   name: 'Petróleo Brasileiro',
   ticker: 'PETR4',
@@ -84,6 +87,8 @@ const stockRow: HoldingRow = {
 
 const cryptoRow: HoldingRow = {
   id: 'holding-3',
+  maturityDate: null,
+  daysToMaturity: null,
   kind: 'CRYPTO',
   name: 'Bitcoin',
   ticker: 'BTC',
@@ -103,6 +108,8 @@ const cryptoRow: HoldingRow = {
 
 const fundRow: HoldingRow = {
   id: 'holding-2',
+  maturityDate: null,
+  daysToMaturity: null,
   kind: 'FUNDS',
   name: 'Tesouro IPCA+',
   ticker: null,
@@ -203,6 +210,8 @@ function cryptoDetail(): CryptoHoldingDetail {
 function fundDetail(overrides: Partial<FundHoldingDetail> = {}): FundHoldingDetail {
   return {
     id: 'holding-2',
+    maturityDate: null,
+    daysToMaturity: null,
     walletId: 'wallet-2',
     typeId: 'type-2',
     typeName: 'Renda Fixa',
@@ -1385,8 +1394,47 @@ describe('HoldingDrawer', () => {
         'Mover para outra carteira',
         'Atualizar valor atual',
         'Editar tags',
+        'Editar vencimento',
         'Congelar',
       ])
+    })
+
+    describe('fund maturity', () => {
+      const maturingFund = { ...fundRow, maturityDate: '2027-01-15', daysToMaturity: 25 }
+
+      it('shows the maturity under the title and in its own tile', async () => {
+        const wrapper = await mountLoadedDrawer(maturingFund, fundDetail())
+
+        const subtitle = wrapper.get('.sidebar-content .t-name')
+        expect(subtitle.text()).toBe('Vence em 15/01/2027 · 25 dias')
+        expect(subtitle.classes()).toContain('has-text-warning-on-scheme')
+        expect(stat(wrapper, 'stat-maturity')).toBe('15/01/2027')
+      })
+
+      it('shows a dash for a fund without a date', async () => {
+        const wrapper = await mountLoadedDrawer(fundRow, fundDetail())
+
+        expect(wrapper.get('.sidebar-content .t-name').text()).toBe('Fundo de investimento')
+        expect(stat(wrapper, 'stat-maturity')).toBe('—')
+      })
+
+      it('saves a removed date and reports the change', async () => {
+        vi.mocked(holdingsApi.updateFundMaturityDate).mockResolvedValue(fundDetail())
+        const wrapper = await mountLoadedDrawer(maturingFund, fundDetail())
+
+        await chooseAction('Editar vencimento')
+        await wrapper.get('[data-testid="edit-maturity-remove"]').trigger('click')
+        await wrapper.get('[data-testid="edit-maturity-submit"]').trigger('click')
+        await flushPromises()
+
+        expect(holdingsApi.updateFundMaturityDate).toHaveBeenCalledWith(
+          'wallet-2',
+          'holding-2',
+          null,
+        )
+        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(wrapper.find('.modal-card').exists()).toBe(false)
+      })
     })
 
     describe('register purchase', () => {

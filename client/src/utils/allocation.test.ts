@@ -16,6 +16,8 @@ import type { HoldingRow } from '@/types'
 function rowOf(overrides: Partial<HoldingRow>): HoldingRow {
   return {
     id: 'holding-1',
+    maturityDate: null,
+    daysToMaturity: null,
     kind: 'STOCKS',
     name: 'Petrobras',
     ticker: 'PETR4',
@@ -205,6 +207,23 @@ describe('computeAllocation', () => {
     )
 
     expect(entries.map((entry) => entry.name)).toEqual(['Empresa A', null, null])
+  })
+
+  it('puts the maturity text in the name of a dated fund', () => {
+    const { entries } = computeAllocation(
+      [
+        rowOf({
+          ticker: null,
+          name: 'LCA',
+          maturityDate: '2027-01-15',
+          daysToMaturity: 25,
+          currentValue: 100,
+        }),
+      ],
+      'currentValue',
+    )
+
+    expect(entries.map((entry) => entry.name)).toEqual(['Vence em 15/01/2027 · 25 dias'])
   })
 
   it('names the Outros entry after how many holdings it groups', () => {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { DestinationGroup } from '@/composables/useReinvestForm'
+import { nameWithMaturity } from '@/utils/maturity'
 import { holdingDisplayName } from '@/utils/sortHoldingsByDisplayName'
 import type { HoldingRow } from '@/types'
 
@@ -39,7 +40,7 @@ const message = computed(() => {
     >
       <optgroup v-for="group in groups" :key="group.walletName" :label="group.walletName">
         <option v-for="holding in group.holdings" :key="holding.id" :value="holding.id">
-          {{ holdingDisplayName(holding) }}
+          {{ nameWithMaturity(holdingDisplayName(holding), holding) }}
         </option>
       </optgroup>
     </b-select>

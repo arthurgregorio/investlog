@@ -231,6 +231,7 @@ export const holdingsApi = {
       currentValue?: number
       administrationFeeRate?: number
       performanceFeeRate?: number
+      maturityDate?: string
       contribution: { contributionDate: string; amount: number }
     },
   ): Promise<FundHoldingDetail> {
@@ -256,6 +257,18 @@ export const holdingsApi = {
   ): Promise<FundHoldingDetail> {
     return apiClient
       .patch<FundHoldingDetail>(`/wallets/${walletId}/fund-holdings/${holdingId}`, payload)
+      .then((r) => r.data)
+  },
+
+  updateFundMaturityDate(
+    walletId: string,
+    holdingId: string,
+    maturityDate: string | null,
+  ): Promise<FundHoldingDetail> {
+    return apiClient
+      .put<FundHoldingDetail>(`/wallets/${walletId}/fund-holdings/${holdingId}/maturity-date`, {
+        maturityDate,
+      })
       .then((r) => r.data)
   },
 
