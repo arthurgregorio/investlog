@@ -404,6 +404,8 @@ export interface NotificationPreferencesResponse {
   monthEndReportEnabled: boolean
   frozenAlertEnabled: boolean
   frozenAlertMinimumGainPercentage: number
+  maturityAlertEnabled: boolean
+  maturityAlertDaysBefore: number
   emailConfigured: boolean
 }
 
