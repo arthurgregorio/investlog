@@ -1,0 +1,15 @@
+# Results and withdrawals
+
+`results` owns every exit from a position. `POST /private/v1/wallets/{walletId}/{stock|crypto|fund}-holdings/{holdingId}/withdrawals` records one, and `GET /private/v1/results` reads them back cross-kind and paginated. The average-cost math and the result write live once, in `PositionExitService`, which both `WithdrawalService` and `ReinvestmentService` call with their own `result_type`.
+
+**`WithdrawalService` reads the position from `finances.holdings_overview`, not from the lot tables.** That view already reports `quantity` and `cost_basis` net of everything withdrawn so far, which makes the average price simply `cost_basis / quantity` — and keeps it correct across repeated partial exits without the service tracking anything itself. The view carries `holding_id` for exactly this reason: it is what lets one query serve all three kinds.
+
+**A full stock or crypto exit records the remaining `cost_basis` itself, not `average × quantity`** (issue #458). The average is rounded to ten places, so when it is a repeating decimal (a partial wallet move writes the destination lot at a scale-20 price) the product misses the remaining cost by a sliver, and the completed holding keeps a tiny `cost_basis` that reads as a −100% `gain_pct`. Partial exits keep the average-price math.
+
+**Only stock and crypto subtract withdrawn quantity from `current_value`.** A fund withdrawal decrements `fund_holdings.current_value` directly, so the view nets only its `cost_basis`; subtracting again would double-count.
+
+`holdings_overview` exposes `status` and its consumers filter to `ACTIVE` themselves (`HoldingsOverviewRepository`, `OverviewRepository`), and `wallet_totals` filters inside the view. `holdings_report_rows` is the deliberate exception — it filters to `ACTIVE` inside the view and does not expose the column, because it merges rows sharing `(wallet_id, kind, ticker, type_label, name, maturity_date)` and two such holdings can differ in status; adding `status` to its `GROUP BY` would split the very rows it exists to merge.
+
+A wallet whose holdings have all been completed reports the same shape as an empty wallet — `holdingCount` 0, `totalInvested` 0, a null `currentValue` — because `wallet_totals` has no row for such a wallet and `WalletRepository` LEFT JOINs it. That is the intended outcome, and the wallets view already renders that shape.
+
+`GET /private/v1/results/summary` sums every `finances.results` row, reinvestments included, into totals in the user's preferred currency, optionally restricted to a `from`/`to` range on `result_date`. Stock payments are summed by a second query over `income_date`, never joined to results: `totalIncome` is their net, `totalProfit` includes it and `totalTaxes` includes their tax, while `totalWithdrawn`, `totalNetReceived`, `totalFees` and `exitCount` stay exits only. Conversion goes through `CurrencyRateRepository.findRateOrAnchor`, the same lookup `OverviewRepository` uses, and the controller calls `ResultRepository` directly because there is no work to do between the query and the response.
