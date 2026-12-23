@@ -1,5 +1,8 @@
 # Testing
 
+- JUnit 5 (`useJUnitPlatform()`, `maxParallelForks = 4`) + `kotlin-test-junit5`. Forks are capped
+  (rather than using all available processors) to avoid Docker/Testcontainers connection-pool
+  contention when many forks start a Postgres container at once.
 - `TestcontainersConfiguration` (`src/test/.../TestcontainersConfiguration.kt`) registers a
   Postgres `@ServiceConnection` testcontainer; `BaseIntegrationTest` imports it for
   `@SpringBootTest` and carries `@DirtiesContext(classMode = AFTER_CLASS)` so

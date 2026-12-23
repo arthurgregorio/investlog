@@ -14,7 +14,7 @@ Left unset, the JDK client waits forever on an upstream that accepts a request a
 
 ## Persistence and libraries
 
-- The full schema — `system`/`finances` Postgres schemas, `system.users`, the `finances` portfolio tables (wallets, stock/crypto/fund holdings + lots/contributions, type lists, currency rates), the `finances.wallet_kind` enum, and the `finances.holdings_overview` regular VIEW (so writes are immediately reflected) — is defined in `src/main/resources/db/changelog/db.changelog-master.xml` and applied automatically by Liquibase on startup. `application.yaml` configures `spring.liquibase.*` (tracking tables renamed to `database_changelog`/`database_changelog_lock`); `application-prod.yaml` adds `spring.datasource.*` via `DB_HOST`/`DB_PORT`/`DB_NAME`/ `DB_USER`/`DB_PASSWORD` env vars; `application-dev.yaml` relies on `spring-boot-docker-compose` auto-detection.
+- The full schema — `system`/`finances` Postgres schemas, `system.users`, the `finances` portfolio tables (wallets, stock/crypto/fund holdings + lots/contributions, type lists, currency rates), the `finances.wallet_kind` enum, and the `finances.holdings_overview` regular VIEW (so writes are immediately reflected) — is defined in `src/main/resources/db/changelog/db.changelog-master.xml` and applied automatically by Liquibase on startup. `application.yaml` configures `spring.liquibase.*` (tracking tables renamed to `database_changelog`/`database_changelog_lock`); `application-prod.yaml` adds `spring.datasource.*` via `DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USER`/`DB_PASSWORD` env vars; `application-dev.yaml` relies on `spring-boot-docker-compose` auto-detection.
 - jOOQ codegen (`org.jooq.jooq-codegen-gradle` official plugin, configured in `build.gradle.kts`)
   generates Kotlin sources for the `system`/`finances` schemas into
   `build/generated-sources/jooq/main` (package `br.com.investlog.server.jooq`, gitignored) as
@@ -26,6 +26,9 @@ Left unset, the JDK client waits forever on an upstream that accepts a request a
   logging via `KotlinLogging.logger {}` (SLF4J-backed).
 - Other starters: `actuator`, `cache` (Caffeine), `mail`, `security`, `oauth2-client` (Google
   login), `validation`.
+
+- Spring auto-configures a `JsonMapper` bean as the concrete JSON mapper; `ObjectMapper` is now a more generic base type not meant for direct injection. Needed anywhere you serialize a response body by hand outside the normal controller/`ProblemDetail` pipeline (e.g. `SecurityConfiguration`'s `AccessDeniedHandler`).
+- `jooqCodegen` starts a throwaway `postgres:18-alpine` Testcontainer, applies `db/changelog/db.changelog-master.xml` to it via Liquibase, generates jOOQ Kotlin sources from it, then tears the container down.
 
 ## A logger gotcha
 

@@ -19,10 +19,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `bootRun` automatically starts the local Postgres container (`investlog-postgres`, db/user/pass
 `sa_investlog`, see `compose.yaml`) — no manual `docker compose up` needed for local dev.
 
-`jooqCodegen` (and therefore `build`/`bootRun`/`test`, which depend on it via
-`compileKotlin`) requires Docker running locally: it starts a throwaway `postgres:18-alpine`
-Testcontainer, applies `db/changelog/db.changelog-master.xml` to it via Liquibase, generates
-jOOQ Kotlin sources from it, then tears the container down.
+`jooqCodegen` (and therefore `build`/`bootRun`/`test`, which depend on it via `compileKotlin`)
+requires Docker running locally.
 
 ## Coding Conventions
 
@@ -101,8 +99,8 @@ Each package's detail lives in the `CLAUDE.md` named in its row, under `src/main
 | Package | What it owns |
 |---|---|
 | `shared/security` | Current-user resolution, `system.users`, admin bootstrap → `shared/CLAUDE.md` |
-| `shared/utils` | `pagedModelOf(...)`, the one place jOOQ pages become `PagedModel<T>`, and `String.sanitizedForLog()` → `shared/CLAUDE.md` |
-| `shared/validation` | `@BoundedAmount` and `@BoundedUnitValue`, the limits every `BigDecimal` request field carries → `shared/CLAUDE.md` |
+| `shared/utils` | `pagedModelOf(...)`, the one place jOOQ pages become `PagedModel<T>`, and `String.sanitizedForLog()` for any user text that reaches a log line → `shared/CLAUDE.md` |
+| `shared/validation` | `@BoundedAmount` and `@BoundedUnitValue`, the limits every `BigDecimal` request field carries → see **Rules every feature follows** |
 | `shared/exceptions` | Domain exceptions, each mapped to a `ProblemDetail` → `shared/CLAUDE.md` |
 | `shared/http/brapi` | `StocksClient`, the reusable brapi.dev client → `stockpricesync/CLAUDE.md` |
 | `config` | Web/security/scheduling/caching config and `GlobalExceptionHandler` → `config/CLAUDE.md` |
@@ -110,7 +108,7 @@ Each package's detail lives in the `CLAUDE.md` named in its row, under `src/main
 | `usersadmin` | Admin-only user management under `/users` → `usersadmin/CLAUDE.md` |
 | `profile` | The current user's own profile and password → `profile/CLAUDE.md` |
 | `wallets` | Wallet CRUD → `wallets/CLAUDE.md` |
-| `stockholdings`, `cryptoholdings`, `fundholdings` | The three holding kinds — see **Holdings** |
+| `stockholdings`, `cryptoholdings`, `fundholdings` | The three holding kinds → `stockholdings/CLAUDE.md` |
 | `holdingsoverview` | `GET /holdings`, the paginated cross-kind view → `holdingsoverview/CLAUDE.md` |
 | `holdingledger` | `GET …/ledger` under each holding kind, one holding's history → `holdingledger/CLAUDE.md`, read it before adding a source of events |
 | `results` | Withdrawals, `finances.results`, and the average-cost exit math → `results/CLAUDE.md` |
@@ -131,29 +129,33 @@ Each package's detail lives in the `CLAUDE.md` named in its row, under `src/main
 
 ## Rules every feature follows
 
-- **Admin-only endpoints carry `@RequiresActiveAdministrator`, never a bare `@PreAuthorize("hasAuthority('ROLE_ADMIN')")`.** Put it on any new admin controller or method. The `ROLE_ADMIN` URL matchers in `SecurityConfiguration` are only defence in depth: path-segment versioning routes `1`, `V1` and `v1.0` to the same controllers as `v1`, and the matchers only know `v1`. A denial reaches the filter chain's 403 only because `GlobalExceptionHandler` rethrows `AccessDeniedException`; without that handler its catch-all would answer 500.
-- **When adding any new authorization-relevant, mutable attribute to `CurrentUser` (Phase 4's Google-linked accounts included), route the live check through `CurrentUserProvider`, not just the filter chain — the filter chain alone will always be one login stale.**
-- **A password change or an administrator reset ends every other open session.** `system.users.credentials_version` is incremented by `UserRepository.updatePasswordHash` and `UsersAdminRepository.updatePasswordHash`; the session principal carries the value it was issued with, and `getCurrentUser()` rejects it with the same 401 once the live row's value differs. Any new code path that replaces a credential must go through those two repository methods (or bump the column itself).
-- **`establishSession` is the only session-issuing code path** — every login flow (password, TOTP verify, and Phase 4's Google callback) must funnel through it rather than open-coding a second way to mint a session, or a gate implemented in one path silently won't apply to another. The same goes for password checks: every path that takes a password goes through `verifyActiveCredentials`, which rejects a `BLOCKED` account only after the password matched.
-- **Demo mode is enforced server-side, not just in the UI** (issue #612's fix). On the shared-admin demo every visitor is the admin, so the client's disabled toggles and buttons protect nothing on their own. A write that demo mode forbids calls `DemoModeGuard.assertNotDemoMode()`.
+- **Admin-only endpoints carry `@RequiresActiveAdministrator`, never a bare
+  `@PreAuthorize("hasAuthority('ROLE_ADMIN')")`.** Put it on any new admin controller or method. The
+  `ROLE_ADMIN` URL matchers in `SecurityConfiguration` are only defence in depth. A denial reaches
+  the filter chain's 403 only because `GlobalExceptionHandler` rethrows `AccessDeniedException`;
+  without that handler its catch-all would answer 500.
+- **Business code resolves the current user through `CurrentUserProvider`, never from the raw
+  session principal**, so a revoked account is refused on its next action.
+- **When adding any new authorization-relevant, mutable attribute to `CurrentUser` (Phase 4's
+  Google-linked accounts included), route the live check through `CurrentUserProvider`, not just the
+  filter chain — the filter chain alone will always be one login stale.**
+- **A password change or an administrator reset ends every other open session.** Any new code path
+  that replaces a credential must go through `UserRepository.updatePasswordHash` or
+  `UsersAdminRepository.updatePasswordHash` (or bump `system.users.credentials_version` itself).
+- **`establishSession` is the only session-issuing code path** — every login flow (password, TOTP
+  verify, and Phase 4's Google callback) must funnel through it rather than open-coding a second way
+  to mint a session, or a gate implemented in one path silently won't apply to another.
+- **Demo mode is enforced server-side, not just in the UI** (issue #612's fix). A write that demo
+  mode forbids calls `DemoModeGuard.assertNotDemoMode()`.
 - **The raw token and its link are never logged.** Spring logs parsed request bodies and published events through `toString()`, so `RecoverPasswordRequest` and `MailMessage` override it to leave out the token, the password and the template variables. Keep those overrides, and never add the link to a log line.
 - **Every `BigDecimal` in a request body is bounded twice** (issue #632). `BoundedBigDecimalDeserializer`, registered by `JacksonConfiguration`, rejects any number whose precision or absolute scale exceeds 64 with a 400 at parse time, because Jackson's `maxNumberLength` caps the text length and not the exponent, so `1E50000000` would otherwise reach `setScale`/`add` inside a `@Transactional` method. Each `BigDecimal` payload field also carries `@BoundedAmount` (`@Digits(15, 8)`: amounts, fees, taxes, values, fee rates, percentages) or `@BoundedUnitValue` (`@Digits(15, 18)`: quantities, unit prices, exchange rates), both in `shared/validation`. A new `BigDecimal` request field gets one of the two; `BoundedDecimalRequestBodyTest` lists the fields.
 - Jackson 3 (Spring Boot 4): inject `tools.jackson.databind.json.JsonMapper`, not
-  `tools.jackson.databind.ObjectMapper` — Spring auto-configures a `JsonMapper` bean as the
-  concrete JSON mapper; `ObjectMapper` is now a more generic base type not meant for direct
-  injection. Needed anywhere you serialize a response body by hand outside the normal
-  controller/`ProblemDetail` pipeline (e.g. `SecurityConfiguration`'s `AccessDeniedHandler`).
+  `tools.jackson.databind.ObjectMapper`.
 - **The withdrawn totals are subtracted in `holdings_overview` through scalar correlated subqueries, never a join.** Joining `finances.results` to a branch that already aggregates lots multiplies the `SUM` by the number of result rows, silently inflating quantity and cost basis on any holding exited more than once. Adding a second such aggregate later must follow the same rule.
-- A list with a pager keeps `PagedModel`. A list loaded while scrolling returns a Spring `Slice` (`SliceImpl`) instead: it reads `size + 1` rows, runs no count query and tells the client only whether there is a next page (`content`, `number`, `last`).
+- A list with a pager keeps `PagedModel`. A list loaded while scrolling returns a Spring `Slice`
+  (`SliceImpl`) instead: it reads `size + 1` rows, runs no count query and tells the client only
+  whether there is a next page (`content`, `number`, `last`).
 - **Every price-source client has explicit timeouts, and the scheduler has more than one thread** (issue #622). → `config/CLAUDE.md`
-
-## Holdings
-
-`stockholdings`, `cryptoholdings`, `fundholdings` — the three holding kinds, each nested under
-`/private/v1/wallets/{walletId}/{stock|crypto|fund}-holdings` with the same CRUD shape plus a
-child collection: `lots` for stocks and crypto, `contributions` for funds. They are separate
-packages rather than one generic holdings package because the three kinds differ in their child
-entity and in which fields are price-synced.
 
 ### Frozen holdings
 
@@ -176,10 +178,8 @@ The check lives in the three holding services, in `addLot` / `addContribution` t
 
 ## Testing
 
-- JUnit 5 (`useJUnitPlatform()`, `maxParallelForks = 4`) + `kotlin-test-junit5`. Forks are capped
-  (rather than using all available processors) to avoid Docker/Testcontainers connection-pool
-  contention when many forks start a Postgres container at once.
-- The test harness (Testcontainers, the auto-authenticated admin session) is described in `src/test/kotlin/br/com/investlog/server/CLAUDE.md`.
+The test harness (JUnit 5, fork limit, Testcontainers, the auto-authenticated admin session) is
+described in `src/test/kotlin/br/com/investlog/server/CLAUDE.md`.
 
 ### Coverage
 

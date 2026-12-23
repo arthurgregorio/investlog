@@ -47,7 +47,8 @@ alias does not need one, so don't re-add it.
 `src/**/*.test.ts`, so a file with any other suffix is silently never run. Tests are **co-located**
 next to the code they cover; there are no `__tests__/` directories and none should be added.
 
-`src/test/setup.ts` already installs Buefy, so don't pass `Buefy` in a mount's `global.plugins` (`src/test/CLAUDE.md`).
+`src/test/setup.ts` already installs Buefy, so don't pass `Buefy` in a mount's `global.plugins`
+(`src/test/CLAUDE.md`).
 
 Pinia has one rule that decides itself:
 
@@ -72,7 +73,9 @@ drops any of the four below its floor fails the build. The floor today is **98% 
 lines, 97% functions and 97% branches** (the suite reaches 98.44 / 99.14 / 97.37 / 97.53), and every
 file under `src/views/` is above 80% statements.
 
-**The ratchet:** a PR may raise these numbers but never lower them. A PR that adds tests sets each threshold to the whole-percent value (rounded down) its own `npm run test:coverage` run reports; a PR that changes nothing about coverage leaves the numbers alone.
+**The ratchet:** a PR may raise these numbers but never lower them. A PR that adds tests sets each
+threshold to the whole-percent value (rounded down) its own `npm run test:coverage` run reports; a
+PR that changes nothing about coverage leaves the numbers alone.
 
 ## Coding Conventions
 
@@ -116,11 +119,13 @@ Vue Router 5, Vite 8, Vitest 5, ESLint 10. Path alias `@` → `src/`.
 Backend: Spring Boot 4 / Kotlin at `http://localhost:8080`,
 proxied via `/private` by Vite dev server.
 
-The UI was ported pixel-for-pixel from a Claude Design React/Babel prototype handoff. `src/assets/styles.css` is that ported CSS spec (Tabler visual language); see **Styling** above.
+The UI was ported pixel-for-pixel from a Claude Design React/Babel prototype handoff.
+`src/assets/styles.css` is that ported CSS spec (Tabler visual language); see **Styling** above.
 
 ## Directories
 
-Each directory's detail lives in the `CLAUDE.md` named in its row, under `src/`, and loads only when Claude reads or edits a file there.
+Each directory's detail lives in the `CLAUDE.md` named in its row, under `src/`, and loads only when
+Claude reads or edits a file there.
 
 | Directory (under `src/`) | Holds |
 |---|---|
@@ -155,8 +160,13 @@ All HTTP calls go through axios — `src/api/client.ts` creates the instance wit
   Parallel loads within a screen use `Promise.all([store1.load(), store2.load()])`.
 - `useFormat` — pure pt-BR formatting helpers (money, signed money, percent, quantity, date). A full date always reads `dd/MM/yyyy` and no component formats one on its own: `fmt.date` takes an ISO date, `fmt.calendarDate` a `Date`, and `fmt.dateTime` an ISO instant (`dd/MM/yyyy às HH:mm`). `fmt.dateShort` (`dez/26`) is only for labels that name a month. `DateInput` turns off Buefy's native phone input, which would follow the browser's language. Its `inputmode="none"` keeps the on-screen keyboard from covering the calendar.
 - `useConfirmDialog` — the one way to open a Buefy confirm. Its `message` is typed `SafeHtml`, which only the `safeHtml` tagged template produces (it runs every interpolated value through `escapeHtml`), so an unescaped user value cannot reach the dialog's `innerHTML`. An optional `onCancel` runs on every way of cancelling.
-- A form sends its date through `toIsoDate` (`utils/isoDate.ts`); never use `toISOString()`, which gives the UTC day.
-- Every place that shows a maturity date goes through `utils/maturity.ts`, and the server supplies `daysToMaturity`.
+- A form sends its date through `toIsoDate` (`utils/isoDate.ts`); never use `toISOString()`, which
+  gives the UTC day.
+- Every place that shows a maturity date goes through `utils/maturity.ts`, and the server supplies
+  `daysToMaturity`.
+- Accent and light/dark live in the navbar user-menu dropdown (`TheNavbar.vue`), never on the
+  Configurações pages or in a floating panel. The add-investment flow is always a modal
+  (`AddInvestmentModal`); there is no dedicated add-investment page or route.
 
 ## Routes and their views (`src/router/index.ts`)
 
@@ -164,15 +174,8 @@ All HTTP calls go through axios — `src/api/client.ts` creates the instance wit
 covers `/settings/types`, `/settings/users` and `/settings/email` (`EmailSettingsView.vue`, #537: the "Enviar e-mails" switch saves on its own and stays disabled until the SMTP settings are `configured`; the SMTP form saves with Salvar and shows a 400 below the grid; the test send shows its 422 SMTP message under the recipient row; the api client does not toast those two errors) — the whole `/settings/*` subtree is admin-only.
 `/login` and `/pending-approval` are the two public routes.
 
-`PUBLIC_ROUTE_NAMES` (`router/publicRoutes.ts`) is the allow-list for routes reachable without (or despite) an approved session — extend it rather than adding one-off exceptions in the guard body.
-
-## Theming
-
-Accent and light/dark live in the navbar user-menu dropdown (`TheNavbar.vue`), never on the
-Configurações pages or in a floating panel. Layout density is fixed and not user-configurable. The
-add-investment flow is always a modal (`AddInvestmentModal`); there is no dedicated add-investment
-page or route. The design prototype's "Tweaks" panel was a Claude Design tool artifact, not product
-UI, so it is not built.
+`PUBLIC_ROUTE_NAMES` (`router/publicRoutes.ts`) is the allow-list for routes reachable without (or
+despite) an approved session — extend it rather than adding one-off exceptions in the guard body.
 
 ## Access control
 
