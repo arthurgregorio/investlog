@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew bootRun                                      # run the app
 ./gradlew build                                        # full build (compile + test)
 ./gradlew test                                         # run all tests
-./gradlew test --tests "br.com.investlog.server.ServerApplicationTests"  # single test class
+./gradlew test --tests "br.com.investlog.server.wallets.WalletControllerTest"  # single test class
 ./gradlew jooqCodegen                                  # regenerate jOOQ sources from the Liquibase schema
 ./gradlew koverXmlReport                               # run the tests and write build/reports/kover/report.xml
 ./gradlew koverHtmlReport                              # run the tests and write build/reports/kover/html
@@ -99,13 +99,14 @@ it in `db.changelog-master.xml`.
 ## Architecture
 
 `Application.kt` is the `@SpringBootApplication` bootstrap. Every feature package uses the same flat
-layout — `<feature>/<Controller>.kt` plus `services/`, `repositories/` and `rest/payloads/`, with no
+layout — `rest/<Controller>.kt` plus `rest/payloads/`, `services/` and `repositories/`, with no
 `domain/` layer and no `rest/controllers/` subfolder.
 
 | Package | What it owns |
 |---|---|
 | `shared/security` | Current-user resolution, `system.users`, admin bootstrap — see **Authentication & Authorization** |
-| `shared/persistence` | `pagedModelOf(...)`, the one place jOOQ pages become `PagedModel<T>` |
+| `shared/utils` | `pagedModelOf(...)`, the one place jOOQ pages become `PagedModel<T>`, and `String.sanitizedForLog()` |
+| `shared/validation` | `@BoundedAmount` and `@BoundedUnitValue`, the limits every `BigDecimal` request field carries |
 | `shared/exceptions` | Domain exceptions, each mapped to a `ProblemDetail` |
 | `shared/http/brapi` | `StocksClient`, the reusable brapi.dev client |
 | `config` | Web/security/scheduling/caching config and `GlobalExceptionHandler` |
@@ -148,8 +149,8 @@ In detail:
   `Authenticated`/`EnrollmentRequired`) is `auth`'s own return type, kept in its own file rather
   than co-located in `AuthService.kt` — one type per file, even for small/tightly-coupled types.
 - `usersadmin` — admin-only user management: `GET /users` (paginated), `PATCH
-  /users/{id}/approve|block|unblock|role|totp-reset|password`, `DELETE /users/{id}`. Gated to
-  `ROLE_ADMIN` in `SecurityConfiguration`. `block`/`changeRole`/`delete`/`resetPassword` all guard
+  /users/{id}/approve|block|unblock|role|totp-reset|password`, `DELETE /users/{id}`. The controller
+  carries `@RequiresActiveAdministrator`. `block`/`changeRole`/`delete`/`resetPassword` all guard
   against the caller targeting their own account (`SelfActionNotAllowedException`, 400) to
   prevent a self-lockout; `approve`, `unblock`, and `resetTotp` don't need the guard since
   self-targeting them can't lock anyone out. `approve` only moves `PENDING` → `APPROVED` (anything
@@ -161,7 +162,7 @@ In detail:
   with `requireApprovedCaller()`, the live `CurrentUserProvider` check, because the route's
   `ROLE_ADMIN` gate is cached at login and would otherwise let a blocked admin's open session
   unblock itself (issue #489).
-- `shared/persistence` — `pagedModelOf(content, pageable, total)`, the single place jOOQ page
+- `shared/utils` — `pagedModelOf(content, pageable, total)`, the single place jOOQ page
   results become `org.springframework.data.web.PagedModel<T>` for collection endpoints.
   A list with a pager keeps `PagedModel`. A list loaded while scrolling returns a Spring `Slice`
   (`SliceImpl`) instead: it reads `size + 1` rows, runs no count query and tells the client only
@@ -173,12 +174,12 @@ In detail:
 - `config` — `WebMvcConfiguration` (path-segment API versioning, prefixes `@RestController`s under
   `/private/{version}`; `@EnableSpringDataWebSupport` activates `Pageable` parameter resolution),
   `SecurityConfiguration` (the filter chain — see below; its `AccessDeniedHandler` writes a nested
-  `SecurityConfig.AccessDeniedResponse` data class, not a shared payload type), and
+  `SecurityConfiguration.AccessDeniedResponse` data class, not a shared payload type), and
   `GlobalExceptionHandler` (RFC 7807 `ProblemDetail` error responses: 400 validation errors, 404
   `NotFoundException`, 409 `DataIntegrityViolationException` from unique/FK-restrict violations,
   500 catch-all).
 - `profile` — `GET`/`PATCH /private/v1/profile`, `PATCH /private/v1/profile/password`, following
-  the flat `<feature>/<Controller>.kt` + `services/` + `rest/payloads/` layout every feature
+  the flat `rest/<Controller>.kt` + `services/` + `rest/payloads/` layout every feature
   package uses (no `domain/` layer, no `rest/controllers/` subfolder — dropped repo-wide).
 - `typelists` — two global, admin-written lists (issue #479). `GET`/`POST`/`PUT`/`DELETE /private/v1/holding-types` is the one type list for every holding kind: each row of `finances.holding_types` declares the kinds it applies to in a `kinds finances.wallet_kind[]` column, `GET` takes an optional `kind` that keeps only the types whose `kinds` contain it, and the payloads are `HoldingTypeCreateRequest`/`HoldingTypeUpdateRequest`/`HoldingTypeResponse` (`kinds` must be non-empty). `HoldingTypeService.resolveId(typeId, kind)` is what every holding service calls: an unknown type is 404 and a type whose `kinds` lack the holding's kind is 400 (`HoldingTypeKindMismatchException`); removing a kind that a holding of that kind still uses is 409 (`HoldingTypeKindInUseException`). `/private/v1/segments` (`finances.segments`) is `{id, name}` and reuses `TypeResponse`/`TypeCreateRequest`/`TypeUpdateRequest`. Both `usageCount`s sum the three holding tables. Extends the `profile` layout with a `repositories/` folder. Stock and fund holdings require a `typeId`; crypto's is optional, because a fresh install has no crypto type until an admin creates one (the migration seeds `Cripto` for existing crypto holdings). A segment is optional on every kind: set on create through `segmentId`, changed or cleared through `PUT /wallets/{walletId}/{stock|fund|crypto}-holdings/{holdingId}/segment` (the holding `PATCH` treats `null` as "keep", so it cannot clear it), and exposed as `segment_label` in both holdings views, where `holdings_report_rows` aggregates it with `MAX` rather than grouping by it so same-ticker rows still merge.
 - `currencyrates` — `GET`/`PUT /private/v1/currency-rates`, addressed by `currencyCode` (not
@@ -381,14 +382,14 @@ logged as a warning and skipped, keeping its last-known price, so one bad ticker
   to refresh `current_price`/`updated_at`. `StocksClient` lives in
   `shared/http/brapi` rather than inside `stockpricesync` itself — it's a reusable brapi.dev
   client, not owned by this one sync job — and is registered via `@ImportHttpServices(group =
-  "brapi")` in `config/http/BrApiHttpClientsConfig`; **Spring Boot
+  "brapi")` in `config/http/BrApiHttpClientsConfiguration`; **Spring Boot
   4.1.0 has no `spring.http.serviceclient.*` auto-configuration** (verified against the shipped
   jars — no such properties exist), so the base URL and the `Authorization: Bearer
   ${investlog.brapi.token}` header (from `BRAPI_TOKEN` — brapi requires a token unlike CoinGecko's
   keyless `/simple/price`) are set programmatically on the group's `RestClient.Builder` via a
   `RestClientHttpServiceGroupConfigurer` bean, sourced from `investlog.brapi.base-url`/
   `investlog.brapi.token`, not from Boot-managed YAML properties.
-  `config/SchedulingConfig` (`@EnableScheduling @Profile("!test")`) keeps the cron disabled during
+  `config/core/SchedulingConfiguration` (`@EnableScheduling @Profile("!test")`) keeps the cron disabled during
   tests; tests call `syncPrices()` directly and stub brapi with WireMock rather than a
   hand-written fake (this codebase uses no object-mocking framework, but WireMock stubs HTTP, not
   Kotlin objects, so it fits) — `org.wiremock:wiremock-standalone` (not the bare `wiremock`
@@ -400,8 +401,8 @@ logged as a warning and skipped, keeping its last-known price, so one bad ticker
 - `cryptopricesync` — mirrors `stockpricesync`'s shape (repository/services/scheduler/rest, no
   `domain/` layer) but syncs on `@Scheduled(cron = "0 0 * * * *")`, every hour 24/7 since crypto
   markets don't close, gated the same way by `ConfigurationKey.CRYPTO_PRICE_SYNC_ENABLED` and a
-  `POST /crypto-price-sync` admin-only manual trigger (`hasAuthority("ROLE_ADMIN")` in
-  `SecurityConfiguration`, same as `/stock-price-sync`). The price source is CoinGecko's free, keyless
+  `POST /crypto-price-sync` admin-only manual trigger (`@RequiresActiveAdministrator`,
+  same as `/stock-price-sync`). The price source is CoinGecko's free, keyless
   `/simple/price`, but unlike brapi.dev's stock tickers, crypto ticker symbols are **not**
   globally unique on CoinGecko — e.g. `btc` and `eth` each match 10+ unrelated coins (verified
   against the live `/coins/list`) — so `CryptoPriceSyncService.syncPrices()` never queries
@@ -427,21 +428,21 @@ logged as a warning and skipped, keeping its last-known price, so one bad ticker
   (`WalletCreateRequest`, `CryptoHoldingCreateRequest`, `CryptoHoldingUpdateRequest`).
   `CoinGeckoClient` lives in `cryptopricesync/http` (not `shared/`,
   unlike `StocksClient` — CoinGecko has no other consumer in this codebase) and is registered via
-  `@ImportHttpServices(group = "coingecko")` in `config/http/CoinGeckoHttpClientsConfig`, base URL
+  `@ImportHttpServices(group = "coingecko")` in `config/http/CoinGeckoHttpClientsConfiguration`, base URL
   set programmatically via `RestClientHttpServiceGroupConfigurer` for the same reason documented
   above for brapi — no `spring.http.serviceclient.*` Boot auto-configuration exists in 4.1.0. Base
   URL and the auth header name are plain properties with their real defaults declared once, in
   `application.yaml` (`investlog.coingecko.base-url`/`api-key-header`, defaulting to
   `api.coingecko.com`/`x-cg-demo-api-key`) — not a plan/tier abstraction, and not duplicated as
-  constants in `CoinGeckoHttpClientsConfiguration`. A paid CoinGecko Pro account means editing those two
-  values directly (`pro-api.coingecko.com` / `x-cg-pro-api-key`); they're deliberately **not**
-  wired as `.env`/`COINGECKO_*` variables through `compose.yaml` the way `COINGECKO_KEY` is —
+  constants in `CoinGeckoHttpClientsConfiguration`. A paid CoinGecko Pro account sets
+  `COINGECKO_BASE_URL` and `COINGECKO_API_KEY_HEADER` (`https://pro-api.coingecko.com/api/v3` /
+  `x-cg-pro-api-key`); the two are deliberately **not** passed through `compose.yaml` the way `COINGECKO_KEY` is —
   `compose.yaml`'s `environment:` block always sets whatever it lists, blank or not, and Spring's
   `${VAR:default}` only falls back on a fully-absent key, not an empty one, so a blank passthrough
   would silently override the YAML default with an empty string and break the `RestClient` with
   `URI with undefined scheme`. Skipping them in `compose.yaml` keeps the key genuinely absent for
-  the packaged stack, so `application.yaml`'s default actually applies; a Pro-plan user overrides
-  it by editing `application.yaml` (or their own Compose customization) instead. The header is
+  the packaged stack, so `application.yaml`'s default actually applies; a Pro-plan user adds
+  both variables in their own Compose customization instead. The header is
   added only when `investlog.coingecko.api-key`/`COINGECKO_KEY` is non-blank; both endpoints used
   here work fully keyless on the demo tier, a key just raises the
   practical rate ceiling. `CryptoPriceSyncRepository.updatePrice` matches on ticker **and** wallet currency
@@ -462,8 +463,9 @@ logged as a warning and skipped, keeping its last-known price, so one bad ticker
 - **Session authorities are computed once at login and never re-evaluated per request.**
   `AuthService.establishSession` bakes `ROLE_${role}` and `STATUS_${status}` into the session's
   `Authentication` at login time; `SecurityConfiguration`'s filter chain (`hasAuthority(...)`) only ever
-  checks those cached values, never the database. Concretely: promoting/demoting a user, or
-  approving them, takes effect on their *next login*, not immediately. Rejecting or deleting a
+  checks those cached values, never the database. Concretely: promoting or approving a
+  user takes effect on their *next login*, not immediately, while demoting an admin closes every
+  `@RequiresActiveAdministrator` endpoint at once. Rejecting or deleting a
   user is different and more urgent — a stale `STATUS_APPROVED` authority would otherwise leave
   their access open for the rest of that session. That gap is closed by a **second, independent
   check**: `SecurityContextCurrentUserProvider.getCurrentUser()` re-fetches the user row from the
@@ -493,7 +495,11 @@ logged as a warning and skipped, keeping its last-known price, so one bad ticker
   annotation adds `ActiveAdministratorGuard.isActiveAdministrator()`, which resolves the live row
   through `CurrentUserProvider` (so a blocked admin gets the same 403 `pending_approval` and a deleted
   one the same 401 as `/profile`) and then requires `role == ADMIN`. Put it on any new admin
-  controller or method.
+  controller or method. The `ROLE_ADMIN` URL matchers in `SecurityConfiguration` are only defence in
+  depth: path-segment versioning routes `1`, `V1` and `v1.0` to the same controllers as `v1`, and the
+  matchers only know `v1`. A denial reaches the filter chain's 403 only because
+  `GlobalExceptionHandler` rethrows `AccessDeniedException`; without that handler its catch-all would
+  answer 500.
 - **Demo mode is enforced server-side, not just in the UI** (issue #612's fix). On the shared-admin demo
   every visitor is the admin, so the client's disabled toggles and buttons protect nothing on their own.
   `DemoModeGuard.assertNotDemoMode()` runs in `ConfigurationService.update`, `StockPriceSyncController` and
@@ -618,8 +624,8 @@ logged as a warning and skipped, keeping its last-known price, so one bad ticker
   (rather than using all available processors) to avoid Docker/Testcontainers connection-pool
   contention when many forks start a Postgres container at once.
 - `TestcontainersConfiguration` (`src/test/.../TestcontainersConfiguration.kt`) registers a
-  Postgres `@ServiceConnection` testcontainer; `ServerApplicationTests` imports it for
-  `@SpringBootTest`. `BaseIntegrationTest` carries `@DirtiesContext(classMode = AFTER_CLASS)` so
+  Postgres `@ServiceConnection` testcontainer; `BaseIntegrationTest` imports it for
+  `@SpringBootTest` and carries `@DirtiesContext(classMode = AFTER_CLASS)` so
   each test class gets its own fresh container/schema — controller test classes assert exact row
   counts assuming a clean table at class start, and the Spring test-context cache would otherwise
   share one container/database across classes with identical `@SpringBootTest` config.
@@ -630,9 +636,6 @@ logged as a warning and skipped, keeping its last-known price, so one bad ticker
   test classes don't need to log in explicitly. To test a non-admin or unauthenticated path, capture
   that user's own session cookie through a real login/TOTP-verify call and pass it with
   `.header("Cookie", cookie)` — the explicit header is what short-circuits the injection.
-- `TestServerApplication` is an alternate `main` that boots the app with
-  `TestcontainersConfiguration` applied, for running locally against a throwaway
-  Testcontainers-managed Postgres.
 
 #### Coverage
 

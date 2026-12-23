@@ -158,7 +158,7 @@ All HTTP calls go through axios — `src/api/client.ts` creates the instance wit
 | `assetTypes.ts` | `GET/POST/PUT/DELETE /holding-types` (each type carries the `kinds` it applies to; `GET` takes an optional `kind`) and `/segments` |
 | `rates.ts` | `GET /currency-rates`, `PUT /currency-rates/{code}` |
 | `auth.ts` | `POST /auth/login`, `/register`, `/totp/enroll`, `/totp/verify`, `/google/link`, `/forgot-password`, `/recover-password`, `GET /auth/session`, `/auth/config`, `POST /auth/logout`, `GET`/`DELETE /auth/trusted-devices` |
-| `usersAdmin.ts` | `GET /users`, `PATCH /users/{id}/approve`\|`block`\|`unblock`\|`role`\|`totp-reset`, `DELETE /users/{id}` (admin-only) |
+| `usersAdmin.ts` | `GET /users`, `PATCH /users/{id}/approve`\|`block`\|`unblock`\|`role`\|`totp-reset`\|`password`, `DELETE /users/{id}` (admin-only) |
 | `profile.ts` | `GET`/`PATCH /profile`, `PATCH /profile/password`, `GET`/`PUT /profile/notifications` (the notification preferences, plus whether email is configured) |
 | `configurations.ts` | `GET /configurations`, `PATCH /configurations/{key}` (runtime feature toggles) |
 | `mailSettings.ts` | `GET`/`PUT /mail-settings` (the SMTP settings; the password is write-only and the response only says `passwordSet`), `PATCH /mail-settings/enabled`, `POST /mail-settings/test` (admin-only) |
@@ -359,11 +359,11 @@ Success creates no session and ends on
 since the guard would otherwise send it away from the login.
 
 **`v-if="auth.isAdmin"` and the router's role/status redirects are presentational only — they are
-not the security boundary.** The server enforces every gate independently (`ROLE_ADMIN` on
-`/users/**`, `STATUS_APPROVED` everywhere else, re-checked live via `CurrentUserProvider` — see
-`server/CLAUDE.md`). Hiding a button or redirecting a route improves the UX for a legitimate user;
-it does nothing against a client that calls the API directly. Don't reason about client-side gating
-as if it were access control.
+not the security boundary.** The server enforces every gate independently (an active
+administrator on every admin endpoint, an approved account everywhere else, both re-checked live via
+`CurrentUserProvider` — see `server/CLAUDE.md`). Hiding a button or redirecting a route improves the
+UX for a legitimate user; it does nothing against a client that calls the API directly. Don't reason
+about client-side gating as if it were access control.
 
 `TrustedDevicesModal.vue` (backed by the `trustedDevices` store) lists the devices allowed to skip
 TOTP and revokes them. The cookie the server sets is `HttpOnly` and scoped to `/private/v1/auth`, so
@@ -394,7 +394,7 @@ existing access, not for handling new signups (those stay on approve/delete).
   `is-outlined` consume to compute colors. A global override with static values fights this
   cascade and breaks every typed/modifier button in the app. Scope button styling tightly instead
   (`.modal-card-head .button`, `.button.is-static`, `.button.is-ghost`).
-- **Use `type="is-ghost"`, not `is-text"`,** for transparent/icon-only buttons (subtle inline
+- **Use `type="is-ghost"`, not `is-text`,** for transparent/icon-only buttons (subtle inline
   triggers, link-like actions). For per-row destructive icon actions (e.g. delete in a table row),
   use `type="is-danger" outlined`.
 
