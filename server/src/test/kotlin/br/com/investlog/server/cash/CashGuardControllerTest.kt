@@ -82,6 +82,51 @@ class CashGuardControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `raising the amount of a purchase that cash already sent on paid for is refused`() {
+        val walletId = createWallet("Guarda Valor")
+        val holdingId = createStockHolding(walletId, "BBDC4", "2024-01-10", "10", "8")
+        sell(walletId, "stock-holdings", holdingId)
+        val lotId = addLot(walletId, "stock-holdings", holdingId, "2024-03-01", "1", "10")
+        assertEquals(201, withdrawToBank(walletId, "2024-03-02", "70"))
+
+        val detail = refused(
+            HttpMethod.PATCH,
+            "/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots/$lotId",
+            """{"lotDate":"2024-03-01","quantity":2}""",
+        )
+
+        assertEquals(refusalFor("Guarda Valor", "02/03/2024"), detail)
+        assertAmount("1", BigDecimal(ledger(walletId).single { row -> row["id"] == lotId.toString() }["quantity"].toString()))
+        assertAmount("0", cashOf(walletId))
+    }
+
+    @Test
+    fun `raising the amount of a contribution that cash already sent on paid for is refused`() {
+        val walletId = createWallet("Guarda Aporte", "funds")
+        val holdingId = createFundHolding(walletId, "Fundo Aporte", "2024-01-10", "100")
+        assertEquals(
+            201,
+            status(
+                HttpMethod.POST,
+                "/private/v1/wallets/$walletId/fund-holdings/$holdingId/withdrawals",
+                """{"resultDate":"2024-03-01","amount":80}""",
+            ),
+        )
+        val contributionId = addContribution(walletId, holdingId, "2024-03-01", "10")
+        assertEquals(201, withdrawToBank(walletId, "2024-03-02", "70"))
+
+        val detail = refused(
+            HttpMethod.PATCH,
+            "/private/v1/wallets/$walletId/fund-holdings/$holdingId/contributions/$contributionId",
+            """{"contributionDate":"2024-03-01","amount":20}""",
+        )
+
+        assertEquals(refusalFor("Guarda Aporte", "02/03/2024"), detail)
+        assertAmount("10", BigDecimal(ledger(walletId).single { row -> row["id"] == contributionId.toString() }["amount"].toString()))
+        assertAmount("0", cashOf(walletId))
+    }
+
+    @Test
     fun `crypto purchases dated before cash was sent on are refused`() {
         val walletId = createWallet("Guarda Cripto", "crypto")
         val holdingId = createCryptoHolding(walletId, "BTC", "2024-01-10", "10", "8")
