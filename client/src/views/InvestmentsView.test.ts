@@ -596,8 +596,10 @@ describe('InvestmentsView', () => {
       wrapper.getComponent({ name: 'HoldingsTable' }).vm.$emit('position-added')
       await flushPromises()
 
-      expect(useOverviewStore().refresh).toHaveBeenCalledTimes(1)
-      expect(useHoldingsListStore().refresh).toHaveBeenCalledTimes(1)
+      expect(useOverviewStore().invalidate).toHaveBeenCalledTimes(1)
+      expect(useOverviewStore().loadSummary).toHaveBeenCalledTimes(1)
+      expect(useWalletsStore().invalidate).toHaveBeenCalledTimes(1)
+      expect(useHoldingsListStore().loadIfStale).toHaveBeenCalledTimes(1)
     })
 
     it('shows no summary line before the overview has loaded', async () => {
@@ -1421,14 +1423,14 @@ describe('InvestmentsView', () => {
       await flushPromises()
 
       expect(holdingsApi.deleteStockHolding).toHaveBeenCalledWith('wallet-1', 'holding-1')
-      expect(holdingsListStore.refresh).toHaveBeenCalledTimes(1)
+      expect(holdingsListStore.loadIfStale).toHaveBeenCalledTimes(1)
       expect(drawerOpen()).toBe(false)
     })
 
     it('freezes the holding from the drawer and shows the new state once the list reloads', async () => {
       vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue({ ...stockDetail, frozen: true })
       const { wrapper, holdingsListStore } = await openStockDrawer()
-      vi.mocked(holdingsListStore.refresh).mockImplementation(async () => {
+      vi.mocked(holdingsListStore.loadIfStale).mockImplementation(async () => {
         holdingsListStore.rows = [{ ...stockRow, frozen: true }]
       })
       expect(wrapper.find('[data-testid="frozen-tag"]').exists()).toBe(false)
@@ -1441,7 +1443,7 @@ describe('InvestmentsView', () => {
       expect(holdingsApi.updateStockHolding).toHaveBeenCalledWith('wallet-1', 'holding-1', {
         frozen: true,
       })
-      expect(holdingsListStore.refresh).toHaveBeenCalledTimes(1)
+      expect(holdingsListStore.loadIfStale).toHaveBeenCalledTimes(1)
       expect(drawerOpen()).toBe(true)
       expect(bodyRows(wrapper)[0].find('[data-testid="frozen-tag"]').exists()).toBe(true)
       expect(
@@ -1464,7 +1466,7 @@ describe('InvestmentsView', () => {
       await flushPromises()
 
       expect(holdingsApi.deleteStockLot).toHaveBeenCalledWith('wallet-1', 'holding-1', 'lot-1')
-      expect(holdingsListStore.refresh).toHaveBeenCalledTimes(1)
+      expect(holdingsListStore.loadIfStale).toHaveBeenCalledTimes(1)
       expect(drawerOpen()).toBe(true)
     })
 
@@ -1487,7 +1489,7 @@ describe('InvestmentsView', () => {
       expect(typeLabels(wrapper)).toEqual(['Ação PN'])
     })
 
-    it('keeps the held types after a lot is removed', async () => {
+    it('reads the held types again after a lot is removed', async () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       vi.mocked(holdingsApi.deleteStockLot).mockResolvedValue(undefined)
       const { wrapper } = await mountView({ query: '?filter=STOCKS', rows: [stockRow] })
@@ -1502,8 +1504,7 @@ describe('InvestmentsView', () => {
       dialogButton('Remover').click()
       await flushPromises()
 
-      expect(holdingsApi.deleteStockLot).toHaveBeenCalled()
-      expect(holdingsApi.findAllForReport).not.toHaveBeenCalled()
+      expect(holdingsApi.findAllForReport).toHaveBeenCalledOnce()
     })
 
     it('opens the purchase modal from the row without opening the drawer', async () => {
@@ -1514,7 +1515,7 @@ describe('InvestmentsView', () => {
 
       expect(drawerOpen()).toBe(false)
       expect(document.body.querySelector('.modal-card-title')?.textContent).toBe('Registrar compra')
-      expect(holdingsListStore.refresh).not.toHaveBeenCalled()
+      expect(holdingsListStore.loadIfStale).not.toHaveBeenCalled()
     })
   })
 

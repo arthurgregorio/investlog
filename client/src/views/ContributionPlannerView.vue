@@ -8,6 +8,7 @@ import PlanHoldingsTable from '@/components/strategies/PlanHoldingsTable.vue'
 import { strategiesApi } from '@/api/strategies'
 import { fmt } from '@/composables/useFormat'
 import { useLazyResource } from '@/composables/useLazyResource'
+import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useStrategiesStore } from '@/stores/strategies'
 import { problemDetailMessage } from '@/utils/apiErrors'
 import { chartColor } from '@/utils/allocation'
@@ -25,6 +26,7 @@ const amount = ref<number | ''>('')
 const {
   data: allocation,
   load: fetchAllocation,
+  refresh: refetchAllocation,
   reset: resetAllocation,
 } = useLazyResource<StrategyAllocation | null>(
   () => strategiesApi.findAllocation(props.id),
@@ -157,6 +159,11 @@ watch(
     await loadPlan()
   },
 )
+
+reloadWhenPortfolioChanges(async () => {
+  await Promise.all([strategiesStore.load(), refetchAllocation()])
+  await loadPlan()
+})
 
 onMounted(async () => {
   await Promise.all([strategiesStore.load(), loadAllocation()])

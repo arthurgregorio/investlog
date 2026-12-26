@@ -6,6 +6,7 @@ import NumberInput from '@/components/ui/NumberInput.vue'
 import ClassHoldingIdentity from '@/components/strategies/ClassHoldingIdentity.vue'
 import { strategiesApi } from '@/api/strategies'
 import { useLazyResource } from '@/composables/useLazyResource'
+import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useStrategiesStore } from '@/stores/strategies'
 import { fmt } from '@/composables/useFormat'
 import {
@@ -25,6 +26,7 @@ const {
   data: holdings,
   loading,
   load,
+  refresh,
   set: setHoldings,
   reset,
 } = useLazyResource<ClassHolding[]>(
@@ -63,6 +65,10 @@ const dirty = computed(() =>
   ),
 )
 const classTarget = computed(() => props.strategyClass.targetPercentage ?? 0)
+
+reloadWhenPortfolioChanges(() => {
+  if (!dirty.value) return refresh()
+})
 
 const typedLabel = computed(() => {
   const typedText = `Digitado: ${fmt.pct(typed.value)}`

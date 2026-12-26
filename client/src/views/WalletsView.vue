@@ -6,6 +6,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import WalletAddCard from '@/components/wallets/WalletAddCard.vue'
 import WalletCard from '@/components/wallets/WalletCard.vue'
+import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useWalletsStore } from '@/stores/wallets'
 import { useCurrencyStore } from '@/stores/currency'
 import { useRatesStore } from '@/stores/rates'
@@ -19,8 +20,10 @@ const ratesStore = useRatesStore()
 const router = useRouter()
 const modals = useModals()
 
+reloadWhenPortfolioChanges(walletsStore.load)
+
 onMounted(() => {
-  walletsStore.load()
+  walletsStore.revalidate()
   currencyStore.load()
   ratesStore.load()
 })

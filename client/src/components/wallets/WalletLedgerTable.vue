@@ -6,9 +6,8 @@ import { cashApi } from '@/api/cash'
 import { fmt } from '@/composables/useFormat'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { INCOME_TYPE_LABELS } from '@/utils/incomeLabels'
-import { useWalletDetailStore } from '@/stores/walletDetail'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { useWalletLedgerStore } from '@/stores/walletLedger'
-import { useWalletsStore } from '@/stores/wallets'
 import type { WalletLedgerEntry, WalletLedgerEventType } from '@/types'
 
 interface EventTypeMeta {
@@ -35,8 +34,6 @@ const CASH_EVENTS: WalletLedgerEventType[] = ['TRANSFER_IN', 'TRANSFER_OUT', 'CA
 const props = defineProps<{ walletId: string; currency: string }>()
 
 const walletLedgerStore = useWalletLedgerStore()
-const walletDetailStore = useWalletDetailStore()
-const walletsStore = useWalletsStore()
 const { confirm } = useConfirmDialog()
 
 function isMove(entry: WalletLedgerEntry): boolean {
@@ -123,11 +120,7 @@ function deleteCashEvent(entry: WalletLedgerEntry) {
       } else {
         await cashApi.deleteTransfer(props.walletId, entry.id)
       }
-      await Promise.all([
-        walletLedgerStore.refresh(),
-        walletDetailStore.refresh(),
-        walletsStore.refresh(),
-      ])
+      invalidatePortfolio()
     },
   })
 }

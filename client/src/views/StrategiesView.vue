@@ -15,6 +15,7 @@ import ClassAllocationTable from '@/components/strategies/ClassAllocationTable.v
 import ClassAllocationDetail from '@/components/strategies/ClassAllocationDetail.vue'
 import { strategiesApi } from '@/api/strategies'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
+import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useStrategiesStore } from '@/stores/strategies'
 import { holdingCountLabel } from '@/utils/allocationLabels'
 import type { Strategy, StrategyAllocation } from '@/types'
@@ -67,13 +68,16 @@ function pickInitial() {
     null
 }
 
+let allocationRequest = 0
+
 async function loadAllocation(strategy: Strategy | undefined) {
+  const request = ++allocationRequest
   if (!strategy || strategy.default) {
     allocation.value = null
     return
   }
   const loaded = await strategiesApi.findAllocation(strategy.id)
-  if (selected.value?.id === loaded.strategyId) allocation.value = loaded
+  if (request === allocationRequest) allocation.value = loaded
 }
 
 watch(() => strategiesStore.strategies, pickInitial)
@@ -87,8 +91,12 @@ watch(selectedId, () => {
 
 watch(selected, loadAllocation)
 
+reloadWhenPortfolioChanges(() =>
+  strategiesStore.loaded ? loadAllocation(selected.value) : strategiesStore.load(),
+)
+
 onMounted(async () => {
-  await strategiesStore.load()
+  await strategiesStore.revalidate()
   pickInitial()
 })
 

@@ -6,6 +6,7 @@ import PriceSyncActions from '@/components/settings/PriceSyncActions.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import DemoModeNotice from '@/components/ui/DemoModeNotice.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import { invalidateConvertedAmounts } from '@/stores/invalidatePortfolio'
 import { useRatesStore } from '@/stores/rates'
 import { useConfigurationsStore } from '@/stores/configurations'
 import { useAuthStore } from '@/stores/auth'
@@ -41,6 +42,7 @@ async function setSyncEnabled(key: string, enabled: boolean) {
 
 async function updateRate(currencyCode: string, rate: number) {
   await ratesStore.upsertRate(currencyCode, rate, false)
+  invalidateConvertedAmounts()
   toast.open({ message: 'Taxa de conversão atualizada.', type: 'is-success' })
 }
 </script>

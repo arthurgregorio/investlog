@@ -23,9 +23,11 @@ Split domain stores — each loads lazily. Their load state comes from `useLazyR
 | `mailSettings` | `GET/PUT /mail-settings`, `PATCH /mail-settings/enabled` | `settings`, `loading`, `load()`, `save(request)`, `setEnabled(enabled)` |
 | `currency` | the profile store | the display-currency selector's state |
 | `profile` | `GET /profile` | `profile`, the one copy of it that the navbar and `currency` read |
-| `typeLabels` | `GET /holdings/report` | `labelsOf(kind, hideFrozen)` for `/investments`' type filter, loaded once per filter; `invalidate()` after a holding is added, removed, retagged or (un)frozen |
+| `typeLabels` | `GET /holdings/report` | `labelsOf(kind, hideFrozen)` for `/investments`' type filter, loaded once per filter; stale after any change to the portfolio (`invalidatePortfolio()`) and after a type is renamed or removed |
 | `trustedDevices` | `GET/DELETE /auth/trusted-devices` | `devices[]`, `load()`, `revoke(id)` |
 | `notificationPreferences` | `GET/PUT /profile/notifications` | `preferences` (null until loaded), `loading`, `load()` (refetches every time), `save(request)` (the whole preferences, kept from the response) |
+
+**After a change**: whatever changes holdings, wallets, results, income or strategy assignments calls `invalidatePortfolio()` (`stores/invalidatePortfolio.ts`) and nothing else. It marks every derived store not loaded and runs the reload each mounted screen registered with `reloadWhenPortfolioChanges`, which loads only what is stale. `invalidateConvertedAmounts()` does the same for a display-currency or rate change. A new store derived from holdings goes in that file, and a new screen showing one registers its reload.
 
 **Reset on session end**: every store holding user data has a `reset()` action, and
 `stores/resetUserStores.ts` calls all of them when the session ends (logout is an in-app navigation,

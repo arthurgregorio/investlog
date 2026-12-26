@@ -7,6 +7,7 @@ import {
   type StrategyClassPayload,
 } from '@/api/strategies'
 import { useLazyResource } from '@/composables/useLazyResource'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import type { ClassHolding, Strategy } from '@/types'
 
 export const useStrategiesStore = defineStore('strategies', () => {
@@ -37,6 +38,11 @@ export const useStrategiesStore = defineStore('strategies', () => {
     )
   }
 
+  async function reloadAfterHoldingsMoved() {
+    invalidatePortfolio()
+    await load()
+  }
+
   async function create(name: string): Promise<Strategy> {
     const created = await strategiesApi.create(name)
     const defaults = strategies.value.filter((strategy) => strategy.default)
@@ -51,16 +57,17 @@ export const useStrategiesStore = defineStore('strategies', () => {
 
   async function remove(id: string) {
     await strategiesApi.remove(id)
-    await refresh()
+    await reloadAfterHoldingsMoved()
   }
 
   async function saveClasses(id: string, classes: StrategyClassPayload[]) {
     replace(await strategiesApi.replaceClasses(id, classes))
+    await reloadAfterHoldingsMoved()
   }
 
   async function assignHoldings(classId: string, holdings: HoldingReferencePayload[]) {
     await strategiesApi.assignHoldings(classId, holdings)
-    await refresh()
+    await reloadAfterHoldingsMoved()
   }
 
   async function saveTargets(
@@ -68,7 +75,7 @@ export const useStrategiesStore = defineStore('strategies', () => {
     targets: HoldingTargetPayload[],
   ): Promise<ClassHolding[]> {
     const holdings = await strategiesApi.updateTargets(classId, targets)
-    await refresh()
+    await reloadAfterHoldingsMoved()
     return holdings
   }
 

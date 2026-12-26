@@ -367,15 +367,14 @@ describe('ResultsDashboardView', () => {
     await wrapper.get('[data-testid="income-edit"]').trigger('click')
     const modal = wrapper.findComponent(IncomeModal)
     expect(modal.props()).toMatchObject({ holdingLabel: 'BBAS3', entry: income })
-    vi.mocked(resultsStore.loadSummary).mockClear()
     modal.vm.$emit('saved', income)
     modal.vm.$emit('close')
     await flushPromises()
 
-    expect(resultsStore.loadSummary).toHaveBeenCalled()
-    expect(incomeStore.refresh).toHaveBeenCalled()
-    expect(useWalletsStore().refresh).toHaveBeenCalled()
-    expect(useOverviewStore().refresh).toHaveBeenCalled()
+    expect(resultsStore.loadSummaryIfStale).toHaveBeenCalled()
+    expect(incomeStore.invalidate).toHaveBeenCalled()
+    expect(useWalletsStore().invalidate).toHaveBeenCalled()
+    expect(useOverviewStore().invalidate).toHaveBeenCalled()
     expect(wrapper.findComponent(IncomeModal).exists()).toBe(false)
   })
 
@@ -396,7 +395,7 @@ describe('ResultsDashboardView', () => {
     await flushPromises()
 
     expect(incomeApi.remove).toHaveBeenCalledWith('wallet-1', 'holding-1', 'income-1')
-    expect(incomeStore.refresh).toHaveBeenCalled()
+    expect(incomeStore.invalidate).toHaveBeenCalled()
   })
 
   it('changes nothing when the removal is refused', async () => {
@@ -412,7 +411,7 @@ describe('ResultsDashboardView', () => {
     dialogButton('Remover').click()
     await flushPromises()
 
-    expect(incomeStore.refresh).not.toHaveBeenCalled()
+    expect(incomeStore.invalidate).not.toHaveBeenCalled()
   })
 
   it('shows the loading overlay only while the results summary is loading', async () => {

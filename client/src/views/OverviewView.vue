@@ -8,6 +8,7 @@ import EvolutionCard from '@/components/overview/EvolutionCard.vue'
 import ThisMonthCard from '@/components/overview/ThisMonthCard.vue'
 import TypeSummaryCard from '@/components/overview/TypeSummaryCard.vue'
 import CashSummaryCard from '@/components/overview/CashSummaryCard.vue'
+import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useOverviewStore } from '@/stores/overview'
 import { useWalletsStore } from '@/stores/wallets'
 import { useModals } from '@/composables/useModals'
@@ -18,6 +19,8 @@ const overviewStore = useOverviewStore()
 const walletsStore = useWalletsStore()
 const router = useRouter()
 const { openCreateWallet } = useModals()
+
+reloadWhenPortfolioChanges(() => Promise.all([overviewStore.load(), walletsStore.load()]))
 
 onMounted(() => {
   Promise.all([overviewStore.revalidate(), walletsStore.load()])
