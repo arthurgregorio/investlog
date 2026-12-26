@@ -1,10 +1,21 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import StrategyClassesEditor from './StrategyClassesEditor.vue'
+import { strategiesApi } from '@/api/strategies'
 import { useStrategiesStore } from '@/stores/strategies'
 import { strategy } from '@/test/strategyFixtures'
 import type { Strategy } from '@/types'
+
+vi.mock('@/api/strategies', () => ({
+  strategiesApi: {
+    findAll: vi.fn(),
+    rename: vi.fn(),
+    replaceClasses: vi.fn(),
+    updateTargets: vi.fn(),
+  },
+}))
 
 let activeWrapper: VueWrapper | undefined
 
@@ -23,6 +34,30 @@ function mountEditor(subject: Strategy = strategy(), expandedClassId: string | n
   return activeWrapper
 }
 
+async function mountWithRealStore(errorHandler?: () => void) {
+  const pinia = createTestingPinia({ stubActions: false })
+  vi.mocked(strategiesApi.findAll).mockImplementation(async () => [strategy()])
+  const store = useStrategiesStore()
+  await store.load()
+  const Host = defineComponent(
+    () => () =>
+      h(StrategyClassesEditor, {
+        strategy: store.strategyById('strategy-long')!,
+        expandedClassId: null,
+      }),
+  )
+  activeWrapper = mount(Host, {
+    global: { plugins: [pinia], config: { errorHandler } },
+    attachTo: document.body,
+  })
+  return { wrapper: activeWrapper, store }
+}
+
+function inputValue(wrapper: VueWrapper, testId: string, index = 0) {
+  const input = wrapper.findAll(`input[data-testid="${testId}"]`)[index]!
+  return (input.element as HTMLInputElement).value
+}
+
 function saveButton(wrapper: VueWrapper) {
   return wrapper.find('[data-testid="save-classes"]')
 }
@@ -34,6 +69,7 @@ function targetInputs(wrapper: VueWrapper) {
 afterEach(() => {
   activeWrapper?.unmount()
   activeWrapper = undefined
+  vi.clearAllMocks()
 })
 
 describe('StrategyClassesEditor', () => {
@@ -160,6 +196,52 @@ describe('StrategyClassesEditor', () => {
     expect(
       (wrapper.find('input[data-testid="strategy-name"]').element as HTMLInputElement).value,
     ).toBe('Outra')
+  })
+
+  it('saves the class edits together with a new strategy name', async () => {
+    const renamed = strategy({ name: 'Longo prazo 2' })
+    vi.mocked(strategiesApi.rename).mockResolvedValue(renamed)
+    vi.mocked(strategiesApi.replaceClasses).mockResolvedValue(renamed)
+    const { wrapper } = await mountWithRealStore()
+
+    await wrapper.find('input[data-testid="strategy-name"]').setValue('Longo prazo 2')
+    await wrapper.findAll('input[data-testid="class-name"]')[0].setValue('Ações do Brasil')
+    await targetInputs(wrapper)[0].setValue('70,00')
+    await targetInputs(wrapper)[1].setValue('30,00')
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(vi.mocked(strategiesApi.replaceClasses).mock.calls[0]![1]).toEqual([
+      expect.objectContaining({ name: 'Ações do Brasil', targetPercentage: 70 }),
+      expect.objectContaining({ targetPercentage: 30 }),
+    ])
+  })
+
+  it('keeps the class edits on screen when the rename works and the classes fail', async () => {
+    vi.mocked(strategiesApi.rename).mockResolvedValue(strategy({ name: 'Longo prazo 2' }))
+    vi.mocked(strategiesApi.replaceClasses).mockRejectedValue(new Error('refused'))
+    const onError = vi.fn()
+    const { wrapper } = await mountWithRealStore(onError)
+
+    await wrapper.find('input[data-testid="strategy-name"]').setValue('Longo prazo 2')
+    await wrapper.findAll('input[data-testid="class-name"]')[0].setValue('Ações do Brasil')
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(inputValue(wrapper, 'class-name')).toBe('Ações do Brasil')
+    expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
+    expect(onError).toHaveBeenCalled()
+  })
+
+  it('keeps pending class edits when holding targets are saved', async () => {
+    vi.mocked(strategiesApi.updateTargets).mockResolvedValue([])
+    const { wrapper, store } = await mountWithRealStore()
+
+    await wrapper.findAll('input[data-testid="class-name"]')[0].setValue('Ações do Brasil')
+    await store.saveTargets('class-brazil', [])
+    await flushPromises()
+
+    expect(inputValue(wrapper, 'class-name')).toBe('Ações do Brasil')
   })
 
   it('starts a strategy without classes with one empty row to fill in', async () => {
