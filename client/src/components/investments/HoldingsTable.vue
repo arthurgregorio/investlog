@@ -10,6 +10,8 @@ import TablePagination from '@/components/ui/TablePagination.vue'
 import { holdingsApi } from '@/api/holdings'
 import type { HoldingRow } from '@/types'
 
+const WHOLE_WALLET_PAGE_SIZE = 2000
+
 type RowModal = { kind: 'addPosition' | 'updatePrice'; row: HoldingRow }
 
 const props = withDefaults(
@@ -60,7 +62,8 @@ const rowModal = ref<RowModal | null>(null)
 
 async function findOffPage(holding: HoldingRow) {
   const walletRows = await holdingsApi
-    .findAllForReport({ walletId: holding.walletId })
+    .findAll({ walletId: holding.walletId, size: WHOLE_WALLET_PAGE_SIZE })
+    .then((page) => page.content)
     .catch(() => [])
   return walletRows.find((row) => row.id === holding.id)
 }

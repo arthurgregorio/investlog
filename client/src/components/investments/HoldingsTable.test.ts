@@ -8,6 +8,13 @@ import type { HoldingRow } from '@/types'
 
 vi.mock('@/api/holdings')
 
+function pageOf(...content: HoldingRow[]) {
+  return {
+    content,
+    page: { size: 2000, number: 0, totalElements: content.length, totalPages: 1 },
+  }
+}
+
 const HoldingDrawerStub = {
   name: 'HoldingDrawer',
   props: {
@@ -308,20 +315,36 @@ describe('HoldingsTable', () => {
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
   })
 
-  it('follows its holding with fresh figures when a change moves it to another page', async () => {
-    vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([{ ...firstRow, gain: 10 }])
+  it('keeps to the open holding when another one in the wallet shares its ticker', async () => {
+    const twin = { ...firstRow, id: 'holding-twin', gain: 99 }
+    vi.mocked(holdingsApi.findAll).mockResolvedValue(pageOf(twin, { ...firstRow, gain: 10 }))
+    vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([{ ...twin, gain: 109 }])
     const wrapper = mountTable()
     await openFirstRow(wrapper)
 
     await wrapper.setProps({ rows: [secondRow] })
     await flushPromises()
 
-    expect(holdingsApi.findAllForReport).toHaveBeenCalledWith({ walletId: firstRow.walletId })
+    expect(wrapper.getComponent(HoldingDrawerStub).props('row')).toMatchObject({
+      id: firstRow.id,
+      gain: 10,
+    })
+  })
+
+  it('follows its holding with fresh figures when a change moves it to another page', async () => {
+    vi.mocked(holdingsApi.findAll).mockResolvedValue(pageOf({ ...firstRow, gain: 10 }))
+    const wrapper = mountTable()
+    await openFirstRow(wrapper)
+
+    await wrapper.setProps({ rows: [secondRow] })
+    await flushPromises()
+
+    expect(holdingsApi.findAll).toHaveBeenCalledWith({ walletId: firstRow.walletId, size: 2000 })
     expect(wrapper.getComponent(HoldingDrawerStub).props('row').gain).toBe(10)
   })
 
   it('closes the drawer when its holding is gone from the wallet', async () => {
-    vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([])
+    vi.mocked(holdingsApi.findAll).mockResolvedValue(pageOf())
     const wrapper = mountTable()
     await openFirstRow(wrapper)
 
@@ -334,7 +357,7 @@ describe('HoldingsTable', () => {
   })
 
   it('closes the drawer when the holding cannot be looked up', async () => {
-    vi.mocked(holdingsApi.findAllForReport).mockRejectedValue(new Error('500'))
+    vi.mocked(holdingsApi.findAll).mockRejectedValue(new Error('500'))
     const wrapper = mountTable()
     await openFirstRow(wrapper)
 
