@@ -84,21 +84,24 @@ CROSS JOIN (VALUES
 WHERE u.email = 'admin@admin.com';
 
 INSERT INTO finances.strategies (user_id, name)
-SELECT id, 'Carteira Moderada'
-FROM system.users
-WHERE email = 'admin@admin.com';
+SELECT u.id, v.name
+FROM system.users u
+CROSS JOIN (VALUES ('Carteira Moderada'), ('Renda passiva'), ('Reserva de emergência')) AS v(name)
+WHERE u.email = 'admin@admin.com';
 
 INSERT INTO finances.strategy_classes (strategy_id, name, target_percentage, position)
 SELECT s.id, v.class_name, v.target_percentage, v.position
 FROM (VALUES
-    ('Renda Fixa', 50, 0),
-    ('Ações Nacionais', 25, 1),
-    ('Fundos Imobiliários', 14, 2),
-    ('Internacional (Equity)', 5, 3),
-    ('Internacional (Renda Fixa)', 5, 4),
-    ('Criptomoedas', 1, 5)
-) AS v(class_name, target_percentage, position)
-JOIN finances.strategies s ON s.name = 'Carteira Moderada'
+    ('Carteira Moderada', 'Renda Fixa', 50, 0),
+    ('Carteira Moderada', 'Ações Nacionais', 25, 1),
+    ('Carteira Moderada', 'Fundos Imobiliários', 14, 2),
+    ('Carteira Moderada', 'Internacional (Equity)', 5, 3),
+    ('Carteira Moderada', 'Internacional (Renda Fixa)', 5, 4),
+    ('Carteira Moderada', 'Criptomoedas', 1, 5),
+    ('Renda passiva', 'Dividendos', 100, 0),
+    ('Reserva de emergência', 'Liquidez', 100, 0)
+) AS v(strategy_name, class_name, target_percentage, position)
+JOIN finances.strategies s ON s.name = v.strategy_name
     AND s.user_id = (SELECT id FROM system.users WHERE email = 'admin@admin.com');
 
 INSERT INTO finances.stock_holdings (wallet_id, holding_type_id, segment_id, ticker, name, current_price,
@@ -106,17 +109,17 @@ INSERT INTO finances.stock_holdings (wallet_id, holding_type_id, segment_id, tic
 SELECT w.id, ht.id, sg.id, v.ticker, v.name, v.current_price, sc.id, v.class_target_percentage, v.frozen,
        v.status::finances.holding_status
 FROM (VALUES
-    ('Ações e FIIs', 'Ações', 'Bancos', 'BBAS3', 'Banco do Brasil ON', 23.10, 'Ações Nacionais', 10, FALSE, 'ACTIVE'),
+    ('Ações e FIIs', 'Ações', 'Bancos', 'BBAS3', 'Banco do Brasil ON', 23.10, 'Dividendos', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'Ações', 'Bancos', 'BBDC4', 'Bradesco PN', 18.40, 'Ações Nacionais', NULL, TRUE, 'ACTIVE'),
     ('Ações e FIIs', 'Ações', 'Bancos', 'BPAC11', 'BTG Pactual Unit', 48.90, 'Ações Nacionais', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'Ações', 'Seguradoras', 'BBSE3', 'BB Seguridade ON', 36.80, 'Ações Nacionais', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'Ações', 'Seguradoras', 'PSSA3', 'Porto Seguro ON', 46.20, 'Ações Nacionais', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'Ações', 'Serviços Financeiros', 'B3SA3', 'B3 ON', 13.90, 'Ações Nacionais', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'Ações', 'Água e Saneamento', 'SAPR4', 'Sanepar PN', 6.45, 'Ações Nacionais', NULL, FALSE, 'ACTIVE'),
-    ('Ações e FIIs', 'Ações', 'Energia Elétrica', 'CPLE3', 'Copel ON', 12.80, 'Ações Nacionais', NULL, FALSE, 'ACTIVE'),
+    ('Ações e FIIs', 'Ações', 'Energia Elétrica', 'CPLE3', 'Copel ON', 12.80, 'Dividendos', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'Ações', 'Energia Elétrica', 'ALUP11', 'Alupar Unit', 33.40, 'Ações Nacionais', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'Ações', 'Energia Elétrica', 'EGIE3', 'Engie Brasil ON', 41.70, 'Ações Nacionais', NULL, FALSE, 'ACTIVE'),
-    ('Ações e FIIs', 'Ações', 'Papel e Celulose', 'KLBN4', 'Klabin PN', 3.95, 'Ações Nacionais', NULL, FALSE, 'ACTIVE'),
+    ('Ações e FIIs', 'Ações', 'Papel e Celulose', 'KLBN4', 'Klabin PN', 3.95, 'Dividendos', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'Ações', 'Telecomunicações', 'VIVT3', 'Telefônica Brasil ON', 33.60, 'Ações Nacionais', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'Ações', 'Bens de Capital', 'WEGE3', 'WEG ON', 49.50, 'Ações Nacionais', 12, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'Ações', 'Agronegócio', 'AGRO3', 'BrasilAgro ON', 21.80, 'Ações Nacionais', NULL, TRUE, 'ACTIVE'),
@@ -125,13 +128,13 @@ FROM (VALUES
     ('Ações e FIIs', 'Ações', 'Varejo', 'VIVA3', 'Vivara ON', 24.30, 'Ações Nacionais', NULL, TRUE, 'ACTIVE'),
     ('Ações e FIIs', 'Ações', 'Tecnologia', 'FIQE3', 'Unifique ON', 3.95, 'Ações Nacionais', NULL, FALSE, 'COMPLETED'),
     ('Ações e FIIs', 'FII', 'Shoppings', 'VISC11', 'Vinci Shopping Centers FII', 107.50, 'Fundos Imobiliários', 15, FALSE, 'ACTIVE'),
-    ('Ações e FIIs', 'FII', 'Shoppings', 'XPML11', 'XP Malls FII', 104.20, 'Fundos Imobiliários', NULL, FALSE, 'ACTIVE'),
+    ('Ações e FIIs', 'FII', 'Shoppings', 'XPML11', 'XP Malls FII', 104.20, 'Dividendos', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'FII', 'Shoppings', 'PMLL11', 'Pátria Malls FII', 98.40, 'Fundos Imobiliários', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'FII', 'Logística', 'XPLG11', 'XP Log FII', 97.80, 'Fundos Imobiliários', 20, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'FII', 'Logística', 'BTLG11', 'BTG Pactual Logística FII', 101.30, 'Fundos Imobiliários', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'FII', 'Logística', 'HGLG11', 'Pátria Log FII', 156.90, 'Fundos Imobiliários', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'FII', 'Híbrido', 'TRXF11', 'TRX Real Estate FII', 102.60, 'Fundos Imobiliários', NULL, FALSE, 'ACTIVE'),
-    ('Ações e FIIs', 'FII', 'Híbrido', 'KNRI11', 'Kinea Renda Imobiliária FII', 146.10, 'Fundos Imobiliários', NULL, FALSE, 'ACTIVE'),
+    ('Ações e FIIs', 'FII', 'Híbrido', 'KNRI11', 'Kinea Renda Imobiliária FII', 146.10, 'Dividendos', NULL, FALSE, 'ACTIVE'),
     ('Ações e FIIs', 'FII', 'Recebíveis', 'KNCR11', 'Kinea Rendimentos Imobiliários FII', 104.80, 'Fundos Imobiliários', NULL, TRUE, 'ACTIVE'),
     ('Ações e FIIs', 'FII', 'Recebíveis', 'MCCI11', 'Mauá Capital Recebíveis FII', 88.20, 'Fundos Imobiliários', NULL, TRUE, 'ACTIVE'),
     ('Exterior', 'ETF', 'Core', 'VGK', 'Vanguard FTSE Europe ETF', 78.40, 'Internacional (Equity)', 30, FALSE, 'ACTIVE'),
@@ -146,7 +149,8 @@ JOIN finances.wallets w ON w.name = v.wallet_name
     AND w.user_id = (SELECT id FROM system.users WHERE email = 'admin@admin.com')
 JOIN finances.holding_types ht ON ht.name = v.type_name
 JOIN finances.segments sg ON sg.name = v.segment_name
-JOIN finances.strategies s ON s.name = 'Carteira Moderada' AND s.user_id = w.user_id
+JOIN finances.strategies s ON s.user_id = w.user_id
+    AND s.name IN ('Carteira Moderada', 'Renda passiva', 'Reserva de emergência')
 JOIN finances.strategy_classes sc ON sc.strategy_id = s.id AND sc.name = v.class_name;
 
 INSERT INTO finances.stock_lots (stock_holding_id, lot_date, quantity, price)
@@ -271,8 +275,8 @@ FROM (VALUES
     ('Fundos', 'Fundo de Ações', 'Renda Variável', 'RR Palmeiras I FIF Ações', 0, 2.00, 20.00, NULL, NULL, 'COMPLETED', NULL),
     ('Fundos', 'Fundo Multimercado', 'Multimercado', 'Growth Numeric Unlimited FIM IE', 15900.00, 1.90, 20.00, NULL, NULL, 'ACTIVE', NULL),
     ('Fundos', 'Fundo Multimercado', 'Multimercado', 'Hawker FIF Classe FIM CP RL', 19650.00, 2.00, 20.00, NULL, NULL, 'ACTIVE', NULL),
-    ('Fundos', 'Fundo de Renda Fixa', 'Crédito Privado', 'Oak FI RF CP', 30150.00, 0.90, NULL, NULL, NULL, 'ACTIVE', NULL),
-    ('Fundos', 'Fundo de Renda Fixa', 'Crédito Privado', 'BB TOP RF Ativa LP FIF RL', 34400.00, 0.70, NULL, NULL, NULL, 'ACTIVE', NULL),
+    ('Fundos', 'Fundo de Renda Fixa', 'Crédito Privado', 'Oak FI RF CP', 30150.00, 0.90, NULL, 'Liquidez', NULL, 'ACTIVE', NULL),
+    ('Fundos', 'Fundo de Renda Fixa', 'Crédito Privado', 'BB TOP RF Ativa LP FIF RL', 34400.00, 0.70, NULL, 'Liquidez', NULL, 'ACTIVE', NULL),
     ('Fundos', 'COE', 'Estruturado', 'COE Autocallable Ibovespa 2029', 0, NULL, NULL, NULL, NULL, 'COMPLETED', NULL)
 ) AS v(wallet_name, type_name, segment_name, name, current_value, administration_fee_rate, performance_fee_rate,
        class_name, class_target_percentage, status, maturity_date)
@@ -280,8 +284,10 @@ JOIN finances.wallets w ON w.name = v.wallet_name
     AND w.user_id = (SELECT id FROM system.users WHERE email = 'admin@admin.com')
 JOIN finances.holding_types ht ON ht.name = v.type_name
 JOIN finances.segments sg ON sg.name = v.segment_name
-JOIN finances.strategies s ON s.name = 'Carteira Moderada' AND s.user_id = w.user_id
-LEFT JOIN finances.strategy_classes sc ON sc.strategy_id = s.id AND sc.name = v.class_name;
+LEFT JOIN (finances.strategy_classes sc
+           JOIN finances.strategies s ON s.id = sc.strategy_id
+               AND s.name IN ('Carteira Moderada', 'Renda passiva', 'Reserva de emergência'))
+    ON s.user_id = w.user_id AND sc.name = v.class_name;
 
 INSERT INTO finances.fund_contributions (fund_holding_id, contribution_date, amount)
 SELECT fh.id, pg_temp.seed_date(v.month_offset, v.day_of_month), v.amount
@@ -679,7 +685,9 @@ wallet_first_dates AS (
 snapshot_days AS (
     SELECT f.wallet_id, d::date AS snapshot_date
     FROM wallet_first_dates f
-    CROSS JOIN LATERAL generate_series(f.first_date, CURRENT_DATE - 90, INTERVAL '7 days') AS d
+    -- Every wallet's weeks fall on the same days, so a strategy spread over wallets has all its holdings on each.
+    CROSS JOIN LATERAL generate_series(f.first_date + (CURRENT_DATE - 90 - f.first_date) % 7, CURRENT_DATE - 90,
+                                       INTERVAL '7 days') AS d
     UNION
     SELECT f.wallet_id, d::date
     FROM wallet_first_dates f
@@ -776,4 +784,149 @@ FROM seed_holding_days
 WHERE status = 'ACTIVE'
   AND snapshot_date BETWEEN CURRENT_DATE - 45 AND CURRENT_DATE - 1;
 
+-- Each strategy's history as StrategySnapshotService records it: value and money moved in reais, and the return index.
+CREATE TEMP TABLE seed_strategy_holdings AS
+SELECT valued.kind, valued.holding_id, valued.external_id, valued.rate, class.strategy_id
+FROM finances.holdings_valued valued
+JOIN finances.holding_strategy_classes held
+    ON held.kind = valued.kind AND held.holding_id = valued.holding_id AND held.user_id = valued.user_id
+JOIN finances.strategy_classes class ON class.id = held.strategy_class_id
+JOIN finances.strategies strategy ON strategy.id = class.strategy_id
+    AND strategy.name IN ('Carteira Moderada', 'Renda passiva', 'Reserva de emergência')
+JOIN system.users u ON u.id = valued.user_id AND u.email = 'admin@admin.com';
+
+INSERT INTO finances.strategy_daily_snapshots (strategy_id, snapshot_date, value, money_in, money_out, return_index)
+WITH strategy_days AS (
+    SELECT held.strategy_id, d.snapshot_date, SUM(d.current_value * held.rate) AS value
+    FROM seed_holding_days d
+    JOIN seed_strategy_holdings held ON held.kind = d.kind AND held.holding_id = d.holding_id
+    GROUP BY held.strategy_id, d.snapshot_date
+),
+-- A purchase is worth what it adds to that day's value, so money moved never shows up as return.
+bought AS (
+    SELECT 'STOCKS'::finances.wallet_kind AS kind, stock_holding_id AS holding_id, lot_date AS event_date, quantity AS amount
+    FROM finances.stock_lots
+    UNION ALL
+    SELECT 'CRYPTO', crypto_holding_id, lot_date, quantity FROM finances.crypto_lots
+    UNION ALL
+    SELECT 'FUNDS', fund_holding_id, contribution_date, amount FROM finances.fund_contributions
+),
+money_in AS (
+    SELECT held.strategy_id, day.snapshot_date,
+           SUM(bought.amount * held.rate
+               * CASE WHEN bought.kind = 'FUNDS' THEN day.current_value / day.cost_basis ELSE day.current_price END) AS amount
+    FROM bought
+    JOIN seed_strategy_holdings held ON held.kind = bought.kind AND held.holding_id = bought.holding_id
+    CROSS JOIN LATERAL (
+        SELECT d.snapshot_date, d.current_value, d.cost_basis, d.current_price
+        FROM seed_holding_days d
+        WHERE d.kind = bought.kind AND d.holding_id = bought.holding_id AND d.snapshot_date >= bought.event_date
+        ORDER BY d.snapshot_date
+        LIMIT 1
+    ) day
+    GROUP BY held.strategy_id, day.snapshot_date
+),
+returned AS (
+    SELECT CASE WHEN stock_holding_id IS NOT NULL THEN 'STOCKS'
+                WHEN crypto_holding_id IS NOT NULL THEN 'CRYPTO'
+                ELSE 'FUNDS'
+           END::finances.wallet_kind AS kind,
+           COALESCE(stock_holding_id, crypto_holding_id, fund_holding_id) AS holding_id, result_date AS event_date,
+           net_amount AS amount
+    FROM finances.results
+    UNION ALL
+    SELECT 'STOCKS', stock_holding_id, income_date, net_amount FROM finances.stock_income
+),
+money_out AS (
+    SELECT held.strategy_id, day.snapshot_date, SUM(returned.amount * held.rate) AS amount
+    FROM returned
+    JOIN seed_strategy_holdings held ON held.kind = returned.kind AND held.holding_id = returned.holding_id
+    CROSS JOIN LATERAL (
+        SELECT MIN(d.snapshot_date) AS snapshot_date
+        FROM strategy_days d
+        WHERE d.strategy_id = held.strategy_id AND d.snapshot_date >= returned.event_date
+    ) day
+    GROUP BY held.strategy_id, day.snapshot_date
+),
+flows AS (
+    SELECT days.strategy_id, days.snapshot_date, days.value,
+           LAG(days.value) OVER (PARTITION BY days.strategy_id ORDER BY days.snapshot_date) AS previous_value,
+           COALESCE(money_in.amount, 0) AS money_in, COALESCE(money_out.amount, 0) AS money_out
+    FROM strategy_days days
+    LEFT JOIN money_in ON money_in.strategy_id = days.strategy_id AND money_in.snapshot_date = days.snapshot_date
+    LEFT JOIN money_out ON money_out.strategy_id = days.strategy_id AND money_out.snapshot_date = days.snapshot_date
+)
+SELECT strategy_id, snapshot_date, ROUND(value, 8),
+       ROUND(CASE WHEN previous_value IS NULL THEN value ELSE money_in END, 8),
+       ROUND(CASE WHEN previous_value IS NULL THEN 0 ELSE money_out END, 8),
+       ROUND(EXP(SUM(LN(CASE WHEN previous_value IS NULL THEN 1
+                             ELSE (value + money_out) / (previous_value + money_in)
+                        END)) OVER (PARTITION BY strategy_id ORDER BY snapshot_date)), 16)
+FROM flows;
+
+-- What each holding looks like now, so the next capture compares against it instead of reading everything as new money.
+INSERT INTO finances.strategy_positions (strategy_id, kind, holding_external_id, value, quantity, exited_quantity,
+                                         cost_basis, exited_cost, exit_proceeds, net_income, valued_at_cost, captured_at)
+SELECT held.strategy_id, held.kind, held.external_id,
+       CASE WHEN valued.status = 'COMPLETED' THEN 0
+            ELSE COALESCE(valued.current_value_anchor, valued.cost_basis_anchor)
+       END,
+       valued.quantity,
+       CASE WHEN valued.quantity IS NOT NULL THEN COALESCE(exits.quantity, 0) END,
+       valued.cost_basis, COALESCE(exits.cost, 0), COALESCE(exits.proceeds, 0), COALESCE(income.net_amount, 0),
+       valued.current_value_anchor IS NULL, now()
+FROM seed_strategy_holdings held
+JOIN finances.holdings_valued valued ON valued.kind = held.kind AND valued.holding_id = held.holding_id
+LEFT JOIN LATERAL (
+    SELECT SUM(r.quantity) AS quantity, SUM(r.cost_basis) AS cost, SUM(r.net_amount) AS proceeds
+    FROM finances.results r
+    WHERE (held.kind = 'STOCKS' AND r.stock_holding_id = held.holding_id)
+       OR (held.kind = 'CRYPTO' AND r.crypto_holding_id = held.holding_id)
+       OR (held.kind = 'FUNDS' AND r.fund_holding_id = held.holding_id)
+) exits ON TRUE
+LEFT JOIN LATERAL (
+    SELECT SUM(i.net_amount) AS net_amount
+    FROM finances.stock_income i
+    WHERE held.kind = 'STOCKS' AND i.stock_holding_id = held.holding_id
+) income ON TRUE;
+
+-- The 2026 series of #811, repeated by calendar month over the last 24 published months.
+INSERT INTO finances.ipca_index (reference_month, variation)
+SELECT month::date, v.variation
+FROM generate_series(date_trunc('month', CURRENT_DATE) - INTERVAL '24 months',
+                     date_trunc('month', CURRENT_DATE) - INTERVAL '1 month', INTERVAL '1 month') AS month
+JOIN (VALUES
+    (1, 0.33), (2, 0.70), (3, 0.88), (4, 0.67), (5, 0.58), (6, 0.16),
+    (7, 0.07), (8, -0.32), (9, 0.82), (10, 0.14), (11, 0.36), (12, 0.36)
+) AS v(month_number, variation) ON v.month_number = EXTRACT(MONTH FROM month)
+ON CONFLICT (reference_month) DO NOTHING;
+
+-- Goals dated 23 months back. Nothing is recorded that early, so each one is anchored on its strategy's first record.
+INSERT INTO finances.strategy_goals (strategy_id, goal_type, target_amount, monthly_income, income_yield, monthly_cost,
+                                     coverage_months, monthly_contribution, real_return, start_date, anchor_date,
+                                     start_value)
+SELECT strategy.id, v.goal_type::finances.goal_type, v.target_amount, v.monthly_income, v.income_yield, v.monthly_cost,
+       v.coverage_months, v.monthly_contribution, v.real_return,
+       CASE WHEN v.real_return IS NOT NULL THEN (CURRENT_DATE - INTERVAL '23 months')::date END,
+       CASE WHEN v.real_return IS NOT NULL THEN anchor.snapshot_date END,
+       CASE WHEN v.real_return IS NOT NULL THEN anchor.value END
+FROM (VALUES
+    ('Carteira Moderada', 'NET_WORTH', 500000.00, NULL::numeric, NULL::numeric, NULL::numeric, NULL::integer, 2000.00, 4),
+    ('Renda passiva', 'MONTHLY_INCOME', NULL, 1500.00, 6, NULL, NULL, 1000.00, 5),
+    ('Reserva de emergência', 'EMERGENCY_RESERVE', NULL, NULL, NULL, 8000.00, 12, NULL, NULL)
+) AS v(strategy_name, goal_type, target_amount, monthly_income, income_yield, monthly_cost, coverage_months,
+       monthly_contribution, real_return)
+JOIN finances.strategies strategy ON strategy.name = v.strategy_name
+    AND strategy.user_id = (SELECT id FROM system.users WHERE email = 'admin@admin.com')
+CROSS JOIN LATERAL (
+    SELECT s.snapshot_date, s.value
+    FROM finances.strategy_daily_snapshots s
+    WHERE s.strategy_id = strategy.id
+    ORDER BY (s.snapshot_date > CURRENT_DATE - INTERVAL '23 months'),
+             CASE WHEN s.snapshot_date <= CURRENT_DATE - INTERVAL '23 months' THEN s.snapshot_date END DESC,
+             s.snapshot_date
+    LIMIT 1
+) anchor;
+
+DROP TABLE seed_strategy_holdings;
 DROP TABLE seed_holding_days;
