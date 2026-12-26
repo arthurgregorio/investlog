@@ -48,7 +48,7 @@ function isEdited(holding: ClassHolding) {
   return (targets.value[holding.id] ?? '') !== (holding.targetPercentage ?? '')
 }
 
-watch(holdings, (reloaded, previous) => {
+watch(holdings, (_reloaded, previous) => {
   const edited = previous.filter(isEdited).map((holding) => [holding.id, targets.value[holding.id]])
   resetDraft()
   Object.assign(targets.value, Object.fromEntries(edited))
