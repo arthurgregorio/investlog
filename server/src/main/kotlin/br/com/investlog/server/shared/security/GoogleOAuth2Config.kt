@@ -1,6 +1,6 @@
 package br.com.investlog.server.shared.security
 
-import org.springframework.beans.factory.annotation.Value
+import br.com.investlog.server.config.InvestlogConfigurations
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -13,14 +13,11 @@ class GoogleOAuth2Config {
 
     @Bean
     @ConditionalOnProperty(prefix = "investlog.google-auth", name = ["enabled"], havingValue = "true")
-    fun clientRegistrationRepository(
-        @Value($$"${investlog.google-auth.client-id}") googleClientId: String,
-        @Value($$"${investlog.google-auth.client-secret}") googleClientSecret: String,
-    ): ClientRegistrationRepository {
+    fun clientRegistrationRepository(investlogConfigurations: InvestlogConfigurations): ClientRegistrationRepository {
         val googleRegistration = ClientRegistrations.fromIssuerLocation("https://accounts.google.com")
             .registrationId("google")
-            .clientId(googleClientId)
-            .clientSecret(googleClientSecret)
+            .clientId(investlogConfigurations.googleAuth.clientId)
+            .clientSecret(investlogConfigurations.googleAuth.clientSecret)
             .scope("openid", "profile", "email")
             .redirectUri("{baseUrl}/private/login/oauth2/code/{registrationId}")
             .build()

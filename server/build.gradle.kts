@@ -37,7 +37,7 @@ plugins {
 }
 
 group = "br.com.investlog"
-version = "0.3.1"
+version = "0.0.0-dev"
 
 java {
     toolchain {
@@ -56,7 +56,7 @@ val postgresDriverVersion = "42.7.11"
 val kotlinLoggingJvmVersion = "8.0.4"
 val totpVersion = "1.7.1"
 val zxingVersion = "3.5.4"
-val wiremockSpringVersion = "4.0.9"
+val wiremockVersion = "3.13.2"
 val openHtmlToPdfVersion = "1.1.97"
 val greenMailVersion = "2.1.14"
 
@@ -96,7 +96,6 @@ dependencies {
 
     // dev utils
     developmentOnly("org.springframework.boot:spring-boot-docker-compose")
-    annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 
     // database
     runtimeOnly("org.postgresql:postgresql")
@@ -114,10 +113,9 @@ dependencies {
 
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
 
-    testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
 
-    testImplementation("org.wiremock.integrations:wiremock-spring-boot:$wiremockSpringVersion")
+    testImplementation("org.wiremock:wiremock-standalone:$wiremockVersion")
 
     testImplementation("com.icegreen:greenmail:$greenMailVersion")
 

@@ -1,15 +1,14 @@
 package br.com.investlog.server.shared.security
 
+import br.com.investlog.server.config.InvestlogConfigurations
 import br.com.investlog.server.shared.exceptions.DemoModeProtectedAccountException
 import br.com.investlog.server.shared.exceptions.DemoModeRestrictedException
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 
 @Component
-class DemoModeGuard(
-    @Value($$"${investlog.demo-mode.enabled:false}")
-    private val demoModeEnabled: Boolean,
-) {
+class DemoModeGuard(investlogConfigurations: InvestlogConfigurations) {
+
+    private val demoModeEnabled = investlogConfigurations.demoMode.enabled
 
     fun isDemoMode(): Boolean = demoModeEnabled
 

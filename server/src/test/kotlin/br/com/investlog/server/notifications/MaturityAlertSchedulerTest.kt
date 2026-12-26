@@ -1,5 +1,6 @@
 package br.com.investlog.server.notifications
 
+import br.com.investlog.server.config.testConfigurations
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
@@ -257,7 +258,7 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
             maturingFundRepository,
             notificationDeliveryRepository,
             mailSettingsRepository,
-            DemoModeGuard(demoModeEnabled = true),
+            DemoModeGuard(testConfigurations(demoModeEnabled = true)),
             mailSender,
         )
 

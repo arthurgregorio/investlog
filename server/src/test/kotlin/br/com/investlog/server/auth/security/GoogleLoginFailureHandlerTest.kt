@@ -1,5 +1,6 @@
 package br.com.investlog.server.auth.security
 
+import br.com.investlog.server.config.testConfigurations
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.security.authentication.BadCredentialsException
@@ -10,7 +11,7 @@ class GoogleLoginFailureHandlerTest {
 
     @Test
     fun `a failed Google callback redirects to the client login with oauth_failed`() {
-        val handler = GoogleLoginFailureHandler("https://client.test")
+        val handler = GoogleLoginFailureHandler(testConfigurations(clientBaseUrl = "https://client.test"))
         val response = MockHttpServletResponse()
 
         handler.onAuthenticationFailure(MockHttpServletRequest(), response, BadCredentialsException("the code was rejected"))
