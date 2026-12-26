@@ -60,7 +60,12 @@ const unpricedBitcoin = holdingOf({
   walletName: 'Cripto',
   currentPrice: null,
 })
-const apple = holdingOf({ id: 'holding-aapl', ticker: 'AAPL', walletCurrency: 'USD' })
+const apple = holdingOf({
+  id: 'holding-aapl',
+  ticker: 'AAPL',
+  walletId: 'wallet-abroad',
+  walletCurrency: 'USD',
+})
 
 function pageOf(content: HoldingRow[]) {
   return { content, page: { size: 500, number: 0, totalElements: content.length, totalPages: 1 } }
@@ -68,18 +73,13 @@ function pageOf(content: HoldingRow[]) {
 
 async function loadedForm(
   preselectedHoldingId?: string,
-  walletHoldings: HoldingRow[] = [petrobras, vale, treasury],
+  walletId = 'wallet-stocks',
+  holdings: HoldingRow[] = [petrobras, vale, treasury, frozenItau, unpricedBitcoin, apple],
 ) {
-  vi.mocked(holdingsApi.findAll).mockImplementation(async (params) =>
-    pageOf(
-      params.walletId
-        ? walletHoldings
-        : [petrobras, vale, treasury, frozenItau, unpricedBitcoin, apple],
-    ),
-  )
+  vi.mocked(holdingsApi.findAll).mockResolvedValue(pageOf(holdings))
   const onDone = vi.fn()
   const form = useReinvestForm(onDone)
-  await form.load('wallet-stocks', preselectedHoldingId)
+  await form.load(walletId, preselectedHoldingId)
   await nextTick()
   return { form, onDone }
 }
@@ -94,10 +94,11 @@ describe('useReinvestForm', () => {
     const { form } = await loadedForm()
 
     expect(form.sources.value.map((holding) => holding.id)).toEqual([
+      'holding-itub4',
       'holding-petr4',
-      'holding-treasury',
       'holding-vale3',
     ])
+    expect(holdingsApi.findAll).toHaveBeenCalledExactlyOnceWith({ size: 500 })
     expect(form.sourceId.value).toBe('')
     expect(form.destinations.value).toEqual([])
     expect(form.loading.value).toBe(false)
@@ -144,7 +145,7 @@ describe('useReinvestForm', () => {
     })
 
     it('fills the amount with the current value on a fund source', async () => {
-      const { form } = await loadedForm('holding-treasury')
+      const { form } = await loadedForm('holding-treasury', 'wallet-funds')
 
       form.wholePosition.value = true
       await nextTick()
@@ -178,7 +179,7 @@ describe('useReinvestForm', () => {
 
     it('has no available amount without a source or for a fund without a current value', async () => {
       const unvaluedFund = holdingOf({ ...treasury, id: 'holding-unvalued', currentValue: null })
-      const { form } = await loadedForm(undefined, [petrobras, unvaluedFund])
+      const { form } = await loadedForm(undefined, 'wallet-funds', [petrobras, unvaluedFund])
 
       expect(form.availableAmount.value).toBeNull()
 
@@ -270,7 +271,7 @@ describe('useReinvestForm', () => {
         'holding-bbas3',
         'holding-itsa4',
         'holding-itsa10',
-        'holding-treasury',
+        'holding-petr4',
         'holding-vale3',
       ])
     })
@@ -346,7 +347,7 @@ describe('useReinvestForm', () => {
   })
 
   it('reads an amount instead of quantity for a fund source and caps it at the current value', async () => {
-    const { form } = await loadedForm('holding-treasury')
+    const { form } = await loadedForm('holding-treasury', 'wallet-funds')
     form.destinationId.value = 'holding-vale3'
     form.amount.value = 1000
 
@@ -409,7 +410,7 @@ describe('useReinvestForm', () => {
 
   it('submits a fund reinvestment with its amount', async () => {
     vi.mocked(reinvestmentsApi.reinvest).mockResolvedValue(undefined as never)
-    const { form } = await loadedForm('holding-treasury')
+    const { form } = await loadedForm('holding-treasury', 'wallet-funds')
     form.destinationId.value = 'holding-vale3'
     form.amount.value = 500
 

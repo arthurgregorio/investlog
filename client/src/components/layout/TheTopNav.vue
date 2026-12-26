@@ -19,7 +19,7 @@ const router = useRouter()
 const auth = useAuthStore()
 
 onMounted(() => {
-  overviewStore.load()
+  overviewStore.loadSummary()
 })
 
 const nav = computed<NavItem[]>(() => {

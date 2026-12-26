@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useCurrencyStore } from './currency'
+import { useProfileStore } from './profile'
 import { useRatesStore } from './rates'
 import { profileApi } from '@/api/profile'
 
@@ -10,6 +11,23 @@ describe('useCurrencyStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
+  })
+
+  it('reads the preference from the profile already loaded for the navbar', async () => {
+    vi.mocked(profileApi.getProfile).mockResolvedValue({
+      name: 'Arthur',
+      email: 'arthur@example.com',
+      avatarUrl: null,
+      accentColor: 'teal',
+      preferredCurrency: 'USD',
+    })
+    await useProfileStore().load()
+
+    const currencyStore = useCurrencyStore()
+    await currencyStore.load()
+
+    expect(currencyStore.displayCurrency).toBe('USD')
+    expect(profileApi.getProfile).toHaveBeenCalledOnce()
   })
 
   it('returns the amount unchanged when the source currency matches the display currency', () => {

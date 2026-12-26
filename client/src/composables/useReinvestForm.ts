@@ -135,15 +135,12 @@ export function useReinvestForm(onDone?: () => void) {
   async function load(walletId: string, preselectedHoldingId?: string) {
     loading.value = true
     try {
-      const [walletPage, allPage] = await Promise.all([
-        holdingsApi.findAll({ walletId, size: HOLDINGS_PAGE_SIZE }),
-        holdingsApi.findAll({ size: HOLDINGS_PAGE_SIZE }),
-      ])
-      sources.value = sortHoldingsByDisplayName(walletPage.content)
-      candidates.value = sortHoldingsByDisplayName(allPage.content)
+      const page = await holdingsApi.findAll({ size: HOLDINGS_PAGE_SIZE })
+      candidates.value = sortHoldingsByDisplayName(page.content)
+      sources.value = candidates.value.filter((holding) => holding.walletId === walletId)
       if (
         preselectedHoldingId &&
-        walletPage.content.some((holding) => holding.id === preselectedHoldingId)
+        sources.value.some((holding) => holding.id === preselectedHoldingId)
       ) {
         sourceId.value = preselectedHoldingId
       }

@@ -1,20 +1,21 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import Avatar from '@/components/ui/Avatar.vue'
 import LogoMark from '@/components/icons/LogoMark.vue'
+import { useProfileStore } from '@/stores/profile'
 import { useRatesStore } from '@/stores/rates'
 import { useCurrencyStore } from '@/stores/currency'
 import { useOverviewStore } from '@/stores/overview'
 import { useAppearanceStore } from '@/stores/appearance'
 import { useAuthStore } from '@/stores/auth'
 import { useModals } from '@/composables/useModals'
-import { profileApi } from '@/api/profile'
 import { APP_VERSION } from '@/utils/appVersion'
-import type { AccentKey, ProfileResponse } from '@/types'
+import type { AccentKey } from '@/types'
 
 const ratesStore = useRatesStore()
+const profileStore = useProfileStore()
 const currencyStore = useCurrencyStore()
 const overviewStore = useOverviewStore()
 const appearance = useAppearanceStore()
@@ -25,7 +26,7 @@ const { dark } = storeToRefs(appearance)
 
 const accents: AccentKey[] = ['blue', 'indigo', 'teal', 'yellow']
 
-const profile = ref<ProfileResponse | null>(null)
+const profile = computed(() => profileStore.profile)
 
 const demoModeEnabled = computed(() => auth.session?.demoModeEnabled === true)
 const versionLabel = computed(() => `${APP_VERSION}${demoModeEnabled.value ? ' - demo' : ''}`)
@@ -34,11 +35,14 @@ const currencyOptions = computed(() =>
   ratesStore.currencyCodes.length > 0 ? ratesStore.currencyCodes : ['BRL', 'USD'],
 )
 
-onMounted(async () => {
-  profile.value = await profileApi.getProfile()
+async function applyProfile() {
+  await profileStore.load()
+  if (!profile.value) return
   currencyStore.hydrate(profile.value.preferredCurrency)
-  await Promise.all([appearance.syncWithAccount(profile.value.accentColor), ratesStore.load()])
-})
+  await appearance.syncWithAccount(profile.value.accentColor)
+}
+
+onMounted(() => Promise.all([applyProfile(), ratesStore.load()]))
 
 async function onCurrencyChange(currencyCode: string) {
   await currencyStore.setDisplayCurrency(currencyCode)
