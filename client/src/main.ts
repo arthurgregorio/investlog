@@ -1,10 +1,10 @@
 import { createApp } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 
-import Buefy from 'buefy'
-
 import App from './App.vue'
 import { router } from './router'
+import { reloadOnPreloadError } from './router/reloadOnPreloadError'
+import { buefy } from '@/plugins/buefy'
 import { useAuthStore } from '@/stores/auth'
 
 import 'buefy/dist/css/buefy.css'
@@ -15,7 +15,8 @@ import '@/assets/styles.css'
 const app = createApp(App)
 const pinia = createPinia()
 app.use(pinia)
-app.use(Buefy, { defaultIconPack: 'mdi' })
+app.use(buefy)
+reloadOnPreloadError(router)
 
 setActivePinia(pinia)
 const auth = useAuthStore()
