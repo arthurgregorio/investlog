@@ -12,6 +12,7 @@ data class InvestlogConfigurations(
     val coinGecko: CoinGecko,
     val awesomeApi: AwesomeApi,
     val mail: Mail = Mail(),
+    val bcb: Bcb = Bcb(),
 ) {
     data class DemoMode(
         val enabled: Boolean
@@ -91,6 +92,12 @@ data class InvestlogConfigurations(
 
     data class AwesomeApi(
         val baseUrl: String,
+        val connectTimeout: Duration = DEFAULT_CONNECT_TIMEOUT,
+        val readTimeout: Duration = DEFAULT_READ_TIMEOUT,
+    )
+
+    data class Bcb(
+        val baseUrl: String = "https://api.bcb.gov.br",
         val connectTimeout: Duration = DEFAULT_CONNECT_TIMEOUT,
         val readTimeout: Duration = DEFAULT_READ_TIMEOUT,
     )
