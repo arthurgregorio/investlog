@@ -94,7 +94,7 @@ a {
 }
 
 .brand-name b {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .topnav {
@@ -592,7 +592,6 @@ a {
 
 .gl-pct {
   font-weight: 600;
-  opacity: 0.85;
 }
 
 .gl-stacked .gl-pct {
@@ -600,6 +599,10 @@ a {
 }
 
 .gl-empty {
+  color: var(--text-muted);
+}
+
+.has-text-muted {
   color: var(--text-muted);
 }
 
@@ -739,7 +742,7 @@ a {
 
 .tt-stocks {
   background: var(--wt-stocks-soft);
-  color: var(--wt-stocks);
+  color: var(--wt-stocks-text);
 }
 
 .tt-crypto {
@@ -749,7 +752,7 @@ a {
 
 .tt-funds {
   background: var(--wt-funds-soft);
-  color: var(--wt-funds);
+  color: var(--wt-funds-text);
 }
 
 .ticker-badge.frozen-badge {
@@ -760,7 +763,7 @@ a {
 .ticker-badge.cash-badge {
   width: 36px;
   height: 36px;
-  background: var(--text-muted);
+  background: var(--neutral-fill);
 }
 
 .c-num {
@@ -813,8 +816,8 @@ a {
   border: 1.5px dashed;
 }
 
-.inv-row.is-frozen :is(.name-meta, .kind-meta, td.c-num) {
-  opacity: 0.65;
+.inv-row.is-frozen :is(.open-holding, td.c-num) {
+  color: var(--text-muted);
 }
 
 .name-meta {
@@ -1217,6 +1220,12 @@ a {
   --bulma-danger-invert-l: 100%;
 }
 
+[data-theme='dark'] .button.is-danger:not(.is-outlined) {
+  --bulma-button-l: 45%;
+  --bulma-button-background-l: 45%;
+  --bulma-button-border-l: 45%;
+}
+
 .button.is-static {
   height: 40px;
   background-color: var(--surface-2);
@@ -1361,6 +1370,17 @@ a {
   padding: 2px 8px;
   border-radius: 6px;
   letter-spacing: 0.01em;
+}
+
+[data-theme='dark'] .tag.is-light {
+  --bulma-light-l: 22%;
+  --bulma-light-invert-l: 90%;
+  --bulma-light-light-invert-l: 90%;
+  --bulma-primary-light-invert-l: var(--bulma-primary-80-l);
+  --bulma-info-light-invert-l: var(--bulma-info-80-l);
+  --bulma-success-light-invert-l: var(--bulma-success-80-l);
+  --bulma-warning-light-invert-l: var(--bulma-warning-80-l);
+  --bulma-danger-light-invert-l: var(--bulma-danger-80-l);
 }
 
 .modal-background {

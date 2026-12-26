@@ -132,10 +132,10 @@ describe('WalletDetailHeader', () => {
     const best = wrapper.get('[data-testid="highlight-best"]')
     expect(best.text()).toContain('Itau')
     expect(best.text()).toContain('+0,00%')
-    expect(best.find('.has-text-success-on-scheme').exists()).toBe(false)
+    expect(best.find('.gl-up').exists()).toBe(false)
     const worst = wrapper.get('[data-testid="highlight-worst"]')
     expect(worst.text()).toContain('TRXF11')
-    expect(worst.get('.has-text-danger-on-scheme').text()).toBe('−11,22%')
+    expect(worst.get('.gl-down').text()).toBe('−11,22%')
   })
 
   it('names the largest position by the ticker of its loaded row', () => {

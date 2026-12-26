@@ -52,7 +52,7 @@ function formatFullValue(value: number) {
             :key="delta.label"
             class="is-flex is-align-items-center is-gap-2"
           >
-            <span class="is-size-7 has-text-grey">{{ delta.label }}</span>
+            <span class="is-size-7 has-text-muted">{{ delta.label }}</span>
             <GainChip :value="delta.value" :cur="detail.currency" compact />
           </div>
         </div>

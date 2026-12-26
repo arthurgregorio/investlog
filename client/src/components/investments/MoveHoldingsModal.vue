@@ -83,7 +83,7 @@ onMounted(load)
       </div>
     </div>
 
-    <p v-if="origin && destinations.length === 0" class="has-text-grey is-size-7 my-2">
+    <p v-if="origin && destinations.length === 0" class="has-text-muted is-size-7 my-2">
       Nenhuma outra carteira do mesmo tipo e moeda para receber os investimentos.
     </p>
 

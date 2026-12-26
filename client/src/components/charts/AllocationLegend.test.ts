@@ -55,7 +55,7 @@ describe('AllocationLegend', () => {
     const [undatedRow, datedRow] = legendRows(wrapper)
 
     expect(undatedRow!.classes()).not.toContain('has-maturity')
-    expect(undatedRow!.get('.legend-label .has-text-grey').classes()).toContain('ml-2')
+    expect(undatedRow!.get('.legend-label .has-text-muted').classes()).toContain('ml-2')
     expect(datedRow!.classes()).toContain('has-maturity')
     expect(datedRow!.get('.legend-maturity').text()).toBe('Vence em 15/01/2027')
     expect(datedRow!.get('.legend-maturity').classes()).not.toContain('ml-2')

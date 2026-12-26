@@ -17,7 +17,7 @@ const emit = defineEmits<{ view: [] }>()
         </span>
         <div>
           <div class="type-name">Caixa</div>
-          <div class="is-size-7 has-text-grey" data-testid="cash-meta">
+          <div class="is-size-7 has-text-muted" data-testid="cash-meta">
             {{
               walletCount
                 ? `em ${walletCount} ${walletCount === 1 ? 'carteira' : 'carteiras'}`
@@ -29,7 +29,7 @@ const emit = defineEmits<{ view: [] }>()
       </div>
       <div class="mt-auto pt-3">
         <div class="result-row is-align-items-flex-end">
-          <span class="is-size-7 has-text-grey">
+          <span class="is-size-7 has-text-muted">
             {{ cash > 0 ? 'Disponível para comprar' : 'Sem caixa parado' }}
           </span>
           <b-button

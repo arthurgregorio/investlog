@@ -150,10 +150,10 @@ async function submit() {
     </div>
     <div v-if="entry" class="position-total" data-testid="income-total">
       <div class="is-flex is-justify-content-space-between is-align-items-center">
-        <span class="has-text-grey has-text-weight-semibold is-size-7">Valor líquido</span>
+        <span class="has-text-muted has-text-weight-semibold is-size-7">Valor líquido</span>
         <span class="has-text-weight-bold">{{ net }}</span>
       </div>
-      <p v-if="changed" class="has-text-grey is-size-7 mt-1" data-testid="income-impact">
+      <p v-if="changed" class="has-text-muted is-size-7 mt-1" data-testid="income-impact">
         Antes: {{ previousNet }}.
         <template v-if="!draft">Caixa e lucro realizado serão recalculados.</template>
       </p>

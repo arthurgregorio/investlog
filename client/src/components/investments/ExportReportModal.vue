@@ -63,7 +63,7 @@ onBeforeUnmount(() => abortController?.abort())
         />
         <div>
           <p class="has-text-weight-semibold is-size-5">Gerando o PDF…</p>
-          <p class="has-text-grey">Consolidando as posições por classe e tipo.</p>
+          <p class="has-text-muted">Consolidando as posições por classe e tipo.</p>
         </div>
       </template>
 
@@ -71,7 +71,7 @@ onBeforeUnmount(() => abortController?.abort())
         <b-icon icon="check-circle" type="is-success" size="is-large" />
         <div>
           <p class="has-text-weight-semibold is-size-5">Relatório gerado</p>
-          <p class="has-text-grey">O download começou automaticamente.</p>
+          <p class="has-text-muted">O download começou automaticamente.</p>
         </div>
         <div
           class="export-file is-flex is-align-items-center is-align-self-stretch is-gap-2 has-text-left py-2 px-3"
@@ -92,7 +92,7 @@ onBeforeUnmount(() => abortController?.abort())
         <p class="has-text-weight-semibold is-size-5">Não foi possível gerar o relatório</p>
       </template>
 
-      <p v-if="state === 'generating' || state === 'done'" class="has-text-grey is-size-7">
+      <p v-if="state === 'generating' || state === 'done'" class="has-text-muted is-size-7">
         O relatório considera os filtros aplicados na lista de investimentos.
       </p>
     </div>

@@ -134,7 +134,7 @@ onBeforeUnmount(() => observer?.disconnect())
         <span class="ledger-tag" :class="TAG_CLASSES[entry.type]">
           {{ movementLabel(entry.type) }}
         </span>
-        <span class="has-text-grey" data-testid="ledger-date">{{ fmt.date(entry.date) }}</span>
+        <span class="has-text-muted" data-testid="ledger-date">{{ fmt.date(entry.date) }}</span>
       </div>
       <div class="is-flex is-flex-direction-column is-gap-0.5">
         <span data-testid="ledger-detail">{{ movementDetail(entry) }}</span>
