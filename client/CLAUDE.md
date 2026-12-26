@@ -16,7 +16,8 @@ npm run type-check # vue-tsc --noEmit -p tsconfig.app.json only
 npm run test       # vitest in watch mode — hangs a non-interactive shell, don't use it in scripts
 npm run test:run   # vitest run (single pass, what CI runs)
 npm run test:coverage # vitest run --coverage (v8, writes client/coverage/)
-npm run lint       # eslint . --fix
+npm run lint       # eslint . (CI adds --max-warnings 0, so warnings fail there)
+npm run lint:fix   # eslint . --fix
 npm run lint:css   # stylelint over src/**/*.css and the <style> blocks of src/**/*.vue
 ```
 
@@ -30,7 +31,7 @@ Code style is enforced by `.prettierrc.json` (no semicolons, single quotes, trai
 `eslint.config.js` (Vue + TypeScript + Prettier, flat config). Point WebStorm's formatter at
 Prettier (Settings → Languages & Frameworks → JavaScript → Prettier → set package path, enable
 "On code reformat" and "On save") so `Ctrl+Alt+L` applies the same rules as `npx prettier --write`
-and `npm run lint`, one file at a time; the touched-files-only rule above applies to it too.
+and `npm run lint:fix`, one file at a time; the touched-files-only rule above applies to it too.
 
 `tsconfig.app.json` has `strict`, `noUnusedLocals` and `noUnusedParameters` enabled,
 so unused imports/variables fail `npm run build` / `npm run type-check`.
