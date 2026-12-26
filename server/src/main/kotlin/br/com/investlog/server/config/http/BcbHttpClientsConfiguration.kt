@@ -1,0 +1,32 @@
+package br.com.investlog.server.config.http
+
+import br.com.investlog.server.config.InvestlogConfigurations
+import br.com.investlog.server.config.http.BcbHttpClientsConfiguration.Companion.CLIENT_GROUP_NAME
+import br.com.investlog.server.config.http.BcbHttpClientsConfiguration.Companion.PACKAGE_TO_SEARCH
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer
+import org.springframework.web.service.registry.ImportHttpServices
+
+@Configuration(proxyBeanMethods = false)
+@ImportHttpServices(group = CLIENT_GROUP_NAME, basePackages = [PACKAGE_TO_SEARCH])
+class BcbHttpClientsConfiguration(
+    private val investlogConfigurations: InvestlogConfigurations
+) {
+
+    @Bean
+    fun bcbGroupConfigurer(): RestClientHttpServiceGroupConfigurer =
+        RestClientHttpServiceGroupConfigurer { groups ->
+            groups.filterByName(CLIENT_GROUP_NAME)
+                .forEachClient { _, builder ->
+                    val bcbConfigurations = investlogConfigurations.bcb
+                    builder.withTimeouts(bcbConfigurations.connectTimeout, bcbConfigurations.readTimeout)
+                    builder.baseUrl(bcbConfigurations.baseUrl)
+                }
+        }
+
+    companion object {
+        private const val CLIENT_GROUP_NAME = "bcb"
+        private const val PACKAGE_TO_SEARCH = "br.com.investlog.server.shared.http.bcb"
+    }
+}
