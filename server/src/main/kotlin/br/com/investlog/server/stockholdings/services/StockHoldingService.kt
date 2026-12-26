@@ -1,5 +1,6 @@
 package br.com.investlog.server.stockholdings.services
 
+import br.com.investlog.server.cash.services.CashService
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.shared.exceptions.FrozenHoldingException
 import br.com.investlog.server.shared.exceptions.InvalidLotUpdateException
@@ -31,6 +32,7 @@ class StockHoldingService(
     private val holdingTypeService: HoldingTypeService,
     private val segmentService: SegmentService,
     private val strategyClassService: StrategyClassService,
+    private val cashService: CashService,
     private val holdingRepo: StockHoldingRepository,
     private val lotRepo: StockLotRepository,
 ) {
@@ -49,16 +51,18 @@ class StockHoldingService(
     @Transactional
     fun create(walletExternalId: UUID, request: StockHoldingCreateRequest): StockHoldingResponse {
         val walletId = walletService.lockId(walletExternalId)
-        return holdingRepo.create(
-            walletInternalId = walletId,
-            typeInternalId = holdingTypeService.resolveId(request.typeId, WalletKind.STOCKS),
-            segmentInternalId = request.segmentId?.let(segmentService::resolveId),
-            strategyClassInternalId = strategyClassService.resolveId(request.strategyClassId),
-            ticker = request.ticker,
-            name = request.name ?: request.ticker.uppercase(),
-            currentPrice = request.currentPrice,
-            lot = request.lot,
-        )
+        return cashService.keepingCashCovered(listOf(walletId)) {
+            holdingRepo.create(
+                walletInternalId = walletId,
+                typeInternalId = holdingTypeService.resolveId(request.typeId, WalletKind.STOCKS),
+                segmentInternalId = request.segmentId?.let(segmentService::resolveId),
+                strategyClassInternalId = strategyClassService.resolveId(request.strategyClassId),
+                ticker = request.ticker,
+                name = request.name ?: request.ticker.uppercase(),
+                currentPrice = request.currentPrice,
+                lot = request.lot,
+            )
+        }
     }
 
     @Transactional
@@ -109,7 +113,9 @@ class StockHoldingService(
     @Transactional
     fun delete(walletExternalId: UUID, holdingExternalId: UUID) {
         val walletId = walletService.lockId(walletExternalId)
-        val deleted = holdingRepo.deleteByExternalId(walletId, holdingExternalId)
+        val deleted = cashService.keepingCashCovered(listOf(walletId)) {
+            holdingRepo.deleteByExternalId(walletId, holdingExternalId)
+        }
         if (deleted == 0) throw NotFoundException("Posição de ação não encontrada: $holdingExternalId")
     }
 
@@ -121,7 +127,7 @@ class StockHoldingService(
         if (holdingRepo.isFrozen(holdingId)) {
             throw FrozenHoldingException("Esta posição está congelada e não aceita novos lotes")
         }
-        return lotRepo.addLot(holdingId, request)
+        return cashService.keepingCashCovered(listOf(walletId)) { lotRepo.addLot(holdingId, request) }
     }
 
     @Transactional
@@ -143,8 +149,9 @@ class StockHoldingService(
         val walletId = walletService.lockId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de ação não encontrada: $holdingExternalId")
-        val lot = lotRepo.updateLot(holdingId, lotExternalId, request)
-            ?: throw NotFoundException("Lote não encontrado: $lotExternalId")
+        val lot = cashService.keepingCashCovered(listOf(walletId)) {
+            lotRepo.updateLot(holdingId, lotExternalId, request)
+        } ?: throw NotFoundException("Lote não encontrado: $lotExternalId")
         if (request.quantity != null && lotRepo.sumQuantity(holdingId) < lotRepo.sumExitedQuantity(holdingId)) {
             throw InvalidLotUpdateException()
         }

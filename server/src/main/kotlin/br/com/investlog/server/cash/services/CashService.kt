@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
-import java.time.format.DateTimeFormatter
 import java.util.Currency
 import java.util.Locale
 import java.util.UUID
@@ -66,13 +65,14 @@ class CashService(
         val found = requireTransfer(wallet.id, transferId)
         walletRepository.lockWallets(listOf(found.originWalletId, found.destinationWalletId))
         val transfer = requireTransfer(wallet.id, transferId)
-
-        cashRepository.deleteTransfer(transfer.id)
-
-        shortfallOf(transfer.destinationWalletId)?.let { shortfall ->
-            throw CashNotCoveredException(
+        val alreadySpent = { shortfall: CashShortfall ->
+            CashNotCoveredException(
                 "Essa transferência já foi usada na carteira de destino: ${messageOf(shortfall).replaceFirstChar { it.lowercase() }}"
             )
+        }
+
+        keepingCashCovered(listOf(transfer.destinationWalletId), alreadySpent) {
+            cashRepository.deleteTransfer(transfer.id)
         }
     }
 
@@ -141,28 +141,60 @@ class CashService(
         }
     }
 
-    fun requireCoveredAfterUndo(userId: Long, walletId: UUID, messageFor: (date: String) -> String) {
-        val wallet = requireWallet(userId, walletId)
+    fun <T> keepingCashCovered(
+        walletIds: Collection<Long>,
+        refusalFor: (CashShortfall) -> RuntimeException = ::notCovered,
+        write: () -> T,
+    ): T {
+        val replaysBefore = walletIds.associateWith { walletId -> cashRepository.replay(walletId) }
+        val written = write()
 
-        shortfallOf(wallet.id)?.let { shortfall ->
-            throw CashNotCoveredException(messageFor(shortfall.date.format(DATE_FORMAT)))
+        replaysBefore.forEach { (walletId, replayBefore) ->
+            worsenedShortfall(walletId, replayBefore)?.let { shortfall -> throw refusalFor(shortfall) }
         }
+
+        return written
     }
 
-    fun shortfallOf(walletId: Long): CashShortfall? {
-        val overdrawn = cashRepository.replay(walletId)
-            .firstOrNull { event -> event.isFixedDebit && event.balance.signum() < 0 }
-            ?: return null
+    fun findTransferRecipients(walletId: Long): List<Long> = cashRepository.findTransferRecipients(walletId)
+
+    fun shortfallOf(walletId: Long): CashShortfall? =
+        cashRepository.replay(walletId)
+            .firstOrNull { event -> event.isOverdrawn }
+            ?.let { overdrawn -> shortfallAt(walletId, overdrawn) }
+
+    fun messageOf(shortfall: CashShortfall): String =
+        "Maior que o caixa disponível em ${shortfall.formattedDate} (${moneyOf(shortfall.available, shortfall.currency)})"
+
+    private fun worsenedShortfall(walletId: Long, replayBefore: List<CashReplayEvent>): CashShortfall? {
+        val replayAfter = cashRepository.replay(walletId)
+        val deficitsBefore = replayBefore.associate { event -> event.eventId to event.deficit }
+        val endsLower = deficitAtTheEndOf(replayAfter) > deficitAtTheEndOf(replayBefore)
+        val worsened = replayAfter.firstOrNull { event ->
+            event.isOverdrawn && event.deficit > (deficitsBefore[event.eventId] ?: BigDecimal.ZERO)
+        } ?: replayAfter.firstOrNull { event -> endsLower && event.isOverdrawn }
+
+        return worsened?.let { event -> shortfallAt(walletId, event) }
+    }
+
+    private fun deficitAtTheEndOf(replay: List<CashReplayEvent>): BigDecimal =
+        replay.lastOrNull()?.deficit ?: BigDecimal.ZERO
+
+    private fun shortfallAt(walletId: Long, overdrawn: CashReplayEvent): CashShortfall {
+        val wallet = cashRepository.findWalletById(walletId)
 
         return CashShortfall(
+            walletName = wallet.name,
             date = overdrawn.eventDate,
             available = overdrawn.balance + overdrawn.amount,
-            currency = cashRepository.findWalletById(walletId).currency,
+            currency = wallet.currency,
         )
     }
 
-    fun messageOf(shortfall: CashShortfall): String =
-        "Maior que o caixa disponível em ${shortfall.date.format(DATE_FORMAT)} (${moneyOf(shortfall.available, shortfall.currency)})"
+    private fun notCovered(shortfall: CashShortfall) = CashNotCoveredException(
+        "Essa operação deixaria o caixa da carteira ${shortfall.walletName} insuficiente em ${shortfall.formattedDate}. " +
+            "Exclua antes a transferência ou o saque dessa data."
+    )
 
     private fun suggestionFor(
         wallet: CashWallet,
@@ -262,6 +294,5 @@ class CashService(
         private const val SUGGESTION_WINDOW_DAYS = 30L
         private val SUGGESTION_TOLERANCE = BigDecimal("0.25")
         private val BRAZILIAN_LOCALE: Locale = Locale.of("pt", "BR")
-        private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     }
 }
