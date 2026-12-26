@@ -2,10 +2,11 @@
     "$schema": "https://railway.com/railway.schema.json",
     "build": {
         "builder": "DOCKERFILE",
-        "dockerfilePath": "sample-data/Dockerfile.reset"
+        "dockerfilePath": "sample-data/Dockerfile.reset",
+        "watchPatterns": ["/railway.json", "/sample-data/**"]
     },
     "deploy": {
         "restartPolicyType": "NEVER",
-        "cronSchedule": "0 3 * * *"
+        "cronSchedule": "0 0 * * 0"
     }
 }

@@ -1,4 +1,4 @@
-# Image for the `investlog-demo-reset` Railway service (deploy.cronSchedule: "0 3 * * *").
+# Image for the `reset-db-job` Railway service (deploy.cronSchedule: "0 0 * * 0").
 # Not part of the app stack — postgres:18-alpine ships psql, which is all this needs.
 #
 # Build context is the repo root (Railway's default when a service isn't given a custom root
