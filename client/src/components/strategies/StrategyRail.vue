@@ -1,13 +1,25 @@
 <script setup lang="ts">
-import { chartColor } from '@/utils/allocation'
-import type { Strategy } from '@/types'
+import { computed } from 'vue'
+import { fmt } from '@/composables/useFormat'
+import { goalBarClass, goalBarValue, goalTypeLabel } from '@/utils/goalList'
+import { holdingCountLabel } from '@/utils/allocationLabels'
+import { strategyColor } from '@/utils/strategyColor'
+import type { GoalListEntry, Strategy } from '@/types'
 
-defineProps<{ strategies: Strategy[]; selectedId: string | null }>()
+const props = withDefaults(
+  defineProps<{ strategies: Strategy[]; selectedId: string | null; goals?: GoalListEntry[] }>(),
+  { goals: () => [] },
+)
 const emit = defineEmits<{ select: [strategyId: string] }>()
 
-function dotColor(strategy: Strategy, index: number): string {
-  return strategy.default ? 'var(--text-muted)' : chartColor(index)
-}
+const options = computed(() => {
+  const goals = new Map(props.goals.map((goal) => [goal.strategyId, goal]))
+  return props.strategies.map((strategy, index) => ({
+    strategy,
+    color: strategyColor(strategy, index),
+    goal: goals.get(strategy.id),
+  }))
+})
 </script>
 
 <template>
@@ -19,12 +31,13 @@ function dotColor(strategy: Strategy, index: number): string {
       <legend class="is-sr-only">Estratégia</legend>
       <p class="rail-title" aria-hidden="true">Estratégia</p>
       <label
-        v-for="(strategy, index) in strategies"
+        v-for="{ strategy, color, goal } in options"
         :key="strategy.id"
-        class="rail-option"
+        class="rail-option is-align-items-flex-start mb-1"
         :class="{ 'is-selected': selectedId === strategy.id }"
       >
         <input
+          class="mt-1"
           type="radio"
           name="strategy"
           :value="strategy.id"
@@ -32,9 +45,28 @@ function dotColor(strategy: Strategy, index: number): string {
           :data-testid="`strategy-${strategy.id}`"
           @change="emit('select', strategy.id)"
         />
-        <span class="rail-dot" :style="{ background: dotColor(strategy, index) }" />
-        <span class="rail-label">{{ strategy.name }}</span>
-        <span class="rail-side">{{ strategy.holdingCount }}</span>
+        <span class="rail-dot mt-2" :style="{ background: color }" />
+        <span class="rail-label">
+          <span class="is-block">{{ strategy.name }}</span>
+          <span class="is-block is-size-7 has-text-grey" data-testid="rail-holdings">{{
+            holdingCountLabel(strategy.holdingCount)
+          }}</span>
+          <template v-if="goal">
+            <span
+              class="is-flex is-justify-content-space-between is-gap-2 is-size-7 mt-2 mb-1"
+              data-testid="rail-goal"
+            >
+              <span>{{ goalTypeLabel(goal.type) }}</span>
+              <span class="has-text-weight-semibold">{{ fmt.qty(goal.percentage) }}%</span>
+            </span>
+            <progress
+              class="progress rail-progress mb-1"
+              :class="goalBarClass(goal.status)"
+              max="100"
+              :value="goalBarValue(goal.percentage)"
+            />
+          </template>
+        </span>
       </label>
     </fieldset>
   </aside>

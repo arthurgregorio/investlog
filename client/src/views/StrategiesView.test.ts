@@ -82,6 +82,17 @@ describe('StrategiesView', () => {
     expect(wrapper.find('.tabs li.is-active').text()).toBe('Alocação')
   })
 
+  it('reloads the rail goals when the holdings change, on any tab', async () => {
+    const wrapper = await mountView()
+    expect(useGoalsStore().loadList).toHaveBeenCalledTimes(1)
+
+    useStrategiesStore().strategies = [strategy({ holdingCount: 9 }), defaultStrategy()]
+    await flushPromises()
+
+    expect(wrapper.find('.tabs li.is-active').text()).toBe('Alocação')
+    expect(useGoalsStore().loadList).toHaveBeenCalledTimes(2)
+  })
+
   it('has no goal tab to open on the default strategy', async () => {
     const wrapper = await mountView([strategy(), defaultStrategy()], {
       strategy: defaultStrategy().id,
