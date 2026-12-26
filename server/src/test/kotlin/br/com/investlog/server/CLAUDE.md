@@ -13,7 +13,8 @@
   every table and sequence back to what the migrations and `AdminBootstrapRunner` left
   (`DatabaseBaseline`), then clears every `ConcurrentMap` held by an application bean (attempt
   limiters, `GoogleLinkTokenStore`), the Spring caches, any `MutableClock` bean, the admin session
-  cookie, and reloads the configuration cache. State kept any other way needs adding to
+  cookie, reloads the configuration cache, and drops Liquibase's cached history so a migration test can
+  roll back and update the shared database. State kept any other way needs adding to
   `SharedStateReset`. Don't add `@DirtiesContext`.
 - `RestClientTestConfiguration` / `AdminSessionCookieInterceptor`
   (`src/test/.../AdminSessionCookieInterceptor.kt`, imported by `BaseIntegrationTest` alongside
