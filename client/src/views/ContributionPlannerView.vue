@@ -175,7 +175,7 @@ function goBack() {
     <PageHeader title="Planejar aporte" :description="headline" />
 
     <div class="investments-body">
-      <aside class="card filter-rail">
+      <aside class="card filter-rail mb-0">
         <div class="is-flex is-justify-content-space-between is-align-items-center px-4 py-3">
           <h2 class="is-flex is-align-items-center is-gap-1 has-text-weight-bold">Aporte</h2>
         </div>
@@ -236,7 +236,7 @@ function goBack() {
           {{ planError }}
         </b-message>
 
-        <Card class="table-card mb-0 is-relative">
+        <Card class="table-card is-relative">
           <b-loading :is-full-page="false" :model-value="!allocation || planning" />
           <div class="card-body">
             <div class="chart-title">Por classe</div>
@@ -311,7 +311,7 @@ function goBack() {
           </div>
         </Card>
 
-        <Card class="table-card mb-0">
+        <Card class="table-card">
           <b-tabs v-model="activeTab" class="wd-tabs" :animated="false">
             <b-tab-item>
               <template #header>

@@ -206,7 +206,7 @@ const profitClass = computed(() => ((summary.value?.totalProfit ?? 0) >= 0 ? 'gl
         </div>
 
         <Card class="table-card" data-testid="income">
-          <div class="px-5 pt-4">
+          <div class="px-4 pt-4">
             <div class="chart-title">Proventos</div>
             <div class="is-size-7 has-text-muted mt-1">Do mais recente para o mais antigo</div>
           </div>
@@ -235,7 +235,7 @@ const profitClass = computed(() => ((summary.value?.totalProfit ?? 0) >= 0 ? 'gl
         </Card>
 
         <Card class="table-card" data-testid="reinvestments">
-          <div class="px-5 pt-4">
+          <div class="px-4 pt-4">
             <div class="chart-title">Reinvestimentos</div>
             <div class="is-size-7 has-text-muted mt-1">Do mais recente para o mais antigo</div>
           </div>
@@ -258,7 +258,7 @@ const profitClass = computed(() => ((summary.value?.totalProfit ?? 0) >= 0 ? 'gl
         </Card>
 
         <Card class="table-card" data-testid="withdrawals">
-          <div class="px-5 pt-4">
+          <div class="px-4 pt-4">
             <div class="chart-title">Resgates</div>
             <div class="is-size-7 has-text-muted mt-1">Do mais recente para o mais antigo</div>
           </div>

@@ -183,7 +183,7 @@ onBeforeRouteLeave(() => {
           </b-message>
         </div>
 
-        <Card class="mb-0 is-relative">
+        <Card class="is-relative">
           <b-loading :is-full-page="false" :model-value="loading" />
           <CardBody>
             <div class="chart-title">Novo provento</div>

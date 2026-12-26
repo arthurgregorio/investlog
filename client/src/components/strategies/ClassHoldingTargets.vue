@@ -92,7 +92,7 @@ async function save() {
 </script>
 
 <template>
-  <Card class="table-card mb-0" data-testid="class-holding-targets">
+  <Card class="table-card" data-testid="class-holding-targets">
     <div class="card-body is-flex is-flex-direction-column is-gap-2">
       <div
         class="is-flex is-flex-wrap-wrap is-align-items-center is-justify-content-space-between is-gap-3"

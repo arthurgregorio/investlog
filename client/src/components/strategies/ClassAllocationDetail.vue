@@ -107,7 +107,7 @@ const caption = computed(() =>
 </script>
 
 <template>
-  <Card class="table-card mb-0" data-testid="class-allocation-detail">
+  <Card class="table-card" data-testid="class-allocation-detail">
     <div class="card-body">
       <div
         class="is-flex is-flex-wrap-wrap is-align-items-flex-start is-justify-content-space-between is-gap-3"

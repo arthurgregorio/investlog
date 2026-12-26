@@ -29,4 +29,8 @@ const hasSeveralPages = computed(() => props.totalElements > props.pageSize)
   padding: 12px 16px;
   border-top: 1px solid var(--border);
 }
+
+.table-foot :deep(.info) {
+  margin-inline-end: 0.5rem;
+}
 </style>
