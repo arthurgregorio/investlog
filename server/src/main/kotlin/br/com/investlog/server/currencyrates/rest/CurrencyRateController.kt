@@ -33,5 +33,5 @@ class CurrencyRateController(
     fun upsert(
         @PathVariable currencyCode: CurrencyCode, @Valid @RequestBody request: CurrencyRateUpsertRequest,
     ): ResponseEntity<CurrencyRateResponse> =
-        ResponseEntity.ok(currencyRateService.upsert(currencyCode, request.rate, request.isBase))
+        ResponseEntity.ok(currencyRateService.upsert(currencyCode, request.rate))
 }

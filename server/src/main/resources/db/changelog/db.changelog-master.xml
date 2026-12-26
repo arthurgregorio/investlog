@@ -61,5 +61,7 @@
     <include file="db/changelog/changes/2026/12/21-1100-add-maturity-alert-preferences.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/changes/2026/12/21-1000-create-password-recovery-attempts.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/changes/2026/12/21-1200-create-stock-income.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/changes/2026/12/26-1700-drop-currency-rates-base.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/changes/2026/12/26-1800-normalize-currency-rates.xml" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>

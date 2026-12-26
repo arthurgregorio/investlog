@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="26-1700-1" author="${claude}">
+        <comment>
+            BRL is the fixed base currency of the exchange rates (issue #790), so the column that
+            chose the base and its index go away. The rollback flags BRL as the base again.
+        </comment>
+        <sql>
+            DROP INDEX finances.uq_currency_rates_base;
+            ALTER TABLE finances.currency_rates DROP COLUMN is_base;
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE finances.currency_rates ADD COLUMN is_base BOOLEAN NOT NULL DEFAULT FALSE;
+                UPDATE finances.currency_rates SET is_base = TRUE WHERE currency_code = 'BRL';
+                CREATE UNIQUE INDEX uq_currency_rates_base ON finances.currency_rates (is_base) WHERE is_base;
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

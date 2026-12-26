@@ -99,7 +99,7 @@ class ActiveAdministratorGuardTest : BaseIntegrationTest() {
         AdminRoute(HttpMethod.POST, "/private/v1/crypto-price-sync"),
         AdminRoute(HttpMethod.POST, "/private/v1/segments", """{"name":"Segmento Proibido"}"""),
         AdminRoute(HttpMethod.POST, "/private/v1/holding-types", """{"name":"Tipo Proibido","kinds":["STOCKS"]}"""),
-        AdminRoute(HttpMethod.PUT, "/private/v1/currency-rates/USD", """{"rate":5.60,"isBase":false}"""),
+        AdminRoute(HttpMethod.PUT, "/private/v1/currency-rates/USD", """{"rate":5.60}"""),
     )
 
     private fun call(cookie: String, method: HttpMethod, uri: String, body: String? = null): Int {
