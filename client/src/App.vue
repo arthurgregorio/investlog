@@ -65,14 +65,14 @@ provide(ModalKey, {
         <div class="app-content">
           <RouterView v-slot="{ Component, route: currentRoute }">
             <Transition name="page" mode="out-in">
-              <component :is="Component" :key="currentRoute.path" />
+              <component :is="Component" :key="currentRoute.matched[0]?.path" />
             </Transition>
           </RouterView>
         </div>
       </div>
       <RouterView v-else v-slot="{ Component, route: currentRoute }">
         <Transition name="page" mode="out-in">
-          <component :is="Component" :key="currentRoute.path" />
+          <component :is="Component" :key="currentRoute.matched[0]?.path" />
         </Transition>
       </RouterView>
     </Transition>

@@ -7,7 +7,10 @@ import HoldingsTableRow from '@/components/investments/HoldingsTableRow.vue'
 import UpdatePriceModal from '@/components/investments/UpdatePriceModal.vue'
 import SortTh from '@/components/ui/SortTh.vue'
 import TablePagination from '@/components/ui/TablePagination.vue'
+import { holdingsApi } from '@/api/holdings'
 import type { HoldingRow } from '@/types'
+
+const WHOLE_WALLET_PAGE_SIZE = 2000
 
 type RowModal = { kind: 'addPosition' | 'updatePrice'; row: HoldingRow }
 
@@ -54,27 +57,34 @@ const numericColumns = [
 ]
 
 const tableWrap = useTemplateRef<HTMLElement>('tableWrap')
-const openHoldingId = ref<string | null>(null)
+const openRow = ref<HoldingRow | null>(null)
 const rowModal = ref<RowModal | null>(null)
+const overlayOpen = computed(() => !!openRow.value || !!rowModal.value)
 
-const openRow = computed(() => props.rows.find((row) => row.id === openHoldingId.value) ?? null)
+function findOffPage(holding: HoldingRow) {
+  return holdingsApi.findAll({ walletId: holding.walletId, size: WHOLE_WALLET_PAGE_SIZE }).then(
+    (page) => page.content.find((row) => row.id === holding.id),
+    () => holding,
+  )
+}
 
 watch(
   () => props.rows,
-  (rows) => {
-    if (openHoldingId.value && !rows.some((row) => row.id === openHoldingId.value)) {
-      openHoldingId.value = null
-    }
+  async (rows) => {
+    const shown = openRow.value
+    if (!shown) return
+    const reloaded = rows.find((row) => row.id === shown.id) ?? (await findOffPage(shown))
+    if (rows === props.rows && openRow.value?.id === shown.id) openRow.value = reloaded ?? null
   },
 )
 
 function openDrawer(row: HoldingRow) {
-  openHoldingId.value = row.id
+  openRow.value = row
 }
 
 async function closeDrawer() {
-  const closedId = openHoldingId.value
-  openHoldingId.value = null
+  const closedId = openRow.value?.id
+  openRow.value = null
   if (!closedId) return
   await nextTick()
   tableWrap.value?.querySelector<HTMLButtonElement>(`[data-open-holding="${closedId}"]`)?.focus()
@@ -94,7 +104,7 @@ function rowCurrentAmount(row: HoldingRow) {
   return row.kind === 'FUNDS' ? row.currentValue : row.currentPrice
 }
 
-defineExpose({ closeDrawer })
+defineExpose({ closeDrawer, overlayOpen })
 </script>
 
 <template>
@@ -150,7 +160,7 @@ defineExpose({ closeDrawer })
             v-for="row in rows"
             :key="row.id"
             :row="row"
-            :current="row.id === openHoldingId"
+            :current="row.id === openRow?.id"
             :show-wallet-column="showWalletColumn"
             :convert-to-display-currency="convertToDisplayCurrency"
             @open="openDrawer(row)"

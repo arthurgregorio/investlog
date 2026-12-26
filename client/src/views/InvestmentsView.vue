@@ -227,7 +227,8 @@ reloadWhenPortfolioChanges(() =>
           v-if="
             holdingsListStore.loaded &&
             !holdingsListStore.loading &&
-            holdingsListStore.rows.length === 0
+            holdingsListStore.rows.length === 0 &&
+            !holdingsTable?.overlayOpen
           "
           icon="layers-outline"
           title="Nenhum investimento aqui"
