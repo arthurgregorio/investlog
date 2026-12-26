@@ -16,14 +16,19 @@ export const useGoalsStore = defineStore('goals', () => {
     if (request === latestRequest) current.value = loaded
   }
 
+  async function reloadIfOpen(id: string) {
+    if (strategyId.value === id) await load(id).catch(() => undefined)
+  }
+
   async function save(id: string, goal: GoalPayload) {
     await goalsApi.save(id, goal)
-    await load(id)
+    await reloadIfOpen(id)
   }
 
   async function remove(id: string) {
     await goalsApi.remove(id)
-    await load(id)
+    if (strategyId.value === id) current.value = { goal: null }
+    await reloadIfOpen(id)
   }
 
   function reset() {

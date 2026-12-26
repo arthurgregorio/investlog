@@ -160,6 +160,7 @@ async function submit() {
     :title="goal ? 'Editar objetivo' : 'Definir objetivo'"
     :subtitle="goalSubtitle(type, strategy.name)"
     wide
+    :dismissible="!submitting"
     @close="emit('close')"
   >
     <b-field label="Tipo de objetivo">

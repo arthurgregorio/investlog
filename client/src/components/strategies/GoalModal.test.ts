@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import GoalModal from './GoalModal.vue'
+import AppModal from '@/components/ui/AppModal.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import { useGoalsStore } from '@/stores/goals'
 import { goal, incomeGoal, reserveGoal } from '@/test/goalFixtures'
@@ -63,6 +64,24 @@ describe('GoalModal', () => {
 
     expect(body()).toContain('Informe um valor maior que zero')
     expect(useGoalsStore().save).not.toHaveBeenCalled()
+  })
+
+  it('cannot be dismissed while saving', async () => {
+    const modal = mountModal(goal())
+    let answer: () => void = () => {}
+    vi.mocked(useGoalsStore().save).mockImplementationOnce(
+      () => new Promise<void>((resolve) => (answer = resolve)),
+    )
+    const close = () => document.body.querySelector<HTMLButtonElement>('[aria-label="Fechar"]')!
+
+    expect(close().disabled).toBe(false)
+    await save()
+    expect(close().disabled).toBe(true)
+    expect(modal.findComponent(AppModal).props('dismissible')).toBe(false)
+
+    answer()
+    await flushPromises()
+    expect(modal.emitted('close')).toHaveLength(1)
   })
 
   it('saves a net worth goal', async () => {
