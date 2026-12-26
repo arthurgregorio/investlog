@@ -72,6 +72,21 @@ class StrategySnapshotRepository(private val dsl: DSLContext) {
             .fetch { record -> snapshotOf(record) }
             .associateBy { snapshot -> snapshot.strategyId }
 
+    fun findLastSnapshotUpTo(strategyId: Long, date: LocalDate): StrategySnapshot? =
+        dsl.selectFrom(STRATEGY_DAILY_SNAPSHOTS)
+            .where(STRATEGY_DAILY_SNAPSHOTS.STRATEGY_ID.eq(strategyId))
+            .and(STRATEGY_DAILY_SNAPSHOTS.SNAPSHOT_DATE.le(date))
+            .orderBy(STRATEGY_DAILY_SNAPSHOTS.SNAPSHOT_DATE.desc())
+            .limit(1)
+            .fetchOne { record -> snapshotOf(record) }
+
+    fun findFirstSnapshot(strategyId: Long): StrategySnapshot? =
+        dsl.selectFrom(STRATEGY_DAILY_SNAPSHOTS)
+            .where(STRATEGY_DAILY_SNAPSHOTS.STRATEGY_ID.eq(strategyId))
+            .orderBy(STRATEGY_DAILY_SNAPSHOTS.SNAPSHOT_DATE)
+            .limit(1)
+            .fetchOne { record -> snapshotOf(record) }
+
     fun upsert(snapshot: StrategySnapshot) {
         dsl.insertInto(STRATEGY_DAILY_SNAPSHOTS)
             .set(STRATEGY_DAILY_SNAPSHOTS.STRATEGY_ID, snapshot.strategyId)

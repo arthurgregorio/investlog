@@ -154,10 +154,22 @@ class BoundedDecimalRequestBodyTest : BaseIntegrationTest() {
         DecimalField("currency rate", HttpMethod.PUT, "/private/v1/currency-rates/USD") {
             """{"rate":$it}"""
         },
+        goalField("targetAmount"),
+        goalField("monthlyIncome"),
+        goalField("incomeYield"),
+        goalField("monthlyCost"),
+        goalField("monthlyContribution"),
+        goalField("realReturn"),
+
         DecimalField("notification minimum gain", HttpMethod.PUT, "/private/v1/profile/notifications") {
             """{"periodicReportFrequency":"NONE","monthEndReportEnabled":false,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":$it}"""
         },
     )
+
+    private fun goalField(name: String) =
+        DecimalField("goal $name", HttpMethod.PUT, "/private/v1/strategies/$holdingId/goal") {
+            """{"type":"NET_WORTH","$name":$it}"""
+        }
 
     private fun reinvestmentField(name: String, fragment: (String) -> String) = DecimalField(
         "reinvestment $name",
