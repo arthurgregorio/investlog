@@ -63,7 +63,7 @@ class HoldingsOverviewRepository(
             val sortField = field?.let { if (order.isAscending) it.asc().nullsLast() else it.desc().nullsLast() }
             val tieBreaker = if (order.property == "asset") overview.MATURITY_DATE.asc().nullsLast() else null
             listOfNotNull(sortField, tieBreaker)
-        }.ifEmpty { listOf(overview.COST_BASIS.desc().nullsLast()) }
+        }.ifEmpty { listOf(overview.COST_BASIS.desc().nullsLast()) } + overview.EXTERNAL_ID.asc()
 
         val content = dsl.select(
             overview.EXTERNAL_ID,
