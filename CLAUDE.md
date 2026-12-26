@@ -28,7 +28,7 @@ deploys the app; `railway.json` only configures the nightly job that resets the 
 one is down and a check needs it: a server Claude launches runs detached, so the user can neither see
 nor stop it. Ask them to start it, or run a throwaway one on another port and stop it afterwards.
 That is also how to verify UI changes made in a worktree: `preview_start` reads the main checkout's
-`.claude/launch.json` even from inside a worktree and silently serves `main`, so run
+`.claude/launch.json`, a local file that is not tracked, even from inside a worktree and silently serves `main`, so run
 `npm run dev -- --port <other>` from the worktree's `client/` and open that port. The `/private`
 proxy still targets `localhost:8080` whatever port Vite binds.
 
@@ -36,7 +36,7 @@ The root `.env` is gitignored scratch space for Claude's own ad-hoc testing (e.g
 curling brapi.dev). The app never reads it — it gets `BRAPI_TOKEN` through `compose.yaml` and
 `application*.yaml` — so a name mismatch with that file is not a bug.
 
-Everything else at the top level — `landing-page/`, `sample-data/`, `build-from-source/`, `docs/`,
+Everything else at the top level — `landing-page/`, `sample-data/`, `build-from-source/`,
 `.github/`, `compose.yaml`, `railway.json` — counts as the **docs/infra** layer for the PR rules
 below. Only `landing-page/` has a `CLAUDE.md` of its own, with the screenshot capture rules.
 
@@ -82,10 +82,6 @@ behaviour of the `superpowers:brainstorming` and `superpowers:writing-plans` ski
 write to `docs/superpowers/specs/` and `docs/superpowers/plans/` — do not let anything new land
 there. A scratchpad copy outside the repo is fine when a local file is genuinely needed (e.g. as a
 `--body-file` source or a `PLAN_FILE` for tooling).
-
-`docs/superpowers/specs/` and `docs/superpowers/plans/` already contain files from before this
-rule. They are **frozen history**: don't add to them, don't update them, and don't treat them as
-current truth — the issue always wins.
 
 ## Writing an issue
 
