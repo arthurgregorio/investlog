@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useOverviewStore } from '@/stores/overview'
 import { fmt } from '@/composables/useFormat'
 import { useAuthStore } from '@/stores/auth'
@@ -17,6 +18,8 @@ const overviewStore = useOverviewStore()
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+
+reloadWhenPortfolioChanges(overviewStore.loadSummary)
 
 onMounted(() => {
   overviewStore.loadSummary()

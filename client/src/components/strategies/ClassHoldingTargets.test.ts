@@ -1,3 +1,4 @@
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
@@ -155,5 +156,21 @@ describe('ClassHoldingTargets', () => {
     await flushPromises()
     expect(strategiesApi.findClassHoldings).toHaveBeenLastCalledWith('class-abroad')
     expect(wrapper.text()).toContain('Meta da classe: 0,00% da estratégia')
+  })
+
+  it('reloads its holdings after a change to the portfolio, unless a target is being typed', async () => {
+    const wrapper = await mountTargets()
+    vi.mocked(strategiesApi.findClassHoldings).mockClear()
+
+    invalidatePortfolio()
+    await flushPromises()
+    expect(strategiesApi.findClassHoldings).toHaveBeenCalledExactlyOnceWith('class-brazil')
+
+    await targetInputs(wrapper)[1].setValue('10')
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(strategiesApi.findClassHoldings).toHaveBeenCalledOnce()
+    expect((targetInputs(wrapper)[1].element as HTMLInputElement).value).toContain('10')
   })
 })

@@ -248,9 +248,8 @@ const otherCalls = (kindCase: KindCase, pick: (other: KindCase) => ApiMock) =>
 function setup(row: HoldingRow) {
   const onChanged = vi.fn()
   const onRemoved = vi.fn()
-  const onCashChanged = vi.fn()
-  const holding = useHoldingDetail(row, { onChanged, onRemoved, onCashChanged })
-  return { onChanged, onRemoved, onCashChanged, holding }
+  const holding = useHoldingDetail(row, { onChanged, onRemoved })
+  return { onChanged, onRemoved, holding }
 }
 
 function lastConfirm() {
@@ -395,11 +394,11 @@ describe('useHoldingDetail', () => {
     expect(holding.ledger.value).toEqual([])
   })
 
-  it('removes a payment, then reports the cash and the holding as changed', async () => {
+  it('removes a payment, then reports the holding as changed', async () => {
     vi.mocked(incomeApi.remove).mockResolvedValue()
     vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
     vi.mocked(holdingsApi.getStockLedger).mockResolvedValue(sliceOf([]))
-    const { holding, onChanged, onCashChanged } = setup(stockRow)
+    const { holding, onChanged } = setup(stockRow)
 
     holding.confirmRemoveIncome('income-1')
     expect(lastConfirm().title).toBe('Remover provento')
@@ -407,19 +406,17 @@ describe('useHoldingDetail', () => {
 
     expect(incomeApi.remove).toHaveBeenCalledWith('wallet-1', 'holding-1', 'income-1')
     expect(toastOpen).toHaveBeenCalledWith({ message: 'Provento removido.', type: 'is-success' })
-    expect(onCashChanged).toHaveBeenCalledTimes(1)
     expect(onChanged).toHaveBeenCalledTimes(1)
   })
 
   it('changes nothing when the server refuses to remove a payment', async () => {
     vi.mocked(incomeApi.remove).mockRejectedValue(new Error('409'))
-    const { holding, onChanged, onCashChanged } = setup(stockRow)
+    const { holding, onChanged } = setup(stockRow)
 
     holding.confirmRemoveIncome('income-1')
     await lastConfirm().onConfirm()
 
     expect(toastOpen).not.toHaveBeenCalled()
-    expect(onCashChanged).not.toHaveBeenCalled()
     expect(onChanged).not.toHaveBeenCalled()
     expect(holdingsApi.getStockHolding).not.toHaveBeenCalled()
   })
@@ -432,7 +429,6 @@ describe('useHoldingDetail', () => {
     const holding = useHoldingDetail(row, {
       onChanged: vi.fn(),
       onRemoved: vi.fn(),
-      onCashChanged: vi.fn(),
     })
 
     row.value = { ...stockRow, frozen: true }

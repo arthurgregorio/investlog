@@ -1,3 +1,4 @@
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
@@ -65,7 +66,7 @@ describe('StrategiesView', () => {
   it('opens on the first strategy with its allocation, KPIs and Não definida notice', async () => {
     const wrapper = await mountView()
 
-    expect(useStrategiesStore().load).toHaveBeenCalled()
+    expect(useStrategiesStore().revalidate).toHaveBeenCalled()
     expect(strategiesApi.findAllocation).toHaveBeenCalledWith('strategy-long')
     expect(wrapper.find('.page-desc').text()).toBe('Longo prazo · 4 investimentos')
     expect(wrapper.find('.tabs li.is-active').text()).toContain('Alocação')
@@ -232,5 +233,26 @@ describe('StrategiesView', () => {
 
     expect(wrapper.find('.page-desc').exists()).toBe(false)
     expect(wrapper.find('.investments-main').exists()).toBe(false)
+  })
+
+  it('reloads only the allocation when the strategies are still current', async () => {
+    await mountView()
+    useStrategiesStore().loaded = true
+    vi.mocked(strategiesApi.findAllocation).mockClear()
+
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(strategiesApi.findAllocation).toHaveBeenCalledExactlyOnceWith('strategy-long')
+    expect(useStrategiesStore().load).not.toHaveBeenCalled()
+  })
+
+  it('reloads the strategies after a change to the portfolio', async () => {
+    await mountView()
+
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(useStrategiesStore().load).toHaveBeenCalledOnce()
   })
 })

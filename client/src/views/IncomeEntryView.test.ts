@@ -249,8 +249,8 @@ describe('IncomeEntryView', () => {
       { holdingId: 'bbas', incomeDate: '2026-12-21', type: 'DIVIDEND', grossAmount: 10, tax: 0 },
       { holdingId: 'vcit', incomeDate: '2026-12-21', type: 'DIVIDEND', grossAmount: 2, tax: 0.5 },
     ])
-    expect(useWalletsStore().refresh).toHaveBeenCalled()
-    expect(useOverviewStore().refresh).toHaveBeenCalled()
+    expect(useWalletsStore().invalidate).toHaveBeenCalled()
+    expect(useOverviewStore().invalidate).toHaveBeenCalled()
     expect(document.body.textContent).toContain('2 proventos registrados!')
     expect(dialogText()).toBeUndefined()
     expect(router.currentRoute.value.name).toBe('overview-results')

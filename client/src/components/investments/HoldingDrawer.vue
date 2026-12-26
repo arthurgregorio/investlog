@@ -18,7 +18,6 @@ import { useDisplayMoney } from '@/composables/useDisplayMoney'
 import { fmt } from '@/composables/useFormat'
 import { useHoldingDetail } from '@/composables/useHoldingDetail'
 import { useAuthStore } from '@/stores/auth'
-import { useWalletsStore } from '@/stores/wallets'
 import { holdingTypeLabel } from '@/utils/holdingLabels'
 import { badgeColor } from '@/utils/walletTypes'
 import type { LedgerRow } from '@/utils/holdingLedger'
@@ -53,7 +52,6 @@ const emit = defineEmits<{
 }>()
 
 const auth = useAuthStore()
-const walletsStore = useWalletsStore()
 const { displayAmount, formatDisplayAmount } = useDisplayMoney()
 const {
   detail,
@@ -71,11 +69,9 @@ const {
   confirmRemoveEntry,
   confirmRemoveWithdrawal,
   confirmRemoveIncome,
-  refreshAfterIncomeChange,
 } = useHoldingDetail(() => props.row, {
   onChanged: () => emit('positionAdded'),
   onRemoved: () => emit('deleted'),
-  onCashChanged: () => void walletsStore.refresh(),
 })
 
 const titleId = useId()
@@ -409,7 +405,7 @@ onMounted(() => {
     :holding-label="displayName"
     :entry="editedIncome ?? undefined"
     :initial-type="stockDetail?.lastIncomeType ?? undefined"
-    @saved="refreshAfterIncomeChange"
+    @saved="refresh"
     @close="closeModal"
   />
 

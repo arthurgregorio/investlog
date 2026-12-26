@@ -349,9 +349,9 @@ describe('WalletLedgerTable', () => {
         await flushPromises()
 
         expect(deletion).toHaveBeenCalledWith('wallet-1', entryId)
-        expect(walletLedgerStore.refresh).toHaveBeenCalled()
-        expect(useWalletDetailStore().refresh).toHaveBeenCalled()
-        expect(useWalletsStore().refresh).toHaveBeenCalled()
+        expect(walletLedgerStore.invalidate).toHaveBeenCalled()
+        expect(useWalletDetailStore().invalidate).toHaveBeenCalled()
+        expect(useWalletsStore().invalidate).toHaveBeenCalled()
       },
     )
   })

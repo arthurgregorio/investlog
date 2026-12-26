@@ -281,7 +281,7 @@ describe('EditHoldingTagsModal', () => {
       expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
     })
 
-    it('saves a new class through the class endpoint and reloads the strategies', async () => {
+    it('saves a new class through the class endpoint and reports it', async () => {
       vi.mocked(holdingsApi.updateHoldingClass).mockResolvedValue({} as StockHoldingDetail)
       const wrapper = mountModal()
       await flushPromises()
@@ -299,7 +299,6 @@ describe('EditHoldingTagsModal', () => {
       )
       expect(holdingsApi.updateStockHolding).not.toHaveBeenCalled()
       expect(holdingsApi.updateHoldingSegment).not.toHaveBeenCalled()
-      expect(useStrategiesStore().refresh).toHaveBeenCalled()
       expect(wrapper.emitted('updated')).toHaveLength(1)
       expect(wrapper.emitted('close')).toHaveLength(1)
     })

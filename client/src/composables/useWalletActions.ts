@@ -3,8 +3,7 @@ import { useRouter } from 'vue-router'
 import { useDialog, useToast } from 'buefy'
 import { walletsApi } from '@/api/wallets'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
-import { useWalletDetailStore } from '@/stores/walletDetail'
-import { useWalletsStore } from '@/stores/wallets'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import type { WalletDetail } from '@/types'
 
 export function useWalletActions(detail: MaybeRefOrGetter<WalletDetail | null>) {
@@ -12,8 +11,6 @@ export function useWalletActions(detail: MaybeRefOrGetter<WalletDetail | null>) 
   const toast = useToast()
   const router = useRouter()
   const { confirm } = useConfirmDialog()
-  const walletDetailStore = useWalletDetailStore()
-  const walletsStore = useWalletsStore()
 
   function renameWallet() {
     const wallet = toValue(detail)
@@ -30,7 +27,7 @@ export function useWalletActions(detail: MaybeRefOrGetter<WalletDetail | null>) 
         if (!trimmedName || trimmedName === wallet.name) return
         await walletsApi.update(wallet.id, { name: trimmedName })
         toast.open({ message: 'Carteira renomeada.', type: 'is-success' })
-        await Promise.all([walletDetailStore.load(wallet.id), walletsStore.refresh()])
+        invalidatePortfolio()
       },
     })
   }
@@ -45,8 +42,8 @@ export function useWalletActions(detail: MaybeRefOrGetter<WalletDetail | null>) 
       onConfirm: async () => {
         await walletsApi.remove(wallet.id)
         toast.open({ message: 'Carteira removida.', type: 'is-success' })
-        await walletsStore.refresh()
         await router.push({ name: 'wallets' })
+        invalidatePortfolio()
       },
     })
   }

@@ -6,6 +6,7 @@ import CardBody from '@/components/ui/CardBody.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import CashReconciliationCard from '@/components/wallets/CashReconciliationCard.vue'
 import { cashApi } from '@/api/cash'
+import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
 import type { CashReconciliation } from '@/types'
@@ -32,14 +33,16 @@ async function loadReconciliations() {
   }
 }
 
+reloadWhenPortfolioChanges(() => Promise.all([loadReconciliations(), walletsStore.load()]))
+
 onMounted(async () => {
   await Promise.all([loadReconciliations(), walletsStore.load(), ratesStore.load()])
   initialCount.value = reconciliations.value.length
 })
 
-async function onRegistered(descriptions: string[]) {
+function onRegistered(descriptions: string[]) {
   registered.value.push(...descriptions)
-  await Promise.all([loadReconciliations(), walletsStore.refresh()])
+  invalidatePortfolio()
 }
 </script>
 

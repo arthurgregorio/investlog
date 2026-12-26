@@ -3,6 +3,7 @@ import { reactive } from 'vue'
 import { useToast } from 'buefy'
 import { stockPriceSyncApi } from '@/api/stockPriceSync'
 import { cryptoPriceSyncApi } from '@/api/cryptoPriceSync'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 
 defineProps<{ disabled: boolean }>()
 
@@ -35,6 +36,7 @@ async function forceSync(sync: PriceSync) {
   triggering[sync.key] = true
   try {
     await sync.run()
+    invalidatePortfolio()
     toast.open({ message: sync.successMessage, type: 'is-success' })
   } finally {
     triggering[sync.key] = false

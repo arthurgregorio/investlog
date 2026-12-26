@@ -11,6 +11,7 @@ import { useHoldingsListStore } from '@/stores/holdingsList'
 import { useOverviewStore } from '@/stores/overview'
 import { useWalletsStore } from '@/stores/wallets'
 import { useCurrencyStore } from '@/stores/currency'
+import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useRatesStore } from '@/stores/rates'
 import { useTypeLabelsStore } from '@/stores/typeLabels'
 import { useModals } from '@/composables/useModals'
@@ -159,15 +160,18 @@ function openReport() {
   exportReportParams.value = filters.reportParams()
 }
 
-function onHoldingsChanged() {
-  holdingsListStore.refresh()
-  overviewStore.refresh()
-  loadTypeOptions()
-}
+reloadWhenPortfolioChanges(() =>
+  Promise.all([
+    overviewStore.loadSummary(),
+    walletsStore.load(),
+    holdingsListStore.loadIfStale(),
+    loadTypeOptions(),
+  ]),
+)
 
 function onHeldTypesChanged() {
   typeLabelsStore.invalidate()
-  onHoldingsChanged()
+  invalidatePortfolio()
 }
 </script>
 
@@ -257,7 +261,7 @@ function onHeldTypesChanged() {
           @sort="filters.toggleSort"
           @page-change="filters.reload"
           @holding-changed="onHeldTypesChanged"
-          @position-added="onHoldingsChanged"
+          @position-added="invalidatePortfolio"
           @relocated="onHeldTypesChanged"
         />
       </Card>

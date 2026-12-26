@@ -117,7 +117,7 @@ describe('TypesView', () => {
   it('loads the types store on mount', async () => {
     const { typesListStore } = await mountView()
 
-    expect(typesListStore.load).toHaveBeenCalledTimes(1)
+    expect(typesListStore.revalidate).toHaveBeenCalledTimes(1)
   })
 
   it('has two tabs, Tipos and Segmentos, with Tipos first', async () => {

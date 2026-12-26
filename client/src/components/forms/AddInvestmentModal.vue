@@ -6,7 +6,7 @@ import { useAddInvestmentForm } from '@/composables/useAddInvestmentForm'
 import { useWalletsStore } from '@/stores/wallets'
 import { useTypesListStore } from '@/stores/typesList'
 import { useStrategiesStore } from '@/stores/strategies'
-import { useHoldingsListStore } from '@/stores/holdingsList'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { useTypeLabelsStore } from '@/stores/typeLabels'
 import type { WalletKind } from '@/types'
 
@@ -16,7 +16,6 @@ const emit = defineEmits<{ close: []; 'create-wallet': [WalletKind] }>()
 const walletsStore = useWalletsStore()
 const typesListStore = useTypesListStore()
 const strategiesStore = useStrategiesStore()
-const holdingsListStore = useHoldingsListStore()
 const typeLabelsStore = useTypeLabelsStore()
 
 onMounted(() => {
@@ -28,7 +27,7 @@ const { form, submit } = useAddInvestmentForm(
   props.initialWalletId,
   () => {
     typeLabelsStore.invalidate()
-    holdingsListStore.refresh()
+    invalidatePortfolio()
     emit('close')
   },
 )

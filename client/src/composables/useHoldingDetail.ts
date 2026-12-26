@@ -90,12 +90,11 @@ const IRREVERSIBLE = safeHtml`Esta ação <strong>não pode ser desfeita</strong
 export interface HoldingDetailCallbacks {
   onChanged: () => void
   onRemoved: () => void
-  onCashChanged: () => void
 }
 
 export function useHoldingDetail(
   row: MaybeRefOrGetter<HoldingRow>,
-  { onChanged, onRemoved, onCashChanged }: HoldingDetailCallbacks,
+  { onChanged, onRemoved }: HoldingDetailCallbacks,
 ) {
   const toast = useToast()
   const { confirm } = useConfirmDialog()
@@ -181,11 +180,6 @@ export function useHoldingDetail(
     onChanged()
   }
 
-  async function refreshAfterIncomeChange() {
-    onCashChanged()
-    await refresh()
-  }
-
   function success(message: string) {
     toast.open({ message, type: 'is-success' })
   }
@@ -258,7 +252,7 @@ export function useHoldingDetail(
           return
         }
         success('Provento removido.')
-        await refreshAfterIncomeChange()
+        await refresh()
       },
     })
   }
@@ -280,6 +274,5 @@ export function useHoldingDetail(
     confirmRemoveEntry,
     confirmRemoveWithdrawal,
     confirmRemoveIncome,
-    refreshAfterIncomeChange,
   }
 }

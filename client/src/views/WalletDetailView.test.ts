@@ -443,10 +443,8 @@ describe('WalletDetailView', () => {
     wrapper.findComponent(HoldingsTable).vm.$emit('relocated')
     await flushPromises()
 
-    expect(vi.mocked(holdingsListStore.loadKind).mock.calls).toEqual([
-      ['all', 0, { walletId: 'wallet-1', size: 10, sort: 'asset,asc' }],
-      ['all', 0, { walletId: 'wallet-1', size: 10, sort: 'asset,asc' }],
-    ])
+    expect(holdingsListStore.loadKind).not.toHaveBeenCalled()
+    expect(holdingsListStore.loadIfStale).toHaveBeenCalledTimes(2)
   })
 
   it('closes the holding drawer when the sort changes', async () => {
@@ -686,13 +684,9 @@ describe('WalletDetailView', () => {
     await flushPromises()
 
     expect(reinvestmentsStore.reinvest).toHaveBeenCalledTimes(1)
-    expect(holdingsListStore.loadKind).toHaveBeenCalledWith('all', 0, {
-      walletId: 'wallet-1',
-      size: 10,
-      sort: 'gainPct,desc',
-    })
-    expect(walletDetailStore.load).toHaveBeenCalledWith('wallet-1')
-    expect(walletsStore.refresh).toHaveBeenCalled()
+    expect(holdingsListStore.loadIfStale).toHaveBeenCalled()
+    expect(walletDetailStore.loadIfStale).toHaveBeenCalled()
+    expect(walletsStore.invalidate).toHaveBeenCalled()
     expect(wrapper.text()).not.toContain('Venda parte ou toda a posição e reinvista')
   })
 
@@ -709,7 +703,8 @@ describe('WalletDetailView', () => {
     modal.vm.$emit('close')
     await flushPromises()
 
-    expect(walletDetailStore.load).toHaveBeenCalledWith('wallet-1')
+    expect(walletDetailStore.invalidate).toHaveBeenCalled()
+    expect(walletDetailStore.loadIfStale).toHaveBeenCalled()
     expect(wrapper.findComponent(TransferCashModal).exists()).toBe(false)
   })
 
@@ -729,7 +724,8 @@ describe('WalletDetailView', () => {
     modal.vm.$emit('close')
     await flushPromises()
 
-    expect(walletDetailStore.load).toHaveBeenCalledWith('wallet-1')
+    expect(walletDetailStore.invalidate).toHaveBeenCalled()
+    expect(walletDetailStore.loadIfStale).toHaveBeenCalled()
     expect(wrapper.findComponent(WithdrawCashModal).exists()).toBe(false)
   })
 

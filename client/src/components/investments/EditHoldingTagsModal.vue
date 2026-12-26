@@ -113,7 +113,6 @@ async function submit() {
     typeLabelsStore.invalidate()
     emit('updated')
   }
-  if (classChanged.value) strategiesStore.refresh()
   if (results.every((result) => result.status === 'fulfilled')) {
     toast.open({ message: 'Tags atualizadas.', type: 'is-success' })
     emit('close')

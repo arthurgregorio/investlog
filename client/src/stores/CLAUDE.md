@@ -27,6 +27,8 @@ Split domain stores — each loads lazily. Their load state comes from `useLazyR
 | `trustedDevices` | `GET/DELETE /auth/trusted-devices` | `devices[]`, `load()`, `revoke(id)` |
 | `notificationPreferences` | `GET/PUT /profile/notifications` | `preferences` (null until loaded), `loading`, `load()` (refetches every time), `save(request)` (the whole preferences, kept from the response) |
 
+**After a change**: whatever changes holdings, wallets, results, income or strategy assignments calls `invalidatePortfolio()` (`stores/invalidatePortfolio.ts`) and nothing else. It marks every derived store not loaded and runs the reload each mounted screen registered with `reloadWhenPortfolioChanges`, which loads only what is stale. `invalidateConvertedAmounts()` does the same for a display-currency or rate change. A new store derived from holdings goes in that file, and a new screen showing one registers its reload.
+
 **Reset on session end**: every store holding user data has a `reset()` action, and
 `stores/resetUserStores.ts` calls all of them when the session ends (logout is an in-app navigation,
 not a reload, so nothing else clears them). A new user-data store gets a `reset()` and a line there.

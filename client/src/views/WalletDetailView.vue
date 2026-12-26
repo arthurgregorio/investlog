@@ -17,9 +17,9 @@ import { holdingsApi } from '@/api/holdings'
 import { useWalletActions } from '@/composables/useWalletActions'
 import { useAuthStore } from '@/stores/auth'
 import { useHoldingsListStore } from '@/stores/holdingsList'
+import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useWalletDetailStore } from '@/stores/walletDetail'
 import { useWalletLedgerStore } from '@/stores/walletLedger'
-import { useWalletsStore } from '@/stores/wallets'
 import { WALLET_KIND_GROUPINGS } from '@/utils/allocation'
 import type { HoldingRow } from '@/types'
 import { DEFAULT_SORT, nextSort, sortParam, type InvestmentSort } from '@/utils/investmentSort'
@@ -30,7 +30,6 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const walletDetailStore = useWalletDetailStore()
-const walletsStore = useWalletsStore()
 const holdingsListStore = useHoldingsListStore()
 const walletLedgerStore = useWalletLedgerStore()
 
@@ -64,6 +63,15 @@ async function loadAll() {
 onMounted(loadAll)
 watch(walletId, loadAll)
 
+reloadWhenPortfolioChanges(() =>
+  Promise.all([
+    loadAllocationRows(),
+    walletDetailStore.loadIfStale(),
+    holdingsListStore.loadIfStale(),
+    walletLedgerStore.loadIfStale(),
+  ]),
+)
+
 function loadHoldingsPage(page: number) {
   return holdingsListStore.loadKind('all', page, {
     walletId: walletId.value,
@@ -80,8 +88,9 @@ function changeSort(key: string) {
   loadHoldingsPage(0)
 }
 
-async function onPositionsChanged() {
-  await Promise.all([loadAll(), walletsStore.refresh()])
+function onPositionsRelocated() {
+  holdingsTable.value?.closeDrawer()
+  invalidatePortfolio()
 }
 
 function goToWallets() {
@@ -152,9 +161,9 @@ function goToWallets() {
           :cash-currency="detail.currency"
           @sort="changeSort"
           @page-change="loadHoldingsPage"
-          @holding-changed="loadAll"
-          @position-added="loadAll"
-          @relocated="onPositionsChanged"
+          @holding-changed="invalidatePortfolio"
+          @position-added="invalidatePortfolio"
+          @relocated="onPositionsRelocated"
           @transfer-cash="transferModalOpen = true"
           @withdraw-cash="withdrawCashModalOpen = true"
         />
@@ -163,14 +172,14 @@ function goToWallets() {
       <MoveHoldingsModal
         v-if="moveModalOpen"
         :origin-wallet-id="detail.id"
-        @moved="onPositionsChanged"
+        @moved="onPositionsRelocated"
         @close="moveModalOpen = false"
       />
 
       <ReinvestModal
         v-if="reinvestModalOpen"
         :wallet-id="detail.id"
-        @reinvested="onPositionsChanged"
+        @reinvested="onPositionsRelocated"
         @close="reinvestModalOpen = false"
       />
 
@@ -180,7 +189,7 @@ function goToWallets() {
         :wallet-name="detail.name"
         :currency="detail.currency"
         :cash="detail.cash"
-        @transferred="onPositionsChanged"
+        @transferred="onPositionsRelocated"
         @close="transferModalOpen = false"
       />
 
@@ -190,7 +199,7 @@ function goToWallets() {
         :wallet-name="detail.name"
         :currency="detail.currency"
         :cash="detail.cash"
-        @withdrawn="onPositionsChanged"
+        @withdrawn="onPositionsRelocated"
         @close="withdrawCashModalOpen = false"
       />
     </template>

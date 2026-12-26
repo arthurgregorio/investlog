@@ -115,7 +115,7 @@ describe('AddInvestmentModal', () => {
         lot: expect.objectContaining({ quantity: 10, price: 36.5 }),
       }),
     )
-    expect(useHoldingsListStore().refresh).toHaveBeenCalled()
+    expect(useHoldingsListStore().invalidate).toHaveBeenCalled()
     expect(useTypeLabelsStore().invalidate).toHaveBeenCalled()
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
@@ -182,6 +182,6 @@ describe('AddInvestmentModal', () => {
 
     expect(wrapper.emitted('close')).toHaveLength(1)
     expect(holdingsApi.createStockHolding).not.toHaveBeenCalled()
-    expect(useHoldingsListStore().refresh).not.toHaveBeenCalled()
+    expect(useHoldingsListStore().invalidate).not.toHaveBeenCalled()
   })
 })

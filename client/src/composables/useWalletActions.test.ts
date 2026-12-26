@@ -3,8 +3,7 @@ import { ref } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { useWalletActions } from './useWalletActions'
 import { walletsApi } from '@/api/wallets'
-import { useWalletDetailStore } from '@/stores/walletDetail'
-import { useWalletsStore } from '@/stores/wallets'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { walletDetailOf } from '@/test/walletDetailFixture'
 import type { WalletDetail } from '@/types'
 
@@ -21,6 +20,8 @@ vi.mock('buefy', async (importOriginal) => ({
   useToast: () => ({ open: toastOpen }),
 }))
 
+vi.mock('@/stores/invalidatePortfolio', () => ({ invalidatePortfolio: vi.fn() }))
+
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: routerPush }) }))
 
 vi.mock('@/api/wallets', () => ({
@@ -30,11 +31,7 @@ vi.mock('@/api/wallets', () => ({
 vi.mock('@/api/walletDetail', () => ({ walletDetailApi: { get: vi.fn() } }))
 
 function setup(detail: WalletDetail | null = walletDetailOf()) {
-  const walletDetailStore = useWalletDetailStore()
-  const walletsStore = useWalletsStore()
-  vi.spyOn(walletDetailStore, 'load').mockResolvedValue()
-  vi.spyOn(walletsStore, 'refresh').mockResolvedValue()
-  return { walletDetailStore, walletsStore, actions: useWalletActions(ref(detail)) }
+  return { actions: useWalletActions(ref(detail)) }
 }
 
 async function answer(mock: typeof dialogPrompt, value?: string) {
@@ -57,16 +54,15 @@ describe('useWalletActions', () => {
     expect(options.inputAttrs).toEqual({ value: 'Detail Wallet', maxlength: 80 })
   })
 
-  it('renames to the trimmed name and reloads the wallet and the wallet list', async () => {
-    const { actions, walletDetailStore, walletsStore } = setup()
+  it('renames to the trimmed name and drops the stale figures', async () => {
+    const { actions } = setup()
 
     actions.renameWallet()
     await answer(dialogPrompt, '  Aposentadoria ')
 
     expect(walletsApi.update).toHaveBeenCalledWith('wallet-1', { name: 'Aposentadoria' })
     expect(toastOpen).toHaveBeenCalledWith({ message: 'Carteira renomeada.', type: 'is-success' })
-    expect(walletDetailStore.load).toHaveBeenCalledWith('wallet-1')
-    expect(walletsStore.refresh).toHaveBeenCalled()
+    expect(invalidatePortfolio).toHaveBeenCalledOnce()
   })
 
   it('ignores a blank or unchanged name', async () => {
@@ -90,16 +86,16 @@ describe('useWalletActions', () => {
     expect(options.message).toContain('&lt;b&gt;Bold&lt;/b&gt;')
   })
 
-  it('removes the wallet, refreshes the list and goes back to the wallets', async () => {
-    const { actions, walletsStore } = setup()
+  it('removes the wallet, goes back to the wallets and drops the stale figures', async () => {
+    const { actions } = setup()
 
     actions.confirmRemoveWallet()
     await answer(dialogConfirm)
 
     expect(walletsApi.remove).toHaveBeenCalledWith('wallet-1')
     expect(toastOpen).toHaveBeenCalledWith({ message: 'Carteira removida.', type: 'is-success' })
-    expect(walletsStore.refresh).toHaveBeenCalled()
     expect(routerPush).toHaveBeenCalledWith({ name: 'wallets' })
+    expect(invalidatePortfolio).toHaveBeenCalledOnce()
   })
 
   it('does nothing before the wallet is loaded', () => {

@@ -2011,7 +2011,7 @@ describe('HoldingDrawer', () => {
       expect(actionLabels()).not.toContain('Registrar provento')
     })
 
-    it('records a payment on a frozen stock and reloads the history and the wallets', async () => {
+    it('records a payment on a frozen stock and reloads the history', async () => {
       vi.mocked(incomeApi.create).mockResolvedValue()
       const wrapper = await mountPaidDrawer({ ...stockRow, frozen: true })
 
@@ -2024,7 +2024,6 @@ describe('HoldingDrawer', () => {
         expect.objectContaining({ type: 'INTEREST_ON_EQUITY', grossAmount: 40, tax: 0 }),
       )
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
-      expect(useWalletsStore().refresh).toHaveBeenCalledTimes(1)
       expect(wrapper.emitted('positionAdded')).toHaveLength(1)
       expect(document.body.querySelector('.modal-card')).toBeNull()
     })
@@ -2055,7 +2054,7 @@ describe('HoldingDrawer', () => {
       await confirmDialog('Remover')
 
       expect(incomeApi.remove).toHaveBeenCalledWith('wallet-1', 'holding-1', 'income-1')
-      expect(useWalletsStore().refresh).toHaveBeenCalledTimes(1)
+      expect(wrapper.emitted('positionAdded')).toHaveLength(1)
     })
   })
 })
