@@ -91,6 +91,7 @@ async function submit() {
 
 <template>
   <AppModal
+    :dismissible="!submitting"
     title="Transferir caixa"
     subtitle="Mova o caixa desta carteira para outra carteira sua. Entre moedas diferentes, o valor é convertido pelo câmbio informado."
     wide

@@ -150,7 +150,7 @@ async function submit() {
 </script>
 
 <template>
-  <AppModal :title="title" :subtitle="subtitle" @close="emit('close')">
+  <AppModal :dismissible="!submitting" :title="title" :subtitle="subtitle" @close="emit('close')">
     <div class="fixed-grid has-2-cols">
       <div class="grid is-gap-2">
         <b-field label="Data" class="cell is-col-span-2">

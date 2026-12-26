@@ -62,6 +62,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
 
 <template>
   <AppModal
+    :dismissible="!submitting"
     title="Reinvestir"
     subtitle="Venda parte ou toda a posição e reinvista o valor líquido em outro investimento da mesma moeda."
     wide

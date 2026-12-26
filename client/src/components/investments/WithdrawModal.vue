@@ -106,6 +106,7 @@ async function submit() {
 
 <template>
   <AppModal
+    :dismissible="!submitting"
     title="Resgatar"
     :subtitle="
       isFund

@@ -57,37 +57,14 @@ describe('apiClient error interceptor', () => {
     toastOpen.mockClear()
   })
 
-  it.each([
-    [
-      'a stock lot',
-      '/wallets/w-1/stock-holdings/h-1/lots',
-      'Esta posição está congelada e não aceita novos lotes',
-    ],
-    [
-      'a crypto lot',
-      '/wallets/w-1/crypto-holdings/h-1/lots',
-      'Esta posição está congelada e não aceita novos lotes',
-    ],
-    [
-      'a fund contribution',
-      '/wallets/w-1/fund-holdings/h-1/contributions',
-      'Esta posição está congelada e não aceita novos aportes',
-    ],
-    [
-      'a reinvestment',
-      '/reinvestments',
-      'Tesouro Selic está congelado e não pode receber um reinvestimento',
-    ],
-  ])(
-    'toasts the reason the server gives when %s hits a frozen holding',
-    async (_label, url, detail) => {
-      apiClient.defaults.adapter = rejectWith(409, { status: 409, detail })
+  it('toasts the reason the server gives to a request that declares nothing', async () => {
+    const detail = 'Esta posição está congelada e não aceita novos lotes'
+    apiClient.defaults.adapter = rejectWith(409, { status: 409, detail })
 
-      await expect(apiClient.post(url, {})).rejects.toBeInstanceOf(AxiosError)
+    await expect(apiClient.post('/anything', {})).rejects.toBeInstanceOf(AxiosError)
 
-      expect(toastOpen).toHaveBeenCalledWith({ message: detail, type: 'is-danger', duration: 4000 })
-    },
-  )
+    expect(toastOpen).toHaveBeenCalledWith({ message: detail, type: 'is-danger', duration: 4000 })
+  })
 
   it.each([
     ['/auth/forgot-password', 429, { error: 'too_many_recovery_attempts' }],

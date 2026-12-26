@@ -71,6 +71,7 @@ async function submit() {
 
 <template>
   <AppModal
+    :dismissible="!submitting"
     title="Sacar para o banco"
     subtitle="Registre o caixa que saiu da corretora para a sua conta bancária."
     @close="emit('close')"

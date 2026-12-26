@@ -99,6 +99,34 @@ describe('a failed form submission', () => {
     },
   )
 
+  it('cannot be closed while the request that owns its failure is running', async () => {
+    let fail = () => {}
+    apiClient.defaults.adapter = (config) =>
+      new Promise((_resolve, reject) => {
+        fail = () => reject(new AxiosError('Network Error', 'ERR_NETWORK', config))
+      })
+    const wrapper = mount(WithdrawCashModal, {
+      props: { walletId: 'w1', walletName: 'Ações', currency: 'BRL', cash: 500 },
+      attachTo: document.body,
+    })
+
+    await submitForm(wrapper, 'input[inputmode="numeric"]', 'Sacar')
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }))
+    await flushPromises()
+
+    const cancel = wrapper.findAll('button').find((button) => button.text() === 'Cancelar')
+    expect(cancel!.attributes('disabled')).toBeDefined()
+    expect(wrapper.get('button[aria-label="Fechar"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.emitted('close')).toBeUndefined()
+
+    fail()
+    await flushPromises()
+
+    expect(occurrences(wrapper, 'Não foi possível registrar o saque.')).toBe(1)
+    expect(wrapper.get('button[aria-label="Fechar"]').attributes('disabled')).toBeUndefined()
+    expect(toastOpen).not.toHaveBeenCalled()
+  })
+
   it('does not report a saved reinvestment as refused when the history reload fails', async () => {
     apiClient.defaults.adapter = (config) =>
       config.method === 'post'

@@ -90,7 +90,7 @@ async function submit() {
 </script>
 
 <template>
-  <AppModal :title="title" :subtitle="subtitle" @close="emit('close')">
+  <AppModal :dismissible="!submitting" :title="title" :subtitle="subtitle" @close="emit('close')">
     <b-message v-if="error" type="is-danger" size="is-small" data-testid="income-error">
       {{ error }}
     </b-message>
