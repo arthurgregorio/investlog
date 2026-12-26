@@ -43,6 +43,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.UUID
+import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -58,6 +59,9 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var dsl: DSLContext
+
+    @Autowired
+    lateinit var dataSource: DataSource
 
     @Autowired
     lateinit var frozenHoldingAlertScheduler: FrozenHoldingAlertScheduler
@@ -333,12 +337,12 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
         val retried = createFundHolding("Fundo Reenviado", currentValue = "1100.00")
         freezeFund(retried.id)
 
-        ProbingSmtpServer(dsl).use { smtpServer ->
+        ProbingSmtpServer(dataSource).use { smtpServer ->
             pointMailAt(smtpServer.port)
 
             runAt("2026-11-16T08:00")
 
-            assertEquals(listOf(0), smtpServer.openTransactionsPerConnection)
+            assertEquals(listOf(0), smtpServer.activeConnectionsPerConnection)
         }
         assertNull(alertedAt(retried.id))
 

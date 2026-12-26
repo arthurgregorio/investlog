@@ -9,6 +9,7 @@ import br.com.investlog.server.mail.services.MailRequested
 import br.com.investlog.server.mail.services.MailSendOutcome
 import br.com.investlog.server.mail.services.MailSender
 import br.com.investlog.server.profile.rest.payloads.AccentColor
+import br.com.investlog.server.shared.exceptions.MailDeliveryException
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
 import jakarta.mail.internet.MimeMessage
@@ -204,10 +205,29 @@ class MailSenderTest : BaseIntegrationTest() {
 
     @Test
     @Order(12)
-    fun `a message the server did not take is a failure`() {
-        val failure = MailSendException(mapOf<Any, Exception>("message" to IllegalStateException("rejected")))
+    fun `a message the server rejects after reading it is a failure`() {
+        ScriptedSmtpServer(replyToBody = "554 5.7.1 rejected").use { smtpServer ->
+            mailSettingsRepository.updateServer(serverUpdate(port = smtpServer.port))
 
-        assertFailsWith<MailSendException> { MailSender.transmit(senderThrowing(failure), mimeMessage()) }
+            assertEquals(MailSendOutcome.FAILED, mailSender.send(testMessage()))
+            assertEquals(1, smtpServer.receivedBodies.size)
+        }
+
+        mailSettingsRepository.updateServer(serverUpdate())
+    }
+
+    @Test
+    @Order(13)
+    fun `a message the server read but never answered is not sent again, and the test send still reports it`() {
+        ScriptedSmtpServer(replyToBody = null).use { smtpServer ->
+            mailSettingsRepository.updateServer(serverUpdate(port = smtpServer.port))
+
+            assertEquals(MailSendOutcome.SENT, mailSender.send(testMessage()))
+            assertFailsWith<MailDeliveryException> { mailSender.sendOrThrow(testMessage()) }
+            assertEquals(2, smtpServer.receivedBodies.size)
+        }
+
+        mailSettingsRepository.updateServer(serverUpdate())
     }
 
     private fun mimeMessage(): MimeMessage = JavaMailSenderImpl().createMimeMessage()

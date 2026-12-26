@@ -28,8 +28,6 @@ class MaturityAlertService(
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun check(recipient: NotificationRecipient, today: LocalDate) {
-        if (demoModeGuard.isDemoMode() || !mailSettingsRepository.isConfiguredAndEnabled()) return
-
         val alert = transactionTemplate.execute { claimAlert(recipient, today) } ?: return
         val outcome = mailSender.send(MaturityAlertMail.messageFor(recipient, alert.funds, today))
 
@@ -43,6 +41,8 @@ class MaturityAlertService(
     }
 
     private fun claimAlert(recipient: NotificationRecipient, today: LocalDate): PendingAlert? {
+        if (demoModeGuard.isDemoMode() || !mailSettingsRepository.isConfiguredAndEnabled()) return null
+
         val daysBefore = recipient.preferences.maturityAlertDaysBefore.toLong()
 
         val maturityDatesByDay = (DAYS_LOOKED_BACK - 1 downTo 0L)

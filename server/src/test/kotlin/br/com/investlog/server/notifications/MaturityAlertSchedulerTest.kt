@@ -3,6 +3,7 @@ package br.com.investlog.server.notifications
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
+import br.com.investlog.server.mail.ScriptedSmtpServer
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.system.tables.references.NOTIFICATION_DELIVERIES
@@ -51,6 +52,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.UUID
+import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -64,6 +66,9 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var dsl: DSLContext
+
+    @Autowired
+    lateinit var dataSource: DataSource
 
     @Autowired
     lateinit var maturityAlertScheduler: MaturityAlertScheduler
@@ -316,12 +321,12 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
 
         createFund("CDB 118% CDI", maturityDate = "2026-12-21")
 
-        ProbingSmtpServer(dsl).use { smtpServer ->
+        ProbingSmtpServer(dataSource).use { smtpServer ->
             pointMailAt(smtpServer.port)
 
             runAt("2026-12-21T08:00")
 
-            assertEquals(listOf(0), smtpServer.openTransactionsPerConnection)
+            assertEquals(listOf(0), smtpServer.activeConnectionsPerConnection)
         }
         assertEquals(0, dsl.fetchCount(NOTIFICATION_DELIVERIES))
 
@@ -330,6 +335,23 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
         runAt("2026-12-21T10:00")
 
         assertEquals("1 fundo vence hoje", greenMail.receivedMessages.single().subject)
+    }
+
+    @Test
+    fun `an alert the server read but never answered is not sent again`() {
+
+        createFund("CDB 118% CDI", maturityDate = "2026-12-21")
+
+        ScriptedSmtpServer(replyToBody = null).use { smtpServer ->
+            pointMailAt(smtpServer.port)
+
+            runAt("2026-12-21T08:00")
+            runAt("2026-12-21T09:00")
+
+            assertEquals(1, smtpServer.receivedBodies.size)
+        }
+
+        pointMailAt(greenMail.smtp.port)
     }
 
     @Test

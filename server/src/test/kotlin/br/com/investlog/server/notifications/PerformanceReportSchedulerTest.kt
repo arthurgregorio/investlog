@@ -59,6 +59,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -79,6 +80,9 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var dsl: DSLContext
+
+    @Autowired
+    lateinit var dataSource: DataSource
 
     @Autowired
     lateinit var clock: MutableClock
@@ -315,12 +319,12 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
         clock.advance(Duration.ofDays(1))
         walletSnapshotService.captureSnapshots(LocalDate.parse("2026-11-04"))
 
-        ProbingSmtpServer(dsl).use { smtpServer ->
+        ProbingSmtpServer(dataSource).use { smtpServer ->
             pointMailAt(smtpServer.port)
 
             performanceReportScheduler.sendReports()
 
-            assertEquals(listOf(0, 0), smtpServer.openTransactionsPerConnection)
+            assertEquals(listOf(0, 0), smtpServer.activeConnectionsPerConnection)
         }
         assertEquals(0, deliveriesEnding("2026-11-04"))
 
