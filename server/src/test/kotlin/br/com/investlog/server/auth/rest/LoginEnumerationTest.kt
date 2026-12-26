@@ -105,6 +105,18 @@ class LoginEnumerationTest : BaseIntegrationTest() {
         assertEquals(listOf("repetida@example.com"), dsl.select(USERS.EMAIL).from(USERS).where(USERS.EMAIL.containsIgnoreCase("repetida")).fetch(USERS.EMAIL))
     }
 
+    @Test
+    fun `an e-mail longer than an address can be is refused before anything is kept about it`() {
+        val oversized = "a".repeat(243) + "@example.com"
+
+        clearInvocations(passwordEncoder)
+
+        assertEquals(400, login(oversized, PASSWORD).status)
+        assertEquals(400, post("totp/enroll", """{"email":"$oversized","password":"$PASSWORD"}""").status)
+        assertEquals(400, post("totp/verify", """{"email":"$oversized","password":"$PASSWORD","code":"000000"}""").status)
+        assertEquals(emptyList(), mockingDetails(passwordEncoder).invocations.toList())
+    }
+
     private fun createLocalAccount(email: String): Long =
         userRepository.createLocalUser("Conta", email, passwordEncoder.encode(PASSWORD)!!).id
 
