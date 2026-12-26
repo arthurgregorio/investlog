@@ -4,10 +4,12 @@ import br.com.investlog.server.fundholdings.rest.payloads.ContributionCreateRequ
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionResponse
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionUpdateRequest
 import br.com.investlog.server.jooq.finances.tables.references.FUND_CONTRIBUTIONS
+import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
+import java.math.BigDecimal
 import java.util.UUID
 
 @Repository
@@ -56,6 +58,20 @@ class FundContributionRepository(
             amount = rec.amount!!,
         )
     }
+
+    fun sumAmount(holdingInternalId: Long): BigDecimal =
+        dsl.select(DSL.coalesce(DSL.sum(FUND_CONTRIBUTIONS.AMOUNT), BigDecimal.ZERO))
+            .from(FUND_CONTRIBUTIONS)
+            .where(FUND_CONTRIBUTIONS.FUND_HOLDING_ID.eq(holdingInternalId))
+            .fetchSingle()
+            .value1()
+
+    fun sumWithdrawnCost(holdingInternalId: Long): BigDecimal =
+        dsl.select(DSL.coalesce(DSL.sum(RESULTS.COST_BASIS), BigDecimal.ZERO))
+            .from(RESULTS)
+            .where(RESULTS.FUND_HOLDING_ID.eq(holdingInternalId))
+            .fetchSingle()
+            .value1()
 
     fun deleteByExternalId(holdingInternalId: Long, externalId: UUID): Int =
         dsl.deleteFrom(FUND_CONTRIBUTIONS)

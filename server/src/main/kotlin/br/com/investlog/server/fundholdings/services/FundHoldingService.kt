@@ -12,6 +12,7 @@ import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingUpdateRequest
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.shared.exceptions.FrozenHoldingException
+import br.com.investlog.server.shared.exceptions.InvalidLotUpdateException
 import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.strategies.rest.payloads.HoldingClassRequest
 import br.com.investlog.server.strategies.services.StrategyClassService
@@ -149,7 +150,10 @@ class FundHoldingService(
         val walletId = walletService.lockId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
-        if (contributionRepo.deleteByExternalId(holdingId, contributionExternalId) == 0) {
+        val deleted = keepingWithdrawnCostContributed(holdingId) {
+            contributionRepo.deleteByExternalId(holdingId, contributionExternalId)
+        }
+        if (deleted == 0) {
             throw NotFoundException("Aporte não encontrado: $contributionExternalId")
         }
     }
@@ -165,7 +169,23 @@ class FundHoldingService(
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
         return cashService.keepingCashCovered(listOf(walletId)) {
-            contributionRepo.updateContribution(holdingId, contributionExternalId, request)
+            keepingWithdrawnCostContributed(holdingId) {
+                contributionRepo.updateContribution(holdingId, contributionExternalId, request)
+            }
         } ?: throw NotFoundException("Aporte não encontrado: $contributionExternalId")
+    }
+
+    private fun <T> keepingWithdrawnCostContributed(holdingId: Long, write: () -> T): T {
+        val contributedBefore = contributionRepo.sumAmount(holdingId)
+        val written = write()
+        val contributedAfter = contributionRepo.sumAmount(holdingId)
+
+        if (contributedAfter < contributedBefore && contributedAfter < contributionRepo.sumWithdrawnCost(holdingId)) {
+            throw InvalidLotUpdateException(
+                "Os aportes não podem ficar abaixo do custo já resgatado do fundo. Desfaça o resgate antes."
+            )
+        }
+
+        return written
     }
 }
