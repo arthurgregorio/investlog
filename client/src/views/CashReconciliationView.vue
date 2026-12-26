@@ -19,6 +19,7 @@ const initialCount = ref(0)
 const loading = ref(false)
 const loaded = ref(false)
 const registered = ref<string[]>([])
+const walletsAwaitingReload = ref(new Set<string>())
 
 const reconciledCount = computed(() => initialCount.value - reconciliations.value.length)
 
@@ -37,9 +38,42 @@ onMounted(async () => {
   initialCount.value = reconciliations.value.length
 })
 
-async function onRegistered(descriptions: string[]) {
+async function onRegistered(walletId: string, descriptions: string[]) {
   registered.value.push(...descriptions)
-  await Promise.all([loadReconciliations(), walletsStore.refresh()])
+  reconciliations.value = reconciliations.value.filter((current) => current.walletId !== walletId)
+  await Promise.allSettled([loadReconciliations(), walletsStore.refresh()])
+}
+
+function deductRegistered(walletId: string, registeredAmount: number) {
+  if (registeredAmount === 0) return
+  reconciliations.value = reconciliations.value.map((current) => {
+    if (current.walletId !== walletId) return current
+    const cash = Number((current.cash - registeredAmount).toFixed(2))
+    return { ...current, cash, suggestion: null }
+  })
+}
+
+async function reloadWallet(walletId: string) {
+  const [latest] = await Promise.allSettled([cashApi.findReconciliation(), walletsStore.refresh()])
+  if (latest.status === 'rejected') return
+  walletsAwaitingReload.value.delete(walletId)
+  const reloaded = latest.value.find((reconciliation) => reconciliation.walletId === walletId)
+  reconciliations.value = reconciliations.value.map((current) => {
+    if (current.walletId !== walletId) return current
+    return reloaded ?? { ...current, cash: 0, sources: [], suggestion: null }
+  })
+}
+
+async function onInterrupted(
+  walletId: string,
+  descriptions: string[],
+  registeredAmount: number,
+  unconfirmed: boolean,
+) {
+  registered.value.push(...descriptions)
+  deductRegistered(walletId, registeredAmount)
+  if (unconfirmed) walletsAwaitingReload.value.add(walletId)
+  await reloadWallet(walletId)
 }
 </script>
 
@@ -81,7 +115,13 @@ async function onRegistered(descriptions: string[]) {
         v-for="reconciliation in reconciliations"
         :key="reconciliation.walletId"
         :reconciliation="reconciliation"
-        @registered="onRegistered"
+        :awaiting-reload="walletsAwaitingReload.has(reconciliation.walletId)"
+        @reload="reloadWallet(reconciliation.walletId)"
+        @registered="(descriptions) => onRegistered(reconciliation.walletId, descriptions)"
+        @interrupted="
+          (descriptions, registeredAmount, unconfirmed) =>
+            onInterrupted(reconciliation.walletId, descriptions, registeredAmount, unconfirmed)
+        "
       />
 
       <b-message
