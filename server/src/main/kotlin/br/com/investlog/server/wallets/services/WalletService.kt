@@ -1,5 +1,6 @@
 package br.com.investlog.server.wallets.services
 
+import br.com.investlog.server.cash.services.CashService
 import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.shared.security.CurrentUserProvider
 import br.com.investlog.server.wallets.repositories.WalletRepository
@@ -16,6 +17,7 @@ import java.util.UUID
 class WalletService(
     private val currentUserProvider: CurrentUserProvider,
     private val walletRepository: WalletRepository,
+    private val cashService: CashService,
 ) {
 
     fun findAll(pageable: Pageable): PagedModel<WalletResponse> {
@@ -46,8 +48,11 @@ class WalletService(
     fun delete(externalId: UUID) {
         val userId = currentUserProvider.getCurrentUser().id
         walletRepository.lockAllOfUser(userId)
-        if (walletRepository.deleteByExternalId(userId, externalId) == 0) {
-            throw NotFoundException("Carteira $externalId não encontrada")
+        val walletId = walletRepository.findInternalId(userId, externalId)
+            ?: throw NotFoundException("Carteira $externalId não encontrada")
+
+        cashService.keepingCashCovered(cashService.findTransferRecipients(walletId)) {
+            walletRepository.deleteByExternalId(userId, externalId)
         }
     }
 

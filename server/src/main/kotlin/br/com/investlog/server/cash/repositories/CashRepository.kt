@@ -88,6 +88,12 @@ class CashRepository(private val dsl: DSLContext) {
                 )
             }
 
+    fun findTransferRecipients(walletId: Long): List<Long> =
+        dsl.selectDistinct(CASH_TRANSFERS.DESTINATION_WALLET_ID)
+            .from(CASH_TRANSFERS)
+            .where(CASH_TRANSFERS.ORIGIN_WALLET_ID.eq(walletId))
+            .fetch { record -> record.get(CASH_TRANSFERS.DESTINATION_WALLET_ID)!! }
+
     fun findTransferTouching(walletId: Long, externalId: UUID): CashTransferRow? =
         dsl.selectFrom(CASH_TRANSFERS)
             .where(CASH_TRANSFERS.EXTERNAL_ID.eq(externalId))

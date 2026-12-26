@@ -1,5 +1,6 @@
 package br.com.investlog.server.cryptoholdings.services
 
+import br.com.investlog.server.cash.services.CashService
 import br.com.investlog.server.cryptoholdings.repositories.CryptoHoldingRepository
 import br.com.investlog.server.cryptoholdings.repositories.CryptoLotRepository
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingCreateRequest
@@ -31,6 +32,7 @@ class CryptoHoldingService(
     private val holdingTypeService: HoldingTypeService,
     private val segmentService: SegmentService,
     private val strategyClassService: StrategyClassService,
+    private val cashService: CashService,
     private val holdingRepo: CryptoHoldingRepository,
     private val lotRepo: CryptoLotRepository,
 ) {
@@ -49,16 +51,18 @@ class CryptoHoldingService(
     @Transactional
     fun create(walletExternalId: UUID, request: CryptoHoldingCreateRequest): CryptoHoldingResponse {
         val walletId = walletService.lockId(walletExternalId)
-        return holdingRepo.create(
-            walletInternalId = walletId,
-            typeInternalId = request.typeId?.let { typeId -> holdingTypeService.resolveId(typeId, WalletKind.CRYPTO) },
-            segmentInternalId = request.segmentId?.let(segmentService::resolveId),
-            strategyClassInternalId = strategyClassService.resolveId(request.strategyClassId),
-            ticker = request.ticker,
-            name = request.name ?: request.ticker.uppercase(),
-            currentPrice = request.currentPrice,
-            lot = request.lot,
-        )
+        return cashService.keepingCashCovered(listOf(walletId)) {
+            holdingRepo.create(
+                walletInternalId = walletId,
+                typeInternalId = request.typeId?.let { typeId -> holdingTypeService.resolveId(typeId, WalletKind.CRYPTO) },
+                segmentInternalId = request.segmentId?.let(segmentService::resolveId),
+                strategyClassInternalId = strategyClassService.resolveId(request.strategyClassId),
+                ticker = request.ticker,
+                name = request.name ?: request.ticker.uppercase(),
+                currentPrice = request.currentPrice,
+                lot = request.lot,
+            )
+        }
     }
 
     @Transactional
@@ -109,7 +113,10 @@ class CryptoHoldingService(
     @Transactional
     fun delete(walletExternalId: UUID, holdingExternalId: UUID) {
         val walletId = walletService.lockId(walletExternalId)
-        if (holdingRepo.deleteByExternalId(walletId, holdingExternalId) == 0) {
+        val deleted = cashService.keepingCashCovered(listOf(walletId)) {
+            holdingRepo.deleteByExternalId(walletId, holdingExternalId)
+        }
+        if (deleted == 0) {
             throw NotFoundException("Posição de criptomoeda não encontrada: $holdingExternalId")
         }
     }
@@ -122,7 +129,7 @@ class CryptoHoldingService(
         if (holdingRepo.isFrozen(holdingId)) {
             throw FrozenHoldingException("Esta posição está congelada e não aceita novos lotes")
         }
-        return lotRepo.addLot(holdingId, request)
+        return cashService.keepingCashCovered(listOf(walletId)) { lotRepo.addLot(holdingId, request) }
     }
 
     @Transactional
@@ -145,8 +152,9 @@ class CryptoHoldingService(
         val walletId = walletService.lockId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de criptomoeda não encontrada: $holdingExternalId")
-        val lot = lotRepo.updateLot(holdingId, lotExternalId, request)
-            ?: throw NotFoundException("Lote não encontrado: $lotExternalId")
+        val lot = cashService.keepingCashCovered(listOf(walletId)) {
+            lotRepo.updateLot(holdingId, lotExternalId, request)
+        } ?: throw NotFoundException("Lote não encontrado: $lotExternalId")
         if (request.quantity != null && lotRepo.sumQuantity(holdingId) < lotRepo.sumExitedQuantity(holdingId)) {
             throw InvalidLotUpdateException()
         }
