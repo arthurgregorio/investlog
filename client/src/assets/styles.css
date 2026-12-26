@@ -1222,6 +1222,8 @@ a {
 
 [data-theme='dark'] .button.is-danger:not(.is-outlined) {
   --bulma-button-l: 45%;
+  --bulma-button-background-l: 45%;
+  --bulma-button-border-l: 45%;
 }
 
 .button.is-static {
