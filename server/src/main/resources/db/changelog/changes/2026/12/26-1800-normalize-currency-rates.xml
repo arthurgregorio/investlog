@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="26-1800-1" author="${claude}">
+        <comment>
+            The API can no longer write the BRL rate (issue #790), so every rate is divided by it to
+            leave BRL at exactly 1. There is nothing to roll back: the normalized rates are equivalent.
+        </comment>
+        <sql>
+            UPDATE finances.currency_rates
+            SET rate = trim_scale(currency_rates.rate / base_rate.rate), updated_at = now()
+            FROM finances.currency_rates AS base_rate
+            WHERE base_rate.currency_code = 'BRL' AND base_rate.rate NOT IN (0, 1);
+            INSERT INTO finances.currency_rates (currency_code, rate) VALUES ('BRL', 1)
+            ON CONFLICT (currency_code) DO NOTHING;
+        </sql>
+        <rollback/>
+    </changeSet>
+
+</databaseChangeLog>
