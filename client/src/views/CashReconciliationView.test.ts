@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import CashReconciliationView from './CashReconciliationView.vue'
@@ -9,7 +9,9 @@ import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
 import type { CashReconciliation } from '@/types'
 
-vi.mock('@/api/cash', () => ({ cashApi: { findReconciliation: vi.fn() } }))
+vi.mock('@/api/cash', () => ({
+  cashApi: { findReconciliation: vi.fn(), withdrawToBank: vi.fn(), markReconciled: vi.fn() },
+}))
 
 function reconciliationOf(walletId: string, walletName: string): CashReconciliation {
   return {
@@ -55,6 +57,15 @@ async function mountView(pending: CashReconciliation[][]) {
   })
   await flushPromises()
   return { wrapper, router }
+}
+
+async function toBankLine(wrapper: VueWrapper, index: number, amount: string) {
+  const line = wrapper.findAll('[data-testid="reconciliation-line"]')[index]!
+  await line
+    .findAll('button')
+    .find((button) => button.text() === 'Banco')!
+    .trigger('click')
+  await line.get('input[inputmode="numeric"]').setValue(`${amount}00`)
 }
 
 afterEach(() => {
@@ -141,6 +152,44 @@ describe('CashReconciliationView', () => {
 
     expect(wrapper.get('[data-testid="reconciliation-cash"]').text()).toBe('R$ 0,00')
     expect(wrapper.find('[data-testid="reconciliation-done"]').exists()).toBe(false)
+  })
+
+  it('counts what was already registered when the reload after a failure also fails', async () => {
+    const { wrapper } = await mountView([
+      [{ ...reconciliationOf('wallet-1', 'Ações EUA'), cash: 1000 }],
+    ])
+    vi.mocked(cashApi.findReconciliation).mockRejectedValue(new Error('network'))
+    vi.mocked(cashApi.withdrawToBank)
+      .mockResolvedValueOnce()
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValue()
+
+    await toBankLine(wrapper, 0, '600')
+    await wrapper.get('[data-testid="reconciliation-add-line"]').trigger('click')
+    await toBankLine(wrapper, 1, '300')
+    await wrapper.get('[data-testid="reconciliation-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="reconciliation-cash"]').text()).toBe('R$ 400,00')
+    expect(wrapper.get('[data-testid="reconciliation-remaining"]').text()).toContain('R$ 100,00')
+
+    await wrapper.get('[data-testid="reconciliation-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="reconciliation-registered"]').text()).toContain(
+      'R$ 100,00 continuam em caixa',
+    )
+  })
+
+  it('drops the card of a registered wallet even when the reload fails', async () => {
+    const { wrapper } = await mountView([[reconciliationOf('wallet-1', 'Ações EUA')]])
+    vi.mocked(cashApi.findReconciliation).mockRejectedValue(new Error('network'))
+
+    wrapper.findComponent(CashReconciliationCard).vm.$emit('registered', ['Ações EUA: feito'])
+    await flushPromises()
+
+    expect(wrapper.findAllComponents(CashReconciliationCard)).toHaveLength(0)
+    expect(wrapper.get('[data-testid="reconciliation-registered"]').text()).toBe('Ações EUA: feito')
   })
 
   it('shows the success state without a progress card when nothing was pending', async () => {

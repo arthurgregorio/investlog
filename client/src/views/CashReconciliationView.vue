@@ -37,15 +37,27 @@ onMounted(async () => {
   initialCount.value = reconciliations.value.length
 })
 
-async function onRegistered(descriptions: string[]) {
+async function onRegistered(walletId: string, descriptions: string[]) {
   registered.value.push(...descriptions)
-  await Promise.all([loadReconciliations(), walletsStore.refresh()])
+  reconciliations.value = reconciliations.value.filter((current) => current.walletId !== walletId)
+  await Promise.allSettled([loadReconciliations(), walletsStore.refresh()])
 }
 
-async function onInterrupted(walletId: string, descriptions: string[]) {
+function deductRegistered(walletId: string, registeredAmount: number) {
+  if (registeredAmount === 0) return
+  reconciliations.value = reconciliations.value.map((current) => {
+    if (current.walletId !== walletId) return current
+    const cash = Number((current.cash - registeredAmount).toFixed(2))
+    return { ...current, cash, suggestion: null }
+  })
+}
+
+async function onInterrupted(walletId: string, descriptions: string[], registeredAmount: number) {
   registered.value.push(...descriptions)
-  const [latest] = await Promise.all([cashApi.findReconciliation(), walletsStore.refresh()])
-  const reloaded = latest.find((reconciliation) => reconciliation.walletId === walletId)
+  deductRegistered(walletId, registeredAmount)
+  const [latest] = await Promise.allSettled([cashApi.findReconciliation(), walletsStore.refresh()])
+  if (latest.status === 'rejected') return
+  const reloaded = latest.value.find((reconciliation) => reconciliation.walletId === walletId)
   reconciliations.value = reconciliations.value.map((current) => {
     if (current.walletId !== walletId) return current
     return reloaded ?? { ...current, cash: 0, sources: [], suggestion: null }
@@ -91,8 +103,11 @@ async function onInterrupted(walletId: string, descriptions: string[]) {
         v-for="reconciliation in reconciliations"
         :key="reconciliation.walletId"
         :reconciliation="reconciliation"
-        @registered="onRegistered"
-        @interrupted="(descriptions) => onInterrupted(reconciliation.walletId, descriptions)"
+        @registered="(descriptions) => onRegistered(reconciliation.walletId, descriptions)"
+        @interrupted="
+          (descriptions, registeredAmount) =>
+            onInterrupted(reconciliation.walletId, descriptions, registeredAmount)
+        "
       />
 
       <b-message

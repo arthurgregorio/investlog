@@ -39,7 +39,7 @@ const props = defineProps<{ reconciliation: CashReconciliation }>()
 
 const emit = defineEmits<{
   registered: [descriptions: string[]]
-  interrupted: [descriptions: string[]]
+  interrupted: [descriptions: string[], registeredAmount: number]
 }>()
 
 const walletsStore = useWalletsStore()
@@ -175,11 +175,13 @@ async function submit() {
   const { walletName, currency } = props.reconciliation
   const leftInCash = remaining.value
   const descriptions: string[] = []
+  let registeredAmount = 0
   try {
     for (const line of [...lines.value]) {
       const description = await register(line)
       if (!description) continue
       descriptions.push(`${walletName}: ${description}`)
+      registeredAmount += amountOf(line)
       lines.value = lines.value.filter((candidate) => candidate.key !== line.key)
     }
     await cashApi.markReconciled(props.reconciliation.walletId)
@@ -191,7 +193,7 @@ async function submit() {
     error.value = problemDetailMessage(caughtError) ?? 'Não foi possível registrar a conciliação.'
     registeredCount.value = descriptions.length
     if (lines.value.length === 0) lines.value = [newLine('keep')]
-    emit('interrupted', descriptions)
+    emit('interrupted', descriptions, registeredAmount)
   } finally {
     submitting.value = false
   }

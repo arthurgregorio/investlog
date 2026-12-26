@@ -386,7 +386,7 @@ describe('CashReconciliationCard', () => {
       '1 destino já foi registrado',
     )
     expect(wrapper.emitted('interrupted')).toEqual([
-      [['Ações EUA: US$ 600,00 sacados para o banco']],
+      [['Ações EUA: US$ 600,00 sacados para o banco'], 600],
     ])
     expect(wrapper.emitted('registered')).toBeUndefined()
 
