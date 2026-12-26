@@ -3,15 +3,12 @@ import { mount } from '@vue/test-utils'
 import TotpVerifyStep from './TotpVerifyStep.vue'
 
 describe('TotpVerifyStep', () => {
-  it('submits the code as soon as the sixth digit is entered', async () => {
+  it('submits nothing when the sixth digit is entered', async () => {
     const wrapper = mount(TotpVerifyStep, { props: { submitting: false } })
-
-    await wrapper.find('input[maxlength="6"]').setValue('65432')
-    expect(wrapper.emitted('submit')).toBeUndefined()
 
     await wrapper.find('input[maxlength="6"]').setValue('654321')
 
-    expect(wrapper.emitted('submit')).toEqual([['654321', false]])
+    expect(wrapper.emitted('submit')).toBeUndefined()
   })
 
   it('emits the code with trustDevice false when the checkbox is left unchecked', async () => {
@@ -26,8 +23,9 @@ describe('TotpVerifyStep', () => {
   it('emits trustDevice true when the checkbox is checked', async () => {
     const wrapper = mount(TotpVerifyStep, { props: { submitting: false } })
 
-    await wrapper.find('input[type="checkbox"]').setValue(true)
     await wrapper.find('input[maxlength="6"]').setValue('654321')
+    await wrapper.find('input[type="checkbox"]').setValue(true)
+    await wrapper.find('form').trigger('submit.prevent')
 
     expect(wrapper.emitted('submit')?.slice(-1)[0]).toEqual(['654321', true])
   })
