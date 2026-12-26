@@ -176,18 +176,29 @@ describe('ClassHoldingTargets', () => {
 })
 
 describe('ClassHoldingTargets load failure', () => {
-  it('keeps the holdings when a later reload fails', async () => {
+  it('keeps the holdings and what is typed through a failed reload and its retry', async () => {
     vi.mocked(strategiesApi.findClassHoldings).mockReset()
     vi.mocked(strategiesApi.findClassHoldings)
       .mockResolvedValueOnce(HOLDINGS)
       .mockRejectedValueOnce(new Error('500'))
+      .mockResolvedValue([{ ...HOLDINGS[0]!, targetPercentage: 40 }, ...HOLDINGS.slice(1)])
     const wrapper = await mountTargets()
+    const typed = (index: number) =>
+      (targetInputs(wrapper)[index]!.element as HTMLInputElement).value
 
     invalidatePortfolio()
     await flushPromises()
 
     expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
     expect(rows(wrapper)).toHaveLength(3)
+
+    await targetInputs(wrapper)[1]!.setValue('12,00')
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
+    expect(typed(0)).toBe('40,00')
+    expect(typed(1)).toBe('12,00')
   })
 
   it('shows the error in place of the empty note and retries', async () => {

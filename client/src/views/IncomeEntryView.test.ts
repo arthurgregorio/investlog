@@ -386,6 +386,13 @@ describe('IncomeEntryView load failure', () => {
 
     expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
     expect(valueOf(wrapper, 'income-entry-gross')).toBe('42,00')
+
+    vi.mocked(incomeApi.findHoldings).mockResolvedValue([...holdings])
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
+    expect(valueOf(wrapper, 'income-entry-gross')).toBe('42,00')
     activeWrapper?.unmount()
     activeWrapper = undefined
   })

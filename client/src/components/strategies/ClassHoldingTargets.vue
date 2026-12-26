@@ -44,7 +44,15 @@ function resetDraft() {
   )
 }
 
-watch(holdings, resetDraft)
+function isEdited(holding: ClassHolding) {
+  return (targets.value[holding.id] ?? '') !== (holding.targetPercentage ?? '')
+}
+
+watch(holdings, (reloaded, previous) => {
+  const edited = previous.filter(isEdited).map((holding) => [holding.id, targets.value[holding.id]])
+  resetDraft()
+  Object.assign(targets.value, Object.fromEntries(edited))
+})
 
 watch(
   () => props.strategyClass.id,
@@ -61,11 +69,7 @@ const share = computed(() => blankShare(drafts.value))
 const blankCount = computed(() => drafts.value.filter((target) => target === '').length)
 const valid = computed(() => holdingTargetsValid(drafts.value))
 const hasHoldings = computed(() => holdings.value.length > 0)
-const dirty = computed(() =>
-  holdings.value.some(
-    (holding) => (targets.value[holding.id] ?? '') !== (holding.targetPercentage ?? ''),
-  ),
-)
+const dirty = computed(() => holdings.value.some(isEdited))
 const classTarget = computed(() => props.strategyClass.targetPercentage ?? 0)
 
 reloadWhenPortfolioChanges(() => {
