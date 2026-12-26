@@ -27,6 +27,8 @@ import java.math.BigDecimal
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.assertFalse
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CryptoPriceSyncIsolationTest : BaseIntegrationTest() {
@@ -185,7 +187,7 @@ class CryptoPriceSyncIsolationTest : BaseIntegrationTest() {
         stubMarketsRejected("zzzbad")
         stubPrices("bitcoin,ethereum", "brl", PRICES_BTC_ETH)
 
-        cryptoPriceSyncService.syncPrices()
+        assertTrue(cryptoPriceSyncService.syncPrices())
 
         assertEquals(BigDecimal("329117"), fetchPrice(brlWalletId, bitcoin.id))
         assertEquals(BigDecimal("9593.02"), fetchPrice(brlWalletId, ethereum.id))
@@ -206,11 +208,25 @@ class CryptoPriceSyncIsolationTest : BaseIntegrationTest() {
         stubPrices("bitcoin,ethereum", "usd", PRICES_BTC_ETH)
         stubPricesRejected("bitcoin,ethereum", "xyz")
 
-        cryptoPriceSyncService.syncPrices()
+        assertTrue(cryptoPriceSyncService.syncPrices())
 
         assertEquals(BigDecimal("329117"), fetchPrice(brlWalletId, bitcoin.id))
         assertEquals(BigDecimal("1864.45"), fetchPrice(usdWalletId, ethereum.id))
         assertEquals(BigDecimal("1.00"), fetchPrice(rejectedWalletId, rejected.id))
+    }
+
+    @Test
+    fun `a run where CoinGecko rejects every ticker is not a completed one`() {
+        val brlWalletId = createWallet("Isolation BRL", "BRL")
+        val bitcoin = createHolding(brlWalletId, "BADONE", BigDecimal("1.00"))
+        createHolding(brlWalletId, "BADTWO", BigDecimal("2.00"))
+        stubMarketsRejected("badone,badtwo")
+        stubMarketsRejected("badone")
+        stubMarketsRejected("badtwo")
+
+        assertFalse(cryptoPriceSyncService.syncPrices())
+
+        assertEquals(BigDecimal("1.00"), fetchPrice(brlWalletId, bitcoin.id))
     }
 
     companion object {
