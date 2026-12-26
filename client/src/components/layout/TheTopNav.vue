@@ -107,7 +107,7 @@ function isActive(item: NavItem): boolean {
           </button>
         </template>
       </div>
-      <div class="topnav-total">
+      <div class="topnav-total is-hidden-touch">
         <span class="tn-label">Patrimônio</span>
         <span class="tn-value">
           {{
