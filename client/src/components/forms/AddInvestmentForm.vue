@@ -128,6 +128,8 @@ const kindLabelPt = computed(() =>
             <b-input
               v-model="form.name"
               :placeholder="form.kind === 'CRYPTO' ? 'Bitcoin' : 'Petrobras'"
+              maxlength="100"
+              :has-counter="false"
             />
           </b-field>
           <b-field label="Data da aquisição" :class="THIRD">
@@ -162,7 +164,12 @@ const kindLabelPt = computed(() =>
 
         <template v-else>
           <b-field label="Nome do fundo" :class="HALF">
-            <b-input v-model="form.name" placeholder="ex.: Tesouro Selic 2029" />
+            <b-input
+              v-model="form.name"
+              placeholder="ex.: Tesouro Selic 2029"
+              maxlength="100"
+              :has-counter="false"
+            />
           </b-field>
           <b-field label="Vencimento (opcional)" :class="HALF">
             <DateInput

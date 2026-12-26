@@ -30,6 +30,16 @@ export interface ContributionUpdatePayload {
   amount: number
 }
 
+export interface HoldingDetailsPayload {
+  name: string
+  typeId: string | null
+  segmentId: string | null
+  strategyClassId: string | null
+  maturityDate?: string | null
+  administrationFeeRate?: number | null
+  performanceFeeRate?: number | null
+}
+
 export interface ReportPdf {
   blob: Blob
   fileName: string
@@ -143,29 +153,17 @@ export const holdingsApi = {
       .then((r) => r.data)
   },
 
-  updateHoldingSegment(
+  updateHoldingDetails(
     kind: WalletKind,
     walletId: string,
     holdingId: string,
-    segmentId: string | null,
+    payload: HoldingDetailsPayload,
   ): Promise<HoldingDetail> {
     return apiClient
-      .put<HoldingDetail>(`/wallets/${walletId}/${HOLDING_PATH[kind]}/${holdingId}/segment`, {
-        segmentId,
-      })
-      .then((r) => r.data)
-  },
-
-  updateHoldingClass(
-    kind: WalletKind,
-    walletId: string,
-    holdingId: string,
-    strategyClassId: string,
-  ): Promise<HoldingDetail> {
-    return apiClient
-      .put<HoldingDetail>(`/wallets/${walletId}/${HOLDING_PATH[kind]}/${holdingId}/class`, {
-        strategyClassId,
-      })
+      .put<HoldingDetail>(
+        `/wallets/${walletId}/${HOLDING_PATH[kind]}/${holdingId}/details`,
+        payload,
+      )
       .then((r) => r.data)
   },
 
@@ -178,7 +176,7 @@ export const holdingsApi = {
   updateStockHolding(
     walletId: string,
     holdingId: string,
-    payload: { typeId?: string; currentPrice?: number; frozen?: boolean },
+    payload: { currentPrice?: number; frozen?: boolean },
   ): Promise<StockHoldingDetail> {
     return apiClient
       .patch<StockHoldingDetail>(`/wallets/${walletId}/stock-holdings/${holdingId}`, payload)
@@ -229,7 +227,7 @@ export const holdingsApi = {
   updateCryptoHolding(
     walletId: string,
     holdingId: string,
-    payload: { typeId?: string; currentPrice?: number; frozen?: boolean },
+    payload: { currentPrice?: number; frozen?: boolean },
   ): Promise<CryptoHoldingDetail> {
     return apiClient
       .patch<CryptoHoldingDetail>(`/wallets/${walletId}/crypto-holdings/${holdingId}`, payload)
@@ -280,28 +278,10 @@ export const holdingsApi = {
   updateFundHolding(
     walletId: string,
     holdingId: string,
-    payload: {
-      typeId?: string
-      currentValue?: number
-      administrationFeeRate?: number
-      performanceFeeRate?: number
-      frozen?: boolean
-    },
+    payload: { currentValue?: number; frozen?: boolean },
   ): Promise<FundHoldingDetail> {
     return apiClient
       .patch<FundHoldingDetail>(`/wallets/${walletId}/fund-holdings/${holdingId}`, payload)
-      .then((r) => r.data)
-  },
-
-  updateFundMaturityDate(
-    walletId: string,
-    holdingId: string,
-    maturityDate: string | null,
-  ): Promise<FundHoldingDetail> {
-    return apiClient
-      .put<FundHoldingDetail>(`/wallets/${walletId}/fund-holdings/${holdingId}/maturity-date`, {
-        maturityDate,
-      })
       .then((r) => r.data)
   },
 
