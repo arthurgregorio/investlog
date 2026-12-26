@@ -14,12 +14,15 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Clock
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 private const val PERCENTAGE_SCALE = 10
 private val HUNDRED = BigDecimal("100")
+private val SAO_PAULO: ZoneId = ZoneId.of("America/Sao_Paulo")
 
 @Service
 @Transactional(readOnly = true)
@@ -27,6 +30,7 @@ class WalletDetailService(
     private val currentUserProvider: CurrentUserProvider,
     private val walletRepository: WalletRepository,
     private val walletDetailRepository: WalletDetailRepository,
+    private val clock: Clock,
 ) {
 
     fun findDetail(externalId: UUID): WalletDetailResponse {
@@ -45,10 +49,12 @@ class WalletDetailService(
         val positionsValue = holdings.fold(BigDecimal.ZERO) { total, holding ->
             total + (holding.currentValue ?: BigDecimal.ZERO)
         }
-        val gain = positionsValue - totalInvested
+        val pricedHoldings = holdings.filter { holding -> holding.currentValue != null }
+        val pricedCost = pricedHoldings.fold(BigDecimal.ZERO) { total, holding -> total + holding.costBasis }
+        val gain = if (holdings.isNotEmpty() && pricedHoldings.isEmpty()) null else positionsValue - pricedCost
 
-        val performers = holdings
-            .filter { holding -> holding.currentValue != null && holding.costBasis.signum() != 0 }
+        val performers = pricedHoldings
+            .filter { holding -> holding.costBasis.signum() != 0 }
             .sortedBy { holding -> gainPercentageOf(holding) }
 
         val largestHolding = holdings.maxByOrNull { holding -> holding.currentValue ?: BigDecimal.ZERO }
@@ -62,7 +68,7 @@ class WalletDetailService(
             cash = wallet.cash,
             totalInvested = totalInvested,
             gain = gain,
-            gainPct = percentageOf(gain, totalInvested),
+            gainPct = gain?.let { percentageOf(it, pricedCost) },
             series = snapshots,
             dayChange = changeOver(snapshots, 1),
             weekChange = changeOver(snapshots, 7),
@@ -86,7 +92,7 @@ class WalletDetailService(
             lastTransactionName = mostRecent?.investmentName,
             lastTransactionAmount = mostRecent?.amount,
             transactionCount = transactions.size,
-            walletAgeInDays = earliestDate?.let { ChronoUnit.DAYS.between(it, LocalDate.now()) },
+            walletAgeInDays = earliestDate?.let { ChronoUnit.DAYS.between(it, LocalDate.ofInstant(clock.instant(), SAO_PAULO)) },
             investmentCount = investmentCount,
         )
     }

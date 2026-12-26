@@ -3,6 +3,7 @@ package br.com.investlog.server.walletdetail
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
+import br.com.investlog.server.shared.security.MutableClock
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
@@ -12,11 +13,17 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Primary
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.test.Test
 
@@ -69,7 +76,7 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
         ticker: String,
         quantity: String,
         price: String,
-        currentPrice: String,
+        currentPrice: String?,
         lotDate: String,
         targetWalletId: UUID = walletId,
     ): UUID =
@@ -82,7 +89,7 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
                   "typeId":"$stockTypeId",
                   "ticker":"$ticker",
                   "name":"Holding $ticker",
-                  "currentPrice":$currentPrice,
+                  ${currentPrice?.let { "\"currentPrice\":$it," }.orEmpty()}
                   "lot":{"lotDate":"$lotDate","quantity":$quantity,"price":$price}
                 }
                 """.trimIndent()
@@ -268,5 +275,62 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
             .jsonPath("$.worstPerformer.ticker").isEqualTo("ITUB4")
             .jsonPath("$.largestHoldingName").isEqualTo("Holding ITUB4")
             .jsonPath("$.activity.investmentCount").isEqualTo(1)
+    }
+
+    @Test
+    @Order(11)
+    fun `a holding without a price is left out of the gain and of the performers`() {
+        val partlyPricedWalletId = createWallet("Partly Priced Wallet")
+        createStockHolding("WEGE3", "10", "30.00", "33.00", "2024-01-15", partlyPricedWalletId)
+        createStockHolding("MGLU3", "10", "50.00", null, "2024-01-15", partlyPricedWalletId)
+
+        restTestClient.get()
+            .uri("/private/v1/wallets/$partlyPricedWalletId/detail")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$.totalInvested").isEqualTo(800.0)
+            .jsonPath("$.currentValue").isEqualTo(330.0)
+            .jsonPath("$.gain").isEqualTo(30.0)
+            .jsonPath("$.gainPct").isEqualTo(10.0)
+            .jsonPath("$.bestPerformer.ticker").isEqualTo("WEGE3")
+            .jsonPath("$.worstPerformer.ticker").isEqualTo("WEGE3")
+    }
+
+    @Test
+    @Order(12)
+    fun `a wallet where no holding has a price has no gain`() {
+        val unpricedWalletId = createWallet("Unpriced Wallet")
+        createStockHolding("RENT3", "10", "50.00", null, "2024-01-15", unpricedWalletId)
+
+        restTestClient.get()
+            .uri("/private/v1/wallets/$unpricedWalletId/detail")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$.gain").doesNotExist()
+            .jsonPath("$.gainPct").doesNotExist()
+            .jsonPath("$.worstPerformer").doesNotExist()
+    }
+
+    @Test
+    @Order(13)
+    fun `the wallet's age is counted up to today in Sao Paulo`() {
+        val expectedAge = ChronoUnit.DAYS.between(LocalDate.of(2024, 1, 15), LocalDate.of(2026, 12, 21)).toInt()
+
+        restTestClient.get()
+            .uri("/private/v1/wallets/$walletId/detail")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$.activity.walletAgeInDays").isEqualTo(expectedAge)
+    }
+
+    @TestConfiguration
+    class FixedClockConfiguration {
+
+        @Bean
+        @Primary
+        fun walletDetailTestClock(): Clock = MutableClock(Instant.parse("2026-12-22T01:30:00Z"))
     }
 }
