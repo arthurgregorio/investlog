@@ -129,6 +129,19 @@ describe('DistributeHoldingsModal', () => {
     expect(select(wrapper, 'destination-class').attributes('disabled')).toBeDefined()
   })
 
+  it('picks another strategy when the chosen one has no class left for the origin', async () => {
+    const wrapper = await mountModal()
+    await select(wrapper, 'destination-strategy').setValue('strategy-default')
+
+    await select(wrapper, 'origin-class').setValue('class-undefined')
+    await flushPromises()
+
+    const strategySelect = select(wrapper, 'destination-strategy').element as HTMLSelectElement
+    expect(optionTexts(wrapper, 'destination-strategy')).toEqual(['Longo prazo'])
+    expect(strategySelect.selectedOptions[0]?.text).toBe('Longo prazo')
+    expect(optionTexts(wrapper, 'destination-class')).toEqual(['Ações Brasil', 'Exterior'])
+  })
+
   it('puts the maturity date before the wallet of a dated fund', async () => {
     vi.mocked(strategiesApi.findClassHoldings).mockResolvedValue([
       classHolding({

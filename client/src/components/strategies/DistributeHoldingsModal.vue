@@ -54,6 +54,14 @@ const chosen = computed(() =>
 
 const valid = computed(() => !!destinationClassId.value && chosen.value.length > 0)
 
+function pickDestinationStrategy() {
+  const candidates = destinationStrategies.value
+  if (!candidates.some((strategy) => strategy.id === destinationStrategyId.value)) {
+    destinationStrategyId.value =
+      (candidates.find((strategy) => !strategy.default) ?? candidates[0])?.id ?? ''
+  }
+}
+
 function pickDestinationClass() {
   if (
     !destinationClasses.value.some((strategyClass) => strategyClass.id === destinationClassId.value)
@@ -66,6 +74,7 @@ async function loadOrigin() {
   selected.value = {}
   moveAll.value = false
   holdings.value = []
+  pickDestinationStrategy()
   pickDestinationClass()
   if (!originClassId.value) return
   loading.value = true
@@ -82,10 +91,6 @@ watch(destinationStrategyId, pickDestinationClass)
 onMounted(async () => {
   await strategiesStore.load()
   if (!originClassId.value) originClassId.value = originOptions.value[0]?.id ?? ''
-  destinationStrategyId.value =
-    destinationStrategies.value.find((strategy) => !strategy.default)?.id ??
-    destinationStrategies.value[0]?.id ??
-    ''
   await loadOrigin()
 })
 
