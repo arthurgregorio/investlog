@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import HoldingsTable from './HoldingsTable.vue'
+import { holdingsApi } from '@/api/holdings'
 import type { HoldingRow } from '@/types'
+
+vi.mock('@/api/holdings')
 
 const HoldingDrawerStub = {
   name: 'HoldingDrawer',
@@ -305,14 +308,39 @@ describe('HoldingsTable', () => {
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
   })
 
-  it('closes the drawer when its holding drops out of the rows', async () => {
+  it('follows its holding with fresh figures when a change moves it to another page', async () => {
+    vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([{ ...firstRow, gain: 10 }])
     const wrapper = mountTable()
     await openFirstRow(wrapper)
 
     await wrapper.setProps({ rows: [secondRow] })
+    await flushPromises()
+
+    expect(holdingsApi.findAllForReport).toHaveBeenCalledWith({ walletId: firstRow.walletId })
+    expect(wrapper.getComponent(HoldingDrawerStub).props('row').gain).toBe(10)
+  })
+
+  it('closes the drawer when its holding is gone from the wallet', async () => {
+    vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([])
+    const wrapper = mountTable()
+    await openFirstRow(wrapper)
+
+    await wrapper.setProps({ rows: [secondRow] })
+    await flushPromises()
 
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
     await wrapper.setProps({ rows: [firstRow, secondRow] })
+    expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
+  })
+
+  it('closes the drawer when the holding cannot be looked up', async () => {
+    vi.mocked(holdingsApi.findAllForReport).mockRejectedValue(new Error('500'))
+    const wrapper = mountTable()
+    await openFirstRow(wrapper)
+
+    await wrapper.setProps({ rows: [secondRow] })
+    await flushPromises()
+
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
   })
 
