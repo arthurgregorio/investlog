@@ -59,6 +59,34 @@ describe('router auth guard', () => {
     expect(router.currentRoute.value.name).toBe('wallets')
   })
 
+  it('shows the not found page for an unknown address', async () => {
+    vi.resetModules()
+    const auth = useAuthStore()
+    auth.session = {
+      name: 'Administrador',
+      email: 'admin@admin.com',
+      role: 'ADMIN',
+      status: 'APPROVED',
+      authProvider: 'LOCAL',
+      demoModeEnabled: false,
+    }
+
+    const { router } = await import('./index')
+    router.push('/nao-existe/nem-isto')
+    await router.isReady()
+
+    expect(router.currentRoute.value.name).toBe('not-found')
+  })
+
+  it('sends a visitor at an unknown address to /login', async () => {
+    vi.resetModules()
+    const { router } = await import('./index')
+    router.push('/nao-existe')
+    await router.isReady()
+
+    expect(router.currentRoute.value.name).toBe('login')
+  })
+
   it('redirects an approved session away from /login', async () => {
     vi.resetModules()
     const auth = useAuthStore()
