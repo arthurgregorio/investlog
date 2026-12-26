@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import DateInput from '@/components/ui/DateInput.vue'
@@ -10,6 +10,8 @@ import { useIncomeFields } from '@/composables/useIncomeFields'
 import { refusalMessage } from '@/utils/apiErrors'
 import { INCOME_TYPE_LABELS, INCOME_TYPES } from '@/utils/incomeLabels'
 import type { IncomeType, IncomeValues } from '@/types'
+
+const fieldId = useId()
 
 const props = defineProps<{
   walletId: string
@@ -97,22 +99,34 @@ async function submit() {
     <div class="fixed-grid has-2-cols">
       <div class="grid is-gap-2">
         <b-field
+          :label-for="`${fieldId}-data`"
           label="Data"
           class="cell is-col-span-2-mobile"
           :type="dateError ? 'is-danger' : ''"
           :message="dateError"
         >
-          <DateInput v-model="date" />
+          <DateInput v-model="date" :input-id="`${fieldId}-data`" />
         </b-field>
-        <b-field label="Tipo" class="cell is-col-span-2-mobile">
-          <b-select v-model="type" expanded data-testid="income-type">
+        <b-field :label-for="`${fieldId}-tipo`" label="Tipo" class="cell is-col-span-2-mobile">
+          <b-select
+            :id="`${fieldId}-tipo`"
+            v-model="type"
+            :compat-fallthrough="false"
+            expanded
+            data-testid="income-type"
+          >
             <option v-for="incomeType in INCOME_TYPES" :key="incomeType" :value="incomeType">
               {{ INCOME_TYPE_LABELS[incomeType] }}
             </option>
           </b-select>
         </b-field>
-        <b-field label="Valor bruto" class="cell is-col-span-2-mobile">
+        <b-field
+          :label-for="`${fieldId}-valor-bruto`"
+          label="Valor bruto"
+          class="cell is-col-span-2-mobile"
+        >
           <NumberInput
+            :id="`${fieldId}-valor-bruto`"
             v-model="grossAmount"
             :prefix="fmt.sym(currency)"
             placeholder="0,00"
@@ -120,12 +134,14 @@ async function submit() {
           />
         </b-field>
         <b-field
+          :label-for="`${fieldId}-impostos`"
           label="Impostos (opcional)"
           class="cell is-col-span-2-mobile"
           :type="taxError ? 'is-danger' : ''"
           :message="taxError"
         >
           <NumberInput
+            :id="`${fieldId}-impostos`"
             v-model="tax"
             :prefix="fmt.sym(currency)"
             placeholder="0,00"

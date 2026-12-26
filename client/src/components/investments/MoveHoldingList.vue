@@ -64,7 +64,9 @@ function secondLine(holding: HoldingRow): string {
         :model-value="moveAll || !!selected[holding.id]"
         :disabled="moveAll"
         @update:model-value="(checked: boolean) => emit('select', holding.id, checked)"
-      />
+      >
+        <span class="is-sr-only">{{ displayName(holding) }}</span>
+      </b-checkbox>
       <TickerBadge
         :ticker="displayName(holding)"
         :color="badgeColor(holding.ticker, holding.kind)"
@@ -84,6 +86,7 @@ function secondLine(holding: HoldingRow): string {
           mode="decimal"
           :placeholder="`Tudo (${fmt.qty(holding.quantity ?? 0)})`"
           size="is-small"
+          :aria-label="`Quantidade de ${displayName(holding)}`"
           data-testid="move-quantity"
           @update:model-value="
             (quantity: MoveQuantity) => emit('update-quantity', holding.id, quantity)

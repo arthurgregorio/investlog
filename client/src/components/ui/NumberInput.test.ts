@@ -187,4 +187,9 @@ describe('NumberInput', () => {
     expect(input.element.value).toBe('5,00')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
+
+  it('puts the id a label points at on the text field, with or without an addon', () => {
+    expect(mountInput({}, { id: 'amount' }).input.attributes('id')).toBe('amount')
+    expect(mountInput({ prefix: 'R$' }, { id: 'price' }).input.attributes('id')).toBe('price')
+  })
 })

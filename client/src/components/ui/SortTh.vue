@@ -13,20 +13,40 @@ const props = withDefaults(
 const emit = defineEmits<{ toggle: [string] }>()
 
 const isActive = computed(() => props.activeKey === props.sortKey)
+const ariaSort = computed(() => {
+  if (!isActive.value) return undefined
+  return props.direction === 'asc' ? 'ascending' : 'descending'
+})
 </script>
 
 <template>
   <th
     :class="align === 'right' ? 'c-num has-text-right sort-th' : 'sort-th'"
+    :aria-sort="ariaSort"
     @click="emit('toggle', sortKey)"
   >
-    <span class="sort-th-inner">
-      <slot />
-      <b-icon
-        :icon="isActive && direction === 'asc' ? 'chevron-up' : 'chevron-down'"
-        size="is-small"
-        :class="isActive ? 'sort-icon-active' : 'sort-icon-idle'"
-      />
-    </span>
+    <button type="button" class="sort-th-button">
+      <span class="sort-th-inner">
+        <slot />
+        <b-icon
+          :icon="isActive && direction === 'asc' ? 'chevron-up' : 'chevron-down'"
+          size="is-small"
+          :class="isActive ? 'sort-icon-active' : 'sort-icon-idle'"
+        />
+      </span>
+    </button>
   </th>
 </template>
+
+<style scoped>
+.sort-th-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+</style>

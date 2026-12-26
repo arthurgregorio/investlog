@@ -84,4 +84,14 @@ describe('DateInput', () => {
     expect(wrapper.emitted('update:modelValue')).toEqual([[null]])
     wrapper.unmount()
   })
+
+  it('gives its text field the id a label points at', () => {
+    const wrapper = mount(DateInput, {
+      props: { modelValue: null, inputId: 'purchase-date' },
+      attachTo: document.body,
+    })
+
+    expect(wrapper.get('input').attributes('id')).toBe('purchase-date')
+    wrapper.unmount()
+  })
 })

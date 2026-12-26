@@ -191,4 +191,14 @@ describe('CreateWalletModal', () => {
     expect(wrapper.emitted('close')).toHaveLength(1)
     expect(walletsApi.create).not.toHaveBeenCalled()
   })
+
+  it('ties each label to its field', () => {
+    const wrapper = mountModal()
+
+    const fields = wrapper
+      .findAll('label.label[for]')
+      .map((label) => document.getElementById(label.attributes('for')!)?.tagName)
+
+    expect(fields).toEqual(['INPUT', 'SELECT'])
+  })
 })

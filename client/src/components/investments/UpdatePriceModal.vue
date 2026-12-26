@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { holdingsApi } from '@/api/holdings'
 import { fmt } from '@/composables/useFormat'
 import type { WalletKind } from '@/types'
+
+const fieldId = useId()
 
 const props = defineProps<{
   holdingId: string
@@ -85,8 +87,13 @@ async function submit() {
   >
     <div class="fixed-grid has-2-cols">
       <div class="grid is-gap-2">
-        <b-field :label="isFund ? 'Valor atual' : 'Preço atual'" class="cell is-col-span-2">
+        <b-field
+          :label-for="`${fieldId}-price-input`"
+          :label="isFund ? 'Valor atual' : 'Preço atual'"
+          class="cell is-col-span-2"
+        >
           <NumberInput
+            :id="`${fieldId}-price-input`"
             v-model="priceInput"
             :mode="kind === 'CRYPTO' ? 'decimal' : 'cents'"
             :prefix="sym"
@@ -94,11 +101,27 @@ async function submit() {
           />
         </b-field>
         <template v-if="isFund">
-          <b-field label="Taxa de administração (% a.a.)" class="cell is-col-span-2-mobile">
-            <NumberInput v-model="administrationFeeRateInput" placeholder="0,00" />
+          <b-field
+            :label-for="`${fieldId}-taxa-de-administracao`"
+            label="Taxa de administração (% a.a.)"
+            class="cell is-col-span-2-mobile"
+          >
+            <NumberInput
+              :id="`${fieldId}-taxa-de-administracao`"
+              v-model="administrationFeeRateInput"
+              placeholder="0,00"
+            />
           </b-field>
-          <b-field label="Taxa de performance (%)" class="cell is-col-span-2-mobile">
-            <NumberInput v-model="performanceFeeRateInput" placeholder="0,00" />
+          <b-field
+            :label-for="`${fieldId}-taxa-de-performance`"
+            label="Taxa de performance (%)"
+            class="cell is-col-span-2-mobile"
+          >
+            <NumberInput
+              :id="`${fieldId}-taxa-de-performance`"
+              v-model="performanceFeeRateInput"
+              placeholder="0,00"
+            />
           </b-field>
         </template>
       </div>

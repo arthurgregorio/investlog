@@ -188,6 +188,8 @@ about client-side gating as if it were access control.
 
 ## Buefy/Bulma gotchas
 
+- **Every `b-field` label is paired with its input**: `:label-for` on the field and the same id on the control, built from one `const fieldId = useId()` per component. Buefy puts `id` on the wrapper of `b-input` and `b-select`, so those also need `:compat-fallthrough="false"`; `NumberInput` handles that itself and `DateInput` takes `input-id`. A radio or checkbox group has no single input, so it takes `role` and `aria-label` instead. An icon-only button and a checkbox without visible text need a name (`aria-label`, or an `is-sr-only` span inside the checkbox).
+
 - **Never write a global `.button { }` rule in `styles.css`.** Bulma 1.x button types
   (`is-success`, `is-danger`, etc.) set `--bulma-button-h/s/l` HSL variables that modifiers like
   `is-outlined` consume to compute colors. A global override with static values fights this
