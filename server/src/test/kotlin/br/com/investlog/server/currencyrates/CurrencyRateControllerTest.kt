@@ -31,14 +31,12 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.page.totalElements").isEqualTo(2)
             .jsonPath("$.content[0].currencyCode").isEqualTo("BRL")
-            .jsonPath("$.content[0].isBase").isEqualTo(true)
             .jsonPath("$.content[1].currencyCode").isEqualTo("USD")
-            .jsonPath("$.content[1].isBase").isEqualTo(false)
     }
 
     @Test
     @Order(2)
-    fun `updates an existing rate without changing the base currency`() {
+    fun `updates an existing rate`() {
 
         val response = restTestClient.put()
             .uri("/private/v1/currency-rates/USD")
@@ -50,40 +48,37 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
             .responseBody
 
         assertEquals(0, response?.rate?.compareTo(BigDecimal("5.50")))
-        assertEquals(false, response?.isBase)
     }
 
     @Test
     @Order(3)
-    fun `switches the base currency in the same transaction`() {
-
-        val response = restTestClient.put()
-            .uri("/private/v1/currency-rates/USD")
+    fun `refuses a rate for the base currency with 400 and keeps it at 1`() {
+        restTestClient.put()
+            .uri("/private/v1/currency-rates/BRL")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"rate":5.60,"isBase":true}""")
+            .body("""{"rate":5.60}""")
             .exchange()
-            .expectStatus().isOk()
-            .returnResult<CurrencyRateResponse>()
-            .responseBody
+            .expectStatus().isBadRequest()
+            .expectBody()
+            .jsonPath("$.detail").isEqualTo("A moeda base não tem taxa de conversão.")
 
-        assertEquals(true, response?.isBase)
-
-        restTestClient.get()
+        val response = restTestClient.get()
             .uri("/private/v1/currency-rates")
             .exchange()
             .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.content[0].currencyCode").isEqualTo("BRL")
-            .jsonPath("$.content[0].isBase").isEqualTo(false)
-            .jsonPath("$.content[1].currencyCode").isEqualTo("USD")
-            .jsonPath("$.content[1].isBase").isEqualTo(true)
+            .returnResult<Map<String, Any?>>()
+            .responseBody
+
+        val content = response?.get("content") as List<*>
+        val baseRate = content.map { it as Map<*, *> }.single { it["currencyCode"] == "BRL" }["rate"]
+        assertEquals(0, BigDecimal(baseRate.toString()).compareTo(BigDecimal.ONE))
     }
 
     @Test
     @Order(5)
     fun `rejects a non-positive rate with 400`() {
         restTestClient.put()
-            .uri("/private/v1/currency-rates/BRL")
+            .uri("/private/v1/currency-rates/USD")
             .contentType(MediaType.APPLICATION_JSON)
             .body("""{"rate":0}""")
             .exchange()
@@ -114,7 +109,7 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
         val cookie = registerApproveAndLogin("currency-rates-writer@example.com", "Senha123")
 
         restTestClient.put()
-            .uri("/private/v1/currency-rates/BRL")
+            .uri("/private/v1/currency-rates/USD")
             .header("Cookie", cookie)
             .contentType(MediaType.APPLICATION_JSON)
             .body("""{"rate":1}""")

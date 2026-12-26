@@ -16,3 +16,5 @@ enum class CurrencyCode(@JsonValue val text: String) {
                 ?: throw IllegalArgumentException("Código de moeda inválido [$text]")
     }
 }
+
+val BASE_CURRENCY = CurrencyCode.BRL
