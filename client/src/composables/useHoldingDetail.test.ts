@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
 import { useHoldingDetail } from './useHoldingDetail'
+import { useTypeLabelsStore } from '@/stores/typeLabels'
 import { holdingsApi } from '@/api/holdings'
 import { incomeApi } from '@/api/income'
 import { resultsApi } from '@/api/results'
@@ -257,6 +259,7 @@ function lastConfirm() {
 
 describe('useHoldingDetail', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
     vi.clearAllMocks()
   })
 
@@ -292,8 +295,11 @@ describe('useHoldingDetail', () => {
       kindCase.setFrozen.mockResolvedValue(kindCase.detail)
       const { holding, onChanged } = setup(kindCase.row)
 
+      const invalidate = vi.spyOn(useTypeLabelsStore(), 'invalidate')
+
       await holding.toggleFrozen()
 
+      expect(invalidate).toHaveBeenCalledOnce()
       expect(kindCase.setFrozen).toHaveBeenCalledWith(kindCase.row.walletId, kindCase.row.id, {
         frozen: true,
       })

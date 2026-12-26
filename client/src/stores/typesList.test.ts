@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useTypesListStore } from './typesList'
+import { useTypeLabelsStore } from './typeLabels'
 import { assetTypesApi } from '@/api/assetTypes'
 import type { HoldingType } from '@/types'
 
@@ -133,6 +134,7 @@ describe('typesList store', () => {
     const updated: HoldingType = { ...stockType, name: 'Ações', kinds: ['STOCKS', 'FUNDS'] }
     vi.mocked(assetTypesApi.updateHoldingType).mockResolvedValue(updated)
 
+    const invalidate = vi.spyOn(useTypeLabelsStore(), 'invalidate')
     const store = useTypesListStore()
     await store.load()
     await store.updateHoldingType(stockType.id, 'Ações', ['STOCKS', 'FUNDS'])
@@ -142,18 +144,21 @@ describe('typesList store', () => {
       'FUNDS',
     ])
     expect(store.holdingTypes).toEqual([updated, fundType])
+    expect(invalidate).toHaveBeenCalledOnce()
   })
 
   it('removeHoldingType drops the type from the list', async () => {
     vi.mocked(assetTypesApi.findAllHoldingTypes).mockResolvedValue([stockType, fundType])
     vi.mocked(assetTypesApi.removeHoldingType).mockResolvedValue(undefined)
 
+    const invalidate = vi.spyOn(useTypeLabelsStore(), 'invalidate')
     const store = useTypesListStore()
     await store.load()
     await store.removeHoldingType(stockType.id)
 
     expect(assetTypesApi.removeHoldingType).toHaveBeenCalledWith(stockType.id)
     expect(store.holdingTypes).toEqual([fundType])
+    expect(invalidate).toHaveBeenCalledOnce()
   })
 
   it('leaves the list untouched when a create, update or remove fails', async () => {

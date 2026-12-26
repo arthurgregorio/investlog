@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { profileApi } from '@/api/profile'
 import { useLazyResource } from '@/composables/useLazyResource'
+import { useProfileStore } from '@/stores/profile'
 import { useRatesStore } from '@/stores/rates'
 
 export const useCurrencyStore = defineStore('currency', () => {
@@ -14,13 +15,19 @@ export const useCurrencyStore = defineStore('currency', () => {
     set: hydrate,
     reset,
   } = useLazyResource(
-    async () => (await profileApi.getProfile()).preferredCurrency,
+    async () => {
+      const profileStore = useProfileStore()
+      await profileStore.load()
+      if (!profileStore.profile) throw profileStore.error
+      return profileStore.profile.preferredCurrency
+    },
     () => 'BRL',
   )
 
   async function setDisplayCurrency(currencyCode: string) {
     if (currencyCode === displayCurrency.value) return
     const profile = await profileApi.updateProfile({ preferredCurrency: currencyCode })
+    useProfileStore().set(profile)
     hydrate(profile.preferredCurrency)
   }
 

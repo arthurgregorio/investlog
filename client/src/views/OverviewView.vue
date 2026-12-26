@@ -20,7 +20,7 @@ const router = useRouter()
 const { openCreateWallet } = useModals()
 
 onMounted(() => {
-  Promise.all([overviewStore.refresh(), walletsStore.load()])
+  Promise.all([overviewStore.revalidate(), walletsStore.load()])
 })
 
 const summary = computed(() => overviewStore.summary)
@@ -36,6 +36,8 @@ const hasNothing = computed(
     overviewStore.series.length === 0,
 )
 
+const awaitingSeries = computed(() => overviewStore.loading && overviewStore.series.length === 0)
+
 function gotoType(kind: WalletKind) {
   router.push({ name: 'investments', query: { filter: kind } })
 }
@@ -50,7 +52,7 @@ function gotoType(kind: WalletKind) {
       description="Quanto você colocou, quanto rendeu e onde está o seu dinheiro"
     />
 
-    <template v-if="summary">
+    <template v-if="summary && !awaitingSeries">
       <EmptyState
         v-if="hasNothing"
         icon="chart-areaspline"

@@ -8,6 +8,7 @@ import { useHoldingsListStore } from './holdingsList'
 import { useMailSettingsStore } from './mailSettings'
 import { useNotificationPreferencesStore } from './notificationPreferences'
 import { useOverviewStore } from './overview'
+import { useProfileStore } from './profile'
 import { useRatesStore } from './rates'
 import { useReinvestmentsStore } from './reinvestments'
 import { useResultsStore } from './results'
@@ -64,6 +65,12 @@ const storeCases: StoreCase[] = [
     useStore: useOverviewStore,
     seed: { summary: { totalGain: 10 }, series: [{ month: '2026-01' }], loaded: true },
     initial: { summary: null, series: [], loaded: false, loading: false },
+  },
+  {
+    name: 'profile',
+    useStore: useProfileStore,
+    seed: { profile: { name: 'Arthur' }, loaded: true },
+    initial: { profile: null, loaded: false },
   },
   {
     name: 'walletDetail',

@@ -220,7 +220,9 @@ async function mountView(options: MountOptions = {}) {
   router.push(`/investments${options.query ?? ''}`)
   await router.isReady()
 
-  const pinia = createTestingPinia()
+  const pinia = createTestingPinia({
+    stubActions: (_actionName, store) => store.$id !== 'typeLabels',
+  })
   vi.mocked(useCurrencyStore().convert).mockImplementation((amount) => amount)
   useAuthStore().session = {
     name: 'Admin',
@@ -589,12 +591,12 @@ describe('InvestmentsView', () => {
 
     it('refreshes the summary when it mounts and after the holdings change', async () => {
       const { wrapper } = await mountView({ rows: [stockRow] })
-      expect(useOverviewStore().refresh).toHaveBeenCalledTimes(1)
+      expect(useOverviewStore().revalidateSummary).toHaveBeenCalledTimes(1)
 
       wrapper.getComponent({ name: 'HoldingsTable' }).vm.$emit('position-added')
       await flushPromises()
 
-      expect(useOverviewStore().refresh).toHaveBeenCalledTimes(2)
+      expect(useOverviewStore().refresh).toHaveBeenCalledTimes(1)
       expect(useHoldingsListStore().refresh).toHaveBeenCalledTimes(1)
     })
 
@@ -1466,14 +1468,32 @@ describe('InvestmentsView', () => {
       expect(drawerOpen()).toBe(true)
     })
 
-    it('reloads the held types after a position changes', async () => {
+    it('reloads the held types after a holding is removed', async () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
-      vi.mocked(holdingsApi.deleteStockLot).mockResolvedValue(undefined)
+      vi.mocked(holdingsApi.deleteStockHolding).mockResolvedValue(undefined)
       const { wrapper } = await mountView({ query: '?filter=STOCKS', rows: [stockRow] })
       await bodyRows(wrapper)[0].trigger('click')
       await flushPromises()
       expect(typeLabels(wrapper)).toEqual(['Ação PN', 'FII'])
       vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([stockRow])
+
+      document.body
+        .querySelector<HTMLElement>('[data-testid="holding-remove"]')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await flushPromises()
+      dialogButton('Remover').click()
+      await flushPromises()
+
+      expect(typeLabels(wrapper)).toEqual(['Ação PN'])
+    })
+
+    it('keeps the held types after a lot is removed', async () => {
+      vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
+      vi.mocked(holdingsApi.deleteStockLot).mockResolvedValue(undefined)
+      const { wrapper } = await mountView({ query: '?filter=STOCKS', rows: [stockRow] })
+      await bodyRows(wrapper)[0].trigger('click')
+      await flushPromises()
+      vi.mocked(holdingsApi.findAllForReport).mockClear()
 
       document.body
         .querySelector<HTMLElement>('[data-testid="ledger-delete"]')!
@@ -1482,7 +1502,8 @@ describe('InvestmentsView', () => {
       dialogButton('Remover').click()
       await flushPromises()
 
-      expect(typeLabels(wrapper)).toEqual(['Ação PN'])
+      expect(holdingsApi.deleteStockLot).toHaveBeenCalled()
+      expect(holdingsApi.findAllForReport).not.toHaveBeenCalled()
     })
 
     it('opens the purchase modal from the row without opening the drawer', async () => {
