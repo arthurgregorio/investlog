@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useToast } from 'buefy'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { useStrategiesStore } from '@/stores/strategies'
@@ -53,7 +53,7 @@ function resetDraft() {
     : [blankClass()]
 }
 
-watch(() => props.strategy, resetDraft, { immediate: true })
+watch(() => props.strategy.id, resetDraft, { immediate: true })
 
 const savedClasses = computed(
   () => new Map(props.strategy.classes.map((strategyClass) => [strategyClass.id, strategyClass])),
@@ -103,18 +103,20 @@ function toggleFromRow(event: MouseEvent, classId?: string) {
 async function save() {
   if (!canSave.value) return
   saving.value = true
+  const strategyId = props.strategy.id
+  const newName = name.value.trim()
+  const payload = classes.value.map((strategyClass) => ({
+    id: strategyClass.id,
+    name: strategyClass.name.trim(),
+    targetPercentage: Number(strategyClass.targetPercentage),
+  }))
   try {
-    if (name.value.trim() !== props.strategy.name) {
-      await strategiesStore.rename(props.strategy.id, name.value.trim())
+    if (newName !== props.strategy.name) {
+      await strategiesStore.rename(strategyId, newName)
     }
-    await strategiesStore.saveClasses(
-      props.strategy.id,
-      classes.value.map((strategyClass) => ({
-        id: strategyClass.id,
-        name: strategyClass.name.trim(),
-        targetPercentage: Number(strategyClass.targetPercentage),
-      })),
-    )
+    await strategiesStore.saveClasses(strategyId, payload)
+    await nextTick()
+    if (props.strategy.id === strategyId) resetDraft()
     toast.open({ message: 'Estratégia salva.', type: 'is-success' })
   } finally {
     saving.value = false

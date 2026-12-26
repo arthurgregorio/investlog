@@ -59,8 +59,8 @@ Pinia has one rule that decides itself:
 
 `createTestingPinia()` stubs every action by default, which is what a component test wants — the
 actions become spies to assert on and no API call escapes. Pass `{ stubActions: false }` only when
-the component's behaviour under test *is* the real action running (`TrustedDevicesModal.test.ts`
-and `LoginView.test.ts` are the two cases).
+the component's behaviour under test *is* the real action running (`TrustedDevicesModal.test.ts`,
+`LoginView.test.ts` and `StrategyClassesEditor.test.ts` are the cases).
 
 Assert on rendered output, emitted events and user interactions — never on `wrapper.vm` or private
 methods, which couple the test to the implementation and break on refactor. No snapshot-only tests:
