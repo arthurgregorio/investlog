@@ -202,7 +202,6 @@ describe('GoalChart', () => {
 
     expect(scale.ticks.map((tick) => options.scales.x.ticks.callback(tick.value))).toEqual([
       'set/26',
-      'out/26',
       'nov/26',
       'dez/26',
     ])

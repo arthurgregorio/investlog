@@ -19,7 +19,7 @@ Chart.register(LineController, LineElement, PointElement, LinearScale, Filler, T
 
 const MAX_X_LABELS = 6
 const Y_TICK_COUNT = 5
-const DAYS_PER_X_LABEL = 30
+const DAYS_PER_X_LABEL = 31
 const LONE_POINT_OVERFLOW = 6
 const PADDING_SHARE = 0.1
 
