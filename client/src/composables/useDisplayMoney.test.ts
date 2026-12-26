@@ -9,8 +9,8 @@ describe('useDisplayMoney', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     useRatesStore().rates = [
-      { currencyCode: 'BRL', rate: 1, isBase: true },
-      { currencyCode: 'USD', rate: 5, isBase: false },
+      { currencyCode: 'BRL', rate: 1 },
+      { currencyCode: 'USD', rate: 5 },
     ]
   })
 

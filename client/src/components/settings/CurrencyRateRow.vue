@@ -3,8 +3,9 @@ import { ref } from 'vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { fmt } from '@/composables/useFormat'
 import type { CurrencyRate } from '@/types'
+import { BASE_CURRENCY } from '@/utils/baseCurrency'
 
-defineProps<{ rate: CurrencyRate; baseCurrency: string }>()
+defineProps<{ rate: CurrencyRate }>()
 
 const emit = defineEmits<{ commit: [rate: number] }>()
 
@@ -24,13 +25,13 @@ function commit() {
       <span class="cur-chip lg">{{ rate.currencyCode }}</span>
       <span class="rate-symbol">{{ fmt.sym(rate.currencyCode) }}</span>
     </div>
-    <span v-if="rate.isBase" class="rate-base">Moeda base · 1,00</span>
+    <span v-if="rate.currencyCode === BASE_CURRENCY" class="rate-base">Moeda base · 1,00</span>
     <label v-else class="rate-input">
       <span>1 {{ rate.currencyCode }} =</span>
       <NumberInput
         :model-value="draft ?? rate.rate"
         mode="decimal"
-        :prefix="fmt.sym(baseCurrency)"
+        :prefix="fmt.sym(BASE_CURRENCY)"
         @update:model-value="draft = $event"
         @blur="commit"
       />

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { crossRate } from './crossRate'
 
 const rates = [
-  { currencyCode: 'BRL', rate: 1, isBase: true },
-  { currencyCode: 'USD', rate: 5.18, isBase: false },
+  { currencyCode: 'BRL', rate: 1 },
+  { currencyCode: 'USD', rate: 5.18 },
 ]
 
 describe('crossRate', () => {

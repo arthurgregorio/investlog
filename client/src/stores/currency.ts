@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { profileApi } from '@/api/profile'
 import { useRatesStore } from '@/stores/rates'
+import { BASE_CURRENCY } from '@/utils/baseCurrency'
 
 export const useCurrencyStore = defineStore('currency', () => {
   const ratesStore = useRatesStore()
@@ -33,7 +34,7 @@ export const useCurrencyStore = defineStore('currency', () => {
   }
 
   function rateToAnchor(currencyCode: string): number {
-    if (currencyCode === ratesStore.baseCurrency) return 1
+    if (currencyCode === BASE_CURRENCY) return 1
     return ratesStore.rates.find((rate) => rate.currencyCode === currencyCode)?.rate ?? 1
   }
 

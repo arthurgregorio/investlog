@@ -118,7 +118,6 @@ export type HoldingType = AssetType & { kinds: WalletKind[] }
 export interface CurrencyRate {
   currencyCode: string
   rate: number
-  isBase: boolean
 }
 
 export interface LotDetail {
