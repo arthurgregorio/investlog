@@ -3,7 +3,6 @@ name: investlog
 # Single-file orchestration for the full InvestLog stack, built from source.
 # Build the images first with ./build.sh (or build.ps1), then: docker compose up -d
 # The app is served at http://localhost:${WEB_PORT:-8081}
-# For a no-build quick start using published images instead, see the root compose.yaml.
 
 services:
 

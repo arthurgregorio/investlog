@@ -7,8 +7,13 @@ A self-hosted logbook for your investments. Record wallets of stocks and FIIs, c
 
 ## Quick start
 
+InvestLog runs from images you build from source. You need Docker with Compose v2 and JDK 25, because the server image is built by Gradle. `main` has unreleased changes, so for a stable version check out the tag of the [latest release](https://github.com/arthurgregorio/investlog/releases/latest) before building.
+
 ```bash
+git clone https://github.com/arthurgregorio/investlog.git
+cd investlog/build-from-source
 cp example.env .env      # optional, the defaults already work
+./build.sh               # or ./build.ps1 on Windows
 docker compose up -d
 ```
 

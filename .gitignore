@@ -1,4 +1,4 @@
-# Local environment configuration (copy from .env.example)
+# Local environment configuration (copy from build-from-source/example.env)
 .env
 
 # Database backups produced by backup.sh / backup.ps1
