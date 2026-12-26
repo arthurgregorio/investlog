@@ -1489,7 +1489,7 @@ describe('InvestmentsView', () => {
       expect(typeLabels(wrapper)).toEqual(['Ação PN'])
     })
 
-    it('keeps the held types after a lot is removed', async () => {
+    it('reads the held types again after a lot is removed', async () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       vi.mocked(holdingsApi.deleteStockLot).mockResolvedValue(undefined)
       const { wrapper } = await mountView({ query: '?filter=STOCKS', rows: [stockRow] })
@@ -1504,8 +1504,7 @@ describe('InvestmentsView', () => {
       dialogButton('Remover').click()
       await flushPromises()
 
-      expect(holdingsApi.deleteStockLot).toHaveBeenCalled()
-      expect(holdingsApi.findAllForReport).not.toHaveBeenCalled()
+      expect(holdingsApi.findAllForReport).toHaveBeenCalledOnce()
     })
 
     it('opens the purchase modal from the row without opening the drawer', async () => {

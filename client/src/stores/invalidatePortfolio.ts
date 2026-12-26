@@ -5,6 +5,7 @@ import { useOverviewStore } from '@/stores/overview'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
 import { useResultsStore } from '@/stores/results'
 import { useStrategiesStore } from '@/stores/strategies'
+import { useTypeLabelsStore } from '@/stores/typeLabels'
 import { useTypesListStore } from '@/stores/typesList'
 import { useWalletDetailStore } from '@/stores/walletDetail'
 import { useWalletLedgerStore } from '@/stores/walletLedger'
@@ -33,6 +34,7 @@ export function invalidatePortfolio() {
     useReinvestmentsStore(),
     useStrategiesStore(),
     useTypesListStore(),
+    useTypeLabelsStore(),
   ]
   storesDerivedFromHoldings.forEach((store) => store.invalidate())
   reloadScreen()

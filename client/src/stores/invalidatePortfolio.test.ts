@@ -12,6 +12,7 @@ import { useOverviewStore } from './overview'
 import { useReinvestmentsStore } from './reinvestments'
 import { useResultsStore } from './results'
 import { useStrategiesStore } from './strategies'
+import { useTypeLabelsStore } from './typeLabels'
 import { useTypesListStore } from './typesList'
 import { useWalletDetailStore } from './walletDetail'
 import { useWalletLedgerStore } from './walletLedger'
@@ -28,6 +29,7 @@ const derivedStores = [
   useReinvestmentsStore,
   useStrategiesStore,
   useTypesListStore,
+  useTypeLabelsStore,
 ]
 
 describe('invalidatePortfolio', () => {

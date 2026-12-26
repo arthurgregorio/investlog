@@ -168,11 +168,6 @@ reloadWhenPortfolioChanges(() =>
     loadTypeOptions(),
   ]),
 )
-
-function onHeldTypesChanged() {
-  typeLabelsStore.invalidate()
-  invalidatePortfolio()
-}
 </script>
 
 <template>
@@ -260,9 +255,8 @@ function onHeldTypesChanged() {
           :sort-direction="sortDirection"
           @sort="filters.toggleSort"
           @page-change="filters.reload"
-          @holding-changed="onHeldTypesChanged"
           @position-added="invalidatePortfolio"
-          @relocated="onHeldTypesChanged"
+          @relocated="invalidatePortfolio"
         />
       </Card>
     </div>

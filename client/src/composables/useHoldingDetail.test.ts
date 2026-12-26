@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { useHoldingDetail } from './useHoldingDetail'
-import { useTypeLabelsStore } from '@/stores/typeLabels'
 import { holdingsApi } from '@/api/holdings'
 import { incomeApi } from '@/api/income'
 import { resultsApi } from '@/api/results'
@@ -294,11 +293,8 @@ describe('useHoldingDetail', () => {
       kindCase.setFrozen.mockResolvedValue(kindCase.detail)
       const { holding, onChanged } = setup(kindCase.row)
 
-      const invalidate = vi.spyOn(useTypeLabelsStore(), 'invalidate')
-
       await holding.toggleFrozen()
 
-      expect(invalidate).toHaveBeenCalledOnce()
       expect(kindCase.setFrozen).toHaveBeenCalledWith(kindCase.row.walletId, kindCase.row.id, {
         frozen: true,
       })
@@ -326,7 +322,7 @@ describe('useHoldingDetail', () => {
         expect(other).not.toHaveBeenCalled()
       }
       expect(onRemoved).toHaveBeenCalledTimes(1)
-      expect(onChanged).not.toHaveBeenCalled()
+      expect(onChanged).toHaveBeenCalledTimes(1)
       expect(toastOpen).not.toHaveBeenCalled()
     })
 
@@ -441,6 +437,17 @@ describe('useHoldingDetail', () => {
       message: 'Investimento descongelado.',
       type: 'is-success',
     })
+  })
+
+  it('reports the change even when the detail cannot be read back', async () => {
+    vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue(stockDetail)
+    vi.mocked(holdingsApi.getStockHolding).mockRejectedValue(new Error('500'))
+    vi.mocked(holdingsApi.getStockLedger).mockResolvedValue(sliceOf([]))
+    const { holding, onChanged } = setup(stockRow)
+
+    await expect(holding.toggleFrozen()).rejects.toThrow('500')
+
+    expect(onChanged).toHaveBeenCalledTimes(1)
   })
 
   it('reports nothing when freezing is rejected', async () => {

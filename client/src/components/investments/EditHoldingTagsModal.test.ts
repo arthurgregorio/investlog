@@ -5,7 +5,6 @@ import EditHoldingTagsModal from './EditHoldingTagsModal.vue'
 import { holdingsApi } from '@/api/holdings'
 import { useTypesListStore } from '@/stores/typesList'
 import { useStrategiesStore } from '@/stores/strategies'
-import { useTypeLabelsStore } from '@/stores/typeLabels'
 import { defaultStrategy, strategy } from '@/test/strategyFixtures'
 import type {
   CryptoHoldingDetail,
@@ -135,7 +134,6 @@ describe('EditHoldingTagsModal', () => {
     expect(holdingsApi.updateHoldingSegment).not.toHaveBeenCalled()
     expect(document.body.textContent).toContain('Tags atualizadas.')
     expect(wrapper.emitted('updated')).toHaveLength(1)
-    expect(useTypeLabelsStore().invalidate).toHaveBeenCalled()
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 

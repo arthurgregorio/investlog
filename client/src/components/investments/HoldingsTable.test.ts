@@ -11,7 +11,7 @@ const HoldingDrawerStub = {
     row: { type: Object, required: true },
     convertToDisplayCurrency: { type: Boolean, required: true },
   },
-  emits: ['close', 'deleted', 'position-added', 'relocated'],
+  emits: ['close', 'deleted', 'relocated'],
   template: '<div data-testid="drawer">{{ row.id }}</div>',
 }
 
@@ -268,14 +268,13 @@ describe('HoldingsTable', () => {
     expect(document.activeElement).toBe(bodyRows(wrapper)[0].get('button.open-holding').element)
   })
 
-  it('closes and reports a removed holding', async () => {
+  it('closes on a removed holding', async () => {
     const wrapper = mountTable()
     await openFirstRow(wrapper)
 
     await emitFromDrawer(wrapper, 'deleted')
 
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
-    expect(wrapper.emitted('holding-changed')).toHaveLength(1)
   })
 
   it('closes and reports a relocated holding', async () => {
@@ -286,16 +285,6 @@ describe('HoldingsTable', () => {
 
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
     expect(wrapper.emitted('relocated')).toHaveLength(1)
-  })
-
-  it('keeps the drawer open and reports an added position', async () => {
-    const wrapper = mountTable()
-    await openFirstRow(wrapper)
-
-    await emitFromDrawer(wrapper, 'position-added')
-
-    expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(true)
-    expect(wrapper.emitted('position-added')).toHaveLength(1)
   })
 
   it('closes the drawer when told to from outside', async () => {

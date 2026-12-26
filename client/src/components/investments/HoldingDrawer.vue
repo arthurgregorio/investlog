@@ -18,6 +18,7 @@ import { useDisplayMoney } from '@/composables/useDisplayMoney'
 import { fmt } from '@/composables/useFormat'
 import { useHoldingDetail } from '@/composables/useHoldingDetail'
 import { useAuthStore } from '@/stores/auth'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { holdingTypeLabel } from '@/utils/holdingLabels'
 import { badgeColor } from '@/utils/walletTypes'
 import type { LedgerRow } from '@/utils/holdingLedger'
@@ -47,7 +48,6 @@ const props = defineProps<{ row: HoldingRow; convertToDisplayCurrency: boolean }
 const emit = defineEmits<{
   close: []
   deleted: []
-  positionAdded: []
   relocated: []
 }>()
 
@@ -70,7 +70,7 @@ const {
   confirmRemoveWithdrawal,
   confirmRemoveIncome,
 } = useHoldingDetail(() => props.row, {
-  onChanged: () => emit('positionAdded'),
+  onChanged: invalidatePortfolio,
   onRemoved: () => emit('deleted'),
 })
 
@@ -225,6 +225,7 @@ function editIncome(entry: LedgerRow) {
 // through the same signal a removal uses.
 async function onWithdrawn(completed: boolean) {
   if (completed) {
+    invalidatePortfolio()
     emit('deleted')
     return
   }

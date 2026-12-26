@@ -4,7 +4,6 @@ import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { holdingsApi, type LedgerPageParams } from '@/api/holdings'
 import { incomeApi } from '@/api/income'
 import { resultsApi } from '@/api/results'
-import { useTypeLabelsStore } from '@/stores/typeLabels'
 import { LEDGER_PAGE_SIZE, toLedgerRow } from '@/utils/holdingLedger'
 import type { HoldingDetail, HoldingLedgerEntry, HoldingRow, Slice, WalletKind } from '@/types'
 
@@ -98,7 +97,6 @@ export function useHoldingDetail(
 ) {
   const toast = useToast()
   const { confirm } = useConfirmDialog()
-  const typeLabelsStore = useTypeLabelsStore()
 
   const detail = ref<HoldingDetail | null>(null)
   const loading = ref(false)
@@ -176,8 +174,8 @@ export function useHoldingDetail(
   }
 
   async function refresh() {
-    await reload()
     onChanged()
+    await reload()
   }
 
   function success(message: string) {
@@ -188,7 +186,6 @@ export function useHoldingDetail(
     const { operations, walletId, id } = target()
     const frozen = !toValue(row).frozen
     await operations.setFrozen(walletId, id, frozen)
-    typeLabelsStore.invalidate()
     success(frozen ? 'Investimento congelado.' : 'Investimento descongelado.')
     await refresh()
   }
@@ -201,6 +198,7 @@ export function useHoldingDetail(
       confirmText: 'Remover',
       onConfirm: async () => {
         await operations.removeHolding(walletId, id)
+        onChanged()
         onRemoved()
       },
     })

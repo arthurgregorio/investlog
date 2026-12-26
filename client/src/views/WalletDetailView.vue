@@ -161,7 +161,6 @@ function goToWallets() {
           :cash-currency="detail.currency"
           @sort="changeSort"
           @page-change="loadHoldingsPage"
-          @holding-changed="invalidatePortfolio"
           @position-added="invalidatePortfolio"
           @relocated="onPositionsRelocated"
           @transfer-cash="transferModalOpen = true"

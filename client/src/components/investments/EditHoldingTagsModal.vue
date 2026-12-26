@@ -5,7 +5,6 @@ import AppModal from '@/components/ui/AppModal.vue'
 import { holdingsApi } from '@/api/holdings'
 import { useTypesListStore } from '@/stores/typesList'
 import { useStrategiesStore } from '@/stores/strategies'
-import { useTypeLabelsStore } from '@/stores/typeLabels'
 import type { WalletKind } from '@/types'
 
 const props = defineProps<{
@@ -22,7 +21,6 @@ const emit = defineEmits<{ updated: []; close: [] }>()
 const toast = useToast()
 const typesListStore = useTypesListStore()
 const strategiesStore = useStrategiesStore()
-const typeLabelsStore = useTypeLabelsStore()
 
 const SUBTITLES: Record<WalletKind, string> = {
   STOCKS: 'Escolha o tipo, o setor de atuação e a estratégia desta ação.',
@@ -110,7 +108,6 @@ async function submit() {
   const results = await Promise.allSettled(saves)
   submitting.value = false
   if (results.some((result) => result.status === 'fulfilled')) {
-    typeLabelsStore.invalidate()
     emit('updated')
   }
   if (results.every((result) => result.status === 'fulfilled')) {

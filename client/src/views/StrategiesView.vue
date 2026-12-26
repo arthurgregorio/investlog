@@ -68,13 +68,16 @@ function pickInitial() {
     null
 }
 
+let allocationRequest = 0
+
 async function loadAllocation(strategy: Strategy | undefined) {
+  const request = ++allocationRequest
   if (!strategy || strategy.default) {
     allocation.value = null
     return
   }
   const loaded = await strategiesApi.findAllocation(strategy.id)
-  if (selected.value?.id === loaded.strategyId) allocation.value = loaded
+  if (request === allocationRequest) allocation.value = loaded
 }
 
 watch(() => strategiesStore.strategies, pickInitial)

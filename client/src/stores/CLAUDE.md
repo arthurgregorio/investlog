@@ -23,7 +23,7 @@ Split domain stores — each loads lazily. Their load state comes from `useLazyR
 | `mailSettings` | `GET/PUT /mail-settings`, `PATCH /mail-settings/enabled` | `settings`, `loading`, `load()`, `save(request)`, `setEnabled(enabled)` |
 | `currency` | the profile store | the display-currency selector's state |
 | `profile` | `GET /profile` | `profile`, the one copy of it that the navbar and `currency` read |
-| `typeLabels` | `GET /holdings/report` | `labelsOf(kind, hideFrozen)` for `/investments`' type filter, loaded once per filter; `invalidate()` after a holding is added, removed, retagged or (un)frozen |
+| `typeLabels` | `GET /holdings/report` | `labelsOf(kind, hideFrozen)` for `/investments`' type filter, loaded once per filter; stale after any change to the portfolio (`invalidatePortfolio()`) and after a type is renamed or removed |
 | `trustedDevices` | `GET/DELETE /auth/trusted-devices` | `devices[]`, `load()`, `revoke(id)` |
 | `notificationPreferences` | `GET/PUT /profile/notifications` | `preferences` (null until loaded), `loading`, `load()` (refetches every time), `save(request)` (the whole preferences, kept from the response) |
 
