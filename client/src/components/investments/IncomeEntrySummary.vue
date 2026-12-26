@@ -25,7 +25,7 @@ const submitLabel = computed(() => {
 </script>
 
 <template>
-  <aside class="card filter-rail income-summary">
+  <aside class="card filter-rail income-summary mb-0">
     <div
       class="is-flex is-justify-content-space-between is-align-items-center px-4 py-3 is-hidden-touch"
     >

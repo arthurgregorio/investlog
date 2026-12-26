@@ -104,7 +104,7 @@ const highlights = computed<Highlight[]>(() => [
 </script>
 
 <template>
-  <Card class="mb-0">
+  <Card>
     <CardBody>
       <div class="wd-header-row">
         <div class="wd-identity">

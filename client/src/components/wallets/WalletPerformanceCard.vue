@@ -33,7 +33,7 @@ function formatFullValue(value: number) {
 </script>
 
 <template>
-  <Card class="mb-0">
+  <Card>
     <CardBody>
       <div
         class="is-flex is-flex-wrap-wrap is-align-items-flex-start is-justify-content-space-between is-gap-3 mb-4"

@@ -165,7 +165,7 @@ function openPlanner() {
           @distribute="openDistribute(strategiesStore.defaultStrategy?.classes[0]?.id)"
         />
 
-        <Card class="table-card mb-0">
+        <Card class="table-card">
           <b-tabs v-model="activeTab" class="wd-tabs" :animated="false">
             <b-tab-item
               :disabled="selected.default"

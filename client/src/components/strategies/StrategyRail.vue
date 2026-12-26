@@ -11,7 +11,7 @@ function dotColor(strategy: Strategy, index: number): string {
 </script>
 
 <template>
-  <aside class="card filter-rail">
+  <aside class="card filter-rail mb-0">
     <div class="is-flex is-justify-content-space-between is-align-items-center px-4 py-3">
       <h2 class="is-flex is-align-items-center is-gap-1 has-text-weight-bold">Estratégias</h2>
     </div>

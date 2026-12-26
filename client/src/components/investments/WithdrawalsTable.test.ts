@@ -88,9 +88,9 @@ describe('WithdrawalsTable', () => {
       'Quantidade',
       'Preço na venda',
       'Valor bruto',
-      'Custos',
+      'Taxas e impostos',
       'Valor líquido',
-      'Custo',
+      'Custo da posição',
       'Resultado',
     ])
   })
