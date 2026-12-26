@@ -131,7 +131,14 @@ async function submit() {
           </b-select>
         </b-field>
         <b-field label="Estratégia de destino" class="cell is-col-span-2-mobile">
-          <b-select v-model="destinationStrategyId" expanded data-testid="destination-strategy">
+          <b-select
+            :model-value="destinationStrategyId || null"
+            placeholder="Selecione a estratégia"
+            expanded
+            :disabled="destinationStrategies.length === 0"
+            data-testid="destination-strategy"
+            @update:model-value="(id: string) => (destinationStrategyId = id)"
+          >
             <option
               v-for="strategy in destinationStrategies"
               :key="strategy.id"
@@ -142,7 +149,14 @@ async function submit() {
           </b-select>
         </b-field>
         <b-field label="Classe de destino" class="cell is-col-span-2-mobile">
-          <b-select v-model="destinationClassId" expanded data-testid="destination-class">
+          <b-select
+            :model-value="destinationClassId || null"
+            placeholder="Selecione a classe"
+            expanded
+            :disabled="destinationClasses.length === 0"
+            data-testid="destination-class"
+            @update:model-value="(id: string) => (destinationClassId = id)"
+          >
             <option
               v-for="strategyClass in destinationClasses"
               :key="strategyClass.id"
