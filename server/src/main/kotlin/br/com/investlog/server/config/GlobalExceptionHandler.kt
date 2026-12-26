@@ -8,6 +8,7 @@ import br.com.investlog.server.shared.exceptions.FrozenHoldingException
 import br.com.investlog.server.shared.exceptions.HoldingTypeKindInUseException
 import br.com.investlog.server.shared.exceptions.HoldingTypeKindMismatchException
 import br.com.investlog.server.shared.exceptions.InvalidCashOperationException
+import br.com.investlog.server.shared.exceptions.InvalidConfigurationValueException
 import br.com.investlog.server.shared.exceptions.InvalidCredentialsException
 import br.com.investlog.server.shared.exceptions.InvalidIncomeBatchException
 import br.com.investlog.server.shared.exceptions.InvalidIncomeException
@@ -172,6 +173,17 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     fun handleInvalidCashOperation(ex: InvalidCashOperationException): ProblemDetail {
 
         val message = ex.message ?: "Operação de caixa inválida"
+
+        val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, message)
+        problemDetail.setProperty("timestamp", Instant.now())
+
+        return problemDetail
+    }
+
+    @ExceptionHandler(InvalidConfigurationValueException::class)
+    fun handleInvalidConfigurationValue(ex: InvalidConfigurationValueException): ProblemDetail {
+
+        val message = ex.message ?: "Valor de configuração inválido"
 
         val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, message)
         problemDetail.setProperty("timestamp", Instant.now())

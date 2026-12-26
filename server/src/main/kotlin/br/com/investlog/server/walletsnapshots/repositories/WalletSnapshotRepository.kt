@@ -6,6 +6,7 @@ import br.com.investlog.server.jooq.finances.tables.references.HOLDING_DAILY_SNA
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAPSHOTS
 import org.jooq.DSLContext
+import org.jooq.DatePart
 import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
@@ -86,4 +87,27 @@ class WalletSnapshotRepository(private val dsl: DSLContext) {
             .set(HOLDING_DAILY_SNAPSHOTS.CURRENT_VALUE, DSL.excluded(HOLDING_DAILY_SNAPSHOTS.CURRENT_VALUE))
             .set(HOLDING_DAILY_SNAPSHOTS.COST_BASIS, DSL.excluded(HOLDING_DAILY_SNAPSHOTS.COST_BASIS))
             .execute()
+
+    fun deleteHoldingSnapshotsBefore(cutoff: LocalDate): Int =
+        dsl.deleteFrom(HOLDING_DAILY_SNAPSHOTS)
+            .where(HOLDING_DAILY_SNAPSHOTS.SNAPSHOT_DATE.lt(cutoff))
+            .execute()
+
+    fun deleteWalletSnapshotsBeforeExceptMonthLatest(cutoff: LocalDate): Int {
+        val laterSnapshots = WALLET_DAILY_SNAPSHOTS.`as`("later_snapshots")
+
+        return dsl.deleteFrom(WALLET_DAILY_SNAPSHOTS)
+            .where(WALLET_DAILY_SNAPSHOTS.SNAPSHOT_DATE.lt(cutoff))
+            .andExists(
+                DSL.selectOne()
+                    .from(laterSnapshots)
+                    .where(laterSnapshots.WALLET_ID.eq(WALLET_DAILY_SNAPSHOTS.WALLET_ID))
+                    .and(laterSnapshots.SNAPSHOT_DATE.gt(WALLET_DAILY_SNAPSHOTS.SNAPSHOT_DATE))
+                    .and(
+                        DSL.trunc(laterSnapshots.SNAPSHOT_DATE, DatePart.MONTH)
+                            .eq(DSL.trunc(WALLET_DAILY_SNAPSHOTS.SNAPSHOT_DATE, DatePart.MONTH))
+                    )
+            )
+            .execute()
+    }
 }

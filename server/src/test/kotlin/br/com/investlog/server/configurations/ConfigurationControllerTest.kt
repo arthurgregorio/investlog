@@ -95,6 +95,60 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
             .jsonPath("$.content[?(@.key=='usd_price_sync_enabled')].value").isEqualTo("false")
     }
 
+    @Test
+    @Order(7)
+    fun `the daily history is kept forever until a limit is chosen`() {
+        assertStoredValue("snapshot_retention", "FOREVER")
+    }
+
+    @Test
+    @Order(8)
+    fun `every snapshot retention value is accepted`() {
+        for (retention in SnapshotRetention.entries.reversed()) {
+            patchConfiguration("snapshot_retention", retention.name).expectStatus().isOk()
+
+            assertStoredValue("snapshot_retention", retention.name)
+        }
+    }
+
+    @Test
+    @Order(9)
+    fun `an unknown snapshot retention value returns 400 and keeps the stored one`() {
+        for (value in listOf("ONE_WEEK", "two_months", "true", "2")) {
+            patchConfiguration("snapshot_retention", value).expectStatus().isBadRequest()
+        }
+
+        assertStoredValue("snapshot_retention", "TWO_MONTHS")
+    }
+
+    @Test
+    @Order(10)
+    fun `a toggle refuses anything but true or false with 400`() {
+        for (configurationKey in ConfigurationKey.entries - ConfigurationKey.SNAPSHOT_RETENTION) {
+            for (value in listOf("yes", "TRUE", "1", "FOREVER")) {
+                patchConfiguration(configurationKey.key, value)
+                    .expectStatus().isBadRequest()
+                    .expectBody()
+                    .jsonPath("$.detail").isEqualTo("Valor inválido para a configuração ${configurationKey.key}")
+            }
+        }
+    }
+
+    private fun patchConfiguration(key: String, value: String): RestTestClient.ResponseSpec = restTestClient.patch()
+        .uri("/private/v1/configurations/$key")
+        .contentType(MediaType.APPLICATION_JSON)
+        .body("""{"value":"$value"}""")
+        .exchange()
+
+    private fun assertStoredValue(key: String, value: String) {
+        restTestClient.get()
+            .uri("/private/v1/configurations")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$.content[?(@.key=='$key')].value").isEqualTo(value)
+    }
+
     private fun registerApproveAndLogin(email: String, password: String): String {
         restTestClient.post()
             .uri("/private/v1/auth/register")

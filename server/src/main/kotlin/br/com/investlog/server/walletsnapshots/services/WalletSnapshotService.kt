@@ -36,6 +36,16 @@ class WalletSnapshotService(private val walletSnapshotRepository: WalletSnapshot
         logger.info { "Wallet snapshot capture completed: date=$snapshotDate wallets=${totalsPerWallet.size} holdings=$holdingCount" }
     }
 
+    @Transactional
+    fun deleteSnapshotsBefore(cutoff: LocalDate) {
+        val holdingSnapshotCount = walletSnapshotRepository.deleteHoldingSnapshotsBefore(cutoff)
+        val walletSnapshotCount = walletSnapshotRepository.deleteWalletSnapshotsBeforeExceptMonthLatest(cutoff)
+
+        logger.info {
+            "Snapshot retention completed: cutoff=$cutoff walletSnapshots=$walletSnapshotCount holdingSnapshots=$holdingSnapshotCount"
+        }
+    }
+
     private fun gainPercentageOf(gain: BigDecimal, totalInvested: BigDecimal): BigDecimal =
         if (totalInvested.signum() == 0) {
             BigDecimal.ZERO
