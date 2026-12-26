@@ -19,6 +19,8 @@ Chart.register(LineController, LineElement, PointElement, LinearScale, Filler, T
 
 const MAX_X_LABELS = 6
 const Y_TICK_COUNT = 5
+const DAYS_PER_X_LABEL = 30
+const LONE_POINT_OVERFLOW = 6
 const PADDING_SHARE = 0.1
 
 const props = defineProps<{ series: GoalChartData; formatValue: (value: number) => string }>()
@@ -67,6 +69,7 @@ function datasets(palette: ReturnType<typeof colors>): ChartDataset<'line', Char
       borderWidth: 2.5,
       fill: 'origin',
       pointRadius: actual.length === 1 ? 4 : 0,
+      clip: actual.length === 1 ? LONE_POINT_OVERFLOW : undefined,
       backgroundColor: (context: ScriptableContext<'line'>) => {
         const { ctx, chartArea } = context.chart
         if (!chartArea) return undefined
@@ -186,8 +189,9 @@ function options(palette: ReturnType<typeof colors>): ChartOptions<'line'> {
         grid: { display: false },
         border: { display: false },
         afterBuildTicks: (scale) => {
-          const step = (to - from) / (MAX_X_LABELS - 1)
-          scale.ticks = Array.from({ length: MAX_X_LABELS }, (_, index) => ({
+          const count = Math.min(MAX_X_LABELS, Math.floor((to - from) / DAYS_PER_X_LABEL) + 1)
+          const step = (to - from) / (count - 1)
+          scale.ticks = Array.from({ length: count }, (_, index) => ({
             value: from + step * index,
           }))
         },

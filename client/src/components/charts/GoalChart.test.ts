@@ -10,6 +10,7 @@ type ChartDataset = {
   label: string
   data: unknown[]
   pointRadius: number | ((context: { dataIndex: number }) => number)
+  clip?: number
   backgroundColor: (context: { chart: object }) => unknown
 }
 
@@ -185,6 +186,27 @@ describe('GoalChart', () => {
     })
 
     expect(ctx.fillText.mock.calls.map((call: unknown[]) => call[0])).toEqual(['objetivo'])
+  })
+
+  it('labels each month once over a short range and keeps a lone point whole', () => {
+    const series = goalChartData(goalDetail(), 'real', 'recent')
+    mountChart({
+      ...series,
+      from: toDayNumber('2026-09-26'),
+      to: toDayNumber('2026-12-26'),
+      actual: [{ x: toDayNumber('2026-12-26'), y: 10 }],
+    })
+    const { data, options } = instances[0].config
+    const scale = { ticks: [] as { value: number }[] }
+    options.scales.x.afterBuildTicks(scale)
+
+    expect(scale.ticks.map((tick) => options.scales.x.ticks.callback(tick.value))).toEqual([
+      'set/26',
+      'out/26',
+      'nov/26',
+      'dez/26',
+    ])
+    expect(data.datasets[0].clip).toBe(6)
   })
 
   it('redraws when the series changes and cleans up', async () => {
