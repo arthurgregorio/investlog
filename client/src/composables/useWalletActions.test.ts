@@ -54,7 +54,11 @@ describe('useWalletActions', () => {
 
     const options = dialogPrompt.mock.lastCall![0]
     expect(options.title).toBe('Renomear carteira')
-    expect(options.inputAttrs).toEqual({ value: 'Detail Wallet', maxlength: 80 })
+    expect(options.inputAttrs).toEqual({
+      value: 'Detail Wallet',
+      maxlength: 80,
+      'aria-label': 'Nome da carteira',
+    })
   })
 
   it('renames to the trimmed name and reloads the wallet and the wallet list', async () => {
