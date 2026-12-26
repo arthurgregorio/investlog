@@ -22,15 +22,18 @@ class StrategyClassService(
     private val holdingClassRepository: HoldingClassRepository,
 ) {
 
-    fun findHoldings(classExternalId: UUID): List<ClassHoldingResponse> =
-        holdingClassRepository.findClassHoldings(findClass(classExternalId).id, ClassTargets::effective)
+    fun findHoldings(classExternalId: UUID): List<ClassHoldingResponse> {
+        val userId = currentUserProvider.getCurrentUser().id
+        return holdingClassRepository.findClassHoldings(userId, findClass(classExternalId).id, ClassTargets::effective)
+    }
 
     @Transactional
     fun updateTargets(classExternalId: UUID, request: ClassTargetsRequest): List<ClassHoldingResponse> {
         val strategyClass = findClass(classExternalId)
         if (strategyClass.isDefault) throw InvalidStrategyException("Não definida não tem metas")
 
-        val holdings = holdingClassRepository.findActiveTargets(listOf(strategyClass.id))
+        val userId = currentUserProvider.getCurrentUser().id
+        val holdings = holdingClassRepository.findActiveTargets(userId, listOf(strategyClass.id))
         val holdingsByReference = holdings.associateBy { holding -> holding.kind to holding.holdingExternalId }
         request.targets.forEach { target ->
             if ((target.kind.jooqWalletKind to target.holdingId) !in holdingsByReference) {
