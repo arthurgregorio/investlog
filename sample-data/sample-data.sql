@@ -5,7 +5,7 @@ BEGIN
     END IF;
 END $$;
 
--- Every date is an offset from the load day, so the daily demo reset always ends on a full history. The app's "today"
+-- Every date is an offset from the load day, so the weekly demo reset always ends on a full history. The app's "today"
 -- is São Paulo's, so CURRENT_DATE has to be too, or a late-evening load dates everything tomorrow.
 SET TIME ZONE 'America/Sao_Paulo';
 

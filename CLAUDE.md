@@ -22,7 +22,7 @@ both services from the published images, not from your checkout; `build-from-sou
 the local code. For day-to-day work run each side from its own folder instead — `./gradlew bootRun`
 in `server/`, which starts its own Postgres via `spring-boot-docker-compose`, and `npm run dev` in
 `client/`, which proxies `/private` to `localhost:8080`. `.github/workflows/release-railway.yml`
-deploys the app; `railway.json` only configures the nightly job that resets the demo database.
+deploys the app; `railway.json` only configures the weekly job that resets the demo database.
 
 **Never start or restart the user's own dev servers** (Vite on 8081, the backend on 8080), even when
 one is down and a check needs it: a server Claude launches runs detached, so the user can neither see
