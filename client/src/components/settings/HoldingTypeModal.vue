@@ -43,7 +43,7 @@ async function submit() {
 <template>
   <AppModal
     :title="isEdit ? 'Editar tipo' : 'Novo tipo'"
-    subtitle="Escolha em quais classes de investimento este tipo pode ser usado."
+    subtitle="Escolha em quais tipos de carteira ele pode ser usado."
     @close="emit('close')"
   >
     <b-field label="Nome">

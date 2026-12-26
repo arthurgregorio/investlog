@@ -85,7 +85,8 @@ describe('ReinvestDestinationSelect', () => {
   it('explains when no destination shares the source currency', () => {
     const wrapper = mountSelect({ groups: [], currency: 'USD' })
 
-    expect(wrapper.find('.help').text()).toBe(
+    expect(wrapper.find('.help').exists()).toBe(false)
+    expect(wrapper.get('.message').text()).toBe(
       'Nenhum outro investimento ativo em carteiras de USD para receber o reinvestimento.',
     )
   })

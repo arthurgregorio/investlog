@@ -50,16 +50,19 @@ onMounted(load)
     wide
     @close="emit('close')"
   >
-    <p v-if="error" class="auth-error" data-testid="move-error">{{ error }}</p>
+    <b-message v-if="error" type="is-danger" size="is-small" data-testid="move-error">
+      {{ error }}
+    </b-message>
 
     <div class="fixed-grid has-2-cols mb-0">
       <div class="grid is-gap-2">
         <b-field v-if="!originWalletId" label="Carteira de origem" class="cell is-col-span-2">
           <b-select
-            v-model="selectedOriginId"
+            :model-value="selectedOriginId || null"
             placeholder="Selecione a carteira"
             expanded
             data-testid="move-origin"
+            @update:model-value="(id: string) => (selectedOriginId = id)"
           >
             <option v-for="wallet in walletsStore.wallets" :key="wallet.id" :value="wallet.id">
               {{ walletOptionLabel(wallet) }}
@@ -69,11 +72,12 @@ onMounted(load)
 
         <b-field label="Carteira de destino" class="cell is-col-span-2">
           <b-select
-            v-model="destinationId"
+            :model-value="destinationId || null"
             placeholder="Selecione a carteira"
             expanded
-            :disabled="!origin"
+            :disabled="destinations.length === 0"
             data-testid="move-destination"
+            @update:model-value="(id: string) => (destinationId = id)"
           >
             <option v-for="wallet in destinations" :key="wallet.id" :value="wallet.id">
               {{ walletOptionLabel(wallet) }}
@@ -83,12 +87,18 @@ onMounted(load)
       </div>
     </div>
 
-    <p v-if="origin && destinations.length === 0" class="has-text-muted is-size-7 my-2">
+    <b-message
+      v-if="origin && destinations.length === 0"
+      class="mt-2"
+      type="is-info"
+      size="is-small"
+      data-testid="move-no-destination"
+    >
       Nenhuma outra carteira do mesmo tipo e moeda para receber os investimentos.
-    </p>
+    </b-message>
 
     <MoveHoldingList
-      v-if="origin"
+      v-else-if="origin"
       v-model:move-all="moveAll"
       :holdings="holdings"
       :loading="loadingHoldings"

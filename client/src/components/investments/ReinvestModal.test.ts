@@ -101,7 +101,7 @@ function control(wrapper: ModalWrapper, testId: string) {
 
 function optionTexts(wrapper: ModalWrapper, testId: string) {
   return wrapper
-    .findAll(`[data-testid="${testId}"] option`)
+    .findAll(`[data-testid="${testId}"] option:not([disabled])`)
     .map((option) => option.text())
     .filter((text) => text.length > 0)
 }

@@ -457,6 +457,7 @@ onMounted(() => {
     :wallet-currency="row.walletCurrency"
     :remaining-quantity="row.quantity"
     :current-value="row.currentValue"
+    :current-price="row.currentPrice"
     @withdrawn="onWithdrawn"
     @close="closeModal"
   />
