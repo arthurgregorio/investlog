@@ -1,5 +1,7 @@
 package br.com.investlog.server.strategies
 
+import br.com.investlog.server.holdingdetails.putDetails
+import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
@@ -203,44 +205,32 @@ class StrategyControllerTest : BaseIntegrationTest() {
 
     @Test
     @Order(8)
-    fun `moves one holding through its own class endpoint, for every kind`() {
-        petr4 = restTestClient.put()
-            .uri("/private/v1/wallets/$stockWalletId/stock-holdings/${petr4.id}/class")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"strategyClassId":"$brazilClassId"}""")
-            .exchange()
+    fun `moves one holding through its details request, for every kind`() {
+        petr4 = restTestClient.updateDetails(stockWalletId, "stock", petr4.id, "strategyClassId" to brazilClassId)
             .expectStatus().isOk()
             .returnResult<StockHoldingResponse>()
             .responseBody!!
         assertEquals("Ações Brasil", petr4.strategyClassName)
 
         val bitcoinId = classHoldings(abroadClassId).single { holding -> holding.kind == "CRYPTO" }.id
-        restTestClient.put()
-            .uri("/private/v1/wallets/$cryptoWalletId/crypto-holdings/$bitcoinId/class")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"strategyClassId":"$brazilClassId"}""")
-            .exchange()
+        restTestClient.updateDetails(cryptoWalletId, "crypto", bitcoinId, "strategyClassId" to brazilClassId)
             .expectStatus().isOk()
             .expectBody()
             .jsonPath("$.strategyClassName").isEqualTo("Ações Brasil")
 
         val fundId = classHoldings(abroadClassId).single { holding -> holding.kind == "FUNDS" }.id
-        restTestClient.put()
-            .uri("/private/v1/wallets/$fundWalletId/fund-holdings/$fundId/class")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"strategyClassId":"$brazilClassId"}""")
-            .exchange()
+        restTestClient.updateDetails(fundWalletId, "fund", fundId, "strategyClassId" to brazilClassId)
             .expectStatus().isOk()
             .expectBody()
             .jsonPath("$.strategyClassName").isEqualTo("Ações Brasil")
 
-        listOf("stock", "crypto", "fund").forEach { kind ->
-            val walletId = mapOf("stock" to stockWalletId, "crypto" to cryptoWalletId, "fund" to fundWalletId).getValue(kind)
-            restTestClient.put()
-                .uri("/private/v1/wallets/$walletId/$kind-holdings/${UUID.randomUUID()}/class")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body("""{"strategyClassId":"$brazilClassId"}""")
-                .exchange()
+        listOf("stock" to stockWalletId, "crypto" to cryptoWalletId, "fund" to fundWalletId).forEach { (kind, walletId) ->
+            restTestClient.putDetails(
+                walletId,
+                kind,
+                UUID.randomUUID(),
+                mapOf("name" to "Ativo", "typeId" to fundTypeId, "strategyClassId" to brazilClassId),
+            )
                 .expectStatus().isNotFound()
         }
     }

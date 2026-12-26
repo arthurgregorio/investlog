@@ -6,15 +6,13 @@ import br.com.investlog.server.fundholdings.rest.payloads.ContributionCreateRequ
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionResponse
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionUpdateRequest
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingCreateRequest
-import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingMaturityDateRequest
+import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingDetailsRequest
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingUpdateRequest
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.shared.exceptions.FrozenHoldingException
 import br.com.investlog.server.shared.exceptions.NotFoundException
-import br.com.investlog.server.strategies.rest.payloads.HoldingClassRequest
 import br.com.investlog.server.strategies.services.StrategyClassService
-import br.com.investlog.server.typelists.rest.payloads.HoldingSegmentRequest
 import br.com.investlog.server.typelists.services.HoldingTypeService
 import br.com.investlog.server.typelists.services.SegmentService
 import br.com.investlog.server.wallets.services.WalletService
@@ -69,50 +67,35 @@ class FundHoldingService(
         return holdingRepo.update(
             walletInternalId = walletId,
             externalId = holdingExternalId,
-            typeInternalId = request.typeId?.let { typeId -> holdingTypeService.resolveId(typeId, WalletKind.FUNDS) },
-            name = request.name,
             currentValue = request.currentValue,
-            administrationFeeRate = request.administrationFeeRate,
-            performanceFeeRate = request.performanceFeeRate,
             frozen = request.frozen,
         ) ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
     }
 
     @Transactional
-    fun updateSegment(
+    fun updateDetails(
         walletExternalId: UUID,
         holdingExternalId: UUID,
-        request: HoldingSegmentRequest,
-    ): FundHoldingResponse {
-        val walletId = walletService.resolveId(walletExternalId)
-        return holdingRepo.updateSegment(
-            walletInternalId = walletId,
-            externalId = holdingExternalId,
-            segmentInternalId = request.segmentId?.let(segmentService::resolveId),
-        ) ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
-    }
-
-    @Transactional
-    fun updateMaturityDate(
-        walletExternalId: UUID,
-        holdingExternalId: UUID,
-        request: FundHoldingMaturityDateRequest,
-    ): FundHoldingResponse {
-        val walletId = walletService.resolveId(walletExternalId)
-        return holdingRepo.updateMaturityDate(walletId, holdingExternalId, request.maturityDate)
-            ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
-    }
-
-    @Transactional
-    fun updateClass(
-        walletExternalId: UUID,
-        holdingExternalId: UUID,
-        request: HoldingClassRequest,
+        request: FundHoldingDetailsRequest,
     ): FundHoldingResponse {
         val walletId = walletService.resolveId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
-        strategyClassService.assignHolding(WalletKind.FUNDS, holdingId, request.strategyClassId)
+        strategyClassService.changeHoldingClass(
+            kind = WalletKind.FUNDS,
+            holdingId = holdingId,
+            currentClassExternalId = findById(walletExternalId, holdingExternalId).strategyClassId,
+            requestedClassExternalId = request.strategyClassId,
+        )
+        holdingRepo.updateDetails(
+            holdingInternalId = holdingId,
+            typeInternalId = holdingTypeService.resolveId(request.typeId, WalletKind.FUNDS),
+            segmentInternalId = request.segmentId?.let(segmentService::resolveId),
+            name = request.name,
+            maturityDate = request.maturityDate,
+            administrationFeeRate = request.administrationFeeRate,
+            performanceFeeRate = request.performanceFeeRate,
+        )
         return findById(walletExternalId, holdingExternalId)
     }
 

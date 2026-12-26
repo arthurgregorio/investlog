@@ -1,5 +1,7 @@
 package br.com.investlog.server.fundholdings
 
+import br.com.investlog.server.holdingdetails.putDetails
+import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.contributionsOf
 import br.com.investlog.server.BaseIntegrationTest
@@ -235,11 +237,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
         val holding = createHolding("Fundo Tipo Inexistente")
         val unknownTypeId = UUID.randomUUID()
 
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/${holding.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"typeId":"$unknownTypeId"}""")
-            .exchange()
+        restTestClient.updateDetails(walletId, "fund", holding.id, "typeId" to unknownTypeId)
             .expectStatus().isNotFound()
             .expectBody()
             .jsonPath("$.detail").isEqualTo("Tipo não encontrado: $unknownTypeId")
@@ -421,37 +419,17 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
 
     @Test
     @Order(23)
-    fun `patching only the administration fee rate leaves everything else alone`() {
+    fun `the details request replaces both fee rates and keeps the current value`() {
         val holding = createHoldingWithRates("1.5", "20")
 
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/${holding.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"administrationFeeRate":2.25}""")
-            .exchange()
+        restTestClient.updateDetails(walletId, "fund", holding.id, "administrationFeeRate" to 2.25, "performanceFeeRate" to null)
             .expectStatus().isOk()
             .expectBody()
             .jsonPath("$.administrationFeeRate").isEqualTo(2.25)
-            .jsonPath("$.performanceFeeRate").isEqualTo(20)
+            .jsonPath("$.performanceFeeRate").isEmpty()
             .jsonPath("$.name").isEqualTo("Fundo Multimercado")
             .jsonPath("$.typeId").isEqualTo(fundTypeId.toString())
             .jsonPath("$.currentValue").isEqualTo(5500.00)
-    }
-
-    @Test
-    @Order(24)
-    fun `patching only the performance fee rate leaves the administration fee rate alone`() {
-        val holding = createHoldingWithRates("1.5", "20")
-
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/${holding.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"performanceFeeRate":15}""")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.administrationFeeRate").isEqualTo(1.5)
-            .jsonPath("$.performanceFeeRate").isEqualTo(15)
     }
 
     @Test
@@ -476,11 +454,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     fun `sets a fee rate on a fund holding that had none`() {
         val holding = createHolding("Fundo Legado")
 
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/${holding.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"administrationFeeRate":0}""")
-            .exchange()
+        restTestClient.updateDetails(walletId, "fund", holding.id, "administrationFeeRate" to 0)
             .expectStatus().isOk()
             .expectBody()
             .jsonPath("$.administrationFeeRate").isEqualTo(0)
@@ -528,18 +502,10 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     fun `rejects a negative fee rate on update`() {
         val holding = createHoldingWithRates("1.5", "20")
 
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/${holding.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"administrationFeeRate":-1}""")
-            .exchange()
+        restTestClient.updateDetails(walletId, "fund", holding.id, "administrationFeeRate" to -1)
             .expectStatus().isBadRequest()
 
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/${holding.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"performanceFeeRate":-1}""")
-            .exchange()
+        restTestClient.updateDetails(walletId, "fund", holding.id, "performanceFeeRate" to -1)
             .expectStatus().isBadRequest()
 
         restTestClient.get()
@@ -696,11 +662,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.detail").isEqualTo("Tipo não se aplica a este tipo de carteira")
 
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/${holding.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"typeId":"${stockOnly.id}"}""")
-            .exchange()
+        restTestClient.updateDetails(walletId, "fund", holding.id, "typeId" to stockOnly.id)
             .expectStatus().isBadRequest()
 
         assertEquals(fundTypeId, findHolding(holding.id).typeId)
@@ -733,7 +695,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
         assertEquals(realEstate.id, holding.segmentId)
         assertEquals("Imobiliário", holding.segmentName)
 
-        val withCredit = updateSegment(holding.id, "\"${credit.id}\"")
+        val withCredit = updateSegment(holding.id, credit.id)
             .expectStatus().isOk()
             .returnResult<FundHoldingResponse>()
             .responseBody!!
@@ -747,7 +709,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.content[0].segmentLabel").isEqualTo("Crédito")
 
-        updateSegment(holding.id, "null").expectStatus().isOk()
+        updateSegment(holding.id, null).expectStatus().isOk()
         val cleared = findHolding(holding.id)
         assertNull(cleared.segmentId)
         assertNull(cleared.segmentName)
@@ -760,12 +722,12 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
         val unknownSegmentId = UUID.randomUUID()
         val unknownHoldingId = UUID.randomUUID()
 
-        updateSegment(holding.id, "\"$unknownSegmentId\"")
+        updateSegment(holding.id, unknownSegmentId)
             .expectStatus().isNotFound()
             .expectBody()
             .jsonPath("$.detail").isEqualTo("Segmento não encontrado: $unknownSegmentId")
 
-        updateSegment(unknownHoldingId, "null")
+        restTestClient.putDetails(walletId, "fund", unknownHoldingId, mapOf("name" to "Fundo", "typeId" to fundTypeId))
             .expectStatus().isNotFound()
             .expectBody()
             .jsonPath("$.detail").isEqualTo("Posição de fundo não encontrada: $unknownHoldingId")
@@ -791,12 +753,8 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
             .returnResult<TypeResponse>()
             .responseBody!!
 
-    private fun updateSegment(holdingId: UUID, segmentIdJson: String) =
-        restTestClient.put()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/$holdingId/segment")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"segmentId":$segmentIdJson}""")
-            .exchange()
+    private fun updateSegment(holdingId: UUID, segmentId: UUID?) =
+        restTestClient.updateDetails(walletId, "fund", holdingId, "segmentId" to segmentId)
 
     private fun patchContribution(holdingId: UUID, contributionId: UUID, body: String) =
         restTestClient.patch()

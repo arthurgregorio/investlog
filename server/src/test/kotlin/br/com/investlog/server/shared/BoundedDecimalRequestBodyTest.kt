@@ -74,11 +74,11 @@ class BoundedDecimalRequestBodyTest : BaseIntegrationTest() {
         DecimalField("fund holding currentValue", HttpMethod.PATCH, "/private/v1/wallets/$walletId/fund-holdings/$holdingId") {
             """{"currentValue":$it}"""
         },
-        DecimalField("fund holding administrationFeeRate", HttpMethod.PATCH, "/private/v1/wallets/$walletId/fund-holdings/$holdingId") {
-            """{"administrationFeeRate":$it}"""
+        DecimalField("fund holding administrationFeeRate", HttpMethod.PUT, "/private/v1/wallets/$walletId/fund-holdings/$holdingId/details") {
+            """{"name":"Fundo","typeId":"$otherId","administrationFeeRate":$it}"""
         },
-        DecimalField("fund holding performanceFeeRate", HttpMethod.PATCH, "/private/v1/wallets/$walletId/fund-holdings/$holdingId") {
-            """{"performanceFeeRate":$it}"""
+        DecimalField("fund holding performanceFeeRate", HttpMethod.PUT, "/private/v1/wallets/$walletId/fund-holdings/$holdingId/details") {
+            """{"name":"Fundo","typeId":"$otherId","performanceFeeRate":$it}"""
         },
         DecimalField("fund holding create currentValue", HttpMethod.POST, "/private/v1/wallets/$walletId/fund-holdings") {
             """{"typeId":"$otherId","name":"Fundo","contribution":{"contributionDate":"2026-01-10","amount":10},"currentValue":$it}"""

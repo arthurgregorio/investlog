@@ -149,24 +149,24 @@ class StockHoldingRepository(
             .where(STOCK_HOLDINGS.ID.eq(internalId))
             .fetchSingle(STOCK_HOLDINGS.FROZEN)!!
 
-    fun updateSegment(walletInternalId: Long, externalId: UUID, segmentInternalId: Long?): StockHoldingResponse? {
-        val holdingId = dsl.update(STOCK_HOLDINGS)
+    fun updateDetails(
+        holdingInternalId: Long,
+        typeInternalId: Long,
+        segmentInternalId: Long?,
+        name: String,
+    ) {
+        dsl.update(STOCK_HOLDINGS)
+            .set(STOCK_HOLDINGS.HOLDING_TYPE_ID, typeInternalId)
             .set(STOCK_HOLDINGS.SEGMENT_ID, segmentInternalId)
+            .set(STOCK_HOLDINGS.NAME, name)
             .set(STOCK_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
-            .where(STOCK_HOLDINGS.WALLET_ID.eq(walletInternalId))
-            .and(STOCK_HOLDINGS.EXTERNAL_ID.eq(externalId))
-            .returning(STOCK_HOLDINGS.ID)
-            .fetchOne(STOCK_HOLDINGS.ID) ?: return null
-
-        return findByInternalId(holdingId, walletInternalId)
+            .where(STOCK_HOLDINGS.ID.eq(holdingInternalId))
+            .execute()
     }
 
     fun update(
         walletInternalId: Long,
         externalId: UUID,
-        typeInternalId: Long?,
-        ticker: String?,
-        name: String?,
         currentPrice: BigDecimal?,
         frozen: Boolean?,
     ): StockHoldingResponse? {
@@ -176,9 +176,6 @@ class StockHoldingRepository(
             .fetchOne() ?: return null
 
         dsl.update(STOCK_HOLDINGS)
-            .set(STOCK_HOLDINGS.HOLDING_TYPE_ID, typeInternalId ?: existing.holdingTypeId!!)
-            .set(STOCK_HOLDINGS.TICKER, (ticker ?: existing.ticker!!).uppercase())
-            .set(STOCK_HOLDINGS.NAME, name ?: existing.name!!)
             .set(STOCK_HOLDINGS.CURRENT_PRICE, currentPrice ?: existing.currentPrice)
             .set(STOCK_HOLDINGS.FROZEN, frozen ?: existing.frozen!!)
             .set(STOCK_HOLDINGS.UPDATED_AT, OffsetDateTime.now())

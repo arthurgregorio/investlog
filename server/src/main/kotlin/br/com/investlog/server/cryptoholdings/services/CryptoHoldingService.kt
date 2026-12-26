@@ -3,6 +3,7 @@ package br.com.investlog.server.cryptoholdings.services
 import br.com.investlog.server.cryptoholdings.repositories.CryptoHoldingRepository
 import br.com.investlog.server.cryptoholdings.repositories.CryptoLotRepository
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingCreateRequest
+import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingDetailsRequest
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingUpdateRequest
 import br.com.investlog.server.jooq.finances.enums.WalletKind
@@ -12,9 +13,7 @@ import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.stockholdings.rest.payloads.LotCreateRequest
 import br.com.investlog.server.stockholdings.rest.payloads.LotResponse
 import br.com.investlog.server.stockholdings.rest.payloads.LotUpdateRequest
-import br.com.investlog.server.strategies.rest.payloads.HoldingClassRequest
 import br.com.investlog.server.strategies.services.StrategyClassService
-import br.com.investlog.server.typelists.rest.payloads.HoldingSegmentRequest
 import br.com.investlog.server.typelists.services.HoldingTypeService
 import br.com.investlog.server.typelists.services.SegmentService
 import br.com.investlog.server.wallets.services.WalletService
@@ -55,7 +54,7 @@ class CryptoHoldingService(
             segmentInternalId = request.segmentId?.let(segmentService::resolveId),
             strategyClassInternalId = strategyClassService.resolveId(request.strategyClassId),
             ticker = request.ticker,
-            name = request.name ?: request.ticker.uppercase(),
+            name = request.name?.takeIf(String::isNotEmpty) ?: request.ticker.uppercase(),
             currentPrice = request.currentPrice,
             lot = request.lot,
         )
@@ -71,38 +70,32 @@ class CryptoHoldingService(
         return holdingRepo.update(
             walletInternalId = walletId,
             externalId = holdingExternalId,
-            typeInternalId = request.typeId?.let { typeId -> holdingTypeService.resolveId(typeId, WalletKind.CRYPTO) },
-            ticker = request.ticker,
-            name = request.name,
             currentPrice = request.currentPrice,
             frozen = request.frozen,
         ) ?: throw NotFoundException("Posição de criptomoeda não encontrada: $holdingExternalId")
     }
 
     @Transactional
-    fun updateSegment(
+    fun updateDetails(
         walletExternalId: UUID,
         holdingExternalId: UUID,
-        request: HoldingSegmentRequest,
-    ): CryptoHoldingResponse {
-        val walletId = walletService.resolveId(walletExternalId)
-        return holdingRepo.updateSegment(
-            walletInternalId = walletId,
-            externalId = holdingExternalId,
-            segmentInternalId = request.segmentId?.let(segmentService::resolveId),
-        ) ?: throw NotFoundException("Posição de criptomoeda não encontrada: $holdingExternalId")
-    }
-
-    @Transactional
-    fun updateClass(
-        walletExternalId: UUID,
-        holdingExternalId: UUID,
-        request: HoldingClassRequest,
+        request: CryptoHoldingDetailsRequest,
     ): CryptoHoldingResponse {
         val walletId = walletService.resolveId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de criptomoeda não encontrada: $holdingExternalId")
-        strategyClassService.assignHolding(WalletKind.CRYPTO, holdingId, request.strategyClassId)
+        strategyClassService.changeHoldingClass(
+            kind = WalletKind.CRYPTO,
+            holdingId = holdingId,
+            currentClassExternalId = findById(walletExternalId, holdingExternalId).strategyClassId,
+            requestedClassExternalId = request.strategyClassId,
+        )
+        holdingRepo.updateDetails(
+            holdingInternalId = holdingId,
+            typeInternalId = request.typeId?.let { typeId -> holdingTypeService.resolveId(typeId, WalletKind.CRYPTO) },
+            segmentInternalId = request.segmentId?.let(segmentService::resolveId),
+            name = request.name,
+        )
         return findById(walletExternalId, holdingExternalId)
     }
 

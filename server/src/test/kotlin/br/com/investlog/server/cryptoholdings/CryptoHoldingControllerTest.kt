@@ -1,5 +1,7 @@
 package br.com.investlog.server.cryptoholdings
 
+import br.com.investlog.server.holdingdetails.putDetails
+import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
@@ -193,18 +195,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
                 }
             """.trimIndent()
             )
-            .exchange()
-            .expectStatus().isBadRequest()
-    }
-
-    @Test
-    @Order(11)
-    fun `rejects a ticker with symbols or spaces on update`() {
-        val h = createHolding("AVAX")
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings/${h.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"ticker":"AV AX"}""")
             .exchange()
             .expectStatus().isBadRequest()
     }
@@ -491,7 +481,7 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
 
     @Test
     @Order(28)
-    fun `creates a crypto holding with a type and a segment and changes the type through the patch`() {
+    fun `creates a crypto holding with a type and a segment and changes the type through the details request`() {
         val cryptoType = seededCryptoTypeId()
         val segment = createSegment("Camada 1")
 
@@ -519,11 +509,7 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
         assertEquals("Camada 1", holding.segmentName)
 
         val stablecoin = createHoldingType("Stablecoin", "CRYPTO")
-        val patched = restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings/${holding.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"typeId":"${stablecoin.id}"}""")
-            .exchange()
+        val patched = restTestClient.updateDetails(walletId, "crypto", holding.id, "typeId" to stablecoin.id)
             .expectStatus().isOk()
             .returnResult<CryptoHoldingResponse>()
             .responseBody!!
@@ -564,11 +550,7 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
             .jsonPath("$.detail").isEqualTo("Tipo não se aplica a este tipo de carteira")
 
         val holding = createHolding("KEEP")
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings/${holding.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"typeId":"${stockOnly.id}"}""")
-            .exchange()
+        restTestClient.updateDetails(walletId, "crypto", holding.id, "typeId" to stockOnly.id)
             .expectStatus().isBadRequest()
 
         assertNull(findHolding(holding.id).typeId)
@@ -581,20 +563,20 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
         val layerOne = createSegment("Contratos Inteligentes")
         val payments = createSegment("Pagamentos")
 
-        val withLayerOne = updateSegment(holding.id, "\"${layerOne.id}\"")
+        val withLayerOne = updateSegment(holding.id, layerOne.id)
             .expectStatus().isOk()
             .returnResult<CryptoHoldingResponse>()
             .responseBody!!
         assertEquals(layerOne.id, withLayerOne.segmentId)
         assertEquals("Contratos Inteligentes", withLayerOne.segmentName)
 
-        val withPayments = updateSegment(holding.id, "\"${payments.id}\"")
+        val withPayments = updateSegment(holding.id, payments.id)
             .expectStatus().isOk()
             .returnResult<CryptoHoldingResponse>()
             .responseBody!!
         assertEquals(payments.id, withPayments.segmentId)
 
-        updateSegment(holding.id, "null").expectStatus().isOk()
+        updateSegment(holding.id, null).expectStatus().isOk()
         assertNull(findHolding(holding.id).segmentId)
     }
 
@@ -605,12 +587,12 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
         val unknownSegmentId = UUID.randomUUID()
         val unknownHoldingId = UUID.randomUUID()
 
-        updateSegment(holding.id, "\"$unknownSegmentId\"")
+        updateSegment(holding.id, unknownSegmentId)
             .expectStatus().isNotFound()
             .expectBody()
             .jsonPath("$.detail").isEqualTo("Segmento não encontrado: $unknownSegmentId")
 
-        updateSegment(unknownHoldingId, "null")
+        restTestClient.putDetails(walletId, "crypto", unknownHoldingId, mapOf("name" to "Cardano"))
             .expectStatus().isNotFound()
             .expectBody()
             .jsonPath("$.detail").isEqualTo("Posição de criptomoeda não encontrada: $unknownHoldingId")
@@ -618,7 +600,7 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
 
     @Test
     @Order(32)
-    fun `rejects an oversized ticker on create and on update`() {
+    fun `rejects an oversized ticker on create`() {
         val oversizedTicker = "A".repeat(300)
         restTestClient.post()
             .uri("/private/v1/wallets/$walletId/crypto-holdings")
@@ -631,14 +613,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
                 }
             """.trimIndent()
             )
-            .exchange()
-            .expectStatus().isBadRequest()
-
-        val holding = createHolding("OVERSZ")
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings/${holding.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"ticker":"$oversizedTicker"}""")
             .exchange()
             .expectStatus().isBadRequest()
     }
@@ -676,12 +650,8 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
             .returnResult<TypeResponse>()
             .responseBody!!
 
-    private fun updateSegment(holdingId: UUID, segmentIdJson: String) =
-        restTestClient.put()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings/$holdingId/segment")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"segmentId":$segmentIdJson}""")
-            .exchange()
+    private fun updateSegment(holdingId: UUID, segmentId: UUID?) =
+        restTestClient.updateDetails(walletId, "crypto", holdingId, "segmentId" to segmentId)
 
     private fun findHolding(holdingId: UUID): CryptoHoldingResponse =
         restTestClient.get()

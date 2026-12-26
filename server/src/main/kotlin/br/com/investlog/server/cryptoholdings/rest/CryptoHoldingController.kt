@@ -1,14 +1,13 @@
 package br.com.investlog.server.cryptoholdings.rest
 
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingCreateRequest
+import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingDetailsRequest
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingUpdateRequest
 import br.com.investlog.server.cryptoholdings.services.CryptoHoldingService
 import br.com.investlog.server.stockholdings.rest.payloads.LotCreateRequest
 import br.com.investlog.server.stockholdings.rest.payloads.LotResponse
 import br.com.investlog.server.stockholdings.rest.payloads.LotUpdateRequest
-import br.com.investlog.server.strategies.rest.payloads.HoldingClassRequest
-import br.com.investlog.server.typelists.rest.payloads.HoldingSegmentRequest
 import jakarta.validation.Valid
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
@@ -54,21 +53,13 @@ class CryptoHoldingController(
     ): ResponseEntity<CryptoHoldingResponse> =
         ResponseEntity.ok(service.update(walletId, holdingId, request))
 
-    @PutMapping("/{holdingId}/segment")
-    fun updateSegment(
+    @PutMapping("/{holdingId}/details")
+    fun updateDetails(
         @PathVariable walletId: UUID,
         @PathVariable holdingId: UUID,
-        @RequestBody request: HoldingSegmentRequest,
+        @Valid @RequestBody request: CryptoHoldingDetailsRequest,
     ): ResponseEntity<CryptoHoldingResponse> =
-        ResponseEntity.ok(service.updateSegment(walletId, holdingId, request))
-
-    @PutMapping("/{holdingId}/class")
-    fun updateClass(
-        @PathVariable walletId: UUID,
-        @PathVariable holdingId: UUID,
-        @Valid @RequestBody request: HoldingClassRequest,
-    ): ResponseEntity<CryptoHoldingResponse> =
-        ResponseEntity.ok(service.updateClass(walletId, holdingId, request))
+        ResponseEntity.ok(service.updateDetails(walletId, holdingId, request))
 
     @DeleteMapping("/{holdingId}")
     fun delete(@PathVariable walletId: UUID, @PathVariable holdingId: UUID): ResponseEntity<Void> {

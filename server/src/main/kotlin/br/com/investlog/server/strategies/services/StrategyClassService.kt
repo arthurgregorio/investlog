@@ -60,8 +60,17 @@ class StrategyClassService(
     }
 
     @Transactional
-    fun assignHolding(kind: JooqWalletKind, holdingId: Long, classExternalId: UUID) {
-        holdingClassRepository.assign(kind, holdingId, findClass(classExternalId).id)
+    fun changeHoldingClass(
+        kind: JooqWalletKind,
+        holdingId: Long,
+        currentClassExternalId: UUID,
+        requestedClassExternalId: UUID?,
+    ) {
+        val requestedClassId = resolveId(requestedClassExternalId)
+            ?: strategyClassRepository.findDefaultClassId(currentUserProvider.getCurrentUser().id)
+        if (requestedClassId != findClass(currentClassExternalId).id) {
+            holdingClassRepository.assign(kind, holdingId, requestedClassId)
+        }
     }
 
     fun resolveId(classExternalId: UUID?): Long? = classExternalId?.let { externalId -> findClass(externalId).id }

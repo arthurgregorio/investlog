@@ -1,5 +1,7 @@
 package br.com.investlog.server.stockholdings
 
+import br.com.investlog.server.holdingdetails.putDetails
+import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
@@ -113,12 +115,12 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
 
     @Test
     @Order(4)
-    fun `updates ticker and current price`() {
+    fun `updates current price`() {
         val h = createHolding("BBAS3")
         restTestClient.patch()
             .uri("/private/v1/wallets/$walletId/stock-holdings/${h.id}")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"ticker":"BBAS3","currentPrice":25.00}""")
+            .body("""{"currentPrice":25.00}""")
             .exchange()
             .expectStatus().isOk()
             .expectBody()
@@ -222,18 +224,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
-    fun `rejects a ticker with symbols or spaces on update`() {
-        val h = createHolding("WEGE3")
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/${h.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"ticker":"WEGE 3"}""")
-            .exchange()
-            .expectStatus().isBadRequest()
-    }
-
-    @Test
     @Order(12)
     fun `returns 404 with the holding id when fetching an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
@@ -275,11 +265,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
         val holding = createHolding("ABEV3")
         val unknownTypeId = UUID.randomUUID()
 
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/${holding.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"typeId":"$unknownTypeId"}""")
-            .exchange()
+        restTestClient.updateDetails(walletId, "stock", holding.id, "typeId" to unknownTypeId)
             .expectStatus().isNotFound()
             .expectBody()
             .jsonPath("$.detail").isEqualTo("Tipo não encontrado: $unknownTypeId")
@@ -437,15 +423,15 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
         val industry = createSegment("Indústria")
         val technology = createSegment("Tecnologia")
 
-        val withIndustry = updateSegment(holding.id, "\"${industry.id}\"")
+        val withIndustry = updateSegment(holding.id, industry.id)
         assertEquals(industry.id, withIndustry.segmentId)
         assertEquals("Indústria", withIndustry.segmentName)
 
-        val withTechnology = updateSegment(holding.id, "\"${technology.id}\"")
+        val withTechnology = updateSegment(holding.id, technology.id)
         assertEquals(technology.id, withTechnology.segmentId)
         assertEquals("Tecnologia", withTechnology.segmentName)
 
-        val cleared = updateSegment(holding.id, "null")
+        val cleared = updateSegment(holding.id, null)
         assertNull(cleared.segmentId)
         assertNull(cleared.segmentName)
 
@@ -464,11 +450,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
         val holding = createHolding("ITSA4")
         val unknownSegmentId = UUID.randomUUID()
 
-        restTestClient.put()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/${holding.id}/segment")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"segmentId":"$unknownSegmentId"}""")
-            .exchange()
+        restTestClient.updateDetails(walletId, "stock", holding.id, "segmentId" to unknownSegmentId)
             .expectStatus().isNotFound()
             .expectBody()
             .jsonPath("$.detail").isEqualTo("Segmento não encontrado: $unknownSegmentId")
@@ -479,11 +461,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     fun `returns 404 with the holding id when setting the segment of an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
-        restTestClient.put()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$unknownHoldingId/segment")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"segmentId":null}""")
-            .exchange()
+        restTestClient.putDetails(walletId, "stock", unknownHoldingId, mapOf("name" to "Petrobras", "typeId" to stockTypeId))
             .expectStatus().isNotFound()
             .expectBody()
             .jsonPath("$.detail").isEqualTo("Posição de ação não encontrada: $unknownHoldingId")
@@ -641,17 +619,13 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
 
     @Test
     @Order(35)
-    fun `exposes the type name and changes the type through the patch`() {
+    fun `exposes the type name and changes the type through the details request`() {
         val holding = createHolding("TYPE3")
         assertEquals(stockTypeId, holding.typeId)
         assertEquals("Ação ON", holding.typeName)
 
         val preferred = createHoldingType("Ação PN", "STOCKS")
-        val patched = restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/${holding.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"typeId":"${preferred.id}"}""")
-            .exchange()
+        val patched = restTestClient.updateDetails(walletId, "stock", holding.id, "typeId" to preferred.id)
             .expectStatus().isOk()
             .returnResult<StockHoldingResponse>()
             .responseBody!!
@@ -683,11 +657,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .jsonPath("$.detail").isEqualTo("Tipo não se aplica a este tipo de carteira")
 
         val holding = createHolding("KEEP3")
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/${holding.id}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"typeId":"${fundOnly.id}"}""")
-            .exchange()
+        restTestClient.updateDetails(walletId, "stock", holding.id, "typeId" to fundOnly.id)
             .expectStatus().isBadRequest()
 
         assertEquals(stockTypeId, findHolding(holding.id).typeId)
@@ -770,16 +740,11 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .returnResult<TypeResponse>()
             .responseBody!!
 
-    private fun updateSegment(holdingId: UUID, segmentIdJson: String): StockHoldingResponse =
-        restTestClient.put()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/segment")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"segmentId":$segmentIdJson}""")
-            .exchange()
+    private fun updateSegment(holdingId: UUID, segmentId: UUID?): StockHoldingResponse =
+        restTestClient.updateDetails(walletId, "stock", holdingId, "segmentId" to segmentId)
             .expectStatus().isOk()
             .returnResult<StockHoldingResponse>()
             .responseBody!!
-
 
     private fun lotsOf(holdingId: UUID) = restTestClient.lotsOf(walletId, "stock", holdingId)
 
