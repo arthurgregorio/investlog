@@ -346,6 +346,25 @@ describe('EditHoldingModal', () => {
     expect(wrapper.emitted('close')).toBeUndefined()
   })
 
+  it('cannot be dismissed while saving', async () => {
+    vi.mocked(holdingsApi.updateHoldingDetails).mockReturnValue(new Promise(() => {}))
+    const wrapper = mountModal()
+    await flushPromises()
+
+    await control(wrapper, 'edit-holding-name').setValue('Engie Brasil')
+    await submitButton(wrapper).trigger('click')
+    const closeButton = document.body.querySelector<HTMLButtonElement>(
+      'button[aria-label="Fechar"]',
+    )!
+    expect(closeButton.disabled).toBe(true)
+    closeButton.click()
+    document.body.querySelector<HTMLElement>('.modal-background')?.click()
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', keyCode: 27 }))
+    await flushPromises()
+
+    expect(wrapper.emitted('close')).toBeUndefined()
+  })
+
   it('closes without saving when cancelled', async () => {
     const wrapper = mountModal()
 

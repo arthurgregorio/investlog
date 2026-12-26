@@ -147,6 +147,7 @@ async function submit() {
   <AppModal
     title="Editar investimento"
     :subtitle="`Dados cadastrais de ${ticker ?? detail.name} · ${walletName}.`"
+    :dismissible="!submitting"
     @close="emit('close')"
   >
     <b-message v-if="errorMessage" type="is-danger" :closable="false" role="alert">

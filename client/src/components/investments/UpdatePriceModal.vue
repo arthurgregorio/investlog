@@ -63,6 +63,7 @@ async function submit() {
   <AppModal
     :title="isFund ? 'Atualizar fundo' : 'Atualizar preço'"
     :subtitle="isFund ? 'Informe o valor atual do fundo.' : 'Informe o preço atual do ativo.'"
+    :dismissible="!submitting"
     @close="emit('close')"
   >
     <b-field :label-for="priceId" class="mb-0">

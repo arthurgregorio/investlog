@@ -225,6 +225,23 @@ describe('UpdatePriceModal', () => {
     expect(holdingsApi.updateStockHolding).not.toHaveBeenCalled()
   })
 
+  it('cannot be dismissed while saving', async () => {
+    vi.mocked(holdingsApi.updateStockHolding).mockReturnValue(new Promise(() => {}))
+    const wrapper = mountModal()
+
+    await buttonLabelled(wrapper, 'Salvar').trigger('click')
+    const closeButton = document.body.querySelector<HTMLButtonElement>(
+      'button[aria-label="Fechar"]',
+    )!
+    expect(closeButton.disabled).toBe(true)
+    closeButton.click()
+    document.body.querySelector<HTMLElement>('.modal-background')?.click()
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', keyCode: 27 }))
+    await flushPromises()
+
+    expect(wrapper.emitted('close')).toBeUndefined()
+  })
+
   it('closes without saving when cancelled', async () => {
     const wrapper = mountModal()
 
