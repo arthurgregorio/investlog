@@ -5,7 +5,6 @@ import br.com.investlog.server.holdingsoverview.rest.payloads.HoldingRowResponse
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW
 import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_REPORT_ROWS
-import br.com.investlog.server.jooq.finances.tables.references.HOLDING_STRATEGY_CLASSES
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGIES
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_CLASSES
 import br.com.investlog.server.shared.utils.pagedModelOf
@@ -36,7 +35,6 @@ class HoldingsOverviewRepository(
         pageable: Pageable,
     ): PagedModel<HoldingRowResponse> {
         val overview = HOLDINGS_OVERVIEW.`as`("overview")
-        val holdingClasses = HOLDING_STRATEGY_CLASSES.`as`("holding_classes")
         val strategyClasses = STRATEGY_CLASSES.`as`("strategy_classes")
         val strategies = STRATEGIES.`as`("strategies")
 
@@ -91,8 +89,7 @@ class HoldingsOverviewRepository(
             strategyClasses.NAME,
         )
             .from(overview)
-            .join(holdingClasses).on(holdingClasses.KIND.eq(overview.KIND)).and(holdingClasses.HOLDING_ID.eq(overview.HOLDING_ID))
-            .join(strategyClasses).on(strategyClasses.ID.eq(holdingClasses.STRATEGY_CLASS_ID))
+            .join(strategyClasses).on(strategyClasses.ID.eq(overview.STRATEGY_CLASS_ID))
             .join(strategies).on(strategies.ID.eq(strategyClasses.STRATEGY_ID))
             .where(baseCondition).and(kindCondition).and(typeLabelCondition).and(walletIdCondition).and(frozenCondition).and(searchCondition)
             .orderBy(sortFields)
