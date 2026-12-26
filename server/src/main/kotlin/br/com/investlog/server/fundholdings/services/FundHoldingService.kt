@@ -48,7 +48,7 @@ class FundHoldingService(
 
     @Transactional
     fun create(walletExternalId: UUID, request: FundHoldingCreateRequest): FundHoldingResponse {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         return holdingRepo.create(
             walletInternalId = walletId,
             typeInternalId = holdingTypeService.resolveId(request.typeId, WalletKind.FUNDS),
@@ -118,7 +118,7 @@ class FundHoldingService(
 
     @Transactional
     fun delete(walletExternalId: UUID, holdingExternalId: UUID) {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         if (holdingRepo.deleteByExternalId(walletId, holdingExternalId) == 0) {
             throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
         }
@@ -126,7 +126,7 @@ class FundHoldingService(
 
     @Transactional
     fun addContribution(walletExternalId: UUID, holdingExternalId: UUID, request: ContributionCreateRequest): ContributionResponse {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
         if (holdingRepo.isFrozen(holdingId)) {
@@ -137,7 +137,7 @@ class FundHoldingService(
 
     @Transactional
     fun deleteContribution(walletExternalId: UUID, holdingExternalId: UUID, contributionExternalId: UUID) {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
         if (contributionRepo.deleteByExternalId(holdingId, contributionExternalId) == 0) {
@@ -152,7 +152,7 @@ class FundHoldingService(
         contributionExternalId: UUID,
         request: ContributionUpdateRequest,
     ): ContributionResponse {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
         return contributionRepo.updateContribution(holdingId, contributionExternalId, request)
