@@ -43,6 +43,8 @@ import org.springframework.http.MediaType
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
+import org.springframework.transaction.support.TransactionTemplate
+import java.net.ServerSocket
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
@@ -89,6 +91,9 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var userRepository: UserRepository
+
+    @Autowired
+    lateinit var transactionTemplate: TransactionTemplate
 
     var administratorId: Long = 0
     lateinit var walletId: UUID
@@ -162,7 +167,7 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
         createFund("CDB 118% CDI", maturityDate = "2027-01-20", currentValue = "10845.00")
         createFund("CDB 118% CDI", maturityDate = "2027-01-20", currentValue = "2000.00", walletId = otherWalletId)
         createFund("Tesouro Selic", maturityDate = "2026-12-21", currentValue = "8420.00")
-        createFund("Fundo de outro dia", maturityDate = "2027-01-19")
+        createFund("Fundo de outro dia", maturityDate = "2027-01-21")
         createFund("Fundo vencido", maturityDate = "2026-12-20")
         createFund("Fundo sem data", maturityDate = null)
 
@@ -259,6 +264,7 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
             mailSettingsRepository,
             DemoModeGuard(demoModeEnabled = true),
             mailSender,
+            transactionTemplate,
         )
 
         runAt("2026-12-21T08:00", MaturityAlertScheduler(notificationRecipientRepository, demoModeService, clock))
@@ -287,6 +293,7 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
             mailSettingsRepository,
             demoModeGuard,
             mailSender,
+            transactionTemplate,
         ) {
             override fun check(recipient: NotificationRecipient, today: LocalDate) {
                 check(recipient.id != failingId) { "Falha simulada" }
@@ -302,6 +309,79 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
         assertTrue(htmlByRecipient.getValue(ADMIN_EMAIL).contains("Fundo do administrador"))
         assertFalse(htmlByRecipient.getValue(ADMIN_EMAIL).contains("Fundo do usuário"))
         assertTrue(htmlByRecipient.getValue("outra@example.com").contains("Fundo do usuário $otherId"))
+    }
+
+    @Test
+    fun `an alert that could not be delivered is sent once on the next run`() {
+
+        createFund("CDB 118% CDI", maturityDate = "2026-12-21")
+
+        ProbingSmtpServer(dsl).use { smtpServer ->
+            pointMailAt(smtpServer.port)
+
+            runAt("2026-12-21T08:00")
+
+            assertEquals(listOf(0), smtpServer.openTransactionsPerConnection)
+        }
+        assertEquals(0, dsl.fetchCount(NOTIFICATION_DELIVERIES))
+
+        pointMailAt(greenMail.smtp.port)
+        runAt("2026-12-21T09:00")
+        runAt("2026-12-21T10:00")
+
+        assertEquals("1 fundo vence hoje", greenMail.receivedMessages.single().subject)
+    }
+
+    @Test
+    fun `a missed day is sent later only for the funds that have not matured, counting from today`() {
+
+        createFund("Fundo que ainda vence", maturityDate = "2027-01-20")
+        createFund("Fundo já vencido", maturityDate = "2026-12-21")
+        pointMailAt(closedPort())
+
+        runAt("2026-12-21T08:00")
+
+        pointMailAt(greenMail.smtp.port)
+        runAt("2026-12-22T08:00")
+        runAt("2026-12-23T08:00")
+
+        val message = greenMail.receivedMessages.single()
+
+        assertEquals("1 fundo vence em 29 dias", message.subject)
+        assertTrue(htmlOf(message).contains(">em 29 dias</span>"))
+        assertFalse(htmlOf(message).contains("Fundo já vencido"))
+    }
+
+    @Test
+    fun `funds of a missed day and of today with different deadlines share one email`() {
+
+        createFund("Fundo atrasado", maturityDate = "2027-01-20")
+        pointMailAt(closedPort())
+
+        runAt("2026-12-21T08:00")
+
+        pointMailAt(greenMail.smtp.port)
+        createFund("Fundo do dia", maturityDate = "2027-01-21")
+        runAt("2026-12-22T08:00")
+
+        assertEquals("2 fundos vencem em até 30 dias", greenMail.receivedMessages.single().subject)
+    }
+
+    private fun closedPort(): Int = ServerSocket(0).use { socket -> socket.localPort }
+
+    private fun pointMailAt(port: Int) {
+        mailSettingsRepository.updateServer(
+            MailServerUpdate(
+                host = "localhost",
+                port = port,
+                security = MailSecurity.NONE,
+                username = null,
+                passwordCiphertext = null,
+                fromAddress = "investlog@example.com",
+                fromName = null,
+                publicUrl = PUBLIC_URL,
+            ),
+        )
     }
 
     private fun runAt(saoPauloTime: String, scheduler: MaturityAlertScheduler = maturityAlertScheduler) {

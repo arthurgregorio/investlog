@@ -9,7 +9,10 @@ import br.com.investlog.server.shared.security.DemoModeGuard
 import br.com.investlog.server.shared.utils.sanitizedForLog
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.mail.MessagingException
+import jakarta.mail.internet.MimeMessage
 import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.mail.MailSendException
+import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.mail.javamail.JavaMailSenderImpl
 import org.springframework.mail.javamail.MimeMessageHelper
 import org.springframework.stereotype.Component
@@ -29,20 +32,23 @@ class MailSender(
     private val mailTemplateEngine: TemplateEngine,
 ) {
 
-    fun send(message: MailMessage) {
+    fun send(message: MailMessage): MailSendOutcome =
         try {
             val settings = mailSettingsRepository.find()
 
             when {
-                demoModeGuard.isDemoMode() -> logger.info { "Demo mode is on, not sending \"${message.subject.sanitizedForLog()}\"" }
-                !settings.enabled -> logger.info { "Email sending is disabled, not sending \"${message.subject.sanitizedForLog()}\"" }
-                !settings.isConfigured() -> logger.info { "SMTP settings are incomplete, not sending \"${message.subject.sanitizedForLog()}\"" }
-                else -> deliver(settings, message)
+                demoModeGuard.isDemoMode() -> skip(message, "Demo mode is on")
+                !settings.enabled -> skip(message, "Email sending is disabled")
+                !settings.isConfigured() -> skip(message, "SMTP settings are incomplete")
+                else -> {
+                    deliver(settings, message)
+                    MailSendOutcome.SENT
+                }
             }
         } catch (exception: Exception) {
             logger.warn(exception) { "Could not send \"${message.subject.sanitizedForLog()}\" to ${message.to.map { it.sanitizedForLog() }}" }
+            MailSendOutcome.FAILED
         }
-    }
 
     fun sendOrThrow(message: MailMessage) {
         demoModeGuard.assertNotDemoMode()
@@ -54,6 +60,11 @@ class MailSender(
         }
 
         deliver(settings, message)
+    }
+
+    private fun skip(message: MailMessage, reason: String): MailSendOutcome {
+        logger.info { "$reason, not sending \"${message.subject.sanitizedForLog()}\"" }
+        return MailSendOutcome.SKIPPED
     }
 
     private fun deliver(settings: MailSettings, message: MailMessage) {
@@ -70,7 +81,7 @@ class MailSender(
                 setText(MailPlainText.from(html), html)
             }
 
-            javaMailSender.send(mimeMessage)
+            transmit(javaMailSender, mimeMessage)
         } catch (exception: Exception) {
             throw MailDeliveryException(describe(exception), exception)
         }
@@ -97,6 +108,16 @@ class MailSender(
         private const val DEFAULT_FROM_NAME = "InvestLog"
         private const val TIMEOUT_MILLISECONDS = "15000"
         private val PORTUGUESE_BRAZIL: Locale = Locale.forLanguageTag("pt-BR")
+
+        fun transmit(javaMailSender: JavaMailSender, mimeMessage: MimeMessage) {
+            try {
+                javaMailSender.send(mimeMessage)
+            } catch (exception: MailSendException) {
+                // Spring reports no failed message only when closing the connection fails after the server accepted it.
+                if (exception.failedMessages.isNotEmpty()) throw exception
+                logger.warn(exception) { "The SMTP connection did not close cleanly after the message was accepted" }
+            }
+        }
 
         fun javaMailSenderFor(settings: MailSettings, password: String?): JavaMailSenderImpl =
             JavaMailSenderImpl().apply {

@@ -6,6 +6,7 @@ import br.com.investlog.server.mail.repositories.MailSettingsRepository
 import br.com.investlog.server.mail.rest.payloads.MailSecurity
 import br.com.investlog.server.mail.services.MailMessage
 import br.com.investlog.server.mail.services.MailRequested
+import br.com.investlog.server.mail.services.MailSendOutcome
 import br.com.investlog.server.mail.services.MailSender
 import br.com.investlog.server.profile.rest.payloads.AccentColor
 import com.icegreen.greenmail.util.GreenMail
@@ -18,11 +19,14 @@ import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.MediaType
+import org.springframework.mail.MailSendException
+import org.springframework.mail.javamail.JavaMailSenderImpl
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.transaction.support.TransactionTemplate
 import java.net.ServerSocket
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -53,7 +57,7 @@ class MailSenderTest : BaseIntegrationTest() {
     fun `sends nothing while the settings are incomplete, even when enabled`() {
         mailSettingsRepository.updateEnabled(true)
 
-        mailSender.send(testMessage())
+        assertEquals(MailSendOutcome.SKIPPED, mailSender.send(testMessage()))
 
         assertFalse(mailSettingsRepository.isConfiguredAndEnabled())
         assertTrue(greenMail.receivedMessages.isEmpty())
@@ -118,7 +122,7 @@ class MailSenderTest : BaseIntegrationTest() {
         val closedPort = ServerSocket(0).use { socket -> socket.localPort }
         mailSettingsRepository.updateServer(serverUpdate(port = closedPort))
 
-        mailSender.send(testMessage())
+        assertEquals(MailSendOutcome.FAILED, mailSender.send(testMessage()))
 
         assertTrue(greenMail.receivedMessages.isEmpty())
 
@@ -184,6 +188,32 @@ class MailSenderTest : BaseIntegrationTest() {
         assertTrue(html.contains("background-color: #4263eb; border-radius: 8px;"))
         assertTrue(html.contains("<span style=\"color: #3950c8;\">Log</span>"))
         assertTrue(html.contains("color: #3950c8; text-decoration: underline;"))
+    }
+
+    @Test
+    @Order(10)
+    fun `a delivered message is reported as sent`() {
+        assertEquals(MailSendOutcome.SENT, mailSender.send(testMessage()))
+    }
+
+    @Test
+    @Order(11)
+    fun `a connection that fails to close after the server took the message is not a failure`() {
+        MailSender.transmit(senderThrowing(MailSendException("Failed to close server connection after message sending")), mimeMessage())
+    }
+
+    @Test
+    @Order(12)
+    fun `a message the server did not take is a failure`() {
+        val failure = MailSendException(mapOf<Any, Exception>("message" to IllegalStateException("rejected")))
+
+        assertFailsWith<MailSendException> { MailSender.transmit(senderThrowing(failure), mimeMessage()) }
+    }
+
+    private fun mimeMessage(): MimeMessage = JavaMailSenderImpl().createMimeMessage()
+
+    private fun senderThrowing(failure: MailSendException) = object : JavaMailSenderImpl() {
+        override fun send(mimeMessage: MimeMessage) = throw failure
     }
 
     private fun partsOf(message: MimeMessage): Pair<String, String> {
