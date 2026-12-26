@@ -8,6 +8,8 @@ import { fmt } from '@/composables/useFormat'
 import {
   chartColor,
   computeAllocation,
+  OTHERS_COLOR,
+  UNCLASSIFIED_COLOR,
   OTHERS_SHARE_CUTOFF,
   SEGMENTLESS_KEY,
   TOP_POSITIONS_COUNT,
@@ -20,7 +22,6 @@ import type { HoldingRow } from '@/types'
 const RING_SIZE = 236
 const RING_THICKNESS = 38
 const SEGMENT_SPACING = 2
-const OTHERS_COLOR = 'var(--text-muted)'
 const NEUTRAL_KEYS = [SEGMENTLESS_KEY, TYPELESS_KEY]
 
 const props = withDefaults(
@@ -75,7 +76,11 @@ const coloredEntries = computed(() => {
   const largestShare = Math.max(...entries.map((entry) => entry.share))
   return entries.map((entry, index) => ({
     ...entry,
-    color: entry.isOthers || NEUTRAL_KEYS.includes(entry.key) ? OTHERS_COLOR : chartColor(index),
+    color: entry.isOthers
+      ? OTHERS_COLOR
+      : NEUTRAL_KEYS.includes(entry.key)
+        ? UNCLASSIFIED_COLOR
+        : chartColor(index),
     relativeShare: (entry.share / largestShare) * 100,
   }))
 })
@@ -169,13 +174,13 @@ const exclusionNote = computed(() => {
           :thickness="RING_THICKNESS"
           :spacing="SEGMENT_SPACING"
         >
-          <div class="is-size-7 has-text-grey" data-testid="allocation-center-label">
+          <div class="is-size-7 has-text-muted" data-testid="allocation-center-label">
             {{ activeMetricLabel }}
           </div>
           <div class="is-size-5 has-text-weight-bold mt-1" data-testid="allocation-center-value">
             {{ fmt.money(allocation.total, currency, { compact: true }) }}
           </div>
-          <div class="is-size-7 has-text-grey mt-1">{{ assetCount }}</div>
+          <div class="is-size-7 has-text-muted mt-1">{{ assetCount }}</div>
         </DonutChart>
 
         <div class="allocation-summary">
@@ -183,14 +188,14 @@ const exclusionNote = computed(() => {
 
           <p
             v-if="concentrationNote"
-            class="is-size-7 has-text-grey px-1 mt-4"
+            class="is-size-7 has-text-muted px-1 mt-4"
             data-testid="allocation-concentration-note"
           >
             {{ concentrationNote }}
           </p>
           <p
             v-if="exclusionNote"
-            class="is-size-7 has-text-grey px-1 mt-2"
+            class="is-size-7 has-text-muted px-1 mt-2"
             data-testid="allocation-exclusion-note"
           >
             {{ exclusionNote }}
@@ -205,7 +210,7 @@ const exclusionNote = computed(() => {
         />
         <p
           v-if="exclusionNote"
-          class="is-size-7 has-text-grey mt-2"
+          class="is-size-7 has-text-muted mt-2"
           data-testid="allocation-exclusion-note"
         >
           {{ exclusionNote }}

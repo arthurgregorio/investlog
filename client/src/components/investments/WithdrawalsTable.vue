@@ -42,7 +42,7 @@ function profitPercentage(withdrawal: ResultRow): number | null {
           <td>{{ fmt.date(withdrawal.resultDate) }}</td>
           <td>
             <div class="has-text-weight-bold">{{ assetLabel(withdrawal) }}</div>
-            <div class="is-size-7 has-text-grey">{{ assetDetail(withdrawal) }}</div>
+            <div class="is-size-7 has-text-muted">{{ assetDetail(withdrawal) }}</div>
           </td>
           <td class="c-num has-text-right" data-testid="withdrawal-quantity">
             <span v-if="withdrawal.quantity == null" class="gl-empty">—</span>

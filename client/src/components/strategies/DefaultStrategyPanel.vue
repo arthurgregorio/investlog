@@ -60,7 +60,7 @@ watch(() => props.strategy, load, { immediate: true })
       <b-loading :is-full-page="false" :model-value="loading" />
       <p
         v-if="!loading && holdings.length === 0"
-        class="card-body has-text-grey"
+        class="card-body has-text-muted"
         data-testid="undefined-empty"
       >
         Todos os investimentos já estão em uma estratégia.

@@ -181,7 +181,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
         </div>
         <div class="is-flex is-justify-content-space-between mt-1">
           <span>Valor líquido reinvestido</span>
-          <strong :class="{ 'has-text-danger': costsExceedGross }">{{
+          <strong :class="{ 'has-text-danger-on-scheme': costsExceedGross }">{{
             fmt.money(netAmount, currency)
           }}</strong>
         </div>
@@ -189,7 +189,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
           Compra de ≈ {{ fmt.qty(destinationQuantity) }} {{ holdingDisplayName(destination) }} a
           {{ fmt.money(Number(destination.currentPrice), currency) }}
         </p>
-        <p v-if="costsExceedGross" class="has-text-danger mt-2">
+        <p v-if="costsExceedGross" class="has-text-danger-on-scheme mt-2">
           Taxas e impostos não podem consumir todo o valor reinvestido.
         </p>
       </div>

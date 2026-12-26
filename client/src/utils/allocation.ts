@@ -16,6 +16,10 @@ export const TYPELESS_LABEL = 'Sem tipo'
 
 export const TOP_POSITIONS_COUNT = 3
 
+export const CHART_PALETTE_SIZE = 10
+export const OTHERS_COLOR = 'var(--text-muted)'
+export const UNCLASSIFIED_COLOR = 'var(--border-strong)'
+
 export const WALLET_KIND_GROUPINGS: Record<WalletKind, AllocationGrouping[]> = {
   STOCKS: ['holding', 'type', 'segment'],
   FUNDS: ['holding', 'type', 'segment'],
@@ -149,11 +153,13 @@ export function computeAllocation(
           .slice(0, TOP_POSITIONS_COUNT)
           .reduce((sum, entry) => sum + entry.share, 0)
       : null
-  const small = individual.filter((entry) => entry.share < othersShareCutoff)
-  const large = individual.filter((entry) => entry.share >= othersShareCutoff)
+  const sorted = [...individual].sort(bySizeDescending)
+  const aboveCutoff = sorted.filter((entry) => entry.share >= othersShareCutoff)
+  const kept = (aboveCutoff.length === 0 ? sorted : aboveCutoff).slice(0, CHART_PALETTE_SIZE)
+  const small = sorted.slice(kept.length)
 
-  if (small.length === 0 || large.length === 0) {
-    return { entries: individual.sort(bySizeDescending), total, excludedCount, topThreeShare }
+  if (small.length === 0) {
+    return { entries: kept, total, excludedCount, topThreeShare }
   }
 
   const others: AllocationEntry = {
@@ -169,14 +175,12 @@ export function computeAllocation(
   }
 
   return {
-    entries: [...large.sort(bySizeDescending), others],
+    entries: [...kept, others],
     total,
     excludedCount,
     topThreeShare,
   }
 }
-
-export const CHART_PALETTE_SIZE = 10
 
 export function chartColor(index: number): string {
   return `var(--chart-${(index % CHART_PALETTE_SIZE) + 1})`

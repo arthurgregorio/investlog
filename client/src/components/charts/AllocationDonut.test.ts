@@ -302,7 +302,7 @@ describe('AllocationDonut', () => {
       const colors = wrapper
         .findAll('[data-testid="donut-segment"]')
         .map((segment) => [segment.text(), segment.attributes('data-color')])
-      expect(colors).toContainEqual(['Sem segmento=250', 'var(--text-muted)'])
+      expect(colors).toContainEqual(['Sem segmento=250', 'var(--border-strong)'])
       expect(wrapper.find('[data-testid="allocation-concentration-note"]').exists()).toBe(false)
 
       await wrapper.find('[data-testid="allocation-grouping-holding"]').trigger('click')
@@ -391,7 +391,7 @@ describe('AllocationDonut', () => {
       const colors = wrapper
         .findAll('[data-testid="donut-segment"]')
         .map((segment) => [segment.text(), segment.attributes('data-color')])
-      expect(colors).toContainEqual(['Sem tipo=250', 'var(--text-muted)'])
+      expect(colors).toContainEqual(['Sem tipo=250', 'var(--border-strong)'])
       expect(wrapper.find('[data-testid="allocation-concentration-note"]').exists()).toBe(false)
 
       await wrapper.find('[data-testid="allocation-grouping-holding"]').trigger('click')

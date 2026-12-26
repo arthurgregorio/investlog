@@ -774,10 +774,10 @@ describe('WalletDetailView', () => {
 
     const best = wrapper.find('[data-testid="highlight-best"]')
     expect(best.text()).toContain('ITUB4')
-    expect(best.find('.has-text-success-on-scheme').text()).toBe('+39,71%')
+    expect(best.find('.gl-up').text()).toBe('+39,71%')
     const worst = wrapper.find('[data-testid="highlight-worst"]')
     expect(worst.text()).toContain('TRXF11')
-    expect(worst.find('.has-text-danger-on-scheme').text()).toBe('−11,22%')
+    expect(worst.find('.gl-down').text()).toBe('−11,22%')
     expect(wrapper.find('[data-testid="highlight-largest"]').text()).toContain('41,10%')
   })
 

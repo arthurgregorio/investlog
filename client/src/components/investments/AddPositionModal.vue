@@ -177,12 +177,12 @@ async function submit() {
     </div>
     <div v-if="isEdit" class="position-total" data-testid="position-total">
       <div class="is-flex is-justify-content-space-between is-align-items-center">
-        <span class="has-text-grey has-text-weight-semibold is-size-7">{{
+        <span class="has-text-muted has-text-weight-semibold is-size-7">{{
           isFund ? 'Total aportado' : 'Total da compra'
         }}</span>
         <span class="has-text-weight-bold">{{ fmt.money(total, walletCurrency) }}</span>
       </div>
-      <p v-if="changed" class="has-text-grey is-size-7 mt-1" data-testid="position-impact">
+      <p v-if="changed" class="has-text-muted is-size-7 mt-1" data-testid="position-impact">
         Antes: {{ fmt.money(totalOf(entry!), walletCurrency) }}.
         {{
           isFund

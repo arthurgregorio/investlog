@@ -216,7 +216,7 @@ async function submit() {
           type="is-grey"
         />
         <span class="has-text-weight-semibold">{{ source.ticker ?? source.holdingName }}</span>
-        <span class="has-text-grey">{{ sourceLabel(source) }} · {{ fmt.date(source.date) }}</span>
+        <span class="has-text-muted">{{ sourceLabel(source) }} · {{ fmt.date(source.date) }}</span>
       </span>
       <strong>{{ fmt.money(source.amount, reconciliation.currency) }}</strong>
     </div>
@@ -289,7 +289,7 @@ async function submit() {
         />
       </div>
 
-      <p v-if="line.destination === 'keep'" class="is-size-7 has-text-grey">
+      <p v-if="line.destination === 'keep'" class="is-size-7 has-text-muted">
         O valor continua no caixa desta carteira, disponível para compras.
       </p>
 
@@ -363,7 +363,7 @@ async function submit() {
       <div class="is-flex is-align-items-center is-gap-2">
         <span
           class="is-size-7"
-          :class="exceedsCash ? 'has-text-danger' : 'has-text-grey'"
+          :class="exceedsCash ? 'has-text-danger-on-scheme' : 'has-text-muted'"
           data-testid="reconciliation-remaining"
         >
           {{

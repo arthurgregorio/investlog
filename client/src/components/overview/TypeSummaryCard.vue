@@ -23,12 +23,12 @@ const hasWallet = computed(() => props.row.walletCount > 0)
         </span>
         <div>
           <div class="type-name">{{ row.label }}</div>
-          <div class="is-size-7 has-text-grey" data-testid="type-meta">
+          <div class="is-size-7 has-text-muted" data-testid="type-meta">
             {{ row.walletCount }} {{ row.walletCount === 1 ? 'carteira' : 'carteiras' }} ·
             {{ row.holdings }} {{ row.holdings === 1 ? 'ativo' : 'ativos' }}
           </div>
         </div>
-        <div class="type-value ml-auto" :class="{ 'has-text-grey': !hasWallet }">
+        <div class="type-value ml-auto" :class="{ 'has-text-muted': !hasWallet }">
           {{ hasWallet ? fmt.money(row.currentValue, currency, { compact: true }) : '—' }}
         </div>
       </div>
@@ -49,7 +49,7 @@ const hasWallet = computed(() => props.row.walletCount > 0)
           >
         </div>
         <div v-else class="result-row is-align-items-flex-end">
-          <span class="is-size-7 has-text-grey">
+          <span class="is-size-7 has-text-muted">
             Nenhuma carteira de {{ row.label.toLowerCase() }}
           </span>
           <b-button

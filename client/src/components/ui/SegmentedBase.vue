@@ -59,7 +59,7 @@ const modelValue = defineModel<Value>({ required: true })
 
 .segmented-option.is-active {
   background: var(--primary-soft);
-  color: color-mix(in srgb, var(--primary) 65%, var(--text));
+  color: color-mix(in srgb, var(--primary) 55%, var(--text));
   font-weight: 600;
 }
 </style>

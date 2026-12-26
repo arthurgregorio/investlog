@@ -60,8 +60,8 @@ const activitySummary = computed(() => {
 })
 
 function gainTextClass(gain: number) {
-  if (gain > GAIN_EPSILON) return 'has-text-success-on-scheme'
-  if (gain < -GAIN_EPSILON) return 'has-text-danger-on-scheme'
+  if (gain > GAIN_EPSILON) return 'gl-up'
+  if (gain < -GAIN_EPSILON) return 'gl-down'
   return ''
 }
 
@@ -202,7 +202,7 @@ const highlights = computed<Highlight[]>(() => [
               <hr class="dropdown-divider" />
               <b-dropdown-item
                 aria-role="listitem"
-                class="has-text-danger"
+                class="has-text-danger-on-scheme"
                 data-testid="wallet-remove"
                 @click="emit('remove')"
               >
@@ -290,7 +290,6 @@ const highlights = computed<Highlight[]>(() => [
 
 .wd-figure-pct {
   font-weight: 600;
-  opacity: 0.85;
 }
 
 .wd-actions {

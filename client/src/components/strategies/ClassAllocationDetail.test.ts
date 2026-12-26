@@ -42,13 +42,30 @@ describe('ClassAllocationDetail', () => {
     expect(segments.map((segment: { color: string }) => segment.color)).toEqual([
       'var(--chart-1)',
       'var(--chart-2)',
-      'var(--text-muted)',
+      'var(--border-strong)',
     ])
     const legend = wrapper.findAll('.legend-row').map((row) => row.text())
     expect(legend[0]).toContain('Energia')
     expect(legend[0]).toContain('1 investimento')
     expect(legend[0]).toContain('60,00%')
     expect(wrapper.text()).toContain('3 ativos')
+  })
+
+  it('groups the segments beyond the palette into Outros', async () => {
+    const segments = Array.from({ length: 12 }, (_, index) => ({
+      label: `Segmento ${index}`,
+      value: 120 - index * 10,
+      classPercentage: 8,
+      strategyPercentage: 4,
+    }))
+    const wrapper = mountDetail(classAllocation({ segments }))
+
+    await wrapper.find('[data-testid="class-lens-segment"]').trigger('click')
+
+    const drawn = wrapper.findComponent(DonutChart).props('segments')
+    expect(drawn).toHaveLength(11)
+    expect(new Set(drawn.map((segment: { color: string }) => segment.color)).size).toBe(11)
+    expect(drawn[10]).toEqual({ label: 'Outros', value: 30, color: 'var(--text-muted)' })
   })
 
   it('says so when the class has no holdings, in both lenses', async () => {

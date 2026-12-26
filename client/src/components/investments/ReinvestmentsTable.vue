@@ -26,19 +26,16 @@ function sideLabel(side: ReinvestmentSide): string {
           <td>{{ fmt.date(reinvestment.reinvestmentDate) }}</td>
           <td>
             <div class="has-text-weight-bold">{{ sideLabel(reinvestment.source) }}</div>
-            <div class="is-size-7 has-text-grey">{{ reinvestment.source.walletName }}</div>
+            <div class="is-size-7 has-text-muted">{{ reinvestment.source.walletName }}</div>
           </td>
           <td>
             <div class="has-text-weight-bold">{{ sideLabel(reinvestment.destination) }}</div>
-            <div class="is-size-7 has-text-grey">{{ reinvestment.destination.walletName }}</div>
+            <div class="is-size-7 has-text-muted">{{ reinvestment.destination.walletName }}</div>
           </td>
           <td class="c-num has-text-right">
             {{ fmt.money(reinvestment.amount, reinvestment.currency) }}
           </td>
-          <td
-            class="c-num has-text-right"
-            :class="reinvestment.profit >= 0 ? 'has-text-success' : 'has-text-danger'"
-          >
+          <td class="c-num has-text-right" :class="reinvestment.profit >= 0 ? 'gl-up' : 'gl-down'">
             {{ fmt.moneySigned(reinvestment.profit, reinvestment.currency) }}
           </td>
         </tr>

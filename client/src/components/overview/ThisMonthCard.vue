@@ -84,7 +84,7 @@ function signClass(value: number): string {
             <span class="type-ic has-background-primary"><b-icon icon="cash-plus" /></span>
             <div>
               <div class="type-name">Aportes no mês</div>
-              <div class="is-size-7 has-text-grey">capital próprio novo</div>
+              <div class="is-size-7 has-text-muted">capital próprio novo</div>
             </div>
             <div
               v-if="month.contributions !== 0"
@@ -95,7 +95,7 @@ function signClass(value: number): string {
             </div>
             <div
               v-else
-              class="month-figure ml-auto has-text-grey has-text-weight-semibold"
+              class="month-figure ml-auto has-text-muted has-text-weight-semibold"
               data-testid="month-contributions"
             >
               Nenhum aporte
@@ -105,7 +105,7 @@ function signClass(value: number): string {
             <span class="type-ic has-background-success"><b-icon icon="cash-check" /></span>
             <div>
               <div class="type-name">Lucro realizado no mês</div>
-              <div class="is-size-7 has-text-grey" data-testid="month-realized-detail">
+              <div class="is-size-7 has-text-muted" data-testid="month-realized-detail">
                 {{ realizedDetail }}
               </div>
             </div>
@@ -119,7 +119,7 @@ function signClass(value: number): string {
             </div>
             <div
               v-else
-              class="month-figure ml-auto has-text-grey has-text-weight-semibold"
+              class="month-figure ml-auto has-text-muted has-text-weight-semibold"
               data-testid="month-realized"
             >
               Nada realizado
@@ -131,7 +131,7 @@ function signClass(value: number): string {
             </span>
             <div>
               <div class="type-name">Variação do resultado atual</div>
-              <div class="is-size-7 has-text-grey">desde o início do mês</div>
+              <div class="is-size-7 has-text-muted">desde o início do mês</div>
             </div>
             <div
               v-if="change != null"
@@ -143,7 +143,7 @@ function signClass(value: number): string {
             </div>
             <div
               v-else
-              class="month-figure ml-auto has-text-grey has-text-weight-semibold"
+              class="month-figure ml-auto has-text-muted has-text-weight-semibold"
               data-testid="month-change"
             >
               Sem histórico
@@ -160,7 +160,7 @@ function signClass(value: number): string {
               >
                 <div
                   class="is-flex is-align-items-center is-gap-0.5 is-size-7 has-text-weight-semibold"
-                  :class="tile.mover ? tile.labelClass : 'has-text-grey'"
+                  :class="tile.mover ? tile.labelClass : 'has-text-muted'"
                 >
                   <b-icon :icon="tile.icon" size="is-small" /><span>{{ tile.label }}</span>
                 </div>
@@ -171,8 +171,8 @@ function signClass(value: number): string {
                   </div>
                 </template>
                 <template v-else>
-                  <div class="type-name mt-1 has-text-grey">{{ tile.missingText }}</div>
-                  <div class="type-value month-value has-text-grey">—</div>
+                  <div class="type-name mt-1 has-text-muted">{{ tile.missingText }}</div>
+                  <div class="type-value month-value has-text-muted">—</div>
                 </template>
               </div>
             </div>
