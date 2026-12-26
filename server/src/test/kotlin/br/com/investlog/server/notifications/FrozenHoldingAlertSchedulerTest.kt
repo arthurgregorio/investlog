@@ -43,6 +43,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.UUID
+import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -58,6 +59,9 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var dsl: DSLContext
+
+    @Autowired
+    lateinit var dataSource: DataSource
 
     @Autowired
     lateinit var frozenHoldingAlertScheduler: FrozenHoldingAlertScheduler
@@ -323,6 +327,62 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
 
         assertTrue(greenMail.receivedMessages.isEmpty())
         assertEquals(0, dsl.fetchCount(FROZEN_HOLDING_ALERTS, FROZEN_HOLDING_ALERTS.USER_ID.`in`(alertOff, pending, blocked)))
+    }
+
+    @Test
+    @Order(10)
+    fun `an alert that could not be delivered is sent once on a later run and marked only then`() {
+
+        notificationPreferencesRepository.save(administratorId, NotificationPreferences.DEFAULTS)
+        val retried = createFundHolding("Fundo Reenviado", currentValue = "1100.00")
+        freezeFund(retried.id)
+
+        ProbingSmtpServer(dataSource).use { smtpServer ->
+            pointMailAt(smtpServer.port)
+
+            runAt("2026-11-16T08:00")
+
+            assertEquals(listOf(0), smtpServer.activeConnectionsPerConnection)
+        }
+        assertNull(alertedAt(retried.id))
+
+        pointMailAt(greenMail.smtp.port)
+        runAt("2026-11-16T10:00")
+        runAt("2026-11-16T12:00")
+
+        assertTrue(htmlOf(greenMail.receivedMessages.single()).contains("Fundo Reenviado"))
+        assertNotNull(alertedAt(retried.id))
+    }
+
+    @Test
+    @Order(11)
+    fun `an alert that was sent but never marked is not sent again`() {
+
+        val sent = dsl.selectFrom(FROZEN_HOLDING_ALERTS).where(FROZEN_HOLDING_ALERTS.USER_ID.eq(administratorId)).fetch()
+        dsl.update(FROZEN_HOLDING_ALERTS)
+            .setNull(FROZEN_HOLDING_ALERTS.ALERTED_AT)
+            .where(FROZEN_HOLDING_ALERTS.USER_ID.eq(administratorId))
+            .execute()
+
+        runAt("2026-11-17T08:00")
+
+        assertTrue(greenMail.receivedMessages.isEmpty())
+        assertTrue(sent.filter { alert -> alert.green!! }.all { alert -> alertedAt(alert.holdingExternalId!!) != null })
+    }
+
+    private fun pointMailAt(port: Int) {
+        mailSettingsRepository.updateServer(
+            MailServerUpdate(
+                host = "localhost",
+                port = port,
+                security = MailSecurity.NONE,
+                username = null,
+                passwordCiphertext = null,
+                fromAddress = "investlog@example.com",
+                fromName = null,
+                publicUrl = PUBLIC_URL,
+            ),
+        )
     }
 
     private fun runAt(saoPauloTime: String) {

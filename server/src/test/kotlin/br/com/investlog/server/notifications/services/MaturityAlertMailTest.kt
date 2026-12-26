@@ -19,6 +19,10 @@ class MaturityAlertMailTest {
         assertEquals("3 fundos vencem hoje", MaturityAlertMail.titleFor(todayCount = 3, upcomingCount = 0, daysBefore = 30))
         assertEquals("1 fundo vence em 30 dias", MaturityAlertMail.titleFor(todayCount = 0, upcomingCount = 1, daysBefore = 30))
         assertEquals("2 fundos vencem em 15 dias", MaturityAlertMail.titleFor(todayCount = 0, upcomingCount = 2, daysBefore = 15))
+        assertEquals(
+            "2 fundos vencem em até 30 dias",
+            MaturityAlertMail.titleFor(todayCount = 0, upcomingCount = 2, daysBefore = 30, upTo = true),
+        )
     }
 
     @Test

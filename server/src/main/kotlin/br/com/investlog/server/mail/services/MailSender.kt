@@ -8,13 +8,20 @@ import br.com.investlog.server.shared.exceptions.MailDeliveryException
 import br.com.investlog.server.shared.security.DemoModeGuard
 import br.com.investlog.server.shared.utils.sanitizedForLog
 import io.github.oshai.kotlinlogging.KotlinLogging
+import org.eclipse.angus.mail.smtp.SMTPSendFailedException
 import jakarta.mail.MessagingException
+import jakarta.mail.Session
+import jakarta.mail.internet.MimeMessage
 import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.mail.MailSendException
+import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.mail.javamail.JavaMailSenderImpl
 import org.springframework.mail.javamail.MimeMessageHelper
 import org.springframework.stereotype.Component
+import org.springframework.transaction.support.TransactionTemplate
 import org.thymeleaf.TemplateEngine
 import org.thymeleaf.context.Context
+import java.io.OutputStream
 import java.util.Locale
 import java.util.Properties
 
@@ -27,27 +34,38 @@ class MailSender(
     private val demoModeGuard: DemoModeGuard,
     @Qualifier("mailTemplateEngine")
     private val mailTemplateEngine: TemplateEngine,
+    private val transactionTemplate: TransactionTemplate,
 ) {
 
-    fun send(message: MailMessage) {
+    fun send(message: MailMessage): MailSendOutcome =
         try {
-            val settings = mailSettingsRepository.find()
+            val settings = settings()
 
             when {
-                demoModeGuard.isDemoMode() -> logger.info { "Demo mode is on, not sending \"${message.subject.sanitizedForLog()}\"" }
-                !settings.enabled -> logger.info { "Email sending is disabled, not sending \"${message.subject.sanitizedForLog()}\"" }
-                !settings.isConfigured() -> logger.info { "SMTP settings are incomplete, not sending \"${message.subject.sanitizedForLog()}\"" }
-                else -> deliver(settings, message)
+                demoModeGuard.isDemoMode() -> skip(message, "Demo mode is on")
+                !settings.enabled -> skip(message, "Email sending is disabled")
+                !settings.isConfigured() -> skip(message, "SMTP settings are incomplete")
+                else -> {
+                    deliver(settings, message)
+                    MailSendOutcome.SENT
+                }
             }
         } catch (exception: Exception) {
-            logger.warn(exception) { "Could not send \"${message.subject.sanitizedForLog()}\" to ${message.to.map { it.sanitizedForLog() }}" }
+            val description = "\"${message.subject.sanitizedForLog()}\" to ${message.to.map { it.sanitizedForLog() }}"
+
+            if (exception.cause is UnconfirmedDeliveryException) {
+                logger.warn(exception) { "The SMTP server did not confirm $description after receiving it, not sending it again" }
+                MailSendOutcome.SENT
+            } else {
+                logger.warn(exception) { "Could not send $description" }
+                MailSendOutcome.FAILED
+            }
         }
-    }
 
     fun sendOrThrow(message: MailMessage) {
         demoModeGuard.assertNotDemoMode()
 
-        val settings = mailSettingsRepository.find()
+        val settings = settings()
 
         if (!settings.isConfigured()) {
             throw InvalidMailSettingsException("Salve o servidor SMTP antes de enviar um teste")
@@ -56,12 +74,20 @@ class MailSender(
         deliver(settings, message)
     }
 
+    // A query outside a transaction keeps its pooled connection bound until a NOT_SUPPORTED caller returns, SMTP included.
+    private fun settings(): MailSettings = transactionTemplate.execute { mailSettingsRepository.find() }
+
+    private fun skip(message: MailMessage, reason: String): MailSendOutcome {
+        logger.info { "$reason, not sending \"${message.subject.sanitizedForLog()}\"" }
+        return MailSendOutcome.SKIPPED
+    }
+
     private fun deliver(settings: MailSettings, message: MailMessage) {
         try {
             val javaMailSender = javaMailSenderFor(settings, passwordOf(settings))
             val html = render(settings, message)
 
-            val mimeMessage = javaMailSender.createMimeMessage()
+            val mimeMessage = TrackedMimeMessage(javaMailSender.session)
 
             MimeMessageHelper(mimeMessage, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, ENCODING).apply {
                 setFrom(settings.fromAddress!!, settings.fromName ?: DEFAULT_FROM_NAME)
@@ -70,7 +96,7 @@ class MailSender(
                 setText(MailPlainText.from(html), html)
             }
 
-            javaMailSender.send(mimeMessage)
+            transmit(javaMailSender, mimeMessage)
         } catch (exception: Exception) {
             throw MailDeliveryException(describe(exception), exception)
         }
@@ -97,6 +123,29 @@ class MailSender(
         private const val DEFAULT_FROM_NAME = "InvestLog"
         private const val TIMEOUT_MILLISECONDS = "15000"
         private val PORTUGUESE_BRAZIL: Locale = Locale.forLanguageTag("pt-BR")
+        private val REJECTION_REPLY_CODES = 400..599
+
+        fun transmit(javaMailSender: JavaMailSender, mimeMessage: MimeMessage) {
+            try {
+                javaMailSender.send(mimeMessage)
+            } catch (exception: MailSendException) {
+                // Spring reports no failed message only when closing the connection fails after the server accepted it.
+                if (exception.failedMessages.isEmpty()) {
+                    logger.warn(exception) { "The SMTP connection did not close cleanly after the message was accepted" }
+                    return
+                }
+
+                val handedOver = (mimeMessage as? TrackedMimeMessage)?.bodyWritten == true
+                if (handedOver && !isRejection(exception)) throw UnconfirmedDeliveryException(exception)
+
+                throw exception
+            }
+        }
+
+        private fun isRejection(exception: MailSendException): Boolean =
+            exception.failedMessages.values.any { failure ->
+                (failure as? SMTPSendFailedException)?.returnCode in REJECTION_REPLY_CODES
+            }
 
         fun javaMailSenderFor(settings: MailSettings, password: String?): JavaMailSenderImpl =
             JavaMailSenderImpl().apply {
@@ -128,3 +177,16 @@ class MailSender(
         }
     }
 }
+
+private class TrackedMimeMessage(session: Session) : MimeMessage(session) {
+
+    var bodyWritten = false
+        private set
+
+    override fun writeTo(os: OutputStream, ignoreList: Array<out String>?) {
+        super.writeTo(os, ignoreList)
+        bodyWritten = true
+    }
+}
+
+class UnconfirmedDeliveryException(cause: Throwable) : RuntimeException(cause.message, cause)
