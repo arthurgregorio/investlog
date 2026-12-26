@@ -71,7 +71,7 @@ export const strategiesApi = {
     return apiClient
       .get<ContributionPlan>(`/strategies/${id}/contribution-plan`, {
         params: { amount },
-        inlineErrorStatuses: [400],
+        inlineErrorStatuses: 'any',
       })
       .then((r) => r.data)
   },

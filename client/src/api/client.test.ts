@@ -257,7 +257,7 @@ describe('API functions whose screen shows the refusal', () => {
   } as const
   const income = { paymentDate: '2026-10-01', type: 'DIVIDEND', amount: 1 } as never
 
-  const actions: [string, number, () => Promise<unknown>][] = [
+  const formActions: [string, number, () => Promise<unknown>][] = [
     ['a move', 400, () => walletMovesApi.move('w1', { destinationWalletId: 'w2', items: [] })],
     ['a reinvestment', 400, () => reinvestmentsApi.reinvest(reinvestment)],
     ['a reinvestment into a frozen holding', 409, () => reinvestmentsApi.reinvest(reinvestment)],
@@ -289,6 +289,9 @@ describe('API functions whose screen shows the refusal', () => {
     ['a payment', 400, () => incomeApi.create('w1', 'h1', income)],
     ['a payment edit', 409, () => incomeApi.update('w1', 'h1', 'i1', income)],
     ['a batch of payments', 400, () => incomeApi.createMany([])],
+  ]
+
+  const refusalOnlyActions: typeof formActions = [
     ['the SMTP settings', 400, () => mailSettingsApi.save({} as never)],
     ['a test e-mail', 422, () => mailSettingsApi.sendTest('a@example.com')],
     ['a registration', 400, () => authApi.register('Nome', 'a@example.com', 'x')],
@@ -297,25 +300,47 @@ describe('API functions whose screen shows the refusal', () => {
     ['a password reset', 400, () => usersAdminApi.resetPassword('u1', 'b')],
   ]
 
+  const networkError: AxiosAdapter = (config) =>
+    Promise.reject(new AxiosError('Network Error', 'ERR_NETWORK', config))
+
   beforeEach(() => {
     toastOpen.mockClear()
   })
 
-  it.each(actions)('does not toast %s refused with %i', async (_label, status, run) => {
-    apiClient.defaults.adapter = rejectWith(status, { detail: 'Recusado' })
+  it.each([...formActions, ...refusalOnlyActions])(
+    'does not toast %s refused with %i',
+    async (_label, status, run) => {
+      apiClient.defaults.adapter = rejectWith(status, { detail: 'Recusado' })
 
-    await expect(run()).rejects.toBeInstanceOf(AxiosError)
+      await expect(run()).rejects.toBeInstanceOf(AxiosError)
 
-    expect(toastOpen).not.toHaveBeenCalled()
-  })
+      expect(toastOpen).not.toHaveBeenCalled()
+    },
+  )
 
-  it.each(actions)('still toasts %s when the server fails', async (_label, _status, run) => {
-    apiClient.defaults.adapter = rejectWith(500, { detail: 'Falhou' })
+  it.each(formActions)(
+    'leaves every other failure of %s to the form',
+    async (_label, _status, run) => {
+      for (const adapter of [rejectWith(500, { detail: 'Falhou' }), networkError]) {
+        apiClient.defaults.adapter = adapter
 
-    await expect(run()).rejects.toBeInstanceOf(AxiosError)
+        await expect(run()).rejects.toBeInstanceOf(AxiosError)
+      }
 
-    expect(toastOpen).toHaveBeenCalledTimes(1)
-  })
+      expect(toastOpen).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(refusalOnlyActions)(
+    'still toasts %s when the server fails',
+    async (_label, _status, run) => {
+      apiClient.defaults.adapter = rejectWith(500, { detail: 'Falhou' })
+
+      await expect(run()).rejects.toBeInstanceOf(AxiosError)
+
+      expect(toastOpen).toHaveBeenCalledTimes(1)
+    },
+  )
 })
 
 describe('sign-in forms answering 401', () => {

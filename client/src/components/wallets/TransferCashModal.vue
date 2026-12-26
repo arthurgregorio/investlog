@@ -8,7 +8,7 @@ import { cashApi } from '@/api/cash'
 import { fmt } from '@/composables/useFormat'
 import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
-import { problemDetailMessage } from '@/utils/apiErrors'
+import { failureMessage } from '@/utils/apiErrors'
 import { crossRate } from '@/utils/crossRate'
 import { toIsoDate } from '@/utils/isoDate'
 import { walletOptionLabel } from '@/utils/walletTypes'
@@ -82,7 +82,7 @@ async function submit() {
     emit('transferred')
     emit('close')
   } catch (caughtError) {
-    error.value = problemDetailMessage(caughtError) ?? 'Não foi possível registrar a transferência.'
+    error.value = failureMessage(caughtError) ?? 'Não foi possível registrar a transferência.'
   } finally {
     submitting.value = false
   }

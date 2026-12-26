@@ -6,7 +6,7 @@ import DateInput from '@/components/ui/DateInput.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { cashApi } from '@/api/cash'
 import { fmt } from '@/composables/useFormat'
-import { problemDetailMessage } from '@/utils/apiErrors'
+import { failureMessage } from '@/utils/apiErrors'
 import { toIsoDate } from '@/utils/isoDate'
 
 const props = defineProps<{
@@ -62,7 +62,7 @@ async function submit() {
     emit('withdrawn')
     emit('close')
   } catch (caughtError) {
-    serverError.value = problemDetailMessage(caughtError) ?? 'Não foi possível registrar o saque.'
+    serverError.value = failureMessage(caughtError) ?? 'Não foi possível registrar o saque.'
   } finally {
     submitting.value = false
   }

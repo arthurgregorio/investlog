@@ -14,12 +14,12 @@ export interface CashWithdrawalPayload {
   bankName?: string
 }
 
-const REFUSAL_SHOWN_IN_FORM = { inlineErrorStatuses: [400] }
+const FAILURE_SHOWN_IN_FORM = { inlineErrorStatuses: 'any' } as const
 
 export const cashApi = {
   transfer(walletId: string, payload: CashTransferPayload): Promise<void> {
     return apiClient
-      .post(`/wallets/${walletId}/cash-transfers`, payload, REFUSAL_SHOWN_IN_FORM)
+      .post(`/wallets/${walletId}/cash-transfers`, payload, FAILURE_SHOWN_IN_FORM)
       .then(() => undefined)
   },
 
@@ -31,7 +31,7 @@ export const cashApi = {
 
   withdrawToBank(walletId: string, payload: CashWithdrawalPayload): Promise<void> {
     return apiClient
-      .post(`/wallets/${walletId}/cash-withdrawals`, payload, REFUSAL_SHOWN_IN_FORM)
+      .post(`/wallets/${walletId}/cash-withdrawals`, payload, FAILURE_SHOWN_IN_FORM)
       .then(() => undefined)
   },
 
@@ -47,7 +47,7 @@ export const cashApi = {
 
   markReconciled(walletId: string): Promise<void> {
     return apiClient
-      .post(`/wallets/${walletId}/cash-reconciliation`, undefined, REFUSAL_SHOWN_IN_FORM)
+      .post(`/wallets/${walletId}/cash-reconciliation`, undefined, FAILURE_SHOWN_IN_FORM)
       .then(() => undefined)
   },
 }

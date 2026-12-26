@@ -6,7 +6,7 @@ import NumberInput from '@/components/ui/NumberInput.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import { resultsApi } from '@/api/results'
 import { fmt } from '@/composables/useFormat'
-import { problemDetailMessage } from '@/utils/apiErrors'
+import { failureMessage } from '@/utils/apiErrors'
 import { toIsoDate } from '@/utils/isoDate'
 import type { WalletKind } from '@/types'
 
@@ -97,7 +97,7 @@ async function submit() {
     emit('withdrawn', exitsWholePosition.value)
     emit('close')
   } catch (caughtError) {
-    error.value = problemDetailMessage(caughtError) ?? 'Não foi possível registrar o resgate.'
+    error.value = failureMessage(caughtError) ?? 'Não foi possível registrar o resgate.'
   } finally {
     submitting.value = false
   }

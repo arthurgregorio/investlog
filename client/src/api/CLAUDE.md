@@ -12,7 +12,7 @@
 | `cash.ts` | `POST`/`DELETE /wallets/{id}/cash-transfers`, `POST`/`DELETE /wallets/{id}/cash-withdrawals`, `GET /cash-reconciliation`, `POST /wallets/{id}/cash-reconciliation` |
 | `results.ts` | `GET /results` (paginated), `GET /results/summary` (realised totals), withdrawal `POST`/`DELETE` |
 | `reinvestments.ts` | `POST /reinvestments` (exit one holding into another), `GET /reinvestments` (history) |
-| `income.ts` | stock income (#687): `GET /income` (paginated), `GET /income/holdings`, `POST /income` (a list, all or nothing, with `lineErrors[].index` on a 400), and `POST`/`PUT`/`DELETE /wallets/{id}/stock-holdings/{id}/income`. A 400 or 409 on a `post`/`put` is shown inline through `refusalMessage`; a refused delete is toasted |
+| `income.ts` | stock income (#687): `GET /income` (paginated), `GET /income/holdings`, `POST /income` (a list, all or nothing, with `lineErrors[].index` on a 400), and `POST`/`PUT`/`DELETE /wallets/{id}/stock-holdings/{id}/income`. Every failed `post`/`put` is shown by its form; a failed delete is toasted |
 | `assetTypes.ts` | `GET/POST/PUT/DELETE /holding-types` (each type carries the `kinds` it applies to; `GET` takes an optional `kind`) and `/segments` |
 | `rates.ts` | `GET /currency-rates`, `PUT /currency-rates/{code}` |
 | `auth.ts` | `POST /auth/login`, `/register`, `/totp/enroll`, `/totp/verify`, `/google/link`, `/forgot-password`, `/recover-password`, `GET /auth/session`, `/auth/config`, `POST /auth/logout`, `GET`/`DELETE /auth/trusted-devices` |

@@ -52,7 +52,7 @@ export interface HoldingsFilterParams {
 // walletId[]=a form.
 const REPEATED_KEYS = { indexes: null } as const
 
-const REFUSAL_SHOWN_IN_FORM = { inlineErrorStatuses: [400] }
+const FAILURE_SHOWN_IN_FORM = { inlineErrorStatuses: 'any' } as const
 
 function findLedger(
   kind: WalletKind,
@@ -196,7 +196,7 @@ export const holdingsApi = {
       .post<LotDetail>(
         `/wallets/${walletId}/stock-holdings/${holdingId}/lots`,
         payload,
-        REFUSAL_SHOWN_IN_FORM,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then((r) => r.data)
   },
@@ -251,7 +251,7 @@ export const holdingsApi = {
       .post<LotDetail>(
         `/wallets/${walletId}/crypto-holdings/${holdingId}/lots`,
         payload,
-        REFUSAL_SHOWN_IN_FORM,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then((r) => r.data)
   },
@@ -324,7 +324,7 @@ export const holdingsApi = {
       .post<ContributionDetail>(
         `/wallets/${walletId}/fund-holdings/${holdingId}/contributions`,
         payload,
-        REFUSAL_SHOWN_IN_FORM,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then((r) => r.data)
   },
@@ -361,7 +361,7 @@ export const holdingsApi = {
       .patch<LotDetail>(
         `/wallets/${walletId}/stock-holdings/${holdingId}/lots/${lotId}`,
         payload,
-        REFUSAL_SHOWN_IN_FORM,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then((r) => r.data)
   },
@@ -376,7 +376,7 @@ export const holdingsApi = {
       .patch<LotDetail>(
         `/wallets/${walletId}/crypto-holdings/${holdingId}/lots/${lotId}`,
         payload,
-        REFUSAL_SHOWN_IN_FORM,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then((r) => r.data)
   },
@@ -391,7 +391,7 @@ export const holdingsApi = {
       .patch<ContributionDetail>(
         `/wallets/${walletId}/fund-holdings/${holdingId}/contributions/${contributionId}`,
         payload,
-        REFUSAL_SHOWN_IN_FORM,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then((r) => r.data)
   },

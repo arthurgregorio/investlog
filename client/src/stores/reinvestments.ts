@@ -32,7 +32,7 @@ export const useReinvestmentsStore = defineStore('reinvestments', () => {
   async function reinvest(payload: ReinvestmentPayload) {
     await reinvestmentsApi.reinvest(payload)
     if (loaded.value) {
-      await load(0, pageSize.value)
+      await load(0, pageSize.value).catch(() => undefined)
     }
   }
 

@@ -16,7 +16,7 @@ export interface FundWithdrawalPayload {
   taxes: number
 }
 
-const REFUSAL_SHOWN_IN_FORM = { inlineErrorStatuses: [400] }
+const FAILURE_SHOWN_IN_FORM = { inlineErrorStatuses: 'any' } as const
 
 export const resultsApi = {
   findAll(
@@ -38,7 +38,7 @@ export const resultsApi = {
       .post(
         `/wallets/${walletId}/stock-holdings/${holdingId}/withdrawals`,
         payload,
-        REFUSAL_SHOWN_IN_FORM,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then(() => undefined)
   },
@@ -52,7 +52,7 @@ export const resultsApi = {
       .post(
         `/wallets/${walletId}/crypto-holdings/${holdingId}/withdrawals`,
         payload,
-        REFUSAL_SHOWN_IN_FORM,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then(() => undefined)
   },
@@ -66,7 +66,7 @@ export const resultsApi = {
       .post(
         `/wallets/${walletId}/fund-holdings/${holdingId}/withdrawals`,
         payload,
-        REFUSAL_SHOWN_IN_FORM,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then(() => undefined)
   },

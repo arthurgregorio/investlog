@@ -8,7 +8,7 @@ import { cashApi } from '@/api/cash'
 import { fmt } from '@/composables/useFormat'
 import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
-import { problemDetailMessage } from '@/utils/apiErrors'
+import { failureMessage } from '@/utils/apiErrors'
 import { crossRate } from '@/utils/crossRate'
 import { toIsoDate } from '@/utils/isoDate'
 import { INCOME_TYPE_LABELS } from '@/utils/incomeLabels'
@@ -169,7 +169,7 @@ async function submit() {
     }
     emit('registered', descriptions)
   } catch (caughtError) {
-    error.value = problemDetailMessage(caughtError) ?? 'Não foi possível registrar a conciliação.'
+    error.value = failureMessage(caughtError) ?? 'Não foi possível registrar a conciliação.'
   } finally {
     submitting.value = false
   }

@@ -1,0 +1,124 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AxiosError, type AxiosAdapter } from 'axios'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+
+const toastOpen = vi.hoisted(() => vi.fn())
+
+vi.mock('buefy', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('buefy')>()),
+  ToastProgrammatic: class {
+    open = toastOpen
+  },
+}))
+vi.mock('@/router', () => ({
+  router: { currentRoute: { value: { name: 'wallets' } }, push: vi.fn() },
+}))
+
+import { apiClient } from './client'
+import AddPositionModal from '@/components/investments/AddPositionModal.vue'
+import WithdrawCashModal from '@/components/wallets/WithdrawCashModal.vue'
+import { useReinvestmentsStore } from '@/stores/reinvestments'
+
+function answerWith(status: number, data: unknown): AxiosAdapter {
+  return (config) =>
+    Promise.reject(
+      new AxiosError('Request failed', String(status), config, null, {
+        status,
+        statusText: '',
+        headers: {},
+        config,
+        data,
+      }),
+    )
+}
+
+const serverDown: AxiosAdapter = (config) =>
+  Promise.reject(new AxiosError('Network Error', 'ERR_NETWORK', config))
+
+const failures: [string, AxiosAdapter, string | null][] = [
+  ['a refusal', answerWith(400, { detail: 'Recusado pelo servidor' }), 'Recusado pelo servidor'],
+  ['a server error', answerWith(500, { detail: 'Falha no servidor' }), 'Falha no servidor'],
+  ['a server that is down', serverDown, null],
+]
+
+let activeWrapper: VueWrapper | undefined
+
+async function submitForm(wrapper: VueWrapper, amountSelector: string, submitLabel: string) {
+  activeWrapper = wrapper
+  await wrapper.get(amountSelector).setValue('10')
+  const submit = wrapper.findAll('button').find((button) => button.text() === submitLabel)
+  await submit!.trigger('click')
+  await flushPromises()
+}
+
+function occurrences(wrapper: VueWrapper, message: string) {
+  return wrapper.text().split(message).length - 1
+}
+
+describe('a failed form submission', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    toastOpen.mockClear()
+  })
+
+  afterEach(() => {
+    activeWrapper?.unmount()
+    activeWrapper = undefined
+  })
+
+  it.each(failures)(
+    'shows %s on a cash withdrawal once, inside the modal',
+    async (_label, adapter, reason) => {
+      apiClient.defaults.adapter = adapter
+      const wrapper = mount(WithdrawCashModal, {
+        props: { walletId: 'w1', walletName: 'Ações', currency: 'BRL', cash: 500 },
+        attachTo: document.body,
+      })
+
+      await submitForm(wrapper, 'input[inputmode="numeric"]', 'Sacar')
+
+      expect(occurrences(wrapper, reason ?? 'Não foi possível registrar o saque.')).toBe(1)
+      expect(toastOpen).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(failures)(
+    'shows %s on a new contribution once, inside the modal',
+    async (_label, adapter, reason) => {
+      apiClient.defaults.adapter = adapter
+      const wrapper = mount(AddPositionModal, {
+        props: { walletId: 'w1', holdingId: 'h1', kind: 'FUNDS', walletCurrency: 'BRL' },
+        attachTo: document.body,
+      })
+
+      await submitForm(wrapper, 'input[inputmode="numeric"]', 'Registrar aporte')
+
+      expect(occurrences(wrapper, reason ?? 'Não foi possível salvar o lançamento.')).toBe(1)
+      expect(toastOpen).not.toHaveBeenCalled()
+    },
+  )
+
+  it('does not report a saved reinvestment as refused when the history reload fails', async () => {
+    apiClient.defaults.adapter = (config) =>
+      config.method === 'post'
+        ? Promise.resolve({ data: {}, status: 201, statusText: '', headers: {}, config })
+        : answerWith(500, { detail: 'Falha no servidor' })(config)
+    const reinvestments = useReinvestmentsStore()
+    reinvestments.loaded = true
+
+    await expect(
+      reinvestments.reinvest({
+        sourceKind: 'STOCKS',
+        sourceHoldingId: 'h1',
+        destinationKind: 'STOCKS',
+        destinationHoldingId: 'h2',
+        reinvestmentDate: '2026-10-01',
+        fees: 0,
+        taxes: 0,
+      }),
+    ).resolves.toBeUndefined()
+
+    expect(toastOpen).toHaveBeenCalledTimes(1)
+  })
+})
