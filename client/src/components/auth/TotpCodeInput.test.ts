@@ -93,19 +93,6 @@ describe('TotpCodeInput', () => {
     expect(activeBoxIndex(wrapper)).toBe(-1)
   })
 
-  it('emits complete once when the sixth digit is entered', async () => {
-    const wrapper = mountInput()
-    const input = wrapper.find('input')
-
-    await input.setValue('48291')
-    expect(wrapper.emitted('complete')).toBeUndefined()
-
-    await input.setValue('482913')
-    await input.setValue('482913')
-
-    expect(wrapper.emitted('complete')).toEqual([['482913']])
-  })
-
   it('shows the invalid state on every box while keeping the digits', () => {
     const wrapper = mountInput({ modelValue: '482913', invalid: true })
 

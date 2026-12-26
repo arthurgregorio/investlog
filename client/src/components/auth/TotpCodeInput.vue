@@ -12,10 +12,6 @@ const props = withDefaults(
   { invalid: false, disabled: false },
 )
 
-const emit = defineEmits<{
-  complete: [totpCode: string]
-}>()
-
 const totpCode = defineModel<string>({ default: '' })
 
 const inputId = useId()
@@ -39,12 +35,8 @@ function onlyDigits(value: string) {
 }
 
 function updateCode(digits: string) {
-  const wasComplete = totpCode.value.length === CODE_LENGTH
   invalidDismissed.value = true
   totpCode.value = digits
-  if (digits.length === CODE_LENGTH && !wasComplete) {
-    emit('complete', digits)
-  }
 }
 
 function onInput(event: Event) {

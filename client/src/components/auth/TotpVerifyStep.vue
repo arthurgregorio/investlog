@@ -24,12 +24,7 @@ function submitCode(code: string) {
 
 <template>
   <form class="form-stack" @submit.prevent="submitCode(totpCode)">
-    <TotpCodeInput
-      v-model="totpCode"
-      :invalid="invalid"
-      :disabled="submitting"
-      @complete="submitCode"
-    />
+    <TotpCodeInput v-model="totpCode" :invalid="invalid" :disabled="submitting" />
     <b-checkbox v-model="trustDevice">Confiar neste dispositivo por 30 dias</b-checkbox>
     <b-button
       type="is-primary"

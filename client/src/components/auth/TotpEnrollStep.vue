@@ -29,7 +29,6 @@ const totpCode = ref('')
       v-model="totpCode"
       :invalid="invalid"
       :disabled="submitting"
-      @complete="emit('submit', $event)"
     />
     <b-button
       type="is-primary"

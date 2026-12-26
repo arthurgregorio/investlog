@@ -17,12 +17,12 @@ describe('TotpEnrollStep', () => {
     expect(qrImage.attributes('src')).toBe('data:image/png;base64,abc')
   })
 
-  it('submits the code as soon as the sixth digit is entered', async () => {
+  it('submits nothing when the sixth digit is entered', async () => {
     const wrapper = mountStep()
 
     await wrapper.find('input[maxlength="6"]').setValue('123456')
 
-    expect(wrapper.emitted('submit')).toEqual([['123456']])
+    expect(wrapper.emitted('submit')).toBeUndefined()
   })
 
   it('emits the typed code when the button is clicked', async () => {
