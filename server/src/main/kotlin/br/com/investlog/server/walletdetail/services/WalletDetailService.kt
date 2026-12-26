@@ -4,7 +4,7 @@ import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.shared.security.CurrentUserProvider
 import br.com.investlog.server.walletdetail.repositories.WalletDetailRepository
 import br.com.investlog.server.walletdetail.repositories.WalletHolding
-import br.com.investlog.server.walletdetail.repositories.WalletTransaction
+import br.com.investlog.server.walletdetail.repositories.WalletTransactionSummary
 import br.com.investlog.server.walletdetail.rest.payloads.WalletActivityResponse
 import br.com.investlog.server.walletdetail.rest.payloads.WalletDetailResponse
 import br.com.investlog.server.walletdetail.rest.payloads.WalletPerformerResponse
@@ -39,7 +39,7 @@ class WalletDetailService(
 
         val holdings = walletDetailRepository.findHoldings(walletId)
         val snapshots = walletDetailRepository.findSnapshots(walletId)
-        val transactions = walletDetailRepository.findTransactions(walletId)
+        val transactions = walletDetailRepository.findTransactionSummary(walletId)
 
         val totalInvested = holdings.fold(BigDecimal.ZERO) { total, holding -> total + holding.costBasis }
         val positionsValue = holdings.fold(BigDecimal.ZERO) { total, holding ->
@@ -77,19 +77,12 @@ class WalletDetailService(
         )
     }
 
-    private fun activityOf(transactions: List<WalletTransaction>, investmentCount: Int): WalletActivityResponse {
-        val mostRecent = transactions.firstOrNull()
-        val earliestDate = transactions.minByOrNull { transaction -> transaction.transactionDate }?.transactionDate
-
-        return WalletActivityResponse(
-            lastTransactionDate = mostRecent?.transactionDate,
-            lastTransactionName = mostRecent?.investmentName,
-            lastTransactionAmount = mostRecent?.amount,
-            transactionCount = transactions.size,
-            walletAgeInDays = earliestDate?.let { ChronoUnit.DAYS.between(it, LocalDate.now()) },
+    private fun activityOf(transactions: WalletTransactionSummary, investmentCount: Int): WalletActivityResponse =
+        WalletActivityResponse(
+            transactionCount = transactions.count,
+            walletAgeInDays = transactions.earliestDate?.let { date -> ChronoUnit.DAYS.between(date, LocalDate.now()) },
             investmentCount = investmentCount,
         )
-    }
 
     private fun toPerformer(holding: WalletHolding) = WalletPerformerResponse(
         id = holding.id,
