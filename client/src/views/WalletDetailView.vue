@@ -53,9 +53,10 @@ async function loadAllocationRows() {
 
 async function loadAll() {
   holdingsTable.value?.closeDrawer()
+  await walletDetailStore.load(walletId.value)
+  if (walletDetailStore.notFound) return
   await Promise.all([
     loadAllocationRows(),
-    walletDetailStore.load(walletId.value),
     loadHoldingsPage(0),
     walletLedgerStore.load(walletId.value, 0),
   ])
@@ -93,7 +94,15 @@ function goToWallets() {
   <div class="page">
     <b-loading :is-full-page="false" :model-value="walletDetailStore.loading" />
 
-    <template v-if="detail">
+    <Card v-if="walletDetailStore.notFound" class="mb-0">
+      <EmptyState icon="wallet-outline" title="Carteira não encontrada">
+        <template #action>
+          <b-button type="is-primary" class="mt-4" @click="goToWallets">Carteiras</b-button>
+        </template>
+      </EmptyState>
+    </Card>
+
+    <template v-else-if="detail">
       <div>
         <b-button type="is-ghost" icon-left="arrow-left" size="is-small" @click="goToWallets">
           Carteiras

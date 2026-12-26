@@ -17,6 +17,7 @@ import EmailSettingsView from '@/views/EmailSettingsView.vue'
 import LoginView from '@/views/LoginView.vue'
 import ForgotPasswordView from '@/views/ForgotPasswordView.vue'
 import RecoverPasswordView from '@/views/RecoverPasswordView.vue'
+import NotFoundView from '@/views/NotFoundView.vue'
 import PendingApprovalView from '@/views/PendingApprovalView.vue'
 import { useAuthStore } from '@/stores/auth'
 import { isPublicRoute } from '@/router/publicRoutes'
@@ -58,6 +59,7 @@ export const router = createRouter({
     { path: '/settings/types', name: 'settings-types', component: TypesView },
     { path: '/settings/users', name: 'settings-users', component: UsersView },
     { path: '/settings/email', name: 'settings-email', component: EmailSettingsView },
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
   ],
   scrollBehavior() {
     return { top: 0 }

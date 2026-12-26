@@ -62,6 +62,21 @@ describe('useWalletDetailStore', () => {
     expect(store.loading).toBe(false)
   })
 
+  it('marks an unknown wallet as not found and drops the previous one', async () => {
+    vi.mocked(walletDetailApi.get).mockResolvedValueOnce(mockDetail).mockResolvedValueOnce(null)
+    const store = useWalletDetailStore()
+    await store.load('wallet-1')
+    expect(store.notFound).toBe(false)
+
+    await store.load('wallet-2')
+
+    expect(store.notFound).toBe(true)
+    expect(store.detail).toBeNull()
+
+    store.reset()
+    expect(store.notFound).toBe(false)
+  })
+
   it('refresh() re-requests the wallet currently held', async () => {
     vi.mocked(walletDetailApi.get).mockResolvedValue(mockDetail)
     const store = useWalletDetailStore()

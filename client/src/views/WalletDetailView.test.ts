@@ -585,6 +585,24 @@ describe('WalletDetailView', () => {
     expect(wrapper.find('table.inv-table').exists()).toBe(false)
   })
 
+  it('says the wallet was not found, leads back to the wallets and requests nothing else', async () => {
+    const { wrapper, router, walletDetailStore, walletLedgerStore } = await mountView(null)
+    vi.mocked(walletLedgerStore.load).mockClear()
+    vi.mocked(holdingsApi.findAllForReport).mockClear()
+
+    walletDetailStore.notFound = true
+    await router.push('/wallets/wallet-2')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Carteira não encontrada')
+    expect(walletLedgerStore.load).not.toHaveBeenCalled()
+    expect(holdingsApi.findAllForReport).not.toHaveBeenCalled()
+
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('wallets')
+  })
+
   it('goes back to the wallets list', async () => {
     const { wrapper, router } = await mountView(detailOf())
 
