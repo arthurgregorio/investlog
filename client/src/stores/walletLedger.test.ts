@@ -64,14 +64,16 @@ describe('useWalletLedgerStore', () => {
     expect(walletLedgerApi.findAll).toHaveBeenCalledWith('wallet-1', { page: 0, size: 10 })
   })
 
-  it('leaves loading and marks loaded when a load fails', async () => {
+  it('records a failed load as not loaded', async () => {
     vi.mocked(walletLedgerApi.findAll).mockRejectedValue(new Error('500'))
     const store = useWalletLedgerStore()
 
-    await expect(store.load('wallet-1')).rejects.toThrow('500')
+    await store.load('wallet-1')
+
+    expect(store.error).toEqual(new Error('500'))
 
     expect(store.loading).toBe(false)
-    expect(store.loaded).toBe(true)
+    expect(store.loaded).toBe(false)
   })
 
   it('refreshes the current wallet and page', async () => {

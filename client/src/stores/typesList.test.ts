@@ -78,16 +78,18 @@ describe('typesList store', () => {
     expect(assetTypesApi.findAllSegments).toHaveBeenCalledTimes(2)
   })
 
-  it('load clears the loading flag and keeps the lists empty when a request fails', async () => {
+  it('load records a failed request and keeps only the list that arrived', async () => {
     vi.mocked(assetTypesApi.findAllHoldingTypes).mockResolvedValue([stockType])
     vi.mocked(assetTypesApi.findAllSegments).mockRejectedValue(new Error('network'))
 
     const store = useTypesListStore()
-    await expect(store.load()).rejects.toThrow('network')
+    await store.load()
+
+    expect(store.error).toEqual(new Error('network'))
 
     expect(store.loading).toBe(false)
     expect(store.loaded).toBe(false)
-    expect(store.holdingTypes).toEqual([])
+    expect(store.holdingTypes).toEqual([stockType])
     expect(store.segments).toEqual([])
   })
 

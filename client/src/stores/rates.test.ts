@@ -57,7 +57,9 @@ describe('rates store', () => {
     vi.mocked(ratesApi.findAll).mockRejectedValue(new Error('network'))
 
     const store = useRatesStore()
-    await expect(store.load()).rejects.toThrow('network')
+    await store.load()
+
+    expect(store.error).toEqual(new Error('network'))
 
     expect(store.loading).toBe(false)
     expect(store.loaded).toBe(false)

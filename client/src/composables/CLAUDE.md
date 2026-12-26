@@ -1,5 +1,6 @@
 # Composables
 
+- `useLazyResource` / `usePagedResource` — the load state of every data store and of the few component-level loads: `data` (or `rows` with page, page size, totals and the last query), `loaded`, `loading`, `error`. `load()` does nothing once loaded, `revalidate()` always fetches again (what a view calls when it opens) and both join a request in flight; `refresh()` always sends a new one, for after a change. Only the latest request may write, a failure sets `error` and leaves `loaded` false without rejecting, `invalidate()` marks the data stale and drops what is in flight, and `reset()` also clears it. Both sit on `useGuardedRequest`, and `useCombinedResources` presents several of them as one (`overview`, `typesList`).
 - `useAddInvestmentForm` — reactive form state/validation/submit for the add-investment modal;
   uses `walletsStore` + `typesListStore`; submits directly to the API. One `typeId` and one `segmentId` serve every kind: the type is picked from `typesForKind(kind)` (required for stocks and funds, optional for crypto and preselected there only when exactly one crypto type exists) and the segment is optional.
 - `useReinvestForm` / `useMoveHoldingsForm` — form state, derived amounts, validation, `load()` and
