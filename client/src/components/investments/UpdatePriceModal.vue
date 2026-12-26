@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
+import FieldLabel from '@/components/ui/FieldLabel.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { holdingsApi } from '@/api/holdings'
 import { fmt } from '@/composables/useFormat'
@@ -13,8 +14,6 @@ const props = defineProps<{
   kind: WalletKind
   walletCurrency: string
   initialValue: number | null
-  initialAdministrationFeeRate?: number | null
-  initialPerformanceFeeRate?: number | null
 }>()
 
 const emit = defineEmits<{ updated: []; close: [] }>()
@@ -24,20 +23,11 @@ const isFund = computed(() => props.kind === 'FUNDS')
 const isStock = computed(() => props.kind === 'STOCKS')
 const sym = computed(() => fmt.sym(props.walletCurrency))
 
+const priceId = useId()
 const priceInput = ref<number | ''>(props.initialValue ?? '')
-const administrationFeeRateInput = ref<number | ''>(props.initialAdministrationFeeRate ?? '')
-const performanceFeeRateInput = ref<number | ''>(props.initialPerformanceFeeRate ?? '')
 const submitting = ref(false)
 
-const valid = computed(() => {
-  if (!isFund.value) return priceInput.value !== '' && Number(priceInput.value) >= 0
-  const filledFields = [
-    priceInput.value,
-    administrationFeeRateInput.value,
-    performanceFeeRateInput.value,
-  ].filter((field) => field !== '')
-  return filledFields.length > 0 && filledFields.every((field) => Number(field) >= 0)
-})
+const valid = computed(() => priceInput.value !== '' && Number(priceInput.value) >= 0)
 
 async function submit() {
   if (!valid.value) return
@@ -54,13 +44,7 @@ async function submit() {
       })
     } else {
       await holdingsApi.updateFundHolding(props.walletId, props.holdingId, {
-        ...(priceInput.value !== '' && { currentValue: amount }),
-        ...(administrationFeeRateInput.value !== '' && {
-          administrationFeeRate: Number(administrationFeeRateInput.value),
-        }),
-        ...(performanceFeeRateInput.value !== '' && {
-          performanceFeeRate: Number(performanceFeeRateInput.value),
-        }),
+        currentValue: amount,
       })
     }
     toast.open({
@@ -78,31 +62,28 @@ async function submit() {
 <template>
   <AppModal
     :title="isFund ? 'Atualizar fundo' : 'Atualizar preço'"
-    :subtitle="
-      isFund ? 'Informe o valor atual e as taxas do fundo.' : 'Informe o preço atual do ativo.'
-    "
+    :subtitle="isFund ? 'Informe o valor atual do fundo.' : 'Informe o preço atual do ativo.'"
     @close="emit('close')"
   >
-    <div class="fixed-grid has-2-cols">
-      <div class="grid is-gap-2">
-        <b-field :label="isFund ? 'Valor atual' : 'Preço atual'" class="cell is-col-span-2">
-          <NumberInput
-            v-model="priceInput"
-            :mode="kind === 'CRYPTO' ? 'decimal' : 'cents'"
-            :prefix="sym"
-            placeholder="0,00"
-          />
-        </b-field>
-        <template v-if="isFund">
-          <b-field label="Taxa de administração (% a.a.)" class="cell is-col-span-2-mobile">
-            <NumberInput v-model="administrationFeeRateInput" placeholder="0,00" />
-          </b-field>
-          <b-field label="Taxa de performance (%)" class="cell is-col-span-2-mobile">
-            <NumberInput v-model="performanceFeeRateInput" placeholder="0,00" />
-          </b-field>
-        </template>
-      </div>
-    </div>
+    <b-field :label-for="priceId" class="mb-0">
+      <template #label>
+        <template v-if="isFund">Valor atual</template>
+        <FieldLabel
+          v-else
+          text="Preço atual"
+          position="is-right"
+          tip="Com a atualização automática ligada, o preço digitado vale até a próxima sincronização."
+        />
+      </template>
+      <NumberInput
+        :id="priceId"
+        v-model="priceInput"
+        :compat-fallthrough="false"
+        :mode="kind === 'CRYPTO' ? 'decimal' : 'cents'"
+        :prefix="sym"
+        placeholder="0,00"
+      />
+    </b-field>
     <template #footer>
       <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')"
         >Cancelar</b-button

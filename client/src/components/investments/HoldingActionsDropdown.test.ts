@@ -49,13 +49,11 @@ describe('HoldingActionsDropdown', () => {
     const wrapper = mountDropdown()
 
     expect(wrapper.get('[data-testid="holding-actions"] button').text()).toBe('Mais ações')
-    expect(groupLabels()).toEqual(['Movimentar', 'Editar'])
+    expect(groupLabels()).toEqual(['Movimentar'])
     expect(labels()).toEqual([
       'Vender / resgatar',
       'Reinvestir',
       'Mover para outra carteira',
-      'Atualizar preço',
-      'Editar tags',
       'Congelar',
       'Remover investimento',
     ])
@@ -67,34 +65,16 @@ describe('HoldingActionsDropdown', () => {
     expect(labels().some((label) => label.startsWith('Registrar'))).toBe(false)
   })
 
-  it('uses the fund wording, keeps Editar tags and hides Remover from a non-admin', () => {
+  it('uses the fund wording and hides Remover from a non-admin', () => {
     mountDropdown({ isFund: true, isAdmin: false })
 
-    expect(labels()).toEqual([
-      'Resgatar',
-      'Reinvestir',
-      'Mover para outra carteira',
-      'Atualizar valor atual',
-      'Editar tags',
-      'Editar vencimento',
-      'Congelar',
-    ])
-  })
-
-  it('emits Editar vencimento as edit-maturity', async () => {
-    const wrapper = mountDropdown({ isFund: true })
-
-    await choose('Editar vencimento')
-
-    expect(wrapper.emitted('edit-maturity')).toHaveLength(1)
+    expect(labels()).toEqual(['Resgatar', 'Reinvestir', 'Mover para outra carteira', 'Congelar'])
   })
 
   it.each([
     ['Vender / resgatar', 'withdraw'],
     ['Reinvestir', 'reinvest'],
     ['Mover para outra carteira', 'move'],
-    ['Atualizar preço', 'update-price'],
-    ['Editar tags', 'edit-tags'],
     ['Congelar', 'toggle-frozen'],
     ['Remover investimento', 'remove'],
   ])('emits %s as %s', async (label, event) => {
