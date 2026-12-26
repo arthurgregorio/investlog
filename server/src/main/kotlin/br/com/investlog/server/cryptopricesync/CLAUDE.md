@@ -49,8 +49,8 @@ the packaged stack, so `application.yaml`'s default actually applies; a Pro-plan
 both variables in their own Compose customization instead. The header is
 added only when `investlog.coingecko.api-key`/`COINGECKO_KEY` is non-blank; both endpoints used
 here work fully keyless on the demo tier, a key just raises the
-practical rate ceiling. `CryptoPriceSyncRepository.updatePrice` matches on ticker **and** wallet currency
-(joined through `finances.wallets`, filtered to `kind = 'CRYPTO'`) since, unlike stocks which are
+practical rate ceiling. `CryptoPriceSyncRepository` reads each `ACTIVE` holding with its wallet currency
+(joined through `finances.wallets`, filtered to `kind = 'CRYPTO'`) and prices it by ticker **and** that currency since, unlike stocks which are
 always BRL on B3, a crypto wallet can be BRL or USD — the same ticker can need two different
 prices written to two different sets of rows in the same sync run. Tests stub both CoinGecko
 endpoints with WireMock, including a fixture that only returns the canonical coin for a

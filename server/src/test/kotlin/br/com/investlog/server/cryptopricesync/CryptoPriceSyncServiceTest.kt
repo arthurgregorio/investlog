@@ -1,6 +1,7 @@
 package br.com.investlog.server.cryptopricesync
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.shared.openTransactions
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.cryptopricesync.services.CryptoPriceSyncService
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
@@ -12,6 +13,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.okJson
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
+import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
@@ -24,7 +26,9 @@ import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
 import java.util.UUID
+import kotlin.concurrent.thread
 import kotlin.test.Test
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -35,6 +39,9 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var cryptoPriceSyncService: CryptoPriceSyncService
+
+    @Autowired
+    lateinit var dsl: DSLContext
 
     lateinit var brlWalletId: UUID
     lateinit var usdWalletId: UUID
@@ -157,7 +164,60 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
         assertEquals(BigDecimal("900.00"), fetchHolding(brlWalletId, solana.id).currentPrice)
     }
 
+    @Test
+    @Order(5)
+    fun `no transaction is open while CoinGecko answers, and what the user changes meanwhile is kept`() {
+        val untouched = createHolding(usdWalletId, "DOGE", BigDecimal("1.00"))
+        val repriced = createHolding(brlWalletId, "DOGE", BigDecimal("2.00"))
+        val soldBefore = createHolding(brlWalletId, "PAST", BigDecimal("3.00"))
+        sell(brlWalletId, soldBefore.id)
+        wireMockServer.resetAll()
+        wireMockServer.stubFor(
+            get(urlPathEqualTo("/coins/markets"))
+                .willReturn(okJson("""[{"id":"doge-coin","symbol":"doge"}]""").withFixedDelay(DELAY_MILLISECONDS))
+        )
+        wireMockServer.stubFor(
+            get(urlPathEqualTo("/simple/price"))
+                .willReturn(okJson("""{"doge-coin":{"brl":50,"usd":9}}"""))
+        )
+
+        val synchronization = thread { cryptoPriceSyncService.syncPrices() }
+        val deadline = System.currentTimeMillis() + DELAY_MILLISECONDS
+        while (wireMockServer.allServeEvents.isEmpty()) {
+            check(System.currentTimeMillis() < deadline) { "CoinGecko was never called" }
+            Thread.sleep(20)
+        }
+
+        assertEquals(0, dsl.openTransactions())
+        restTestClient.patch()
+            .uri("/private/v1/wallets/$brlWalletId/crypto-holdings/${repriced.id}")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"currentPrice":4.00}""")
+            .exchange()
+            .expectStatus().isOk()
+        assertTrue(synchronization.isAlive)
+
+        synchronization.join()
+
+        assertEquals(BigDecimal("9"), fetchHolding(usdWalletId, untouched.id).currentPrice)
+        assertEquals(BigDecimal("4.00"), fetchHolding(brlWalletId, repriced.id).currentPrice)
+        assertEquals(BigDecimal("3.00"), fetchHolding(brlWalletId, soldBefore.id).currentPrice)
+        val requestedSymbols = wireMockServer.allServeEvents
+            .mapNotNull { event -> event.request.queryParameter("symbols").takeIf { it.isPresent }?.firstValue() }
+        assertTrue(requestedSymbols.none { symbols -> "past" in symbols })
+    }
+
+    private fun sell(walletId: UUID, holdingId: UUID) {
+        restTestClient.post()
+            .uri("/private/v1/wallets/$walletId/crypto-holdings/$holdingId/withdrawals")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"resultDate":"2024-06-01","quantity":1,"unitPrice":3.00}""")
+            .exchange()
+            .expectStatus().isCreated()
+    }
+
     companion object {
+        private const val DELAY_MILLISECONDS = 1500
         private val wireMockServer = WireMockServer(wireMockConfig().dynamicPort())
 
         private fun classpathResource(path: String): String =

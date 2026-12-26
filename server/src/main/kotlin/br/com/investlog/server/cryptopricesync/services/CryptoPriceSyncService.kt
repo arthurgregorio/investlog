@@ -2,8 +2,10 @@ package br.com.investlog.server.cryptopricesync.services
 
 import br.com.investlog.server.shared.http.coingecko.CoinGeckoClient
 import br.com.investlog.server.cryptopricesync.repositories.CryptoPriceSyncRepository
+import br.com.investlog.server.cryptopricesync.repositories.CryptoPriceUpdate
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClientException
@@ -19,11 +21,12 @@ class CryptoPriceSyncService(
     private val cryptoPriceSyncRepository: CryptoPriceSyncRepository,
 ) {
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun syncPrices() {
-        val tickers = acceptable(cryptoPriceSyncRepository.findDistinctTickers(), TICKER_PATTERN, "ticker")
+        val holdings = cryptoPriceSyncRepository.findActiveHoldings()
+        val tickers = acceptable(holdings.map { holding -> holding.ticker }.distinct(), TICKER_PATTERN, "ticker")
         val currencies = acceptable(
-            cryptoPriceSyncRepository.findDistinctCryptoWalletCurrencies(),
+            holdings.map { holding -> holding.currency }.distinct().sorted(),
             CURRENCY_PATTERN,
             "currency",
         )
@@ -48,17 +51,14 @@ class CryptoPriceSyncService(
 
         val prices = fetchPrices(coinIdToTicker.keys.joinToString(","), currencies)
 
-        var updatedCount = 0
-        for ((coinId, pricesByCurrency) in prices) {
-            val ticker = coinIdToTicker[coinId] ?: continue
-            for (currency in currencies) {
-                val price = pricesByCurrency[currency.lowercase()] ?: continue
-                cryptoPriceSyncRepository.updatePrice(ticker, currency, price)
-                updatedCount++
-            }
+        val updates = holdings.mapNotNull { holding ->
+            val coinId = tickerToCoinId[holding.ticker] ?: return@mapNotNull null
+            val price = prices[coinId]?.get(holding.currency.lowercase()) ?: return@mapNotNull null
+            CryptoPriceUpdate(holding, price)
         }
+        val updatedCount = cryptoPriceSyncRepository.updatePrices(updates)
 
-        logger.info { "Crypto price sync completed: $updatedCount ticker/currency pair(s) updated" }
+        logger.info { "Crypto price sync completed: $updatedCount holding(s) updated" }
     }
 
     private fun acceptable(values: List<String>, pattern: Regex, label: String): List<String> {

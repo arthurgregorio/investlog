@@ -19,7 +19,10 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
@@ -29,8 +32,11 @@ import java.math.BigDecimal
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ExtendWith(OutputCaptureExtension::class)
 class CryptoPriceSyncSchedulerTest : BaseIntegrationTest() {
 
     @Autowired
@@ -114,7 +120,7 @@ class CryptoPriceSyncSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `scheduler runs the sync and writes the quoted price when crypto_price_sync_enabled is true`() {
+    fun `scheduler runs the sync and writes the quoted price when crypto_price_sync_enabled is true`(output: CapturedOutput) {
         setSyncEnabled(true)
         wireMockServer.stubFor(
             get(urlPathEqualTo("/coins/markets"))
@@ -130,10 +136,11 @@ class CryptoPriceSyncSchedulerTest : BaseIntegrationTest() {
         wireMockServer.verify(1, getRequestedFor(urlPathEqualTo("/coins/markets")))
         wireMockServer.verify(1, getRequestedFor(urlPathEqualTo("/simple/price")))
         assertEquals(0, BigDecimal("12.34").compareTo(currentPrice()))
+        assertTrue("Crypto price sync run completed" in output.out)
     }
 
     @Test
-    fun `a service that throws does not propagate out of syncPrices and leaves the price untouched`() {
+    fun `a service that throws does not propagate out of syncPrices and leaves the price untouched`(output: CapturedOutput) {
         setSyncEnabled(true)
         val priceBefore = currentPrice()
         val failingClient = object : CoinGeckoClient {
@@ -151,6 +158,8 @@ class CryptoPriceSyncSchedulerTest : BaseIntegrationTest() {
         scheduler.syncPrices()
 
         assertEquals(0, priceBefore.compareTo(currentPrice()))
+        assertTrue("Crypto price sync run failed" in output.out)
+        assertFalse("Crypto price sync run completed" in output.out)
     }
 
     companion object {
