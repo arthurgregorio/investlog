@@ -16,6 +16,7 @@ import br.com.investlog.server.currencyrates.repositories.CurrencyRateRepository
 import br.com.investlog.server.shared.exceptions.CashNotCoveredException
 import br.com.investlog.server.shared.exceptions.InvalidCashOperationException
 import br.com.investlog.server.shared.exceptions.NotFoundException
+import br.com.investlog.server.wallets.repositories.WalletRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -31,6 +32,7 @@ import java.util.UUID
 class CashService(
     private val cashRepository: CashRepository,
     private val currencyRateRepository: CurrencyRateRepository,
+    private val walletRepository: WalletRepository,
 ) {
 
     @Transactional
@@ -42,6 +44,8 @@ class CashService(
         if (origin.id == destination.id) {
             throw InvalidCashOperationException("A carteira de destino deve ser diferente da carteira de origem")
         }
+
+        walletRepository.lockWallets(listOf(origin.id, destination.id))
 
         val transfer = cashRepository.insertTransfer(
             originWalletId = origin.id,
@@ -59,8 +63,9 @@ class CashService(
     @Transactional
     fun deleteTransfer(userId: Long, walletId: UUID, transferId: UUID) {
         val wallet = requireWallet(userId, walletId)
-        val transfer = cashRepository.findTransferTouching(wallet.id, transferId)
-            ?: throw NotFoundException("Transferência não encontrada")
+        val found = requireTransfer(wallet.id, transferId)
+        walletRepository.lockWallets(listOf(found.originWalletId, found.destinationWalletId))
+        val transfer = requireTransfer(wallet.id, transferId)
 
         cashRepository.deleteTransfer(transfer.id)
 
@@ -73,7 +78,7 @@ class CashService(
 
     @Transactional
     fun withdrawToBank(userId: Long, walletId: UUID, request: CashWithdrawalRequest): CashWithdrawalResponse {
-        val wallet = requireWallet(userId, walletId)
+        val wallet = lockWallet(userId, walletId)
         val withdrawal = cashRepository.insertWithdrawal(
             walletId = wallet.id,
             withdrawalDate = request.withdrawalDate!!,
@@ -94,7 +99,7 @@ class CashService(
 
     @Transactional
     fun deleteBankWithdrawal(userId: Long, walletId: UUID, withdrawalId: UUID) {
-        val wallet = requireWallet(userId, walletId)
+        val wallet = lockWallet(userId, walletId)
         val internalId = cashRepository.findWithdrawalId(wallet.id, withdrawalId)
             ?: throw NotFoundException("Saque não encontrado")
 
@@ -217,6 +222,13 @@ class CashService(
 
     private fun requireWallet(userId: Long, walletId: UUID): CashWallet =
         cashRepository.findWallet(userId, walletId) ?: throw NotFoundException("Carteira não encontrada")
+
+    private fun lockWallet(userId: Long, walletId: UUID): CashWallet =
+        requireWallet(userId, walletId).also { wallet -> walletRepository.lockWallets(listOf(wallet.id)) }
+
+    private fun requireTransfer(walletId: Long, transferId: UUID): CashTransferRow =
+        cashRepository.findTransferTouching(walletId, transferId)
+            ?: throw NotFoundException("Transferência não encontrada")
 
     private fun moneyOf(amount: BigDecimal, currency: String): String {
         val format = NumberFormat.getCurrencyInstance(BRAZILIAN_LOCALE)

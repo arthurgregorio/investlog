@@ -11,6 +11,7 @@ import br.com.investlog.server.results.services.PositionExitService
 import br.com.investlog.server.shared.exceptions.FrozenHoldingException
 import br.com.investlog.server.shared.exceptions.InvalidReinvestmentException
 import br.com.investlog.server.shared.exceptions.NotFoundException
+import br.com.investlog.server.wallets.repositories.WalletRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -22,6 +23,7 @@ import java.time.LocalDate
 class ReinvestmentService(
     private val reinvestmentRepository: ReinvestmentRepository,
     private val positionExitService: PositionExitService,
+    private val walletRepository: WalletRepository,
 ) {
 
     @Transactional
@@ -33,10 +35,17 @@ class ReinvestmentService(
             throw InvalidReinvestmentException("O investimento de destino deve ser diferente do investimento de origem")
         }
 
-        val source = reinvestmentRepository.findHolding(userId, sourceKind, request.sourceHoldingId!!)
-            ?: throw NotFoundException("Investimento de origem não encontrado")
-        val destination = reinvestmentRepository.findHolding(userId, destinationKind, request.destinationHoldingId!!)
-            ?: throw NotFoundException("Investimento de destino não encontrado")
+        val lockedWalletIds = setOf(
+            requireSource(userId, request).walletId,
+            requireDestination(userId, request).walletId,
+        )
+        walletRepository.lockWallets(lockedWalletIds)
+        val source = requireSource(userId, request)
+        val destination = requireDestination(userId, request)
+
+        if (source.walletId !in lockedWalletIds || destination.walletId !in lockedWalletIds) {
+            throw InvalidReinvestmentException("O investimento mudou de carteira. Tente novamente")
+        }
 
         validate(source, destination)
 
@@ -65,6 +74,14 @@ class ReinvestmentService(
 
         reinvestmentRepository.insert(result.id, destination.position, result.netAmount, reinvestmentDate)
     }
+
+    private fun requireSource(userId: Long, request: ReinvestmentRequest): ReinvestmentHolding =
+        reinvestmentRepository.findHolding(userId, request.sourceKind!!, request.sourceHoldingId!!)
+            ?: throw NotFoundException("Investimento de origem não encontrado")
+
+    private fun requireDestination(userId: Long, request: ReinvestmentRequest): ReinvestmentHolding =
+        reinvestmentRepository.findHolding(userId, request.destinationKind!!, request.destinationHoldingId!!)
+            ?: throw NotFoundException("Investimento de destino não encontrado")
 
     private fun validate(source: ReinvestmentHolding, destination: ReinvestmentHolding) {
         if (source.position.status == HoldingStatus.COMPLETED) {
