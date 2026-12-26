@@ -1,5 +1,6 @@
 package br.com.investlog.server.wallets.repositories
 
+import br.com.investlog.server.jooq.finances.enums.WalletKind as JooqWalletKind
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_CASH
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_TOTALS
@@ -59,6 +60,12 @@ class WalletRepository(private val dsl: DSLContext) {
             .where(WALLETS.USER_ID.eq(userId))
             .and(WALLETS.EXTERNAL_ID.eq(externalId))
             .fetchOne(WALLETS.ID)
+
+    fun findKind(walletId: Long): JooqWalletKind =
+        dsl.select(WALLETS.KIND)
+            .from(WALLETS)
+            .where(WALLETS.ID.eq(walletId))
+            .fetchSingle(WALLETS.KIND)!!
 
     fun lockWallets(walletIds: Collection<Long>) {
         val lockedIds = dsl.select(WALLETS.ID)
