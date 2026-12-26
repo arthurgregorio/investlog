@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import PasswordRequirementHint from '@/components/forms/PasswordRequirementHint.vue'
 import { meetsPasswordRequirements } from '@/utils/passwordRules'
+
+const fieldId = useId()
 
 defineProps<{
   submitting: boolean
@@ -27,15 +29,36 @@ const registrationValid = computed(
 
 <template>
   <form class="form-stack" @submit.prevent="emit('submit', name)">
-    <b-field label="Nome">
-      <b-input v-model="name" type="text" placeholder="Seu nome" required />
+    <b-field :label-for="`${fieldId}-nome`" label="Nome">
+      <b-input
+        :id="`${fieldId}-nome`"
+        v-model="name"
+        :compat-fallthrough="false"
+        type="text"
+        placeholder="Seu nome"
+        required
+      />
     </b-field>
-    <b-field label="E-mail">
-      <b-input v-model="email" type="email" placeholder="voce@email.com" required />
+    <b-field :label-for="`${fieldId}-e-mail`" label="E-mail">
+      <b-input
+        :id="`${fieldId}-e-mail`"
+        v-model="email"
+        :compat-fallthrough="false"
+        type="email"
+        placeholder="voce@email.com"
+        required
+      />
     </b-field>
     <div class="field-with-hint">
-      <b-field label="Senha">
-        <b-input v-model="password" type="password" placeholder="••••••••" required />
+      <b-field :label-for="`${fieldId}-senha`" label="Senha">
+        <b-input
+          :id="`${fieldId}-senha`"
+          v-model="password"
+          :compat-fallthrough="false"
+          type="password"
+          placeholder="••••••••"
+          required
+        />
       </b-field>
       <PasswordRequirementHint :password="password" />
     </div>

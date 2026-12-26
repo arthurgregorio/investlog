@@ -73,7 +73,7 @@ export function useAssetTypeActions(kind: Ref<AssetTypeKind>) {
     dialog.prompt({
       title: 'Novo segmento',
       message: 'Nome:',
-      inputAttrs: { placeholder: 'Nome do segmento' },
+      inputAttrs: { placeholder: 'Nome do segmento', 'aria-label': 'Nome do segmento' },
       confirmText: 'Criar',
       cancelText: 'Cancelar',
       onConfirm: async (name: string) => {
@@ -93,7 +93,11 @@ export function useAssetTypeActions(kind: Ref<AssetTypeKind>) {
     dialog.prompt({
       title: 'Renomear segmento',
       message: 'Nome:',
-      inputAttrs: { value: type.name, placeholder: 'Nome do segmento' },
+      inputAttrs: {
+        value: type.name,
+        placeholder: 'Nome do segmento',
+        'aria-label': 'Nome do segmento',
+      },
       confirmText: 'Salvar',
       cancelText: 'Cancelar',
       onConfirm: async (name: string) => {

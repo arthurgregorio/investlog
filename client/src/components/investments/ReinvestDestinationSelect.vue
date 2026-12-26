@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import type { DestinationGroup } from '@/composables/useReinvestForm'
 import { nameWithMaturity } from '@/utils/maturity'
 import { holdingDisplayName } from '@/utils/sortHoldingsByDisplayName'
 import type { HoldingRow } from '@/types'
+
+const fieldId = useId()
 
 const props = defineProps<{
   groups: DestinationGroup[]
@@ -25,11 +27,14 @@ const unpricedMessage = computed(() =>
 
 <template>
   <b-field
+    :label-for="`${fieldId}-investimento-de-destino`"
     label="Investimento de destino"
     :type="unpricedDestination ? 'is-danger' : ''"
     :message="unpricedMessage"
   >
     <b-select
+      :id="`${fieldId}-investimento-de-destino`"
+      :compat-fallthrough="false"
       :model-value="destinationId || null"
       placeholder="Selecione o investimento"
       expanded

@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import { useStrategiesStore } from '@/stores/strategies'
 import type { Strategy } from '@/types'
+
+const fieldId = useId()
 
 const emit = defineEmits<{ created: [Strategy]; close: [] }>()
 
@@ -34,9 +36,11 @@ async function submit() {
     subtitle="Dê um nome à estratégia. As classes e as metas vêm em seguida."
     @close="emit('close')"
   >
-    <b-field label="Nome">
+    <b-field :label-for="`${fieldId}-nome`" label="Nome">
       <b-input
+        :id="`${fieldId}-nome`"
         v-model="name"
+        :compat-fallthrough="false"
         placeholder="ex.: Aposentadoria"
         maxlength="60"
         autofocus

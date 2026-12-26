@@ -93,6 +93,7 @@ describe('MoveHoldingList', () => {
 
     const quantityInputs = wrapper.findAll('input[data-testid="move-quantity"]')
     expect(quantityInputs).toHaveLength(1)
+    expect(quantityInputs[0]!.attributes('aria-label')).toBe('Quantidade de PETR4')
     expect(wrapper.find('.move-item.is-selected').exists()).toBe(true)
 
     await quantityInputs[0]!.setValue('12')
@@ -133,5 +134,13 @@ describe('MoveHoldingList', () => {
     const wrapper = mountList({ holdings: [dated] })
 
     expect(wrapper.get('.t-name').text()).toMatch(/^Vence em 15\/01\/2027 · R\$\s1\.000,00$/)
+  })
+
+  it('names each checkbox after its holding', () => {
+    const names = mountList()
+      .findAll('[data-testid="move-item"] .b-checkbox')
+      .map((checkbox) => checkbox.text())
+
+    expect(names).toEqual(['PETR4', 'Tesouro Selic'])
   })
 })

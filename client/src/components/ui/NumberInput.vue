@@ -86,6 +86,7 @@ function onInput(value: string) {
       :inputmode="inputMode"
       expanded
       v-bind="$attrs"
+      :compat-fallthrough="!$attrs.id"
       @beforeinput="rememberSelection"
       @input.capture="maskTyped"
       @update:model-value="onInput"
@@ -101,6 +102,7 @@ function onInput(value: string) {
     :placeholder="placeholder"
     :inputmode="inputMode"
     v-bind="$attrs"
+    :compat-fallthrough="!$attrs.id"
     @beforeinput="rememberSelection"
     @input.capture="maskTyped"
     @update:model-value="onInput"

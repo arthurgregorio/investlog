@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, useId } from 'vue'
 import { storeToRefs } from 'pinia'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import FieldLabel from '@/components/ui/FieldLabel.vue'
@@ -13,6 +13,8 @@ import type {
   NotificationPreferencesResponse,
   PeriodicReportFrequency,
 } from '@/types'
+
+const fieldId = useId()
 
 const FREQUENCY_OPTIONS: { value: PeriodicReportFrequency; label: string }[] = [
   { value: 'DAILY', label: 'Diário' },
@@ -198,6 +200,7 @@ const daysBefore = useCommittedNumber('maturityAlertDaysBefore', (value) =>
             </b-switch>
           </div>
           <b-field
+            :label-for="`${fieldId}-ganho-minimo`"
             class="cell is-col-span-4-mobile mb-0"
             :type="minimumGain.error ? 'is-danger' : undefined"
             :message="minimumGain.error"
@@ -206,6 +209,7 @@ const daysBefore = useCommittedNumber('maturityAlertDaysBefore', (value) =>
               <FieldLabel text="Ganho mínimo" :tip="MINIMUM_GAIN_TIP" />
             </template>
             <NumberInput
+              :id="`${fieldId}-ganho-minimo`"
               :model-value="minimumGain.draft ?? preferences.frozenAlertMinimumGainPercentage"
               suffix="%"
               :disabled="!preferences.frozenAlertEnabled"
@@ -239,6 +243,7 @@ const daysBefore = useCommittedNumber('maturityAlertDaysBefore', (value) =>
             </b-switch>
           </div>
           <b-field
+            :label-for="`${fieldId}-antecedencia`"
             class="cell is-col-span-4-mobile mb-0"
             :type="daysBefore.error ? 'is-danger' : undefined"
             :message="daysBefore.error"
@@ -247,6 +252,7 @@ const daysBefore = useCommittedNumber('maturityAlertDaysBefore', (value) =>
               <FieldLabel text="Antecedência (dias)" :tip="DAYS_BEFORE_TIP" />
             </template>
             <NumberInput
+              :id="`${fieldId}-antecedencia`"
               :model-value="daysBefore.draft ?? preferences.maturityAlertDaysBefore"
               mode="decimal"
               :disabled="!preferences.maturityAlertEnabled"

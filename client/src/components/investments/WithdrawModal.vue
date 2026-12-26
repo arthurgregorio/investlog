@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
@@ -9,6 +9,8 @@ import { fmt } from '@/composables/useFormat'
 import { problemDetailMessage } from '@/utils/apiErrors'
 import { toIsoDate } from '@/utils/isoDate'
 import type { WalletKind } from '@/types'
+
+const fieldId = useId()
 
 const props = defineProps<{
   holdingId: string
@@ -121,13 +123,20 @@ async function submit() {
 
     <div class="fixed-grid has-2-cols">
       <div class="grid is-gap-2">
-        <b-field label="Data" class="cell is-col-span-2-mobile">
-          <DateInput v-model="date" />
+        <b-field :label-for="`${fieldId}-data`" label="Data" class="cell is-col-span-2-mobile">
+          <DateInput v-model="date" :input-id="`${fieldId}-data`" />
         </b-field>
 
-        <b-field v-if="isFund" label="Valor resgatado" class="cell is-col-span-2-mobile" grouped>
+        <b-field
+          v-if="isFund"
+          :label-for="`${fieldId}-valor-resgatado`"
+          label="Valor resgatado"
+          class="cell is-col-span-2-mobile"
+          grouped
+        >
           <div class="control is-expanded">
             <NumberInput
+              :id="`${fieldId}-valor-resgatado`"
               v-model="amount"
               :prefix="symbol"
               placeholder="0,00"
@@ -145,9 +154,15 @@ async function submit() {
           </div>
         </b-field>
         <template v-else>
-          <b-field label="Quantidade" class="cell is-col-span-2-mobile" grouped>
+          <b-field
+            :label-for="`${fieldId}-quantidade`"
+            label="Quantidade"
+            class="cell is-col-span-2-mobile"
+            grouped
+          >
             <div class="control is-expanded">
               <NumberInput
+                :id="`${fieldId}-quantidade`"
                 v-model="quantity"
                 mode="decimal"
                 placeholder="0"
@@ -164,16 +179,27 @@ async function submit() {
               >
             </div>
           </b-field>
-          <b-field label="Preço unitário" class="cell is-col-span-2-mobile">
+          <b-field
+            :label-for="`${fieldId}-preco-unitario`"
+            label="Preço unitário"
+            class="cell is-col-span-2-mobile"
+          >
             <NumberInput
+              :id="`${fieldId}-preco-unitario`"
               v-model="unitPrice"
               :mode="kind === 'CRYPTO' ? 'decimal' : 'cents'"
               :prefix="symbol"
               placeholder="0,00"
             />
           </b-field>
-          <b-field label="Valor bruto" class="cell is-col-span-2-mobile">
+          <b-field
+            :label-for="`${fieldId}-valor-bruto`"
+            label="Valor bruto"
+            class="cell is-col-span-2-mobile"
+          >
             <b-input
+              :id="`${fieldId}-valor-bruto`"
+              :compat-fallthrough="false"
               :model-value="fmt.money(grossAmount, walletCurrency)"
               disabled
               data-testid="withdraw-gross"
@@ -181,11 +207,29 @@ async function submit() {
           </b-field>
         </template>
 
-        <b-field label="Taxas (opcional)" class="cell is-col-span-2-mobile">
-          <NumberInput v-model="fees" :prefix="symbol" placeholder="0,00" />
+        <b-field
+          :label-for="`${fieldId}-taxas`"
+          label="Taxas (opcional)"
+          class="cell is-col-span-2-mobile"
+        >
+          <NumberInput
+            :id="`${fieldId}-taxas`"
+            v-model="fees"
+            :prefix="symbol"
+            placeholder="0,00"
+          />
         </b-field>
-        <b-field label="Impostos (opcional)" class="cell is-col-span-2-mobile">
-          <NumberInput v-model="taxes" :prefix="symbol" placeholder="0,00" />
+        <b-field
+          :label-for="`${fieldId}-impostos`"
+          label="Impostos (opcional)"
+          class="cell is-col-span-2-mobile"
+        >
+          <NumberInput
+            :id="`${fieldId}-impostos`"
+            v-model="taxes"
+            :prefix="symbol"
+            placeholder="0,00"
+          />
         </b-field>
       </div>
     </div>
