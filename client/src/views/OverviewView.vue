@@ -14,13 +14,20 @@ import { useWalletsStore } from '@/stores/wallets'
 import { useModals } from '@/composables/useModals'
 import { walletKindRows } from '@/utils/walletKindRows'
 import type { WalletKind } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const overviewStore = useOverviewStore()
 const walletsStore = useWalletsStore()
 const router = useRouter()
 const { openCreateWallet } = useModals()
 
-reloadWhenPortfolioChanges(() => Promise.all([overviewStore.load(), walletsStore.load()]))
+const loadFailure = computed(() => overviewStore.error ?? walletsStore.error)
+
+function loadStale() {
+  return Promise.all([overviewStore.load(), walletsStore.load()])
+}
+
+reloadWhenPortfolioChanges(loadStale)
 
 onMounted(() => {
   Promise.all([overviewStore.revalidate(), walletsStore.load()])
@@ -55,7 +62,9 @@ function gotoType(kind: WalletKind) {
       description="Quanto você colocou, quanto rendeu e onde está o seu dinheiro"
     />
 
-    <template v-if="summary && !awaitingSeries">
+    <LoadError v-if="loadFailure" @retry="loadStale" />
+
+    <template v-else-if="summary && !awaitingSeries">
       <EmptyState
         v-if="hasNothing"
         icon="chart-areaspline"

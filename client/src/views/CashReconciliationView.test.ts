@@ -128,3 +128,20 @@ describe('CashReconciliationView', () => {
     expect(router.currentRoute.value.name).toBe('wallets')
   })
 })
+
+describe('CashReconciliationView load failure', () => {
+  it('shows the error and loads the screen again on retry', async () => {
+    vi.mocked(cashApi.findReconciliation).mockReset()
+    vi.mocked(cashApi.findReconciliation).mockRejectedValueOnce(new Error('500'))
+    const { wrapper } = await mountView([])
+    vi.mocked(cashApi.findReconciliation).mockResolvedValue([])
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="reconciliation-done"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="reconciliation-done"]').exists()).toBe(true)
+  })
+})

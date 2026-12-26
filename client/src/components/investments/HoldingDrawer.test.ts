@@ -2075,3 +2075,18 @@ describe('HoldingDrawer', () => {
     })
   })
 })
+
+describe('HoldingDrawer load failure', () => {
+  it('shows the error with a retry that asks for the holding again', async () => {
+    vi.mocked(holdingsApi.getStockHolding).mockReset()
+    vi.mocked(holdingsApi.getStockHolding).mockRejectedValue(new Error('500'))
+    mountDrawer(stockRow)
+    await flushPromises()
+    vi.mocked(holdingsApi.getStockHolding).mockClear()
+
+    document.body.querySelector<HTMLButtonElement>('[data-testid="load-error"] button')!.click()
+    await flushPromises()
+
+    expect(holdingsApi.getStockHolding).toHaveBeenCalledOnce()
+  })
+})

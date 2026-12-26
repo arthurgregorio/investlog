@@ -10,35 +10,38 @@ import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invali
 import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
 import type { CashReconciliation } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
+import { useLazyResource } from '@/composables/useLazyResource'
 
 const router = useRouter()
 const walletsStore = useWalletsStore()
 const ratesStore = useRatesStore()
 
-const reconciliations = ref<CashReconciliation[]>([])
+const {
+  data: reconciliations,
+  loaded,
+  loading,
+  error,
+  refresh: loadReconciliations,
+} = useLazyResource<CashReconciliation[]>(
+  () => cashApi.findReconciliation(),
+  () => [],
+)
 const initialCount = ref(0)
-const loading = ref(false)
-const loaded = ref(false)
 const registered = ref<string[]>([])
 
 const reconciledCount = computed(() => initialCount.value - reconciliations.value.length)
 
-async function loadReconciliations() {
-  loading.value = true
-  try {
-    reconciliations.value = await cashApi.findReconciliation()
-    loaded.value = true
-  } finally {
-    loading.value = false
-  }
+const loadFailure = computed(() => error.value ?? walletsStore.error ?? ratesStore.error)
+
+async function loadScreen() {
+  await Promise.all([loadReconciliations(), walletsStore.load(), ratesStore.load()])
+  initialCount.value ||= reconciliations.value.length
 }
 
 reloadWhenPortfolioChanges(() => Promise.all([loadReconciliations(), walletsStore.load()]))
 
-onMounted(async () => {
-  await Promise.all([loadReconciliations(), walletsStore.load(), ratesStore.load()])
-  initialCount.value = reconciliations.value.length
-})
+onMounted(loadScreen)
 
 function onRegistered(descriptions: string[]) {
   registered.value.push(...descriptions)
@@ -66,7 +69,9 @@ function onRegistered(descriptions: string[]) {
       description="Informe para onde foi o dinheiro dos resgates e proventos"
     />
 
-    <template v-if="loaded">
+    <LoadError v-if="loadFailure" @retry="loadScreen" />
+
+    <template v-else-if="loaded">
       <Card v-if="initialCount > 0" class="mb-0" data-testid="reconciliation-progress">
         <CardBody>
           <div class="is-flex is-justify-content-space-between is-size-7 mb-2">

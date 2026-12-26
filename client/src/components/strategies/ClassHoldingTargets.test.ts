@@ -174,3 +174,20 @@ describe('ClassHoldingTargets', () => {
     expect((targetInputs(wrapper)[1].element as HTMLInputElement).value).toContain('10')
   })
 })
+
+describe('ClassHoldingTargets load failure', () => {
+  it('shows the error in place of the empty note and retries', async () => {
+    vi.mocked(strategiesApi.findClassHoldings).mockReset()
+    vi.mocked(strategiesApi.findClassHoldings)
+      .mockRejectedValueOnce(new Error('500'))
+      .mockResolvedValue([])
+    const wrapper = await mountTargets()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="class-holdings-empty"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="class-holdings-empty"]').exists()).toBe(true)
+  })
+})

@@ -18,6 +18,7 @@ import { useModals } from '@/composables/useModals'
 import { fmt } from '@/composables/useFormat'
 import { useInvestmentFilters, type InvestmentKindFilter } from '@/composables/useInvestmentFilters'
 import { WALLET_TYPES } from '@/utils/walletTypes'
+import LoadError from '@/components/ui/LoadError.vue'
 
 interface FilterChip {
   key: string
@@ -223,8 +224,10 @@ reloadWhenPortfolioChanges(() =>
           <span class="investments-count" data-testid="result-count">{{ resultCount }}</span>
         </div>
 
+        <LoadError v-if="holdingsListStore.error" @retry="holdingsListStore.loadIfStale()" />
+
         <EmptyState
-          v-if="
+          v-else-if="
             holdingsListStore.loaded &&
             !holdingsListStore.loading &&
             holdingsListStore.rows.length === 0 &&

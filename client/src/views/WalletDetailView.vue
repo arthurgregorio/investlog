@@ -23,6 +23,8 @@ import { useWalletLedgerStore } from '@/stores/walletLedger'
 import { WALLET_KIND_GROUPINGS } from '@/utils/allocation'
 import type { HoldingRow } from '@/types'
 import { DEFAULT_SORT, nextSort, sortParam, type InvestmentSort } from '@/utils/investmentSort'
+import LoadError from '@/components/ui/LoadError.vue'
+import { useLazyResource } from '@/composables/useLazyResource'
 
 const PAGE_SIZE = 10
 
@@ -40,15 +42,17 @@ const moveModalOpen = ref(false)
 const reinvestModalOpen = ref(false)
 const transferModalOpen = ref(false)
 const withdrawCashModalOpen = ref(false)
-const allocationRows = ref<HoldingRow[]>([])
+const {
+  data: allocationRows,
+  error: allocationFailure,
+  refresh: loadAllocationRows,
+  reset: resetAllocationRows,
+} = useLazyResource<HoldingRow[]>(
+  () => holdingsApi.findAllForReport({ walletId: walletId.value }),
+  () => [],
+)
 const sort = ref<InvestmentSort>({ ...DEFAULT_SORT })
 const { renameWallet, confirmRemoveWallet } = useWalletActions(detail)
-
-async function loadAllocationRows() {
-  const requestedWalletId = walletId.value
-  const rows = await holdingsApi.findAllForReport({ walletId: requestedWalletId })
-  if (requestedWalletId === walletId.value) allocationRows.value = rows
-}
 
 function loadHoldingsPage(page: number) {
   return holdingsListStore.loadKind('all', page, {
@@ -64,7 +68,7 @@ async function showWallet() {
   reinvestModalOpen.value = false
   transferModalOpen.value = false
   withdrawCashModalOpen.value = false
-  allocationRows.value = []
+  resetAllocationRows()
   sort.value = { ...DEFAULT_SORT }
   holdingsListStore.reset()
   walletLedgerStore.reset()
@@ -114,7 +118,9 @@ function goToWallets() {
   <div class="page">
     <b-loading :is-full-page="false" :model-value="walletDetailStore.loading" />
 
-    <template v-if="detail">
+    <LoadError v-if="walletDetailStore.error" @retry="showWallet" />
+
+    <template v-else-if="detail">
       <div>
         <b-button type="is-ghost" icon-left="arrow-left" size="is-small" @click="goToWallets">
           Carteiras
@@ -140,7 +146,9 @@ function goToWallets() {
 
       <Card class="mb-0" data-testid="allocation-card">
         <CardBody>
+          <LoadError v-if="allocationFailure" @retry="loadAllocationRows" />
           <AllocationDonut
+            v-else
             :rows="allocationRows"
             :currency="detail.currency"
             :groupings="WALLET_KIND_GROUPINGS[detail.kind]"
@@ -153,8 +161,9 @@ function goToWallets() {
         :currency="detail.currency"
         :holdings-count="holdingsListStore.totalElements"
       >
+        <LoadError v-if="holdingsListStore.error" @retry="holdingsListStore.loadIfStale()" />
         <EmptyState
-          v-if="
+          v-else-if="
             holdingsListStore.loaded &&
             holdingsListStore.rows.length === 0 &&
             !holdingsTable?.overlayOpen

@@ -70,7 +70,9 @@ describe('notificationPreferences store', () => {
 
     const store = useNotificationPreferencesStore()
 
-    await expect(store.load()).rejects.toThrow('boom')
+    await store.load()
+
+    expect(store.error).toBeInstanceOf(Error)
     expect(store.loading).toBe(false)
     expect(store.preferences).toBeNull()
   })

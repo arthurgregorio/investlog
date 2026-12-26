@@ -363,3 +363,19 @@ describe('WalletLedgerTable', () => {
     expect(wrapper.find('table').exists()).toBe(false)
   })
 })
+
+describe('WalletLedgerTable load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper, walletLedgerStore } = mountTable([])
+    walletLedgerStore.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Nenhuma movimentação')
+
+    vi.mocked(walletLedgerStore.loadIfStale).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(walletLedgerStore.loadIfStale).toHaveBeenCalledOnce()
+  })
+})

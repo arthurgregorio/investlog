@@ -370,3 +370,19 @@ describe('IncomeEntryView', () => {
     expect(router.currentRoute.value.name).toBe('login')
   })
 })
+
+describe('IncomeEntryView load failure', () => {
+  it('shows the error in place of the form and loads the holdings again on retry', async () => {
+    vi.mocked(incomeApi.findHoldings).mockReset()
+    vi.mocked(incomeApi.findHoldings).mockRejectedValueOnce(new Error('500')).mockResolvedValue([])
+    const { wrapper } = await mountView()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Novo provento')
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Novo provento')
+  })
+})

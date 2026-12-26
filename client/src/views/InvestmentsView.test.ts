@@ -1699,3 +1699,20 @@ describe('InvestmentsView', () => {
     })
   })
 })
+
+describe('InvestmentsView load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper } = await mountView({ rows: [] })
+    const holdingsListStore = useHoldingsListStore()
+    holdingsListStore.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Nenhum investimento aqui')
+
+    vi.mocked(holdingsListStore.loadIfStale).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(holdingsListStore.loadIfStale).toHaveBeenCalledOnce()
+  })
+})
