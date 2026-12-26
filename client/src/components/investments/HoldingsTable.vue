@@ -74,7 +74,7 @@ watch(
     const shown = openRow.value
     if (!shown) return
     const reloaded = rows.find((row) => row.id === shown.id) ?? (await findOffPage(shown))
-    if (openRow.value?.id === shown.id) openRow.value = reloaded ?? null
+    if (rows === props.rows && openRow.value?.id === shown.id) openRow.value = reloaded ?? null
   },
 )
 

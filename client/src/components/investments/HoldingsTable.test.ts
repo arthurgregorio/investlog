@@ -331,6 +331,26 @@ describe('HoldingsTable', () => {
     })
   })
 
+  it.each([
+    ['resolves', () => Promise.resolve(pageOf({ ...firstRow, gain: 1 }))],
+    ['fails', () => Promise.reject(new Error('500'))],
+  ])('ignores an older lookup that %s after a newer reload', async (_outcome, olderAnswer) => {
+    let answerOlder = () => {}
+    vi.mocked(holdingsApi.findAll)
+      .mockReturnValueOnce(new Promise((resolve) => (answerOlder = () => resolve(olderAnswer()))))
+      .mockResolvedValueOnce(pageOf({ ...firstRow, gain: 10 }))
+    const wrapper = mountTable()
+    await openFirstRow(wrapper)
+
+    await wrapper.setProps({ rows: [secondRow] })
+    await wrapper.setProps({ rows: [{ ...secondRow }] })
+    await flushPromises()
+    answerOlder()
+    await flushPromises()
+
+    expect(wrapper.getComponent(HoldingDrawerStub).props('row').gain).toBe(10)
+  })
+
   it('follows its holding with fresh figures when a change moves it to another page', async () => {
     vi.mocked(holdingsApi.findAll).mockResolvedValue(pageOf({ ...firstRow, gain: 10 }))
     const wrapper = mountTable()
