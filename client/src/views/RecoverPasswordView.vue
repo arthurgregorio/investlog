@@ -6,7 +6,7 @@ import AuthLayout from '@/components/auth/AuthLayout.vue'
 import BackToLoginButton from '@/components/auth/BackToLoginButton.vue'
 import PasswordRequirementHint from '@/components/forms/PasswordRequirementHint.vue'
 import { useAuthStore } from '@/stores/auth'
-import { fieldValidationMessage, hasErrorCode } from '@/utils/apiErrors'
+import { hasErrorCode, problemDetailMessage } from '@/utils/apiErrors'
 import { meetsPasswordRequirements } from '@/utils/passwordRules'
 
 const RECOVERY_HASH = /^#token=([^&]+)&email=(.+)$/
@@ -70,7 +70,7 @@ async function submit() {
     await goToLogin()
   } catch (caughtError) {
     linkInvalid.value = hasErrorCode(caughtError, 'invalid_token')
-    newPasswordError.value = fieldValidationMessage(caughtError) ?? ''
+    newPasswordError.value = problemDetailMessage(caughtError) ?? ''
   } finally {
     submitting.value = false
   }

@@ -136,6 +136,7 @@ describe('holdingsApi ledger pages', () => {
 
     expect(apiClient.get).toHaveBeenCalledWith(`/wallets/wallet-1/${path}/holding-1/ledger`, {
       params: { page: 1, size: 10 },
+      inlineErrorStatuses: 'any',
     })
     expect(result).toEqual(slice)
   })

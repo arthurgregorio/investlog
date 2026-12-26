@@ -104,6 +104,29 @@ describe('PasswordChangeModal', () => {
     expect(document.body.textContent).toContain('Senha atual incorreta')
   })
 
+  it.each([
+    ['the server fails', { isAxiosError: true, response: { status: 500, data: {} } }],
+    ['the server is unreachable', { isAxiosError: true }],
+    [
+      'the demo mode refuses',
+      { isAxiosError: true, response: { status: 403, data: { detail: 'Indisponível' } } },
+    ],
+  ])('does not blame the current password when %s', async (_case, failure) => {
+    vi.mocked(profileApi.changePassword).mockRejectedValue(failure)
+
+    const wrapper = mountModal()
+    const passwordInputs = wrapper.findAll('input[type="password"]')
+    await passwordInputs[0].setValue('senhaAtual123')
+    await passwordInputs[1].setValue('SenhaNova123')
+    await passwordInputs[2].setValue('SenhaNova123')
+    await wrapper.find('.button.is-success').trigger('click')
+    await flushPromises()
+
+    expect(profileApi.changePassword).toHaveBeenCalled()
+    expect(document.body.textContent).not.toContain('Senha atual incorreta')
+    expect(wrapper.emitted('close')).toBeUndefined()
+  })
+
   it('changes the password and closes the modal when the server accepts it', async () => {
     vi.mocked(profileApi.changePassword).mockResolvedValue()
 

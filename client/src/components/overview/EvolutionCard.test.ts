@@ -89,6 +89,7 @@ describe('EvolutionCard', () => {
 
     const loss = mountCard([pointOf('2026-11', 3000, -500)])
     expect(loss.findAll('[data-testid="allocation-legend-hint"]')[1]!.text()).toBe('Perda total')
+    expect(loss.findAll('.legend-pct').map((share) => share.text())).toEqual(['120,00%', '−20,00%'])
   })
 
   it('formats the axis ticks in thousands above one thousand, also below zero', () => {

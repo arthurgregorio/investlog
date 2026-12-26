@@ -22,6 +22,8 @@ export const reinvestmentsApi = {
   },
 
   reinvest(payload: ReinvestmentPayload): Promise<void> {
-    return apiClient.post('/reinvestments', payload).then(() => undefined)
+    return apiClient
+      .post('/reinvestments', payload, { inlineErrorStatuses: [400, 409] })
+      .then(() => undefined)
   },
 }

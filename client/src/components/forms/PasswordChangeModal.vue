@@ -4,7 +4,7 @@ import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import PasswordRequirementHint from '@/components/forms/PasswordRequirementHint.vue'
 import { profileApi } from '@/api/profile'
-import { fieldValidationMessage } from '@/utils/apiErrors'
+import { hasErrorCode, problemDetailMessage } from '@/utils/apiErrors'
 import { meetsPasswordRequirements } from '@/utils/passwordRules'
 
 const emit = defineEmits<{ close: [] }>()
@@ -47,10 +47,10 @@ async function submit() {
     emit('close')
     toast.open({ message: 'Senha alterada!', type: 'is-success' })
   } catch (caughtError) {
-    const validationMessage = fieldValidationMessage(caughtError)
-    if (validationMessage) {
-      newPasswordError.value = validationMessage
-    } else {
+    const refusal = problemDetailMessage(caughtError)
+    if (refusal) {
+      newPasswordError.value = refusal
+    } else if (hasErrorCode(caughtError, 'invalid_credentials')) {
       currentPasswordError.value = 'Senha atual incorreta.'
     }
   } finally {

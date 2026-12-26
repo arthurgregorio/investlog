@@ -25,6 +25,18 @@ vi.mock('@/router/postLoginRedirect', () => ({ rememberPostLoginRedirect }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }))
 
 import { apiClient } from './client'
+import { authApi } from './auth'
+import { cashApi } from './cash'
+import { holdingsApi } from './holdings'
+import { incomeApi } from './income'
+import { mailSettingsApi } from './mailSettings'
+import { profileApi } from './profile'
+import { reinvestmentsApi } from './reinvestments'
+import { resultsApi } from './results'
+import { strategiesApi } from './strategies'
+import { usersAdminApi } from './usersAdmin'
+import { walletLedgerApi } from './walletLedger'
+import { walletMovesApi } from './walletMoves'
 import { lastServerActivityAt } from './serverActivity'
 
 function rejectWith(status: number, data: unknown): AxiosAdapter {
@@ -80,8 +92,7 @@ describe('apiClient error interceptor', () => {
   it.each([
     ['/auth/forgot-password', 429, { error: 'too_many_recovery_attempts' }],
     ['/auth/recover-password', 400, { error: 'invalid_token' }],
-    ['/auth/recover-password', 400, { errors: ['A senha deve conter um número'] }],
-  ])('leaves a refused %s (%i) to the screen, which shows it inline', async (url, status, data) => {
+  ])('leaves a refused %s (%i) to the screen by its error code', async (url, status, data) => {
     apiClient.defaults.adapter = rejectWith(status, data)
 
     await expect(apiClient.post(url, {})).rejects.toBeInstanceOf(AxiosError)
@@ -89,59 +100,24 @@ describe('apiClient error interceptor', () => {
     expect(toastOpen).not.toHaveBeenCalled()
   })
 
-  it('leaves a refused SMTP settings save to the page, which shows it inline', async () => {
-    apiClient.defaults.adapter = rejectWith(400, { errors: ['Informe o servidor SMTP'] })
+  it('leaves a status the request declares to the screen', async () => {
+    apiClient.defaults.adapter = rejectWith(409, { detail: 'Recusado' })
 
-    await expect(apiClient.put('/mail-settings', {})).rejects.toBeInstanceOf(AxiosError)
-
-    expect(toastOpen).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    ['post', '/wallets/w1/stock-holdings/h1/income', 400],
-    ['put', '/wallets/w1/stock-holdings/h1/income/i1', 409],
-    ['post', '/income', 400],
-  ] as const)('leaves a refused payment to its form (%s %s)', async (method, url, status) => {
-    apiClient.defaults.adapter = rejectWith(status, { detail: 'Recusado' })
-
-    await expect(apiClient[method](url, {})).rejects.toBeInstanceOf(AxiosError)
+    await expect(
+      apiClient.post('/anything', {}, { inlineErrorStatuses: [400, 409] }),
+    ).rejects.toBeInstanceOf(AxiosError)
 
     expect(toastOpen).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['a refused removal', 'delete', '/wallets/w1/stock-holdings/h1/income/i1', 409],
-    ['a payment that is not found', 'put', '/wallets/w1/stock-holdings/h1/income/i1', 404],
-  ] as const)('still toasts %s', async (_case, method, url, status) => {
-    apiClient.defaults.adapter = rejectWith(status, { detail: 'Recusado' })
+  it('still toasts a status the request does not declare', async () => {
+    apiClient.defaults.adapter = rejectWith(500, { detail: 'Recusado' })
 
-    await expect(apiClient[method](url)).rejects.toBeInstanceOf(AxiosError)
+    await expect(
+      apiClient.post('/anything', {}, { inlineErrorStatuses: [400] }),
+    ).rejects.toBeInstanceOf(AxiosError)
 
-    expect(toastOpen).toHaveBeenCalled()
-  })
-
-  it('leaves a failed test email to the page, which shows the SMTP message inline', async () => {
-    apiClient.defaults.adapter = rejectWith(422, { detail: '535 Authentication failed' })
-
-    await expect(apiClient.post('/mail-settings/test', {})).rejects.toBeInstanceOf(AxiosError)
-
-    expect(toastOpen).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    ['a refused switch change', 'patch', '/mail-settings/enabled', 400],
-    ['a forbidden settings save', 'put', '/mail-settings', 403],
-    ['a test email the demo mode refuses', 'post', '/mail-settings/test', 403],
-  ])('still toasts %s', async (_label, method, url, status) => {
-    apiClient.defaults.adapter = rejectWith(status, { detail: 'Recusado' })
-
-    await expect(apiClient.request({ method, url, data: {} })).rejects.toBeInstanceOf(AxiosError)
-
-    expect(toastOpen).toHaveBeenCalledWith({
-      message: 'Recusado',
-      type: 'is-danger',
-      duration: 4000,
-    })
+    expect(toastOpen).toHaveBeenCalledTimes(1)
   })
 
   it('escapes HTML in the server problem detail before the toast renders it', async () => {
@@ -263,32 +239,163 @@ describe('apiClient cancelled requests', () => {
   })
 })
 
+describe('API functions whose screen shows the refusal', () => {
+  const lot = { lotDate: '2026-10-01', quantity: 1, price: 1 }
+  const contribution = { contributionDate: '2026-10-01', amount: 1 }
+  const transfer = { destinationWalletId: 'w2', transferDate: '2026-10-01', amount: 1 }
+  const bankWithdrawal = { withdrawalDate: '2026-10-01', amount: 1 }
+  const withdrawal = { resultDate: '2026-10-01', quantity: 1, unitPrice: 1, fees: 0, taxes: 0 }
+  const fundWithdrawal = { resultDate: '2026-10-01', amount: 1, fees: 0, taxes: 0 }
+  const reinvestment = {
+    sourceKind: 'STOCKS',
+    sourceHoldingId: 'h1',
+    destinationKind: 'STOCKS',
+    destinationHoldingId: 'h2',
+    reinvestmentDate: '2026-10-01',
+    fees: 0,
+    taxes: 0,
+  } as const
+  const income = { paymentDate: '2026-10-01', type: 'DIVIDEND', amount: 1 } as never
+
+  const actions: [string, number, () => Promise<unknown>][] = [
+    ['a move', 400, () => walletMovesApi.move('w1', { destinationWalletId: 'w2', items: [] })],
+    ['a reinvestment', 400, () => reinvestmentsApi.reinvest(reinvestment)],
+    ['a reinvestment into a frozen holding', 409, () => reinvestmentsApi.reinvest(reinvestment)],
+    ['a cash transfer', 400, () => cashApi.transfer('w1', transfer)],
+    ['a bank withdrawal', 400, () => cashApi.withdrawToBank('w1', bankWithdrawal)],
+    ['a reconciliation', 400, () => cashApi.markReconciled('w1')],
+    ['a stock lot', 400, () => holdingsApi.addStockLot('w1', 'h1', lot)],
+    ['a crypto lot', 400, () => holdingsApi.addCryptoLot('w1', 'h1', lot)],
+    ['a fund contribution', 400, () => holdingsApi.addContribution('w1', 'h1', contribution)],
+    ['a stock lot edit', 400, () => holdingsApi.updateStockLot('w1', 'h1', 'l1', lot)],
+    ['a crypto lot edit', 400, () => holdingsApi.updateCryptoLot('w1', 'h1', 'l1', lot)],
+    [
+      'a contribution edit',
+      400,
+      () => holdingsApi.updateFundContribution('w1', 'h1', 'c1', contribution),
+    ],
+    ['a contribution plan', 400, () => strategiesApi.planContribution('s1', 10)],
+    ['a stock redemption', 400, () => resultsApi.withdrawFromStockHolding('w1', 'h1', withdrawal)],
+    [
+      'a crypto redemption',
+      400,
+      () => resultsApi.withdrawFromCryptoHolding('w1', 'h1', withdrawal),
+    ],
+    [
+      'a fund redemption',
+      400,
+      () => resultsApi.withdrawFromFundHolding('w1', 'h1', fundWithdrawal),
+    ],
+    ['a payment', 400, () => incomeApi.create('w1', 'h1', income)],
+    ['a payment edit', 409, () => incomeApi.update('w1', 'h1', 'i1', income)],
+    ['a batch of payments', 400, () => incomeApi.createMany([])],
+    ['the SMTP settings', 400, () => mailSettingsApi.save({} as never)],
+    ['a test e-mail', 422, () => mailSettingsApi.sendTest('a@example.com')],
+    ['a registration', 400, () => authApi.register('Nome', 'a@example.com', 'x')],
+    ['a password recovery', 400, () => authApi.recoverPassword('t', 'a@example.com', 'x')],
+    ['a password change', 400, () => profileApi.changePassword('a', 'b')],
+    ['a password reset', 400, () => usersAdminApi.resetPassword('u1', 'b')],
+  ]
+
+  beforeEach(() => {
+    toastOpen.mockClear()
+  })
+
+  it.each(actions)('does not toast %s refused with %i', async (_label, status, run) => {
+    apiClient.defaults.adapter = rejectWith(status, { detail: 'Recusado' })
+
+    await expect(run()).rejects.toBeInstanceOf(AxiosError)
+
+    expect(toastOpen).not.toHaveBeenCalled()
+  })
+
+  it.each(actions)('still toasts %s when the server fails', async (_label, _status, run) => {
+    apiClient.defaults.adapter = rejectWith(500, { detail: 'Falhou' })
+
+    await expect(run()).rejects.toBeInstanceOf(AxiosError)
+
+    expect(toastOpen).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('sign-in forms answering 401', () => {
+  beforeEach(() => {
+    toastOpen.mockClear()
+    auth.expireSession.mockClear()
+    routerPush.mockClear()
+    auth.session = { email: 'admin@admin.com' }
+  })
+
+  afterEach(() => {
+    auth.session = null
+  })
+
+  it.each([
+    ['login', () => authApi.login('a@example.com', 'x')],
+    ['enrolment', () => authApi.enroll('a@example.com', 'x')],
+    ['verification', () => authApi.verify('a@example.com', 'x', '000000')],
+    ['password change', () => profileApi.changePassword('a', 'b')],
+  ])('keeps the session when the %s is refused', async (_label, run) => {
+    apiClient.defaults.adapter = rejectWith(401, { error: 'invalid_credentials' })
+
+    await expect(run()).rejects.toBeInstanceOf(AxiosError)
+
+    expect(auth.expireSession).not.toHaveBeenCalled()
+    expect(routerPush).not.toHaveBeenCalled()
+    expect(toastOpen).not.toHaveBeenCalled()
+  })
+
+  it('still expires the session on a 401 from a request that declares inline errors', async () => {
+    apiClient.defaults.adapter = rejectWith(401, {})
+
+    await expect(apiClient.get('/anything', { inlineErrorStatuses: 'any' })).rejects.toBeInstanceOf(
+      AxiosError,
+    )
+
+    expect(auth.expireSession).toHaveBeenCalledWith('expired')
+  })
+})
+
 describe('apiClient holding ledger errors', () => {
   beforeEach(() => {
     toastOpen.mockClear()
   })
 
-  async function requestLedger(url: string, page: number) {
+  const ledgers = [
+    ['stock', holdingsApi.getStockLedger],
+    ['crypto', holdingsApi.getCryptoLedger],
+    ['fund', holdingsApi.getFundLedger],
+  ] as const
+
+  it.each(ledgers)('leaves a failed next page of a %s holding to the list', async (_kind, read) => {
     apiClient.defaults.adapter = rejectWith(500, {})
-    await expect(apiClient.get(url, { params: { page, size: 10 } })).rejects.toBeInstanceOf(
-      AxiosError,
-    )
-  }
 
-  it.each(['stock', 'crypto', 'fund'])(
-    'leaves a failed next page of a %s holding to the list',
-    async (kind) => {
-      await requestLedger(`/wallets/w-1/${kind}-holdings/h-1/ledger`, 1)
+    await expect(read('w-1', 'h-1', { page: 1, size: 10 })).rejects.toBeInstanceOf(AxiosError)
 
-      expect(toastOpen).not.toHaveBeenCalled()
-    },
-  )
+    expect(toastOpen).not.toHaveBeenCalled()
+  })
+
+  it('stays quiet when the next page never reaches the server', async () => {
+    apiClient.defaults.adapter = (config) =>
+      Promise.reject(new AxiosError('Network Error', 'ERR_NETWORK', config))
+
+    await expect(
+      holdingsApi.getStockLedger('w-1', 'h-1', { page: 1, size: 10 }),
+    ).rejects.toBeInstanceOf(AxiosError)
+
+    expect(toastOpen).not.toHaveBeenCalled()
+  })
 
   it.each([
-    ['the first page or a reload', '/wallets/w-1/stock-holdings/h-1/ledger', 0],
-    ['a page of the wallet ledger', '/wallets/w-1/ledger', 1],
-  ])('still toasts when %s fails', async (_label, url, page) => {
-    await requestLedger(url, page)
+    [
+      'the first page or a reload',
+      () => holdingsApi.getStockLedger('w-1', 'h-1', { page: 0, size: 10 }),
+    ],
+    ['a page of the wallet ledger', () => walletLedgerApi.findAll('w-1', { page: 1, size: 10 })],
+  ])('still toasts when %s fails', async (_label, read) => {
+    apiClient.defaults.adapter = rejectWith(500, {})
+
+    await expect(read()).rejects.toBeInstanceOf(AxiosError)
 
     expect(toastOpen).toHaveBeenCalledTimes(1)
   })

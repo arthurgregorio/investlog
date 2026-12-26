@@ -40,7 +40,11 @@ export const usersAdminApi = {
 
   resetPassword(id: string, newPassword: string): Promise<UserAdminResponse> {
     return apiClient
-      .patch<UserAdminResponse>(`/users/${id}/password`, { newPassword })
+      .patch<UserAdminResponse>(
+        `/users/${id}/password`,
+        { newPassword },
+        { inlineErrorStatuses: [400] },
+      )
       .then((response) => response.data)
   },
 

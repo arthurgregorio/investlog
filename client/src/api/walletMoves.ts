@@ -12,6 +12,8 @@ export interface WalletMovePayload {
 
 export const walletMovesApi = {
   move(originWalletId: string, payload: WalletMovePayload): Promise<void> {
-    return apiClient.post(`/wallets/${originWalletId}/moves`, payload).then(() => undefined)
+    return apiClient
+      .post(`/wallets/${originWalletId}/moves`, payload, { inlineErrorStatuses: [400] })
+      .then(() => undefined)
   },
 }

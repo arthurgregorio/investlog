@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue'
 import { useToast } from 'buefy'
 import { holdingsApi } from '@/api/holdings'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
-import { problemDetailMessage } from '@/utils/apiErrors'
+import { refusalMessage } from '@/utils/apiErrors'
 import { toIsoDate } from '@/utils/isoDate'
 import { compareDisplayNames, sortHoldingsByDisplayName } from '@/utils/sortHoldingsByDisplayName'
 import type { HoldingRow } from '@/types'
@@ -174,8 +174,7 @@ export function useReinvestForm(onDone?: () => void) {
       toast.open({ message: 'Reinvestimento registrado!', type: 'is-success' })
       onDone?.()
     } catch (caughtError) {
-      error.value =
-        problemDetailMessage(caughtError) ?? 'Não foi possível registrar o reinvestimento.'
+      error.value = refusalMessage(caughtError) ?? 'Não foi possível registrar o reinvestimento.'
     } finally {
       submitting.value = false
     }
