@@ -376,7 +376,7 @@ describe('HoldingsTable', () => {
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
   })
 
-  it('closes the drawer when the holding cannot be looked up', async () => {
+  it('keeps the open holding as it was when it cannot be looked up', async () => {
     vi.mocked(holdingsApi.findAll).mockRejectedValue(new Error('500'))
     const wrapper = mountTable()
     await openFirstRow(wrapper)
@@ -384,7 +384,7 @@ describe('HoldingsTable', () => {
     await wrapper.setProps({ rows: [secondRow] })
     await flushPromises()
 
-    expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
+    expect(wrapper.getComponent(HoldingDrawerStub).props('row')).toEqual(firstRow)
   })
 
   it('keeps the drawer open when the rows reload with its holding still there', async () => {

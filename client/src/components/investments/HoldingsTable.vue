@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import AddPositionModal from '@/components/investments/AddPositionModal.vue'
 import HoldingDrawer from '@/components/investments/HoldingDrawer.vue'
 import CashTableRow from '@/components/investments/CashTableRow.vue'
@@ -59,13 +59,13 @@ const numericColumns = [
 const tableWrap = useTemplateRef<HTMLElement>('tableWrap')
 const openRow = ref<HoldingRow | null>(null)
 const rowModal = ref<RowModal | null>(null)
+const overlayOpen = computed(() => !!openRow.value || !!rowModal.value)
 
-async function findOffPage(holding: HoldingRow) {
-  const walletRows = await holdingsApi
-    .findAll({ walletId: holding.walletId, size: WHOLE_WALLET_PAGE_SIZE })
-    .then((page) => page.content)
-    .catch(() => [])
-  return walletRows.find((row) => row.id === holding.id)
+function findOffPage(holding: HoldingRow) {
+  return holdingsApi.findAll({ walletId: holding.walletId, size: WHOLE_WALLET_PAGE_SIZE }).then(
+    (page) => page.content.find((row) => row.id === holding.id),
+    () => holding,
+  )
 }
 
 watch(
@@ -104,7 +104,7 @@ function rowCurrentAmount(row: HoldingRow) {
   return row.kind === 'FUNDS' ? row.currentValue : row.currentPrice
 }
 
-defineExpose({ closeDrawer })
+defineExpose({ closeDrawer, overlayOpen })
 </script>
 
 <template>

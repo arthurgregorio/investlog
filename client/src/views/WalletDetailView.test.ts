@@ -547,6 +547,23 @@ describe('WalletDetailView', () => {
     expect(document.body.querySelector('[data-testid="holding-drawer"]')).toBeNull()
   })
 
+  it('keeps the drawer when a reload empties the list but its holding is still there', async () => {
+    vi.mocked(holdingsApi.findAll).mockResolvedValue({
+      content: [mockRow],
+      page: { size: 2000, number: 0, totalElements: 1, totalPages: 1 },
+    })
+    const { wrapper, holdingsListStore } = await mountView(detailOf())
+    await wrapper.find('tr.inv-row').trigger('click')
+    await flushPromises()
+
+    holdingsListStore.rows = []
+    await flushPromises()
+
+    expect(document.body.querySelector('[data-testid="holding-drawer"]')).not.toBeNull()
+    expect(wrapper.text()).not.toContain('Adicione um investimento para começar')
+    wrapper.unmount()
+  })
+
   it('swaps a frozen holding square for the snowflake badge and dims its row in the investments table', async () => {
     const { wrapper } = await mountView(detailOf(), [
       { ...mockRow, frozen: true },

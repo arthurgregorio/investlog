@@ -154,7 +154,11 @@ function goToWallets() {
         :holdings-count="holdingsListStore.totalElements"
       >
         <EmptyState
-          v-if="holdingsListStore.loaded && holdingsListStore.rows.length === 0"
+          v-if="
+            holdingsListStore.loaded &&
+            holdingsListStore.rows.length === 0 &&
+            !holdingsTable?.overlayOpen
+          "
           icon="wallet-outline"
           title="Nenhum investimento nesta carteira"
           text="Adicione um investimento para começar a acompanhar esta carteira."
