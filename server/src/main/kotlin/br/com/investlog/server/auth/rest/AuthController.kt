@@ -40,7 +40,7 @@ class AuthController(
 
     @PostMapping("/login")
     fun login(
-        @RequestBody request: LoginRequest,
+        @Valid @RequestBody request: LoginRequest,
         servletRequest: HttpServletRequest,
         servletResponse: HttpServletResponse,
     ): ResponseEntity<Any> =
@@ -52,14 +52,14 @@ class AuthController(
 
     @PostMapping("/totp/enroll")
     fun enrollTotp(
-        @RequestBody request: TotpEnrollRequest,
+        @Valid @RequestBody request: TotpEnrollRequest,
         servletRequest: HttpServletRequest,
     ): ResponseEntity<TotpEnrollResponse> =
         ResponseEntity.ok(authService.enrollTotp(request, servletRequest))
 
     @PostMapping("/totp/verify")
     fun verifyTotp(
-        @RequestBody request: TotpVerifyRequest,
+        @Valid @RequestBody request: TotpVerifyRequest,
         servletRequest: HttpServletRequest,
         servletResponse: HttpServletResponse,
     ): ResponseEntity<SessionResponse> =

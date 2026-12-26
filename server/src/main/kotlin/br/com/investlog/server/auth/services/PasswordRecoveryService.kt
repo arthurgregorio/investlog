@@ -80,7 +80,7 @@ class PasswordRecoveryService(
     }
 
     private fun lockRecoverableUser(email: String): CurrentUser? =
-        userRepository.findByEmailIgnoringCaseForUpdate(email)
+        userRepository.findByEmailForUpdate(email)
             ?.takeIf { user -> user.authProvider == AuthProvider.LOCAL && user.email != AdminAccount.EMAIL }
 
     private fun invalidToken() = InvalidRecoveryTokenException("Este link de recuperação é inválido ou expirou")

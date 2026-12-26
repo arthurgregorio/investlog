@@ -113,6 +113,34 @@ class AuthServiceGoogleLoginTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `a google login in another case is the same e-mail as the existing account`() {
+        assertFailsWith<GoogleAccountEmailInUseException> {
+            authService.handleGoogleLogin(
+                googleSub = "google-sub-other-case",
+                email = "ADMIN@Admin.com",
+                name = "Impostor",
+                avatarUrl = null,
+                servletRequest = MockHttpServletRequest(),
+                servletResponse = MockHttpServletResponse(),
+            )
+        }
+    }
+
+    @Test
+    fun `a new Google account stores its e-mail trimmed and in lowercase`() {
+        val session = authService.handleGoogleLogin(
+            googleSub = "google-sub-capitals",
+            email = " Maiusculas@Example.com ",
+            name = "Maiúsculas",
+            avatarUrl = null,
+            servletRequest = MockHttpServletRequest(),
+            servletResponse = MockHttpServletResponse(),
+        )
+
+        assertEquals("maiusculas@example.com", session.email)
+    }
+
+    @Test
     fun `an already-approved Google user's next login carries STATUS_APPROVED`() {
         val firstRequest = MockHttpServletRequest()
         val firstResponse = MockHttpServletResponse()
