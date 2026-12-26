@@ -178,16 +178,13 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
         )
         wireMockServer.stubFor(
             get(urlPathEqualTo("/simple/price"))
-                .willReturn(okJson("""{"doge-coin":{"brl":50,"usd":9}}"""))
+                .willReturn(okJson("""{"doge-coin":{"brl":50,"usd":9}}""").withFixedDelay(DELAY_MILLISECONDS))
         )
 
         val synchronization = thread { cryptoPriceSyncService.syncPrices() }
-        val deadline = System.currentTimeMillis() + DELAY_MILLISECONDS
-        while (wireMockServer.allServeEvents.isEmpty()) {
-            check(System.currentTimeMillis() < deadline) { "CoinGecko was never called" }
-            Thread.sleep(20)
-        }
-
+        waitForRequest("/coins/markets")
+        assertEquals(0, dataSource.activeConnections())
+        waitForRequest("/simple/price")
         assertEquals(0, dataSource.activeConnections())
         restTestClient.patch()
             .uri("/private/v1/wallets/$brlWalletId/crypto-holdings/${repriced.id}")
@@ -205,6 +202,14 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
         val requestedSymbols = wireMockServer.allServeEvents
             .mapNotNull { event -> event.request.queryParameter("symbols").takeIf { it.isPresent }?.firstValue() }
         assertTrue(requestedSymbols.none { symbols -> "past" in symbols })
+    }
+
+    private fun waitForRequest(path: String) {
+        val deadline = System.currentTimeMillis() + DELAY_MILLISECONDS * 2
+        while (wireMockServer.allServeEvents.none { event -> event.request.url.startsWith(path) }) {
+            check(System.currentTimeMillis() < deadline) { "CoinGecko was never called on $path" }
+            Thread.sleep(20)
+        }
     }
 
     private fun sell(walletId: UUID, holdingId: UUID) {
