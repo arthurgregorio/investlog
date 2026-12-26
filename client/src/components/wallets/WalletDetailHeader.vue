@@ -6,13 +6,13 @@ import WalletHighlightCard, {
   type WalletHighlightRail,
 } from '@/components/wallets/WalletHighlightCard.vue'
 import { fmt } from '@/composables/useFormat'
-import { useHoldingsListStore } from '@/stores/holdingsList'
 import { WALLET_TYPES } from '@/utils/walletTypes'
-import type { WalletDetail, WalletPerformer } from '@/types'
+import type { HoldingRow, WalletDetail, WalletPerformer } from '@/types'
 
 const GAIN_EPSILON = 0.0001
 
 const props = defineProps<{
+  holdingRows: HoldingRow[]
   detail: WalletDetail
   isAdmin: boolean
 }>()
@@ -35,8 +35,6 @@ interface Highlight {
   value: string
   valueClass: string
 }
-
-const holdingsListStore = useHoldingsListStore()
 
 const walletType = computed(() => WALLET_TYPES[props.detail.kind])
 
@@ -84,7 +82,7 @@ function performerHighlight(
 const largestHoldingTicker = computed(() => {
   const largestHoldingName = props.detail.largestHoldingName
   if (!largestHoldingName) return null
-  const match = holdingsListStore.rows.find((row) => row.name === largestHoldingName)
+  const match = props.holdingRows.find((row) => row.name === largestHoldingName)
   return match?.ticker ?? largestHoldingName
 })
 

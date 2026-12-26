@@ -300,6 +300,22 @@ describe('App', () => {
       expect(pageMounts.overview).toBe(1)
     })
 
+    it('keeps the page mounted when only a route parameter changes', async () => {
+      appRouter.addRoute({
+        path: '/overview/:id',
+        component: appRouter.resolve('/overview').matched[0]!.components!.default,
+      })
+      await mountApp({ session: sessionWithStatus('APPROVED'), router: appRouter })
+      await appRouter.push('/overview/first')
+      await flushPromises()
+      const mountsOnFirst = pageMounts.overview
+
+      await appRouter.push('/overview/second')
+      await flushPromises()
+
+      expect(pageMounts.overview).toBe(mountsOnFirst)
+    })
+
     it('swaps the page inside the chrome when the path changes', async () => {
       const wrapper = await mountApp({ session: sessionWithStatus('APPROVED'), router: appRouter })
 

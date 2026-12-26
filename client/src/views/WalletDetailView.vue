@@ -50,8 +50,24 @@ async function loadAllocationRows() {
   if (requestedWalletId === walletId.value) allocationRows.value = rows
 }
 
-async function loadAll() {
+function loadHoldingsPage(page: number) {
+  return holdingsListStore.loadKind('all', page, {
+    walletId: walletId.value,
+    size: PAGE_SIZE,
+    sort: sortParam(sort.value),
+  })
+}
+
+async function showWallet() {
   holdingsTable.value?.closeDrawer()
+  moveModalOpen.value = false
+  reinvestModalOpen.value = false
+  transferModalOpen.value = false
+  withdrawCashModalOpen.value = false
+  allocationRows.value = []
+  sort.value = { ...DEFAULT_SORT }
+  holdingsListStore.reset()
+  walletLedgerStore.reset()
   await Promise.all([
     loadAllocationRows(),
     walletDetailStore.load(walletId.value),
@@ -60,8 +76,10 @@ async function loadAll() {
   ])
 }
 
-onMounted(loadAll)
-watch(walletId, loadAll)
+onMounted(showWallet)
+watch(walletId, (shownWalletId) => {
+  if (shownWalletId) showWallet()
+})
 
 reloadWhenPortfolioChanges(() =>
   Promise.all([
@@ -71,14 +89,6 @@ reloadWhenPortfolioChanges(() =>
     walletLedgerStore.loadIfStale(),
   ]),
 )
-
-function loadHoldingsPage(page: number) {
-  return holdingsListStore.loadKind('all', page, {
-    walletId: walletId.value,
-    size: PAGE_SIZE,
-    sort: sortParam(sort.value),
-  })
-}
 
 function changeSort(key: string) {
   const next = nextSort(sort.value, key)
@@ -91,6 +101,8 @@ function changeSort(key: string) {
 function onPositionsRelocated() {
   holdingsTable.value?.closeDrawer()
   invalidatePortfolio()
+  loadHoldingsPage(0)
+  walletLedgerStore.load(walletId.value, 0)
 }
 
 function goToWallets() {
@@ -111,6 +123,7 @@ function goToWallets() {
 
       <WalletDetailHeader
         :detail="detail"
+        :holding-rows="allocationRows"
         :is-admin="auth.isAdmin"
         @rename="renameWallet"
         @remove="confirmRemoveWallet"
