@@ -26,7 +26,8 @@ class GoalProgressControllerTest : StrategySnapshotTestSupport() {
     lateinit var restTestClient: RestTestClient
 
     @BeforeEach
-    fun storeInflation() {
+    fun resetInflationAndRecording() {
+        setRecording(false)
         dsl.deleteFrom(IPCA_INDEX).execute()
         GoalSamples.variations.forEach { (month, variation) ->
             dsl.insertInto(IPCA_INDEX)
@@ -51,6 +52,7 @@ class GoalProgressControllerTest : StrategySnapshotTestSupport() {
         record(strategy, "2026-01-15", "300000", "1")
         record(strategy, "2026-12-20", "340000", "1.1")
         save(strategy, netWorth)
+        setRecording(true)
 
         get(uriOf(strategy))
             .jsonPath("$.goal.type").isEqualTo("NET_WORTH")
@@ -61,8 +63,10 @@ class GoalProgressControllerTest : StrategySnapshotTestSupport() {
             .jsonPath("$.forecastMonth").isEqualTo("2030-12")
             .jsonPath("$.plannedMonth").isEqualTo("2030-10")
             .jsonPath("$.nominalReturn").isEqualTo(10.0)
+            .jsonPath("$.inflation").isEqualTo(4.128)
+            .jsonPath("$.realReturn").isEqualTo(5.6392)
             .jsonPath("$.returnSince").isEqualTo("2026-01-15")
-            .jsonPath("$.recording").isEqualTo(false)
+            .jsonPath("$.recording").isEqualTo(true)
             .jsonPath("$.firstRecordDate").isEqualTo("2026-01-15")
             .jsonPath("$.ipca.syncEnabled").isEqualTo(false)
             .jsonPath("$.ipca.lastMonth").isEqualTo("2026-11")
@@ -89,6 +93,25 @@ class GoalProgressControllerTest : StrategySnapshotTestSupport() {
         get(uriOf(strategy))
             .jsonPath("$.averageMonthlyIncome").isEqualTo(98.58)
             .jsonPath("$.requiredAmount").isEqualTo(300000.00)
+            .jsonPath("$.percentage").isEqualTo(12)
+            .jsonPath("$.forecastMonth").isEqualTo("2041-07")
+    }
+
+    @Test
+    fun `answers the months a reserve covers, without forecast or plan`() {
+        val strategy = portfolio.strategy()
+        portfolio.stock(portfolio.wallet(), strategy, quantity = "6455", price = "10")
+        save(strategy, """{"type":"EMERGENCY_RESERVE","monthlyCost":8000,"coverageMonths":12}""")
+
+        get(uriOf(strategy))
+            .jsonPath("$.status").isEqualTo("MISSING")
+            .jsonPath("$.percentage").isEqualTo(67)
+            .jsonPath("$.coveredMonths").isEqualTo(8.1)
+            .jsonPath("$.missingMonths").isEqualTo(3.9)
+            .jsonPath("$.missingAmount").isEqualTo(31450.00)
+            .jsonPath("$.forecastMonth").isEmpty
+            .jsonPath("$.planned").isEmpty
+            .jsonPath("$.projection").isEmpty
     }
 
     @Test
@@ -134,6 +157,15 @@ class GoalProgressControllerTest : StrategySnapshotTestSupport() {
             "INSERT INTO finances.strategy_goals (strategy_id, goal_type, monthly_cost, coverage_months) " +
                 "VALUES ($strategyId, 'EMERGENCY_RESERVE', 1, 1)",
         )
+    }
+
+    private fun setRecording(enabled: Boolean) {
+        restTestClient.patch()
+            .uri("/private/v1/configurations/wallet_snapshot_enabled")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"value":"$enabled"}""")
+            .exchange()
+            .expectStatus().isOk()
     }
 
     private fun get(uri: String) = restTestClient.get()
