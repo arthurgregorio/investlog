@@ -1,10 +1,11 @@
 <script setup lang="ts" generic="Value extends string">
 import SegmentedBase from './SegmentedBase.vue'
+import type { MdiIconName } from './mdiIcons'
 
 interface SegmentedTab {
   value: Value
   label: string
-  icon?: string
+  icon?: MdiIconName
   testId?: string
 }
 

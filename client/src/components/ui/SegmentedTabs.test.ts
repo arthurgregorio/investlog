@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import SegmentedTabs from './SegmentedTabs.vue'
 
 const options = [
-  { value: 'all', label: 'Todos', icon: 'view-grid-outline', testId: 'tab-all' },
+  { value: 'all', label: 'Todos', icon: 'layers-outline' as const, testId: 'tab-all' },
   { value: 'stocks', label: 'Ações', testId: 'tab-stocks' },
 ]
 
@@ -39,7 +39,7 @@ describe('SegmentedTabs', () => {
   it('shows an icon only for options that define one', () => {
     const { wrapper } = mountTabs()
 
-    expect(wrapper.find('[data-testid="tab-all"] .mdi-view-grid-outline').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="tab-all"] .mdi-layers-outline').exists()).toBe(true)
     expect(wrapper.find('[data-testid="tab-stocks"] .icon').exists()).toBe(false)
   })
 

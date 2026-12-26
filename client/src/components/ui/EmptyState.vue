@@ -1,5 +1,7 @@
 <script setup lang="ts">
-defineProps<{ icon?: string; title: string; text?: string }>()
+import type { MdiIconName } from './mdiIcons'
+
+defineProps<{ icon?: MdiIconName; title: string; text?: string }>()
 </script>
 
 <template>

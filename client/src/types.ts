@@ -1,12 +1,14 @@
 /* InvestLog domain types — API response shapes and shared presentation types. */
 
+import type { MdiIconName } from '@/components/ui/mdiIcons'
+
 /** The three wallet/holding categories. */
 export type WalletKind = 'STOCKS' | 'CRYPTO' | 'FUNDS'
 
 export interface WalletTypeMeta {
   label: string
   accent: string
-  icon: string
+  icon: MdiIconName
 }
 
 /** Accent keys map to the [data-accent] CSS variants. */
