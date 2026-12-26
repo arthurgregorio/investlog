@@ -13,9 +13,9 @@ vi.mock('@/api/stockPriceSync', () => ({ stockPriceSyncApi: { forceSync: vi.fn()
 vi.mock('@/api/cryptoPriceSync', () => ({ cryptoPriceSyncApi: { forceSync: vi.fn() } }))
 
 const rates: CurrencyRate[] = [
-  { currencyCode: 'BRL', rate: 1, isBase: true },
-  { currencyCode: 'USD', rate: 5.2, isBase: false },
-  { currencyCode: 'EUR', rate: 6.1, isBase: false },
+  { currencyCode: 'BRL', rate: 1 },
+  { currencyCode: 'USD', rate: 5.2 },
+  { currencyCode: 'EUR', rate: 6.1 },
 ]
 
 let activeWrapper: VueWrapper | undefined
@@ -89,7 +89,7 @@ describe('PriceCurrenciesView', () => {
     expect(rateRow(wrapper, 'EUR').find('input').element.value).toBe('6,1')
   })
 
-  it('upserts an edited rate as a non-base rate when the input loses focus', async () => {
+  it('upserts an edited rate when the input loses focus', async () => {
     const { wrapper, ratesStore } = await mountView()
 
     const input = rateRow(wrapper, 'USD').find('input')
@@ -97,7 +97,7 @@ describe('PriceCurrenciesView', () => {
     await input.trigger('blur')
     await flushPromises()
 
-    expect(ratesStore.upsertRate).toHaveBeenCalledWith('USD', 5.5, false)
+    expect(ratesStore.upsertRate).toHaveBeenCalledWith('USD', 5.5)
     expect(document.body.textContent).toContain('Taxa de conversão atualizada.')
   })
 

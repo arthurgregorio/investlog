@@ -14,6 +14,7 @@ requirement checks `PasswordRequirementHint` renders), `escapeHtml.ts` (every us
 pt-BR case-insensitive, numeric-aware A→Z order every holding picker uses), `investmentSort.ts` (the investments table sort keys, `DEFAULT_SORT` of Resultado highest first, the `nextSort` toggle and the `sortParam` `"<key>,<direction>"` string, shared by `useInvestmentFilters` and `WalletDetailView`), `appVersion.ts` (`APP_VERSION` from `VITE_APP_VERSION`, `'dev'` when
 unset), `holdingLedger.ts` (`toLedgerRow`, one history entry as the drawer lists it, signing an exit's quantity, and `LEDGER_PAGE_SIZE`), `incomeLabels.ts` (the pt-BR name of each payment type),
 `typedDate.ts` (`parseTypedDate`, what `DateInput` accepts typed: `dd/mm/yyyy` or eight digits),
+`baseCurrency.ts` (`BASE_CURRENCY`, the fixed base of every exchange rate, not the display currency),
 `isoDate.ts` (`toIsoDate`, the `yyyy-MM-dd` a form sends, taken from the date's local day; `fromIsoDate` reads it back as that local day, and `toDayNumber`/`fromDayNumber` count calendar days independently of the time zone, for the chart axis),
 `maturity.ts` (a fund's maturity: `maturityText` with the day count inside `NEAR_MATURITY_DAYS`, `maturityToneClass` amber then red, `maturityDateText`/`nameWithMaturity` for pickers, and the tie-break `sortHoldingsByDisplayName` uses),
 `demoCredentials.ts` (the seeded demo login, used by `useLoginFlow` and `EmailSettingsView`).

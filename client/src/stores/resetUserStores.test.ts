@@ -157,7 +157,7 @@ const storeCases: StoreCase[] = [
   {
     name: 'rates',
     useStore: useRatesStore,
-    seed: { rates: [{ currencyCode: 'USD', rate: 5, isBase: false }], loaded: true },
+    seed: { rates: [{ currencyCode: 'USD', rate: 5 }], loaded: true },
     initial: { rates: [], loaded: false, loading: false },
   },
   {
