@@ -75,7 +75,7 @@ class WalletControllerTest : BaseIntegrationTest() {
     @Order(4)
     fun `renames a wallet`() {
 
-        val wallet = createWallet(name = "Old Name", currency = "EUR")
+        val wallet = createWallet(name = "Old Name", currency = "USD")
 
         restTestClient.patch()
             .uri("/private/v1/wallets/${wallet.id}")
@@ -172,5 +172,45 @@ class WalletControllerTest : BaseIntegrationTest() {
                 .exchange()
                 .expectStatus().isBadRequest()
         }
+    }
+
+    @Test
+    @Order(10)
+    fun `refuses a currency without an exchange rate and says which ones work`() {
+        listOf("\"EUR\"", "\"XYZ\"", "\"\"").forEach { currency ->
+            restTestClient.post()
+                .uri("/private/v1/wallets")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""{"name":"Sem cotação","kind":"STOCKS","currency":$currency}""")
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.detail").isEqualTo("Código de moeda inválido: use BRL ou USD")
+        }
+    }
+
+    @Test
+    @Order(11)
+    fun `returns 400 when the currency is missing or null`() {
+        restTestClient.post()
+            .uri("/private/v1/wallets")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name":"X","kind":"STOCKS"}""")
+            .exchange()
+            .expectStatus().isBadRequest()
+
+        restTestClient.post()
+            .uri("/private/v1/wallets")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name":"X","kind":"STOCKS","currency":null}""")
+            .exchange()
+            .expectStatus().isBadRequest()
+    }
+
+    @Test
+    @Order(12)
+    fun `stores a currency typed in lowercase as its code`() {
+        assertEquals("USD", createWallet(name = "Minúsculas", currency = "usd").currency)
+        assertEquals("BRL", createWallet(name = "Misturadas", currency = "bRl").currency)
     }
 }

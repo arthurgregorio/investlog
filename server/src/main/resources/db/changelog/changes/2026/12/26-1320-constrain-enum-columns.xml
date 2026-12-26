@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="26-1320-1" author="${claude}">
+        <comment>
+            Currency rates are keyed by the uppercase code, so a wallet in "usd" was converted at 1
+            (issue #787). There is no rollback: the lowercase spelling was the defect.
+        </comment>
+        <sql>
+            UPDATE finances.wallets
+            SET currency = upper(currency)
+            WHERE currency &lt;&gt; upper(currency);
+        </sql>
+        <rollback/>
+    </changeSet>
+
+    <changeSet id="26-1320-2" author="${claude}">
+        <comment>
+            The values of CurrencyCode. NOT VALID lets an instance that already has a wallet in
+            another currency start, because the right currency of that wallet cannot be guessed. The
+            check still applies to every later write of such a row.
+        </comment>
+        <sql>
+            ALTER TABLE finances.wallets
+                ADD CONSTRAINT wallets_currency_check CHECK (currency IN ('BRL', 'USD')) NOT VALID;
+        </sql>
+        <rollback>
+            <sql>ALTER TABLE finances.wallets DROP CONSTRAINT wallets_currency_check;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="26-1320-3" author="${claude}">
+        <comment>The values of CurrencyCode, UserRole, CurrentUser.Status and AuthProvider.</comment>
+        <sql>
+            ALTER TABLE system.users
+                ADD CONSTRAINT users_preferred_currency_check CHECK (preferred_currency IN ('BRL', 'USD')),
+                ADD CONSTRAINT users_role_check CHECK (role IN ('USER', 'ADMIN')),
+                ADD CONSTRAINT users_status_check CHECK (status IN ('PENDING', 'APPROVED', 'BLOCKED')),
+                ADD CONSTRAINT users_auth_provider_check CHECK (auth_provider IN ('LOCAL', 'GOOGLE'));
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE system.users
+                    DROP CONSTRAINT users_auth_provider_check,
+                    DROP CONSTRAINT users_status_check,
+                    DROP CONSTRAINT users_role_check,
+                    DROP CONSTRAINT users_preferred_currency_check;
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

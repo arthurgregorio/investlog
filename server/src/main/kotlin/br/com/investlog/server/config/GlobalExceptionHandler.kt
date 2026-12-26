@@ -9,6 +9,7 @@ import br.com.investlog.server.shared.exceptions.HoldingTypeKindInUseException
 import br.com.investlog.server.shared.exceptions.HoldingTypeKindMismatchException
 import br.com.investlog.server.shared.exceptions.InvalidCashOperationException
 import br.com.investlog.server.shared.exceptions.InvalidCredentialsException
+import br.com.investlog.server.shared.exceptions.InvalidCurrencyCodeException
 import br.com.investlog.server.shared.exceptions.InvalidIncomeBatchException
 import br.com.investlog.server.shared.exceptions.InvalidIncomeException
 import br.com.investlog.server.shared.exceptions.InvalidLotUpdateException
@@ -47,6 +48,7 @@ import org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT
 import org.springframework.http.HttpStatusCode
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
+import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -74,6 +76,24 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, "Falha na validação dos dados enviados")
         problemDetail.title = "Erro de validação"
         problemDetail.setProperty("errors", errors)
+        problemDetail.setProperty("timestamp", Instant.now())
+
+        return ResponseEntity.status(BAD_REQUEST).body(problemDetail)
+    }
+
+    override fun handleHttpMessageNotReadable(
+        ex: HttpMessageNotReadableException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+
+        val invalidCurrency = generateSequence<Throwable>(ex) { it.cause }
+            .filterIsInstance<InvalidCurrencyCodeException>()
+            .firstOrNull()
+            ?: return super.handleHttpMessageNotReadable(ex, headers, status, request)
+
+        val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, invalidCurrency.message)
         problemDetail.setProperty("timestamp", Instant.now())
 
         return ResponseEntity.status(BAD_REQUEST).body(problemDetail)
