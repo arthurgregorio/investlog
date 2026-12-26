@@ -1,5 +1,7 @@
 package br.com.investlog.server.usersadmin.repositories
 
+import br.com.investlog.server.jooq.finances.tables.references.STRATEGIES
+import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.system.tables.records.UsersRecord
 import br.com.investlog.server.jooq.system.tables.references.TRUSTED_DEVICES
 import br.com.investlog.server.jooq.system.tables.references.USERS
@@ -78,6 +80,18 @@ class UsersAdminRepository(private val dsl: DSLContext) {
             .returning()
             .fetchSingle()
             .toAdminResponse()
+
+    fun lockById(userId: Long) {
+        dsl.select(USERS.ID)
+            .from(USERS)
+            .where(USERS.ID.eq(userId))
+            .forUpdate()
+            .fetch()
+    }
+
+    fun ownsWalletOrStrategy(userId: Long): Boolean =
+        dsl.fetchExists(WALLETS, WALLETS.USER_ID.eq(userId)) ||
+            dsl.fetchExists(STRATEGIES, STRATEGIES.USER_ID.eq(userId).and(STRATEGIES.IS_DEFAULT.isFalse))
 
     fun deleteByExternalId(externalId: UUID): Int =
         dsl.deleteFrom(USERS)
