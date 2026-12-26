@@ -137,6 +137,7 @@ class StockHoldingService(
             ?: throw NotFoundException("Posição de ação não encontrada: $holdingExternalId")
         val deleted = lotRepo.deleteByExternalId(holdingId, lotExternalId)
         if (deleted == 0) throw NotFoundException("Lote não encontrado: $lotExternalId")
+        requireSoldUnitsKept(holdingId)
     }
 
     @Transactional
@@ -152,9 +153,11 @@ class StockHoldingService(
         val lot = cashService.keepingCashCovered(listOf(walletId)) {
             lotRepo.updateLot(holdingId, lotExternalId, request)
         } ?: throw NotFoundException("Lote não encontrado: $lotExternalId")
-        if (request.quantity != null && lotRepo.sumQuantity(holdingId) < lotRepo.sumExitedQuantity(holdingId)) {
-            throw InvalidLotUpdateException()
-        }
+        if (request.quantity != null) requireSoldUnitsKept(holdingId)
         return lot
+    }
+
+    private fun requireSoldUnitsKept(holdingId: Long) {
+        if (lotRepo.sumQuantity(holdingId) < lotRepo.sumExitedQuantity(holdingId)) throw InvalidLotUpdateException()
     }
 }
