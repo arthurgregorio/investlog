@@ -28,6 +28,7 @@ import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
+import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 import java.util.UUID
 import kotlin.test.Test
@@ -50,6 +51,9 @@ class CryptoPriceSyncSchedulerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var cryptoPriceSyncRepository: CryptoPriceSyncRepository
+
+    @Autowired
+    lateinit var transactionTemplate: TransactionTemplate
 
     lateinit var walletId: UUID
 
@@ -151,7 +155,7 @@ class CryptoPriceSyncSchedulerTest : BaseIntegrationTest() {
                 throw IllegalStateException("coingecko client exploded")
         }
         val scheduler = CryptoPriceSyncScheduler(
-            CryptoPriceSyncService(failingClient, CoinGeckoSymbolResolver(failingClient), cryptoPriceSyncRepository),
+            CryptoPriceSyncService(failingClient, CoinGeckoSymbolResolver(failingClient), cryptoPriceSyncRepository, transactionTemplate),
             configurationService,
         )
 

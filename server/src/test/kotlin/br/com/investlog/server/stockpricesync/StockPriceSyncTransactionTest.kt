@@ -1,7 +1,7 @@
 package br.com.investlog.server.stockpricesync
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.shared.openTransactions
+import br.com.investlog.server.shared.activeConnections
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.stockpricesync.services.StockPriceSyncService
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
@@ -13,7 +13,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.get
 import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
-import org.jooq.DSLContext
+import javax.sql.DataSource
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
@@ -39,7 +39,7 @@ class StockPriceSyncTransactionTest : BaseIntegrationTest() {
     lateinit var stockPriceSyncService: StockPriceSyncService
 
     @Autowired
-    lateinit var dsl: DSLContext
+    lateinit var dataSource: DataSource
 
     @AfterAll
     fun tearDown() {
@@ -69,7 +69,7 @@ class StockPriceSyncTransactionTest : BaseIntegrationTest() {
         val synchronization = thread { stockPriceSyncService.syncPrices() }
         waitForFirstRequest()
 
-        assertEquals(0, dsl.openTransactions())
+        assertEquals(0, dataSource.activeConnections())
         patch(walletId, repriced.id, """{"currentPrice":12.00}""")
         patch(walletId, renamed.id, """{"ticker":"NEWN3"}""")
         sell(walletId, sold.id)

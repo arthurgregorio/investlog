@@ -7,6 +7,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClientException
 import java.math.BigDecimal
@@ -19,11 +20,12 @@ class CryptoPriceSyncService(
     private val coinGeckoClient: CoinGeckoClient,
     private val coinGeckoSymbolResolver: CoinGeckoSymbolResolver,
     private val cryptoPriceSyncRepository: CryptoPriceSyncRepository,
+    private val transactionTemplate: TransactionTemplate,
 ) {
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun syncPrices() {
-        val holdings = cryptoPriceSyncRepository.findActiveHoldings()
+        val holdings = transactionTemplate.execute { cryptoPriceSyncRepository.findActiveHoldings() }
         val tickers = acceptable(holdings.map { holding -> holding.ticker }.distinct(), TICKER_PATTERN, "ticker")
         val currencies = acceptable(
             holdings.map { holding -> holding.currency }.distinct().sorted(),

@@ -16,7 +16,8 @@ brapi's own docs — one call per ticker, price nested under `results[].data.reg
 to refresh `current_price`/`updated_at`. None of the three price syncs holds a transaction while its API
 answers: they read, call, then write in one statement. The stock and crypto `UPDATE … FROM (VALUES …)`
 only touches a holding that is still `ACTIVE`, with the same ticker and price it had when it was read, so
-an edit made during the run wins. `StocksClient` lives in
+an edit made during the run wins. The read goes through `TransactionTemplate` because, under `NOT_SUPPORTED`, a bare query keeps its pooled
+connection bound until the method returns. `StocksClient` lives in
 `shared/http/brapi` rather than inside `stockpricesync` itself — it's a reusable brapi.dev
 client, not owned by this one sync job — and is registered via `@ImportHttpServices(group =
 "brapi")` in `config/http/BrApiHttpClientsConfiguration`; **Spring Boot

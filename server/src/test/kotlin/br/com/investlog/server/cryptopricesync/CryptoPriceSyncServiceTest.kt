@@ -1,7 +1,7 @@
 package br.com.investlog.server.cryptopricesync
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.shared.openTransactions
+import br.com.investlog.server.shared.activeConnections
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.cryptopricesync.services.CryptoPriceSyncService
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
@@ -13,7 +13,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.okJson
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
-import org.jooq.DSLContext
+import javax.sql.DataSource
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
@@ -41,7 +41,7 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
     lateinit var cryptoPriceSyncService: CryptoPriceSyncService
 
     @Autowired
-    lateinit var dsl: DSLContext
+    lateinit var dataSource: DataSource
 
     lateinit var brlWalletId: UUID
     lateinit var usdWalletId: UUID
@@ -188,7 +188,7 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
             Thread.sleep(20)
         }
 
-        assertEquals(0, dsl.openTransactions())
+        assertEquals(0, dataSource.activeConnections())
         restTestClient.patch()
             .uri("/private/v1/wallets/$brlWalletId/crypto-holdings/${repriced.id}")
             .contentType(MediaType.APPLICATION_JSON)
