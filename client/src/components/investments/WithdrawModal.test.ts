@@ -18,6 +18,7 @@ function mountModal(
     kind?: WalletKind
     remainingQuantity?: number | null
     currentValue?: number | null
+    currentPrice?: number | null
   } = {},
 ) {
   return mount(WithdrawModal, {
@@ -29,6 +30,7 @@ function mountModal(
       remainingQuantity:
         overrides.remainingQuantity === undefined ? 100 : overrides.remainingQuantity,
       currentValue: overrides.currentValue === undefined ? 3850 : overrides.currentValue,
+      currentPrice: overrides.currentPrice ?? null,
     },
   })
 }
@@ -56,6 +58,19 @@ describe('WithdrawModal', () => {
     expect(wrapper.text()).toContain('Quantidade')
     expect(wrapper.text()).toContain('Preço unitário')
     expect(wrapper.text()).not.toContain('Valor resgatado')
+  })
+
+  it('starts the unit price at the current price and shows the gross amount', async () => {
+    const wrapper = mountModal({ currentPrice: 38.5 })
+
+    const [quantityInput, priceInput] = numberInputs(wrapper)
+    expect((priceInput.element as HTMLInputElement).value).toBe('38,50')
+
+    await quantityInput.setValue('10')
+
+    expect(
+      (wrapper.get('[data-testid="withdraw-gross"]').element as HTMLInputElement).value,
+    ).toContain('385,00')
   })
 
   it('asks for an amount on a fund holding, with no quantity field', () => {

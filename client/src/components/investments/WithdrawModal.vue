@@ -17,6 +17,7 @@ const props = defineProps<{
   walletCurrency: string
   remainingQuantity: number | null
   currentValue: number | null
+  currentPrice: number | null
 }>()
 
 const emit = defineEmits<{ withdrawn: [completed: boolean]; close: [] }>()
@@ -27,7 +28,7 @@ const symbol = computed(() => fmt.sym(props.walletCurrency))
 
 const date = ref<Date | null>(new Date())
 const quantity = ref<number | ''>('')
-const unitPrice = ref<number | ''>('')
+const unitPrice = ref<number | ''>(props.currentPrice ?? '')
 const amount = ref<number | ''>('')
 const fees = ref<number | ''>('')
 const taxes = ref<number | ''>('')
@@ -106,7 +107,7 @@ async function submit() {
 
 <template>
   <AppModal
-    title="Resgatar"
+    :title="isFund ? 'Resgatar' : 'Vender / resgatar'"
     :subtitle="
       isFund
         ? 'Registre um resgate deste fundo.'
@@ -114,15 +115,17 @@ async function submit() {
     "
     @close="emit('close')"
   >
-    <p v-if="error" class="auth-error" data-testid="withdraw-error">{{ error }}</p>
+    <b-message v-if="error" type="is-danger" size="is-small" data-testid="withdraw-error">
+      {{ error }}
+    </b-message>
 
     <div class="fixed-grid has-2-cols">
       <div class="grid is-gap-2">
-        <b-field label="Data" class="cell is-col-span-2">
+        <b-field label="Data" class="cell is-col-span-2-mobile">
           <DateInput v-model="date" />
         </b-field>
 
-        <b-field v-if="isFund" label="Valor resgatado" class="cell is-col-span-2" grouped>
+        <b-field v-if="isFund" label="Valor resgatado" class="cell is-col-span-2-mobile" grouped>
           <div class="control is-expanded">
             <NumberInput
               v-model="amount"
@@ -169,6 +172,13 @@ async function submit() {
               placeholder="0,00"
             />
           </b-field>
+          <b-field label="Valor bruto" class="cell is-col-span-2-mobile">
+            <b-input
+              :model-value="fmt.money(grossAmount, walletCurrency)"
+              disabled
+              data-testid="withdraw-gross"
+            />
+          </b-field>
         </template>
 
         <b-field label="Taxas (opcional)" class="cell is-col-span-2-mobile">
@@ -177,11 +187,6 @@ async function submit() {
         <b-field label="Impostos (opcional)" class="cell is-col-span-2-mobile">
           <NumberInput v-model="taxes" :prefix="symbol" placeholder="0,00" />
         </b-field>
-
-        <p v-if="!isFund" class="cell is-col-span-2">
-          Valor bruto:
-          <strong>{{ fmt.money(grossAmount, walletCurrency) }}</strong>
-        </p>
       </div>
     </div>
 

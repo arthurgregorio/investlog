@@ -192,7 +192,7 @@ async function submit() {
         Cancelar
       </b-button>
       <b-button
-        type="is-success"
+        type="is-primary"
         icon-left="swap-horizontal"
         :disabled="!valid"
         :loading="submitting"
