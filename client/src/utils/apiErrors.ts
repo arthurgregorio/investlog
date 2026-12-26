@@ -21,7 +21,9 @@ export function hasErrorCode(error: unknown, code: string): boolean {
   return isAxiosError(error) && error.response?.data?.error === code
 }
 
-export function refusalMessage(error: unknown): string | undefined {
-  if (!isAxiosError(error) || error.response?.status !== 409) return problemDetailMessage(error)
-  return error.response.data?.detail
+export function failureMessage(error: unknown): string | undefined {
+  const fieldMessage = fieldValidationMessage(error)
+  if (fieldMessage) return fieldMessage
+  if (!isAxiosError(error)) return undefined
+  return error.response?.data?.detail || error.response?.data?.message || undefined
 }

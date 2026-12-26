@@ -7,7 +7,7 @@ import NumberInput from '@/components/ui/NumberInput.vue'
 import { incomeApi } from '@/api/income'
 import { fmt } from '@/composables/useFormat'
 import { useIncomeFields } from '@/composables/useIncomeFields'
-import { refusalMessage } from '@/utils/apiErrors'
+import { failureMessage } from '@/utils/apiErrors'
 import { INCOME_TYPE_LABELS, INCOME_TYPES } from '@/utils/incomeLabels'
 import type { IncomeType, IncomeValues } from '@/types'
 
@@ -79,7 +79,7 @@ async function submit() {
   try {
     await save(income)
   } catch (caughtError) {
-    error.value = refusalMessage(caughtError) ?? 'Não foi possível salvar o provento.'
+    error.value = failureMessage(caughtError) ?? 'Não foi possível salvar o provento.'
     return
   } finally {
     submitting.value = false
@@ -90,7 +90,7 @@ async function submit() {
 </script>
 
 <template>
-  <AppModal :title="title" :subtitle="subtitle" @close="emit('close')">
+  <AppModal :dismissible="!submitting" :title="title" :subtitle="subtitle" @close="emit('close')">
     <b-message v-if="error" type="is-danger" size="is-small" data-testid="income-error">
       {{ error }}
     </b-message>

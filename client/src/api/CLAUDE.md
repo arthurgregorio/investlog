@@ -12,7 +12,7 @@
 | `cash.ts` | `POST`/`DELETE /wallets/{id}/cash-transfers`, `POST`/`DELETE /wallets/{id}/cash-withdrawals`, `GET /cash-reconciliation`, `POST /wallets/{id}/cash-reconciliation` |
 | `results.ts` | `GET /results` (paginated), `GET /results/summary` (realised totals), withdrawal `POST`/`DELETE` |
 | `reinvestments.ts` | `POST /reinvestments` (exit one holding into another), `GET /reinvestments` (history) |
-| `income.ts` | stock income (#687): `GET /income` (paginated), `GET /income/holdings`, `POST /income` (a list, all or nothing, with `lineErrors[].index` on a 400), and `POST`/`PUT`/`DELETE /wallets/{id}/stock-holdings/{id}/income`. The interceptor does not toast a 400 or 409 on a `post`/`put`, which the form shows inline through `refusalMessage`; a refused delete is toasted |
+| `income.ts` | stock income (#687): `GET /income` (paginated), `GET /income/holdings`, `POST /income` (a list, all or nothing, with `lineErrors[].index` on a 400), and `POST`/`PUT`/`DELETE /wallets/{id}/stock-holdings/{id}/income`. Every failed `post`/`put` is shown by its form; a failed delete is toasted |
 | `assetTypes.ts` | `GET/POST/PUT/DELETE /holding-types` (each type carries the `kinds` it applies to; `GET` takes an optional `kind`) and `/segments` |
 | `rates.ts` | `GET /currency-rates`, `PUT /currency-rates/{code}` |
 | `auth.ts` | `POST /auth/login`, `/register`, `/totp/enroll`, `/totp/verify`, `/google/link`, `/forgot-password`, `/recover-password`, `GET /auth/session`, `/auth/config`, `POST /auth/logout`, `GET`/`DELETE /auth/trusted-devices` |
@@ -21,6 +21,8 @@
 | `configurations.ts` | `GET /configurations`, `PATCH /configurations/{key}` (runtime feature toggles) |
 | `mailSettings.ts` | `GET`/`PUT /mail-settings` (the SMTP settings; the password is write-only and the response only says `passwordSet`), `PATCH /mail-settings/enabled`, `POST /mail-settings/test` (admin-only) |
 | `stockPriceSync.ts` / `cryptoPriceSync.ts` | `POST /stock-price-sync`, `POST /crypto-price-sync` (admin-only manual triggers) |
+
+An error is toasted by `client.ts` unless the request says its screen shows it: `inlineErrorStatuses` lists those statuses (or `'any'`), and `answersUnauthorized` marks a sign-in form whose 401 is an answer rather than a dead session. Declare both where the function is defined, never as an address list in the interceptor, and check that every caller renders the error.
 
 `src/api/**` is excluded from the measured set. Every file there is a one-line axios call with no
 branching, already exercised through the store tests that mock it, so measuring it only drags the

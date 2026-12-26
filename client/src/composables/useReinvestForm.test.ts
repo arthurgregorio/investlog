@@ -446,6 +446,20 @@ describe('useReinvestForm', () => {
     expect(onDone).not.toHaveBeenCalled()
   })
 
+  it('shows why the server refused a frozen destination', async () => {
+    vi.mocked(reinvestmentsApi.reinvest).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 409, data: { detail: 'VALE3 está congelado' } },
+    })
+    const { form } = await loadedForm('holding-petr4')
+    form.destinationId.value = 'holding-vale3'
+    form.quantity.value = 10
+
+    await form.submit()
+
+    expect(form.error.value).toBe('VALE3 está congelado')
+  })
+
   it('falls back to a generic message when the failure carries no detail', async () => {
     vi.mocked(reinvestmentsApi.reinvest).mockRejectedValue(new Error('network'))
     const { form } = await loadedForm('holding-petr4')

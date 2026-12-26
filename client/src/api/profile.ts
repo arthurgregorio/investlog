@@ -15,7 +15,11 @@ export const profileApi = {
   },
   changePassword(currentPassword: string, newPassword: string): Promise<void> {
     return apiClient
-      .patch('/profile/password', { currentPassword, newPassword })
+      .patch(
+        '/profile/password',
+        { currentPassword, newPassword },
+        { inlineErrorStatuses: [400], answersUnauthorized: true },
+      )
       .then(() => undefined)
   },
   getNotificationPreferences(): Promise<NotificationPreferencesResponse> {

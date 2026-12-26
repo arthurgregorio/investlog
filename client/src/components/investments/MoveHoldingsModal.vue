@@ -45,6 +45,7 @@ onMounted(load)
 
 <template>
   <AppModal
+    :dismissible="!submitting"
     title="Mover investimentos"
     subtitle="Leve investimentos para outra carteira do mesmo tipo e moeda, mantendo o histórico de compras."
     wide

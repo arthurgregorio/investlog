@@ -94,7 +94,7 @@ describe('CreateWalletModal', () => {
     expect(document.body.textContent).toContain('Cripto')
     expect(document.body.textContent).toContain('Fundos')
     const currencies = wrapper.findAll('select option').map((option) => option.text())
-    expect(currencies).toEqual(['BRL', 'USD', 'EUR'])
+    expect(currencies).toEqual(['BRL', 'USD'])
   })
 
   it('lists the currencies from the rates store and defaults to the base currency', async () => {

@@ -4,7 +4,7 @@ import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import PasswordRequirementHint from '@/components/forms/PasswordRequirementHint.vue'
 import { useUsersAdminStore } from '@/stores/usersAdmin'
-import { fieldValidationMessage } from '@/utils/apiErrors'
+import { problemDetailMessage } from '@/utils/apiErrors'
 import { meetsPasswordRequirements } from '@/utils/passwordRules'
 
 const props = defineProps<{ userId: string; userName: string }>()
@@ -39,10 +39,7 @@ async function submit() {
     emit('close')
     toast.open({ message: 'Senha redefinida.', type: 'is-success' })
   } catch (caughtError) {
-    // A non-validation failure (network error, 500, self-action guard, ...) has no field message
-    // to show here — the global interceptor's toast is already this endpoint's only feedback for
-    // those, same as before this component had any inline handling at all.
-    newPasswordError.value = fieldValidationMessage(caughtError) ?? ''
+    newPasswordError.value = problemDetailMessage(caughtError) ?? ''
   } finally {
     submitting.value = false
   }

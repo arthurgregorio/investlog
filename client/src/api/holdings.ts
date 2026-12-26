@@ -52,6 +52,8 @@ export interface HoldingsFilterParams {
 // walletId[]=a form.
 const REPEATED_KEYS = { indexes: null } as const
 
+const FAILURE_SHOWN_IN_FORM = { inlineErrorStatuses: 'any' } as const
+
 function findLedger(
   kind: WalletKind,
   walletId: string,
@@ -61,7 +63,7 @@ function findLedger(
   return apiClient
     .get<Slice<HoldingLedgerEntry>>(
       `/wallets/${walletId}/${HOLDING_PATH[kind]}/${holdingId}/ledger`,
-      { params },
+      { params, inlineErrorStatuses: params.page > 0 ? 'any' : undefined },
     )
     .then((r) => r.data)
 }
@@ -191,7 +193,11 @@ export const holdingsApi = {
     payload: { lotDate: string; quantity: number; price: number },
   ): Promise<LotDetail> {
     return apiClient
-      .post<LotDetail>(`/wallets/${walletId}/stock-holdings/${holdingId}/lots`, payload)
+      .post<LotDetail>(
+        `/wallets/${walletId}/stock-holdings/${holdingId}/lots`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then((r) => r.data)
   },
 
@@ -242,7 +248,11 @@ export const holdingsApi = {
     payload: { lotDate: string; quantity: number; price: number },
   ): Promise<LotDetail> {
     return apiClient
-      .post<LotDetail>(`/wallets/${walletId}/crypto-holdings/${holdingId}/lots`, payload)
+      .post<LotDetail>(
+        `/wallets/${walletId}/crypto-holdings/${holdingId}/lots`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then((r) => r.data)
   },
 
@@ -314,6 +324,7 @@ export const holdingsApi = {
       .post<ContributionDetail>(
         `/wallets/${walletId}/fund-holdings/${holdingId}/contributions`,
         payload,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then((r) => r.data)
   },
@@ -347,7 +358,11 @@ export const holdingsApi = {
     payload: LotUpdatePayload,
   ): Promise<LotDetail> {
     return apiClient
-      .patch<LotDetail>(`/wallets/${walletId}/stock-holdings/${holdingId}/lots/${lotId}`, payload)
+      .patch<LotDetail>(
+        `/wallets/${walletId}/stock-holdings/${holdingId}/lots/${lotId}`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then((r) => r.data)
   },
 
@@ -358,7 +373,11 @@ export const holdingsApi = {
     payload: LotUpdatePayload,
   ): Promise<LotDetail> {
     return apiClient
-      .patch<LotDetail>(`/wallets/${walletId}/crypto-holdings/${holdingId}/lots/${lotId}`, payload)
+      .patch<LotDetail>(
+        `/wallets/${walletId}/crypto-holdings/${holdingId}/lots/${lotId}`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then((r) => r.data)
   },
 
@@ -372,6 +391,7 @@ export const holdingsApi = {
       .patch<ContributionDetail>(
         `/wallets/${walletId}/fund-holdings/${holdingId}/contributions/${contributionId}`,
         payload,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then((r) => r.data)
   },

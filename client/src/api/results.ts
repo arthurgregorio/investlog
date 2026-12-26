@@ -16,6 +16,8 @@ export interface FundWithdrawalPayload {
   taxes: number
 }
 
+const FAILURE_SHOWN_IN_FORM = { inlineErrorStatuses: 'any' } as const
+
 export const resultsApi = {
   findAll(
     params: { page?: number; size?: number; resultType?: ResultType } = {},
@@ -33,7 +35,11 @@ export const resultsApi = {
     payload: HoldingWithdrawalPayload,
   ): Promise<void> {
     return apiClient
-      .post(`/wallets/${walletId}/stock-holdings/${holdingId}/withdrawals`, payload)
+      .post(
+        `/wallets/${walletId}/stock-holdings/${holdingId}/withdrawals`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then(() => undefined)
   },
 
@@ -43,7 +49,11 @@ export const resultsApi = {
     payload: HoldingWithdrawalPayload,
   ): Promise<void> {
     return apiClient
-      .post(`/wallets/${walletId}/crypto-holdings/${holdingId}/withdrawals`, payload)
+      .post(
+        `/wallets/${walletId}/crypto-holdings/${holdingId}/withdrawals`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then(() => undefined)
   },
 
@@ -53,7 +63,11 @@ export const resultsApi = {
     payload: FundWithdrawalPayload,
   ): Promise<void> {
     return apiClient
-      .post(`/wallets/${walletId}/fund-holdings/${holdingId}/withdrawals`, payload)
+      .post(
+        `/wallets/${walletId}/fund-holdings/${holdingId}/withdrawals`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then(() => undefined)
   },
 

@@ -69,7 +69,10 @@ export const strategiesApi = {
 
   planContribution(id: string, amount: number): Promise<ContributionPlan> {
     return apiClient
-      .get<ContributionPlan>(`/strategies/${id}/contribution-plan`, { params: { amount } })
+      .get<ContributionPlan>(`/strategies/${id}/contribution-plan`, {
+        params: { amount },
+        inlineErrorStatuses: 'any',
+      })
       .then((r) => r.data)
   },
 }

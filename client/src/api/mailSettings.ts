@@ -7,7 +7,7 @@ export const mailSettingsApi = {
   },
   save(request: MailSettingsRequest): Promise<MailSettingsResponse> {
     return apiClient
-      .put<MailSettingsResponse>('/mail-settings', request)
+      .put<MailSettingsResponse>('/mail-settings', request, { inlineErrorStatuses: [400] })
       .then((response) => response.data)
   },
   setEnabled(enabled: boolean): Promise<MailSettingsResponse> {
@@ -16,6 +16,8 @@ export const mailSettingsApi = {
       .then((response) => response.data)
   },
   sendTest(recipient: string): Promise<void> {
-    return apiClient.post('/mail-settings/test', { recipient }).then(() => undefined)
+    return apiClient
+      .post('/mail-settings/test', { recipient }, { inlineErrorStatuses: [422] })
+      .then(() => undefined)
   },
 }

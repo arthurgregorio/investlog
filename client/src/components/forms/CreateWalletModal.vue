@@ -27,7 +27,7 @@ const KIND_OPTS: { value: WalletKind; label: string; icon: string }[] = [
 ]
 
 const currencyOptions = computed(() =>
-  ratesStore.currencyCodes.length > 0 ? ratesStore.currencyCodes : ['BRL', 'USD', 'EUR'],
+  ratesStore.currencyCodes.length > 0 ? ratesStore.currencyCodes : ['BRL', 'USD'],
 )
 
 async function submit() {

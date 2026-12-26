@@ -6,7 +6,7 @@ import NumberInput from '@/components/ui/NumberInput.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import { holdingsApi } from '@/api/holdings'
 import { fmt } from '@/composables/useFormat'
-import { problemDetailMessage } from '@/utils/apiErrors'
+import { failureMessage } from '@/utils/apiErrors'
 import { toIsoDate } from '@/utils/isoDate'
 import type { WalletKind } from '@/types'
 
@@ -142,8 +142,7 @@ async function submit() {
     await save(toIsoDate(date.value!))
     emit('close')
   } catch (caughtError) {
-    error.value = problemDetailMessage(caughtError) ?? null
-    if (!error.value) throw caughtError
+    error.value = failureMessage(caughtError) ?? 'Não foi possível salvar o lançamento.'
   } finally {
     submitting.value = false
   }
@@ -151,7 +150,7 @@ async function submit() {
 </script>
 
 <template>
-  <AppModal :title="title" :subtitle="subtitle" @close="emit('close')">
+  <AppModal :dismissible="!submitting" :title="title" :subtitle="subtitle" @close="emit('close')">
     <div class="fixed-grid has-2-cols">
       <div class="grid is-gap-2">
         <b-field label="Data" class="cell is-col-span-2">

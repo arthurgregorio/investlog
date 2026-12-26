@@ -14,9 +14,13 @@ export interface CashWithdrawalPayload {
   bankName?: string
 }
 
+const FAILURE_SHOWN_IN_FORM = { inlineErrorStatuses: 'any' } as const
+
 export const cashApi = {
   transfer(walletId: string, payload: CashTransferPayload): Promise<void> {
-    return apiClient.post(`/wallets/${walletId}/cash-transfers`, payload).then(() => undefined)
+    return apiClient
+      .post(`/wallets/${walletId}/cash-transfers`, payload, FAILURE_SHOWN_IN_FORM)
+      .then(() => undefined)
   },
 
   deleteTransfer(walletId: string, transferId: string): Promise<void> {
@@ -26,7 +30,9 @@ export const cashApi = {
   },
 
   withdrawToBank(walletId: string, payload: CashWithdrawalPayload): Promise<void> {
-    return apiClient.post(`/wallets/${walletId}/cash-withdrawals`, payload).then(() => undefined)
+    return apiClient
+      .post(`/wallets/${walletId}/cash-withdrawals`, payload, FAILURE_SHOWN_IN_FORM)
+      .then(() => undefined)
   },
 
   deleteBankWithdrawal(walletId: string, withdrawalId: string): Promise<void> {
@@ -40,6 +46,8 @@ export const cashApi = {
   },
 
   markReconciled(walletId: string): Promise<void> {
-    return apiClient.post(`/wallets/${walletId}/cash-reconciliation`).then(() => undefined)
+    return apiClient
+      .post(`/wallets/${walletId}/cash-reconciliation`, undefined, FAILURE_SHOWN_IN_FORM)
+      .then(() => undefined)
   },
 }

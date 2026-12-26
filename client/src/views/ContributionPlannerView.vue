@@ -8,7 +8,7 @@ import PlanHoldingsTable from '@/components/strategies/PlanHoldingsTable.vue'
 import { strategiesApi } from '@/api/strategies'
 import { fmt } from '@/composables/useFormat'
 import { useStrategiesStore } from '@/stores/strategies'
-import { problemDetailMessage } from '@/utils/apiErrors'
+import { failureMessage } from '@/utils/apiErrors'
 import { chartColor } from '@/utils/allocation'
 import { holdingCountLabel, targetLabel, type PlanHoldingRow } from '@/utils/allocationLabels'
 import type { ContributionPlan, HoldingAllocation, StrategyAllocation } from '@/types'
@@ -129,7 +129,7 @@ async function loadPlan() {
     plan.value = await strategiesApi.planContribution(props.id, value)
   } catch (error) {
     plan.value = null
-    planError.value = problemDetailMessage(error) ?? 'Não foi possível calcular a sugestão.'
+    planError.value = failureMessage(error) ?? 'Não foi possível calcular a sugestão.'
   } finally {
     planning.value = false
   }

@@ -16,12 +16,11 @@ export const authApi = {
     trustDevice?: boolean,
   ): Promise<LoginOutcome> {
     try {
-      const response = await apiClient.post<SessionResponse>('/auth/login', {
-        email,
-        password,
-        totpCode,
-        trustDevice,
-      })
+      const response = await apiClient.post<SessionResponse>(
+        '/auth/login',
+        { email, password, totpCode, trustDevice },
+        { answersUnauthorized: true },
+      )
       if (response.status === 202) {
         return { status: 'needs_enrollment' }
       }
@@ -44,16 +43,26 @@ export const authApi = {
   },
   enroll(email: string, password: string): Promise<TotpEnrollResponse> {
     return apiClient
-      .post<TotpEnrollResponse>('/auth/totp/enroll', { email, password })
+      .post<TotpEnrollResponse>(
+        '/auth/totp/enroll',
+        { email, password },
+        { answersUnauthorized: true },
+      )
       .then((response) => response.data)
   },
   verify(email: string, password: string, code: string): Promise<SessionResponse> {
     return apiClient
-      .post<SessionResponse>('/auth/totp/verify', { email, password, code })
+      .post<SessionResponse>(
+        '/auth/totp/verify',
+        { email, password, code },
+        { answersUnauthorized: true },
+      )
       .then((response) => response.data)
   },
   register(name: string, email: string, password: string): Promise<void> {
-    return apiClient.post('/auth/register', { name, email, password }).then(() => undefined)
+    return apiClient
+      .post('/auth/register', { name, email, password }, { inlineErrorStatuses: [400] })
+      .then(() => undefined)
   },
   fetchConfig(): Promise<AuthConfigResponse> {
     return apiClient.get<AuthConfigResponse>('/auth/config').then((response) => response.data)
@@ -63,7 +72,7 @@ export const authApi = {
   },
   recoverPassword(token: string, email: string, password: string): Promise<void> {
     return apiClient
-      .post('/auth/recover-password', { token, email, password })
+      .post('/auth/recover-password', { token, email, password }, { inlineErrorStatuses: [400] })
       .then(() => undefined)
   },
   linkGoogleAccount(linkToken: string, password: string): Promise<SessionResponse> {
