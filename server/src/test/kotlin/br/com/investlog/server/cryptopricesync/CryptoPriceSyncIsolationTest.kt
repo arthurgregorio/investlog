@@ -95,8 +95,10 @@ class CryptoPriceSyncIsolationTest : BaseIntegrationTest() {
             .responseBody!!
             .currentPrice!!
 
-    private fun overwriteWalletCurrency(walletId: UUID, currency: String) {
+    private fun storeAsLegacyCurrency(walletId: UUID, currency: String) {
+        dsl.execute("ALTER TABLE finances.wallets DROP CONSTRAINT wallets_currency_check")
         dsl.update(WALLETS).set(WALLETS.CURRENCY, currency).where(WALLETS.EXTERNAL_ID.eq(walletId)).execute()
+        dsl.execute("ALTER TABLE finances.wallets ADD CONSTRAINT wallets_currency_check CHECK (currency IN ('BRL', 'USD')) NOT VALID")
     }
 
     private fun overwriteTicker(holdingId: UUID, ticker: String) {
@@ -141,11 +143,11 @@ class CryptoPriceSyncIsolationTest : BaseIntegrationTest() {
     fun `an oversized wallet currency stored before validation does not stop the other tenants' prices`() {
         val brlWalletId = createWallet("Isolation BRL", "BRL")
         val usdWalletId = createWallet("Isolation USD", "USD")
-        val poisonedWalletId = createWallet("Isolation poisoned", "EUR")
+        val poisonedWalletId = createWallet("Isolation poisoned", "BRL")
         val bitcoin = createHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
         val ethereum = createHolding(usdWalletId, "ETH", BigDecimal("1500.00"))
         createHolding(poisonedWalletId, "BTC", BigDecimal("1.00"))
-        overwriteWalletCurrency(poisonedWalletId, "x".repeat(400))
+        storeAsLegacyCurrency(poisonedWalletId, "x".repeat(400))
         stubMarkets("btc,eth", MARKETS_BTC_ETH)
         stubPrices("bitcoin,ethereum", "brl,usd", PRICES_BTC_ETH)
 
@@ -196,10 +198,11 @@ class CryptoPriceSyncIsolationTest : BaseIntegrationTest() {
     fun `a currency CoinGecko rejects does not stop the currencies it accepts`() {
         val brlWalletId = createWallet("Isolation BRL", "BRL")
         val usdWalletId = createWallet("Isolation USD", "USD")
-        val rejectedWalletId = createWallet("Isolation rejected", "XYZ")
+        val rejectedWalletId = createWallet("Isolation rejected", "BRL")
         val bitcoin = createHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
         val ethereum = createHolding(usdWalletId, "ETH", BigDecimal("1500.00"))
         val rejected = createHolding(rejectedWalletId, "BTC", BigDecimal("1.00"))
+        storeAsLegacyCurrency(rejectedWalletId, "XYZ")
         stubMarkets("btc,eth", MARKETS_BTC_ETH)
         stubPricesRejected("bitcoin,ethereum", "brl,usd,xyz")
         stubPrices("bitcoin,ethereum", "brl", PRICES_BTC_ETH)
