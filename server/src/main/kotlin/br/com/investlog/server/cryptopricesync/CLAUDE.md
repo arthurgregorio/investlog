@@ -40,11 +40,11 @@ URL and the auth header name are plain properties with their real defaults decla
 `api.coingecko.com`/`x-cg-demo-api-key`) — not a plan/tier abstraction, and not duplicated as
 constants in `CoinGeckoHttpClientsConfiguration`. A paid CoinGecko Pro account sets
 `COINGECKO_BASE_URL` and `COINGECKO_API_KEY_HEADER` (`https://pro-api.coingecko.com/api/v3` /
-`x-cg-pro-api-key`); the two are deliberately **not** passed through `compose.yaml` the way `COINGECKO_KEY` is —
-`compose.yaml`'s `environment:` block always sets whatever it lists, blank or not, and Spring's
+`x-cg-pro-api-key`); the two are deliberately **not** passed through `build-from-source/compose.yaml` the way `COINGECKO_KEY` is —
+its `environment:` block always sets whatever it lists, blank or not, and Spring's
 `${VAR:default}` only falls back on a fully-absent key, not an empty one, so a blank passthrough
 would silently override the YAML default with an empty string and break the `RestClient` with
-`URI with undefined scheme`. Skipping them in `compose.yaml` keeps the key genuinely absent for
+`URI with undefined scheme`. Skipping them there keeps the key genuinely absent for
 the packaged stack, so `application.yaml`'s default actually applies; a Pro-plan user adds
 both variables in their own Compose customization instead. The header is
 added only when `investlog.coingecko.api-key`/`COINGECKO_KEY` is non-blank; both endpoints used
