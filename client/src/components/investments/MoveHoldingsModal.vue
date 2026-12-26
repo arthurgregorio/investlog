@@ -89,6 +89,7 @@ onMounted(load)
 
     <b-message
       v-if="origin && destinations.length === 0"
+      class="mt-2"
       type="is-info"
       size="is-small"
       data-testid="move-no-destination"
