@@ -26,3 +26,20 @@ describe('goal labels', () => {
     expect(monthsLabel(3.9)).toBe('3,9 meses')
   })
 })
+
+describe('goal titles without figures', () => {
+  it.each(['NET_WORTH', 'MONTHLY_INCOME', 'EMERGENCY_RESERVE'] as const)(
+    'reads %s as zero',
+    (type) => {
+      const bare = {
+        ...goal(),
+        type,
+        targetAmount: null,
+        monthlyIncome: null,
+        coverageMonths: null,
+      }
+
+      expect(goalTitle(bare)).toContain('0')
+    },
+  )
+})

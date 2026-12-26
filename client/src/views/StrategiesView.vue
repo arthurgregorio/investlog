@@ -13,6 +13,7 @@ import DistributeHoldingsModal from '@/components/strategies/DistributeHoldingsM
 import AllocationSummary from '@/components/strategies/AllocationSummary.vue'
 import ClassAllocationTable from '@/components/strategies/ClassAllocationTable.vue'
 import ClassAllocationDetail from '@/components/strategies/ClassAllocationDetail.vue'
+import GoalSummary from '@/components/strategies/GoalSummary.vue'
 import GoalTab from '@/components/strategies/GoalTab.vue'
 import { strategiesApi } from '@/api/strategies'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
@@ -174,6 +175,8 @@ function openPlanner() {
           :allocation="allocation"
           @distribute="openDistribute(strategiesStore.defaultStrategy?.classes[0]?.id)"
         />
+
+        <GoalSummary v-if="activeTab === GOAL_TAB && !selected.default" :strategy="selected" />
 
         <Card class="table-card mb-0">
           <b-tabs v-model="activeTab" class="wd-tabs" :animated="false">
