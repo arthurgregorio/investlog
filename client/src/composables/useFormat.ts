@@ -3,6 +3,7 @@ const twoDecimalFormatter = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })
+const wholeFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
 const quantityFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 8 })
 const calendarDateFormatter = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
@@ -24,6 +25,10 @@ export const fmt = {
     }
     return s + ' ' + twoDecimalFormatter.format(v)
   },
+  moneyTrimmed: (v: number, cur = 'BRL') =>
+    Number.isInteger(v)
+      ? (SYM[cur] || cur + ' ') + ' ' + wholeFormatter.format(v)
+      : fmt.money(v, cur),
   moneySigned: (v: number, cur = 'BRL', opts: { compact?: boolean } = {}) =>
     (v >= 0 ? '+' : '−') + fmt.money(Math.abs(v), cur, opts),
   decimal: (v: number) => twoDecimalFormatter.format(Math.abs(v)),

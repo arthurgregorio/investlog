@@ -9,6 +9,7 @@
 | `walletMoves.ts` | `POST /wallets/{id}/moves` (relocate holdings) |
 | `walletLedger.ts` | `GET /wallets/{id}/ledger` (every event of a wallet, paginated) |
 | `strategies.ts` | `GET`/`POST /strategies`, `PATCH`/`DELETE /strategies/{id}`, `PUT /strategies/{id}/classes`, `GET`/`POST /strategy-classes/{id}/holdings`, `PUT /strategy-classes/{id}/targets`, `GET /strategies/{id}/allocation` and `GET /strategies/{id}/contribution-plan?amount=` (#521); a holding's own class goes through `holdingsApi.updateHoldingClass` (`PUT …/class`) |
+| `goals.ts` | `GET`/`PUT`/`DELETE /strategies/{id}/goal` (#812). `GET` answers `{"goal": null}` without a goal and otherwise the goal with its progress beside it; `PUT` answers the bare goal, so the store reloads after saving. Every goal amount is in reais, never the display currency |
 | `cash.ts` | `POST`/`DELETE /wallets/{id}/cash-transfers`, `POST`/`DELETE /wallets/{id}/cash-withdrawals`, `GET /cash-reconciliation`, `POST /wallets/{id}/cash-reconciliation` |
 | `results.ts` | `GET /results` (paginated), `GET /results/summary` (realised totals), withdrawal `POST`/`DELETE` |
 | `reinvestments.ts` | `POST /reinvestments` (exit one holding into another), `GET /reinvestments` (history) |

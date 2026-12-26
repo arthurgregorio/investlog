@@ -131,6 +131,7 @@ describe('PriceCurrenciesView', () => {
         stock_price_sync_enabled: 'true',
         crypto_price_sync_enabled: 'false',
         usd_price_sync_enabled: 'true',
+        ipca_sync_enabled: 'true',
         wallet_snapshot_enabled: 'false',
       },
     })
@@ -139,6 +140,7 @@ describe('PriceCurrenciesView', () => {
       true,
       false,
       true,
+      true,
       false,
     ])
   })
@@ -146,7 +148,7 @@ describe('PriceCurrenciesView', () => {
   it('reflects a stored enabled wallet snapshot value on its switch', async () => {
     const { wrapper } = await mountView({ configurations: { wallet_snapshot_enabled: 'true' } })
 
-    expect(switches(wrapper)[3].element.checked).toBe(true)
+    expect(switches(wrapper)[4].element.checked).toBe(true)
   })
 
   it('lists every automatic routine, the wallet snapshot last, under "Rotinas automáticas"', async () => {
@@ -159,6 +161,7 @@ describe('PriceCurrenciesView', () => {
       'Atualizar preços das ações brasileiras automaticamente',
       'Atualizar preços das criptomoedas automaticamente',
       'Atualizar cotação do dólar automaticamente',
+      'Atualizar o índice de inflação (IPCA) automaticamente',
       'Registrar o valor das carteiras ao fim do dia',
     ])
   })
@@ -203,10 +206,22 @@ describe('PriceCurrenciesView', () => {
     )
   })
 
-  it('turns the wallet snapshot on through the configurations store', async () => {
+  it('writes the inflation toggle through the configurations store', async () => {
     const { wrapper, configurationsStore } = await mountView()
 
     await switches(wrapper)[3].setValue(true)
+    await flushPromises()
+
+    expect(configurationsStore.updateConfiguration).toHaveBeenCalledWith(
+      'ipca_sync_enabled',
+      'true',
+    )
+  })
+
+  it('turns the wallet snapshot on through the configurations store', async () => {
+    const { wrapper, configurationsStore } = await mountView()
+
+    await switches(wrapper)[4].setValue(true)
     await flushPromises()
 
     expect(configurationsStore.updateConfiguration).toHaveBeenCalledWith(
@@ -221,7 +236,7 @@ describe('PriceCurrenciesView', () => {
       configurations: { wallet_snapshot_enabled: 'true' },
     })
 
-    await switches(wrapper)[3].setValue(false)
+    await switches(wrapper)[4].setValue(false)
     await flushPromises()
 
     expect(configurationsStore.updateConfiguration).toHaveBeenCalledWith(

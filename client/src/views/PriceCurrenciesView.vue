@@ -17,6 +17,10 @@ const SYNC_TOGGLES = [
   },
   { key: 'crypto_price_sync_enabled', label: 'Atualizar preços das criptomoedas automaticamente' },
   { key: 'usd_price_sync_enabled', label: 'Atualizar cotação do dólar automaticamente' },
+  {
+    key: 'ipca_sync_enabled',
+    label: 'Atualizar o índice de inflação (IPCA) automaticamente',
+  },
   { key: 'wallet_snapshot_enabled', label: 'Registrar o valor das carteiras ao fim do dia' },
 ]
 
