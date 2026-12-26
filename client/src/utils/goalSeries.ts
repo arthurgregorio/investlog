@@ -51,19 +51,23 @@ function todayOf(detail: GoalDetail): string {
   return detail.projection[0]?.date ?? lastDate(detail.actual) ?? toIsoDate(new Date())
 }
 
-function rangeOf(detail: GoalDetail, mode: GoalValueMode, range: GoalRange) {
+function rawRangeOf(detail: GoalDetail, mode: GoalValueMode, range: GoalRange) {
   const today = todayOf(detail)
   const reserve = detail.goal.type === 'EMERGENCY_RESERVE'
-  const start = detail.goal.anchorDate ?? detail.actual[0]?.date ?? today
+  const history = detail.actual[0]?.date
   const lastPoint = [detail.planned, detail.projection, detail.actual]
     .map((series) => lastDate(series) ?? today)
     .reduce((latest, date) => (date > latest ? date : latest))
 
-  if (reserve) return { from: detail.actual[0]?.date ?? today, to: today }
-  if (range === 'target') return { from: start, to: mode === 'nominal' ? today : lastPoint }
+  if (reserve) return { from: history ?? today, to: today }
+  if (range === 'target') {
+    const from = detail.goal.anchorDate ?? history ?? today
+    return { from, to: mode === 'nominal' ? today : lastPoint }
+  }
 
   const earliest = shiftMonths(today, -RECENT_MONTHS)
   const latest = shiftMonths(today, -MINIMUM_MONTHS)
+  const start = history ?? today
   const from = start < earliest ? earliest : start > latest ? latest : start
   const ahead = Math.round(toDayNumber(today) - toDayNumber(from))
   return {
@@ -72,10 +76,20 @@ function rangeOf(detail: GoalDetail, mode: GoalValueMode, range: GoalRange) {
   }
 }
 
+function rangeOf(detail: GoalDetail, mode: GoalValueMode, range: GoalRange) {
+  const { from, to } = rawRangeOf(detail, mode, range)
+  const latest = shiftMonths(to, -MINIMUM_MONTHS)
+  return { from: from < latest ? from : latest, to }
+}
+
 function markerOf(detail: GoalDetail): GoalChartData['marker'] {
   const today = todayOf(detail)
   const first = detail.firstRecordDate
-  if (!first) return { x: toDayNumber(today), label: 'objetivo criado hoje' }
+  if (!first) {
+    return detail.goal.startDate === today
+      ? { x: toDayNumber(today), label: 'objetivo criado hoje' }
+      : null
+  }
   if (toDayNumber(today) - toDayNumber(first) > LITTLE_HISTORY_DAYS) return null
   return { x: toDayNumber(first), label: `registros desde ${fmt.date(first)}` }
 }

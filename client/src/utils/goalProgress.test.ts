@@ -30,6 +30,7 @@ describe('goal tag', () => {
 
     expect(reserve(3.9)).toBe('Faltam 3,9 meses')
     expect(reserve(1)).toBe('Falta 1 mês')
+    expect(reserve(0)).toBe('Falta menos de 0,1 mês')
   })
 
   it('calls a full reserve complete', () => {
@@ -83,6 +84,25 @@ describe('return card', () => {
       value: '+9,82%',
       foot: 'nominal +19,79% · IPCA 9,08% · desde jan/25',
     })
+  })
+
+  it('keeps the sign of an accumulated deflation', () => {
+    expect(cardOf(goalDetail({ inflation: -0.5 }), 'return').foot).toContain('IPCA −0,50%')
+  })
+
+  it('says when a reserve is only a fraction of a month short', () => {
+    const detail = goalDetail({
+      goal: reserveGoal(),
+      status: 'MISSING',
+      currentValue: 95900,
+      coveredMonths: 12,
+      missingMonths: 0,
+    })
+
+    expect(cardOf(detail, 'months').value).toBe('12 de 12')
+    expect(cardOf(detail, 'months').foot).toBe(
+      'R$ 95,9k guardados · R$ 8,0k por mês · falta menos de 0,1 mês',
+    )
   })
 
   it('leaves the nominal figure out of an income goal and marks a loss', () => {
@@ -164,7 +184,7 @@ describe('missing figures', () => {
     const reserve = bare('EMERGENCY_RESERVE')
 
     expect(targetAmountOf(reserve)).toBe(0)
-    expect(plain(goalTag({ ...reserve, status: 'MISSING' })!.label)).toBe('Faltam 0 meses')
+    expect(plain(goalTag({ ...reserve, status: 'MISSING' })!.label)).toBe('Falta menos de 0,1 mês')
     expect(plain(goalTag(reserve)!.label)).toBe('R$ 341,0k acima do planejado')
     expect(plain(goalCaption(reserve.goal, null))).toContain('R$ 0 por mês')
     expect(cardOf(reserve, 'months').value).toBe('0 de 0')

@@ -1,5 +1,5 @@
 import { fmt } from '@/composables/useFormat'
-import { monthsLabel } from '@/utils/goalLabels'
+import { missingMonthsLabel, monthsLabel } from '@/utils/goalLabels'
 import type { Goal, GoalDetail } from '@/types'
 
 export interface GoalTag {
@@ -50,7 +50,7 @@ export function goalTag(detail: GoalDetail): GoalTag | null {
     case 'MISSING': {
       const months = detail.missingMonths ?? 0
       return {
-        label: `${months === 1 ? 'Falta' : 'Faltam'} ${monthsLabel(months)}`,
+        label: `${months === 1 || months === 0 ? 'Falta' : 'Faltam'} ${missingMonthsLabel(months)}`,
         type: 'is-info',
       }
     }
@@ -121,7 +121,7 @@ function returnCard(detail: GoalDetail): GoalCard {
     valueClass: detail.realReturn >= 0 ? 'gl-up' : 'gl-down',
     foot: [
       ...nominal,
-      `IPCA ${fmt.pct(detail.inflation ?? 0)}`,
+      `IPCA ${(detail.inflation ?? 0) < 0 ? '−' : ''}${fmt.pct(detail.inflation ?? 0)}`,
       `desde ${fmt.dateShort(detail.returnSince!)}`,
     ].join(' · '),
   }
@@ -135,7 +135,13 @@ export function goalCards(detail: GoalDetail): GoalCard[] {
         key: 'months',
         label: 'Meses cobertos',
         value: `${fmt.qty(detail.coveredMonths ?? 0)} de ${fmt.qty(goal.coverageMonths ?? 0)}`,
-        foot: `${compact(detail.currentValue)} guardados · ${compact(goal.monthlyCost ?? 0)} por mês`,
+        foot: [
+          `${compact(detail.currentValue)} guardados`,
+          `${compact(goal.monthlyCost ?? 0)} por mês`,
+          ...(detail.status === 'MISSING' && detail.missingMonths === 0
+            ? ['falta menos de 0,1 mês']
+            : []),
+        ].join(' · '),
       },
       {
         key: 'missing',

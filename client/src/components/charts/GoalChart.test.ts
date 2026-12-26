@@ -143,7 +143,11 @@ describe('GoalChart', () => {
     [900, 'left'],
     [50, 'right'],
   ])('writes the target and the marker %i px from the edge', (distance, alignment) => {
-    mountChart(goalChartData(goalDetail({ firstRecordDate: null }), 'real', 'recent'))
+    const startingToday = goalDetail({
+      goal: { ...goalDetail().goal, startDate: '2026-12-26' },
+      firstRecordDate: null,
+    })
+    mountChart(goalChartData(startingToday, 'real', 'recent'))
     const plugin = instances[0].config.plugins[0]
     const ctx = { ...context(), textAlign: '' }
     const chart = {
@@ -163,6 +167,24 @@ describe('GoalChart', () => {
       'objetivo criado hoje',
     ])
     expect(ctx.textAlign).toBe(alignment)
+  })
+
+  it.each([-1, 1])('leaves out a marker outside the range (%i day)', (side) => {
+    const series = goalChartData(goalDetail(), 'real', 'recent')
+    const x = side < 0 ? series.from - 1 : series.to + 1
+    mountChart({ ...series, marker: { x, label: 'registros desde ontem' } })
+    const ctx = context()
+
+    instances[0].config.plugins[0].afterDatasetsDraw({
+      ctx,
+      chartArea: { left: 0, right: 1000, top: 0, bottom: 280 },
+      scales: {
+        x: { getPixelForValue: () => 0 },
+        y: { ticks: [], getPixelForValue: () => 10 },
+      },
+    })
+
+    expect(ctx.fillText.mock.calls.map((call: unknown[]) => call[0])).toEqual(['objetivo'])
   })
 
   it('redraws when the series changes and cleans up', async () => {

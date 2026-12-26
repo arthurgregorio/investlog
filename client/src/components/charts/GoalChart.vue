@@ -116,14 +116,14 @@ function annotations(palette: ReturnType<typeof colors>): Plugin<'line'> {
       ctx.restore()
     },
     afterDatasetsDraw({ ctx, chartArea, scales }) {
-      const { target, marker } = props.series
+      const { target, marker, from, to } = props.series
       ctx.save()
       ctx.font = '600 11.5px Inter, sans-serif'
       ctx.fillStyle = palette.target
       ctx.textBaseline = 'bottom'
       ctx.fillText(target.label, chartArea.left + 4, scales.y.getPixelForValue(target.value) - 3)
 
-      if (marker) {
+      if (marker && marker.x >= from && marker.x <= to) {
         const x = scales.x.getPixelForValue(marker.x)
         const nearRightEdge = x > chartArea.right - ctx.measureText(marker.label).width - 8
         ctx.strokeStyle = palette.muted

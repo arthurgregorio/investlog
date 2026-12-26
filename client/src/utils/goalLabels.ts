@@ -21,6 +21,10 @@ export function monthsLabel(months: number): string {
   return `${fmt.qty(months)} ${months === 1 ? 'mês' : 'meses'}`
 }
 
+export function missingMonthsLabel(months: number): string {
+  return months > 0 ? monthsLabel(months) : 'menos de 0,1 mês'
+}
+
 export function goalTitle(goal: Goal): string {
   if (goal.type === 'NET_WORTH') return `Patrimônio de ${fmt.moneyTrimmed(goal.targetAmount ?? 0)}`
   if (goal.type === 'MONTHLY_INCOME') {

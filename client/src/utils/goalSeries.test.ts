@@ -39,6 +39,7 @@ describe('goal chart data', () => {
       goalDetail({
         goal: { ...goalDetail().goal, anchorDate: '2026-11-20' },
         firstRecordDate: '2026-11-20',
+        actual: [{ date: '2026-11-20', real: 10, nominal: 10 }],
       }),
       'real',
       'recent',
@@ -48,10 +49,51 @@ describe('goal chart data', () => {
     expect(data.marker?.label).toBe('registros desde 20/11/2026')
   })
 
-  it('marks a goal created today', () => {
-    const data = goalChartData(goalDetail({ firstRecordDate: null }), 'real', 'recent')
+  it('shows the history before the anchor in the recent range only', () => {
+    const detail = goalDetail({
+      goal: { ...goalDetail().goal, anchorDate: '2026-12-01' },
+    })
 
-    expect(data.marker?.label).toBe('objetivo criado hoje')
+    expect(fromDayNumber(goalChartData(detail, 'real', 'recent').from)).toBe('2025-12-26')
+    expect(fromDayNumber(goalChartData(detail, 'real', 'target').from)).toBe('2026-12-01')
+  })
+
+  it('never collapses into a single day', () => {
+    const anchoredToday = goalDetail({
+      goal: { ...goalDetail().goal, anchorDate: '2026-12-26' },
+      actual: [{ date: '2026-12-26', real: 10, nominal: 10 }],
+    })
+    const reserve = goalDetail({
+      goal: reserveGoal(),
+      actual: [{ date: '2026-12-26', real: 10, nominal: 10 }],
+      planned: [],
+      projection: [],
+    })
+
+    for (const data of [
+      goalChartData(anchoredToday, 'nominal', 'target'),
+      goalChartData(reserve, 'real', 'recent'),
+    ]) {
+      expect(fromDayNumber(data.from)).toBe('2026-09-26')
+      expect(fromDayNumber(data.to)).toBe('2026-12-26')
+    }
+  })
+
+  it('marks a goal that starts today without records', () => {
+    const detail = goalDetail({
+      goal: { ...goalDetail().goal, startDate: '2026-12-26' },
+      firstRecordDate: null,
+    })
+
+    expect(goalChartData(detail, 'real', 'recent').marker?.label).toBe('objetivo criado hoje')
+  })
+
+  it('has no marker without records for an older goal or a reserve', () => {
+    for (const goalWithoutRecords of [goalDetail().goal, reserveGoal()]) {
+      const detail = goalDetail({ goal: goalWithoutRecords, firstRecordDate: null })
+
+      expect(goalChartData(detail, 'real', 'recent').marker).toBeNull()
+    }
   })
 
   it('plots a reserve in months over its whole history', () => {
@@ -164,7 +206,7 @@ describe('goal chart data with gaps', () => {
 
     expect(fromDayNumber(data.from)).toBe('2025-06-30')
     expect(data.actual).toHaveLength(1)
-    expect(empty.from).toBe(empty.to)
+    expect(fromDayNumber(empty.from)).toBe('2026-09-26')
   })
 
   it('uses today for a reserve without records', () => {
@@ -174,6 +216,6 @@ describe('goal chart data with gaps', () => {
       'recent',
     )
 
-    expect(data.from).toBe(data.to)
+    expect(data.to - data.from).toBeGreaterThan(85)
   })
 })
