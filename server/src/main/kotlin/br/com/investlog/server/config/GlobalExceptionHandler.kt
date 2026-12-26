@@ -30,6 +30,7 @@ import br.com.investlog.server.shared.exceptions.TooManyTotpAttemptsException
 import br.com.investlog.server.shared.exceptions.TotpAlreadyEnabledException
 import br.com.investlog.server.shared.exceptions.TotpRequiredException
 import br.com.investlog.server.shared.exceptions.UserNotApprovedException
+import br.com.investlog.server.shared.exceptions.WalletKindMismatchException
 import br.com.investlog.server.shared.exceptions.WithdrawalNotDeletableException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.validation.ConstraintViolationException
@@ -117,6 +118,17 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     fun handleInvalidWithdrawal(ex: InvalidWithdrawalException): ProblemDetail {
 
         val message = ex.message ?: "Resgate inválido"
+
+        val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, message)
+        problemDetail.setProperty("timestamp", Instant.now())
+
+        return problemDetail
+    }
+
+    @ExceptionHandler(WalletKindMismatchException::class)
+    fun handleWalletKindMismatch(ex: WalletKindMismatchException): ProblemDetail {
+
+        val message = ex.message ?: "Esta carteira não aceita esse tipo de investimento"
 
         val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, message)
         problemDetail.setProperty("timestamp", Instant.now())

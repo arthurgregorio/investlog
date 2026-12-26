@@ -1,7 +1,9 @@
 package br.com.investlog.server.wallets.services
 
 import br.com.investlog.server.cash.services.CashService
+import br.com.investlog.server.jooq.finances.enums.WalletKind as JooqWalletKind
 import br.com.investlog.server.shared.exceptions.NotFoundException
+import br.com.investlog.server.shared.exceptions.WalletKindMismatchException
 import br.com.investlog.server.shared.security.CurrentUserProvider
 import br.com.investlog.server.wallets.repositories.WalletRepository
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
@@ -60,6 +62,19 @@ class WalletService(
         val userId = currentUserProvider.getCurrentUser().id
         return walletRepository.findInternalId(userId, externalId)
             ?: throw NotFoundException("Carteira $externalId não encontrada")
+    }
+
+    fun resolveId(externalId: UUID, kind: JooqWalletKind): Long {
+        val walletId = resolveId(externalId)
+        if (walletRepository.findKind(walletId) != kind) {
+            throw WalletKindMismatchException("Esta carteira não aceita esse tipo de investimento")
+        }
+        return walletId
+    }
+
+    @Transactional
+    fun lock(walletId: Long) {
+        walletRepository.lockWallets(listOf(walletId))
     }
 
     @Transactional

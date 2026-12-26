@@ -51,7 +51,7 @@ class FundHoldingService(
 
     @Transactional
     fun create(walletExternalId: UUID, request: FundHoldingCreateRequest): FundHoldingResponse {
-        val walletId = walletService.lockId(walletExternalId)
+        val walletId = walletService.resolveId(walletExternalId, WalletKind.FUNDS).also(walletService::lock)
         return cashService.keepingCashCovered(listOf(walletId)) {
             holdingRepo.create(
                 walletInternalId = walletId,
