@@ -255,7 +255,7 @@ class StrategySnapshotFlowTest : StrategySnapshotTestSupport() {
         portfolio.stock(third, strategy, quantity = "10", price = "20", ticker = "SAME5")
         capture()
 
-        val middle = portfolio.move(first, second, holding, "100")
+        val middle = portfolio.move(first, second, holding, "60")
         portfolio.move(second, third, middle)
         capture()
 
