@@ -99,17 +99,20 @@ class StrategyFlowCalculator(holdings: List<CapturedHolding>, previousPositions:
     }
 
     private fun flowsSince(position: StrategyPosition, holding: CapturedHolding): StrategyFlows {
-        val returned = (holding.exitProceeds - position.exitProceeds) + (holding.netIncome - position.netIncome)
-        val moneyOut = returned * holding.rate
+        val proceeds = holding.exitProceeds - position.exitProceeds
+        val income = holding.netIncome - position.netIncome
+        val returned = (proceeds + income) * holding.rate
+        val moneyOut = returned.max(BigDecimal.ZERO)
 
         if (position.valuedAtCost != holding.valuedAtCost) {
             return StrategyFlows(moneyIn = holding.value - position.value + moneyOut, moneyOut = moneyOut)
         }
 
+        val reversed = returned.negate().max(BigDecimal.ZERO)
         val invested = investedSince(position, holding)
 
         return StrategyFlows(
-            moneyIn = invested.max(BigDecimal.ZERO),
+            moneyIn = reversed + invested.max(BigDecimal.ZERO),
             moneyOut = moneyOut + invested.negate().max(BigDecimal.ZERO),
         )
     }

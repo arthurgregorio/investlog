@@ -208,6 +208,18 @@ class StrategyPortfolioFixture(private val dsl: DSLContext, private val walletMo
         )
     }
 
+    fun deleteIncome(holding: FixtureHolding) {
+        dsl.deleteFrom(STOCK_INCOME).where(STOCK_INCOME.STOCK_HOLDING_ID.eq(holding.id)).execute()
+    }
+
+    fun undoExits(holding: FixtureHolding) {
+        dsl.deleteFrom(RESULTS).where(RESULTS.STOCK_HOLDING_ID.eq(holding.id)).execute()
+        dsl.update(STOCK_HOLDINGS)
+            .set(STOCK_HOLDINGS.STATUS, HoldingStatus.ACTIVE)
+            .where(STOCK_HOLDINGS.ID.eq(holding.id))
+            .execute()
+    }
+
     fun delete(holding: FixtureHolding) {
         when (holding.kind) {
             WalletKind.STOCKS -> dsl.deleteFrom(STOCK_HOLDINGS).where(STOCK_HOLDINGS.ID.eq(holding.id)).execute()
