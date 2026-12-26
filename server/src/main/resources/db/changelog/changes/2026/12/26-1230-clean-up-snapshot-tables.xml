@@ -44,7 +44,7 @@
         <comment>
             A holding moved to another wallet left its snapshots under the old one, so deleting that
             wallet removed the history of a holding that still exists. They follow the holding now.
-            The previous wallet is not recorded anywhere else, so the rollback is empty.
+            The rollback is empty because the old assignment was the defect.
         </comment>
         <sql>
             UPDATE finances.holding_daily_snapshots AS snapshots
