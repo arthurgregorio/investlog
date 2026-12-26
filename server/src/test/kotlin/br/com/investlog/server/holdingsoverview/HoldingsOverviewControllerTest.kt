@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.util.UUID
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class HoldingsOverviewControllerTest : BaseIntegrationTest() {
@@ -306,6 +307,50 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.page.totalElements").isEqualTo(1)
             .jsonPath("$.content[0].ticker").isEqualTo("OVCOM3")
+    }
+
+    @Test
+    @Order(18)
+    fun `GET holdings breaks ties by external id so pages neither repeat nor skip holdings`() {
+        val tiedWalletId = restTestClient.post()
+            .uri("/private/v1/wallets")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name":"Overview Tied Wallet","kind":"STOCKS","currency":"BRL"}""")
+            .exchange()
+            .returnResult<WalletResponse>()
+            .responseBody!!
+            .id
+
+        val createdIds = (1..9).map { number ->
+            restTestClient.post()
+                .uri("/private/v1/wallets/$tiedWalletId/stock-holdings")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(
+                    """{"typeId":"$stockTypeId","ticker":"OVTIE$number",
+                       "currentPrice":20.00,
+                       "lot":{"lotDate":"2025-03-01","quantity":5,"price":18.00}}"""
+                )
+                .exchange()
+                .expectStatus().isCreated()
+                .returnResult<StockHoldingResponse>()
+                .responseBody!!
+                .id
+                .toString()
+        }
+
+        listOf("", "&sort=invested,desc", "&sort=wallet,asc").forEach { sort ->
+            val pagedIds = (0..2).flatMap { page ->
+                val body = restTestClient.get()
+                    .uri("/private/v1/holdings?walletId=$tiedWalletId&size=3&page=$page$sort")
+                    .exchange()
+                    .expectStatus().isOk()
+                    .returnResult<Map<String, Any?>>()
+                    .responseBody!!
+                (body["content"] as List<*>).map { row -> (row as Map<*, *>)["id"] as String }
+            }
+
+            assertEquals(createdIds.sorted(), pagedIds)
+        }
     }
 
     private fun createSecondWalletHolding() {

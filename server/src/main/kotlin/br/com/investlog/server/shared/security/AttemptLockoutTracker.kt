@@ -1,18 +1,27 @@
 package br.com.investlog.server.shared.security
 
+import com.github.benmanes.caffeine.cache.Caffeine
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
 
 class AttemptLockoutTracker(
     private val maxAttempts: Int,
     private val baseDuration: Duration,
     private val clock: Clock,
     private val failureWindow: Duration? = null,
+    maximumEntries: Long = MAXIMUM_ENTRIES,
 ) {
 
-    private val attemptStateByKey = ConcurrentHashMap<String, AttemptState>()
+    private val longestLockout = baseDuration.multipliedBy(1L shl MAX_BACKOFF_EXPONENT)
+
+    private val attemptStateByKey = Caffeine.newBuilder()
+        .expireAfterWrite(longestLockout.plus(failureWindow ?: longestLockout))
+        .maximumSize(maximumEntries)
+        .ticker { Duration.between(Instant.EPOCH, clock.instant()).toNanos() }
+        .executor(Runnable::run)
+        .build<String, AttemptState>()
+        .asMap()
 
     fun lockedUntil(key: String): Instant? {
         val lockedUntil = attemptStateByKey[key]?.lockedUntil ?: return null
@@ -69,5 +78,6 @@ class AttemptLockoutTracker(
 
     companion object {
         private const val MAX_BACKOFF_EXPONENT = 5
+        private const val MAXIMUM_ENTRIES = 100_000L
     }
 }
