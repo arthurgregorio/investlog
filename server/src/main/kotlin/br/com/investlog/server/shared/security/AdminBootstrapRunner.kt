@@ -1,7 +1,7 @@
 package br.com.investlog.server.shared.security
 
+import br.com.investlog.server.config.InvestlogConfigurations
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.ApplicationArguments
 import org.springframework.boot.ApplicationRunner
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -13,9 +13,10 @@ private val logger = KotlinLogging.logger {}
 class AdminBootstrapRunner(
     private val userRepository: UserRepository,
     private val passwordEncoder: PasswordEncoder,
-    @Value($$"${investlog.security.admin-default-password:admin}")
-    private val adminDefaultPassword: String,
+    investlogConfigurations: InvestlogConfigurations,
 ) : ApplicationRunner {
+
+    private val adminDefaultPassword = investlogConfigurations.security.adminDefaultPassword
 
     override fun run(args: ApplicationArguments) {
         val admin = userRepository.findByEmail(AdminAccount.EMAIL) ?: return

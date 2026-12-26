@@ -38,12 +38,11 @@ table aliases, and loop iterators. Examples of what to avoid and what to use ins
 
 This applies to both the Kotlin variable name **and** the SQL alias string passed to `.as()`.
 
-**Constructor parameters never carry an inline annotation** — `@Value(...)` (or any other
-annotation) goes on its own line above the `private val`/`val`. Function-signature parameters
+**Constructor parameters never carry an inline annotation** — an annotation goes on its own line above the `private val`/`val`. Function-signature parameters
 (not constructors) may keep the annotation inline, e.g. `fun foo(@PathVariable id: UUID)`.
 
-**`@Value` uses Kotlin's `$$` multi-dollar interpolation prefix**, not the old `"\${...}"`
-escape: `@Value($$"${investlog.brapi.token:}")`.
+**Settings come from `InvestlogConfigurations`** (`config/`), never from `@Value`: inject the class, and
+put a setting's default on its constructor parameter.
 
 **REST controllers always return `ResponseEntity<T>`, never `@ResponseStatus`** — use
 `ResponseEntity.ok(...)`, `.status(HttpStatus.CREATED).body(...)`, or `.noContent().build()`
