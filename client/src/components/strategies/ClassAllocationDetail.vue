@@ -40,6 +40,7 @@ const lens = ref<Lens>('holding')
 
 const shownSegments = computed(() => {
   const segments = props.strategyClass.segments.map((segment) => ({
+    key: `segment:${segment.label}`,
     label: segment.label,
     value: segment.value,
     classPercentage: segment.classPercentage,
@@ -54,6 +55,7 @@ const shownSegments = computed(() => {
   return [
     ...bySize.slice(0, CHART_PALETTE_SIZE),
     {
+      key: 'others',
       label: OTHERS_LABEL,
       value: grouped.reduce((sum, segment) => sum + segment.value, 0),
       classPercentage: grouped.reduce((sum, segment) => sum + segment.classPercentage, 0),
@@ -87,7 +89,7 @@ const donutSegments = computed(() =>
 
 const legendEntries = computed(() =>
   coloredSegments.value.map((segment) => ({
-    key: segment.label,
+    key: segment.key,
     label: segment.label,
     name: holdingCountLabel(segment.holdingCount),
     color: segment.color,

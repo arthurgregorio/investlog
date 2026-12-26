@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import ClassAllocationDetail from './ClassAllocationDetail.vue'
+import AllocationLegend from '@/components/charts/AllocationLegend.vue'
 import DonutChart from '@/components/charts/DonutChart.vue'
 import { classAllocation } from '@/test/strategyFixtures'
 
@@ -66,6 +67,24 @@ describe('ClassAllocationDetail', () => {
     expect(drawn).toHaveLength(11)
     expect(new Set(drawn.map((segment: { color: string }) => segment.color)).size).toBe(11)
     expect(drawn[10]).toEqual({ label: 'Outros', value: 30, color: 'var(--text-muted)' })
+  })
+
+  it('keeps a segment really named Outros apart from the grouped entry', async () => {
+    const segments = Array.from({ length: 12 }, (_, index) => ({
+      label: index === 0 ? 'Outros' : `Segmento ${index}`,
+      value: 120 - index * 10,
+      classPercentage: 8,
+      strategyPercentage: 4,
+    }))
+    const wrapper = mountDetail(classAllocation({ segments }))
+
+    await wrapper.find('[data-testid="class-lens-segment"]').trigger('click')
+
+    const keys = wrapper
+      .findComponent(AllocationLegend)
+      .props('entries')
+      .map((entry: { key: string }) => entry.key)
+    expect(new Set(keys).size).toBe(11)
   })
 
   it('says so when the class has no holdings, in both lenses', async () => {
