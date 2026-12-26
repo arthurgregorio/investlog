@@ -18,6 +18,7 @@ import GoalTab from '@/components/strategies/GoalTab.vue'
 import { strategiesApi } from '@/api/strategies'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useStrategiesStore } from '@/stores/strategies'
+import { useGoalsStore } from '@/stores/goals'
 import { holdingCountLabel } from '@/utils/allocationLabels'
 import type { Strategy, StrategyAllocation } from '@/types'
 
@@ -30,6 +31,7 @@ const router = useRouter()
 const toast = useToast()
 const { confirm } = useConfirmDialog()
 const strategiesStore = useStrategiesStore()
+const goalsStore = useGoalsStore()
 
 const selectedId = ref<string | null>(null)
 const expandedClassId = ref<string | null>(null)
@@ -87,7 +89,13 @@ function openingTab(): number {
   return GOAL_TAB
 }
 
-watch(() => strategiesStore.strategies, pickInitial)
+watch(
+  () => strategiesStore.strategies,
+  (_, previous) => {
+    pickInitial()
+    if (previous.length) goalsStore.loadList()
+  },
+)
 
 watch(selectedId, () => {
   expandedClassId.value = null
@@ -99,6 +107,7 @@ watch(selectedId, () => {
 watch(selected, loadAllocation)
 
 onMounted(async () => {
+  goalsStore.loadList()
   await strategiesStore.load()
   pickInitial()
 })
@@ -152,6 +161,7 @@ function openPlanner() {
     <div class="investments-body">
       <StrategyRail
         :strategies="strategiesStore.strategies"
+        :goals="goalsStore.list"
         :selected-id="selectedId"
         @select="(strategyId) => (selectedId = strategyId)"
       />

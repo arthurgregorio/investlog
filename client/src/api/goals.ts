@@ -1,7 +1,11 @@
 import { apiClient } from './client'
-import type { GoalPayload, StrategyGoal } from '@/types'
+import type { GoalListEntry, GoalPayload, StrategyGoal } from '@/types'
 
 export const goalsApi = {
+  findAll(): Promise<GoalListEntry[]> {
+    return apiClient.get<GoalListEntry[]>('/goals').then((r) => r.data)
+  },
+
   findByStrategy(strategyId: string): Promise<StrategyGoal> {
     return apiClient.get<StrategyGoal>(`/strategies/${strategyId}/goal`).then((r) => r.data)
   },

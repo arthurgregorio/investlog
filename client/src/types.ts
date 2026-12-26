@@ -751,3 +751,18 @@ export interface GoalProgress {
 export type GoalDetail = GoalProgress & { goal: Goal }
 
 export type StrategyGoal = GoalDetail | { goal: null }
+
+export interface GoalListEntry {
+  strategyId: string
+  type: GoalType
+  percentage: number
+  status: GoalStatus
+  currentValue: number
+  targetAmount: number | null
+  requiredAmount: number | null
+  monthlyIncome: number | null
+  coveredMonths: number | null
+  coverageMonths: number | null
+  missingMonths: number | null
+  forecastMonth: string | null
+}

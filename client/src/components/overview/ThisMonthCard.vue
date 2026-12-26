@@ -222,11 +222,6 @@ function signClass(value: number): string {
   flex-direction: column;
 }
 
-.month-row + .month-row {
-  border-top: 1px solid var(--border-2);
-  padding-top: 14px;
-}
-
 .month-value {
   font-size: 19px;
 }
