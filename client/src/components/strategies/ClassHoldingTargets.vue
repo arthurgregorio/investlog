@@ -5,6 +5,7 @@ import Card from '@/components/ui/Card.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import ClassHoldingIdentity from '@/components/strategies/ClassHoldingIdentity.vue'
 import { strategiesApi } from '@/api/strategies'
+import { useLazyResource } from '@/composables/useLazyResource'
 import { useStrategiesStore } from '@/stores/strategies'
 import { fmt } from '@/composables/useFormat'
 import {
@@ -20,9 +21,17 @@ const props = defineProps<{ strategyClass: StrategyClass }>()
 const toast = useToast()
 const strategiesStore = useStrategiesStore()
 
-const holdings = ref<ClassHolding[]>([])
+const {
+  data: holdings,
+  loading,
+  load,
+  set: setHoldings,
+  reset,
+} = useLazyResource<ClassHolding[]>(
+  () => strategiesApi.findClassHoldings(props.strategyClass.id),
+  () => [],
+)
 const targets = ref<Record<string, PercentageDraft>>({})
-const loading = ref(false)
 const saving = ref(false)
 
 function resetDraft() {
@@ -31,17 +40,16 @@ function resetDraft() {
   )
 }
 
-async function load() {
-  loading.value = true
-  try {
-    holdings.value = await strategiesApi.findClassHoldings(props.strategyClass.id)
-    resetDraft()
-  } finally {
-    loading.value = false
-  }
-}
+watch(holdings, resetDraft)
 
-watch(() => props.strategyClass.id, load, { immediate: true })
+watch(
+  () => props.strategyClass.id,
+  () => {
+    reset()
+    return load()
+  },
+  { immediate: true },
+)
 
 const drafts = computed(() => holdings.value.map((holding) => targets.value[holding.id] ?? ''))
 const typed = computed(() => typedSum(drafts.value))
@@ -71,9 +79,10 @@ function effectiveTarget(holding: ClassHolding): number {
 async function save() {
   if (!valid.value || !dirty.value) return
   saving.value = true
+  const classId = props.strategyClass.id
   try {
-    holdings.value = await strategiesStore.saveTargets(
-      props.strategyClass.id,
+    const saved = await strategiesStore.saveTargets(
+      classId,
       holdings.value.map((holding) => {
         const target = targets.value[holding.id] ?? ''
         return {
@@ -83,7 +92,10 @@ async function save() {
         }
       }),
     )
-    resetDraft()
+    if (classId === props.strategyClass.id) {
+      setHoldings(saved)
+      resetDraft()
+    }
     toast.open({ message: 'Metas dos investimentos salvas.', type: 'is-success' })
   } finally {
     saving.value = false

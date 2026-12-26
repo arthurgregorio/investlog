@@ -1,74 +1,53 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
 import { resultsApi } from '@/api/results'
+import { useLazyResource } from '@/composables/useLazyResource'
+import { usePagedResource } from '@/composables/usePagedResource'
 import type { ResultRow, ResultSummary } from '@/types'
 
 const DEFAULT_PAGE_SIZE = 20
 
 export const useResultsStore = defineStore('results', () => {
-  const rows = ref<ResultRow[]>([])
-  const page = ref(0)
-  const pageSize = ref(DEFAULT_PAGE_SIZE)
-  const totalElements = ref(0)
-  const totalPages = ref(0)
-  const loading = ref(false)
-  const loaded = ref(false)
-  const summary = ref<ResultSummary | null>(null)
-  const summaryLoading = ref(false)
+  const withdrawals = usePagedResource<ResultRow, null>(
+    ({ page, size }) => resultsApi.findAll({ page, size, resultType: 'WITHDRAWAL' }),
+    { pageSize: DEFAULT_PAGE_SIZE, initialFilters: () => null },
+  )
+  const summaryResource = useLazyResource<ResultSummary | null>(
+    () => resultsApi.getSummary(),
+    () => null,
+  )
 
-  async function load(pageNumber = 0, size = pageSize.value) {
-    loading.value = true
-    page.value = pageNumber
-    pageSize.value = size
-    try {
-      const result = await resultsApi.findAll({ page: pageNumber, size, resultType: 'WITHDRAWAL' })
-      rows.value = result.content
-      totalElements.value = result.page.totalElements
-      totalPages.value = result.page.totalPages
-    } finally {
-      loading.value = false
-      loaded.value = true
-    }
+  function load(pageNumber = 0, size = withdrawals.pageSize.value) {
+    return withdrawals.revalidate({ page: pageNumber, size })
   }
 
-  async function loadSummary() {
-    summaryLoading.value = true
-    try {
-      summary.value = await resultsApi.getSummary()
-    } finally {
-      summaryLoading.value = false
-    }
-  }
-
-  async function refresh() {
-    await load(page.value)
+  function invalidate() {
+    withdrawals.invalidate()
+    summaryResource.invalidate()
   }
 
   function reset() {
-    rows.value = []
-    page.value = 0
-    pageSize.value = DEFAULT_PAGE_SIZE
-    totalElements.value = 0
-    totalPages.value = 0
-    loading.value = false
-    loaded.value = false
-    summary.value = null
-    summaryLoading.value = false
+    withdrawals.reset()
+    summaryResource.reset()
   }
 
   return {
-    rows,
-    page,
-    pageSize,
-    totalElements,
-    totalPages,
-    loading,
-    loaded,
-    summary,
-    summaryLoading,
+    rows: withdrawals.rows,
+    page: withdrawals.page,
+    pageSize: withdrawals.pageSize,
+    totalElements: withdrawals.totalElements,
+    totalPages: withdrawals.totalPages,
+    loading: withdrawals.loading,
+    loaded: withdrawals.loaded,
+    error: withdrawals.error,
+    summary: summaryResource.data,
+    summaryLoading: summaryResource.loading,
+    summaryError: summaryResource.error,
     load,
-    loadSummary,
-    refresh,
+    loadIfStale: () => withdrawals.load(),
+    loadSummary: summaryResource.revalidate,
+    loadSummaryIfStale: summaryResource.load,
+    refresh: () => withdrawals.refresh(),
+    invalidate,
     reset,
   }
 })

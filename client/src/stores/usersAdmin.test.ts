@@ -107,7 +107,9 @@ describe('usersAdmin store', () => {
     vi.mocked(usersAdminApi.findAll).mockRejectedValue(new Error('network'))
 
     const store = useUsersAdminStore()
-    await expect(store.load()).rejects.toThrow('network')
+    await store.load()
+
+    expect(store.error).toEqual(new Error('network'))
 
     expect(store.loading).toBe(false)
     expect(store.loaded).toBe(false)

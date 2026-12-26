@@ -1,34 +1,22 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
 import { usersAdminApi } from '@/api/usersAdmin'
+import { useLazyResource } from '@/composables/useLazyResource'
 import type { UserAdminResponse, UserRole } from '@/types'
 
 export const useUsersAdminStore = defineStore('usersAdmin', () => {
-  const users = ref<UserAdminResponse[]>([])
-  const loaded = ref(false)
-  const loading = ref(false)
-
-  async function load() {
-    if (loaded.value) return
-    loading.value = true
-    try {
-      users.value = await usersAdminApi.findAll()
-      loaded.value = true
-    } finally {
-      loading.value = false
-    }
-  }
-
-  async function refresh() {
-    loaded.value = false
-    await load()
-  }
-
-  function reset() {
-    users.value = []
-    loaded.value = false
-    loading.value = false
-  }
+  const {
+    data: users,
+    loaded,
+    loading,
+    error,
+    load,
+    revalidate,
+    refresh,
+    reset,
+  } = useLazyResource<UserAdminResponse[]>(
+    () => usersAdminApi.findAll(),
+    () => [],
+  )
 
   function replaceUser(updated: UserAdminResponse) {
     users.value = users.value.map((user) => (user.id === updated.id ? updated : user))
@@ -67,7 +55,9 @@ export const useUsersAdminStore = defineStore('usersAdmin', () => {
     users,
     loaded,
     loading,
+    error,
     load,
+    revalidate,
     refresh,
     approve,
     block,
