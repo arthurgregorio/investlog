@@ -232,3 +232,19 @@ describe('ContributionPlannerView', () => {
     expect(strategiesApi.planContribution).toHaveBeenCalledExactlyOnceWith('strategy-long', 300)
   })
 })
+
+describe('ContributionPlannerView load failure', () => {
+  it('shows the error in place of the spinner and retries the allocation', async () => {
+    vi.mocked(strategiesApi.findAllocation).mockReset()
+    vi.mocked(strategiesApi.findAllocation).mockRejectedValue(new Error('500'))
+    const wrapper = await mountPlanner()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Por classe')
+    vi.mocked(strategiesApi.findAllocation).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(strategiesApi.findAllocation).toHaveBeenCalledOnce()
+  })
+})

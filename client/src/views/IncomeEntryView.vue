@@ -18,14 +18,23 @@ import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invali
 import { refusalMessage } from '@/utils/apiErrors'
 import type { IncomeDraft } from '@/utils/incomeDrafts'
 import type { IncomeHolding, IncomeLineError, IncomeValues } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
+import { useLazyResource } from '@/composables/useLazyResource'
 
 const router = useRouter()
 const toast = useToast()
 const auth = useAuthStore()
 const { confirm } = useConfirmDialog()
 
-const holdings = ref<IncomeHolding[]>([])
-const loading = ref(true)
+const {
+  data: holdings,
+  loading,
+  error: loadFailure,
+  refresh: loadHoldings,
+} = useLazyResource<IncomeHolding[]>(
+  () => incomeApi.findHoldings(),
+  () => [],
+)
 const drafts = ref<IncomeDraft[]>([])
 const editing = ref<IncomeDraft | null>(null)
 const saving = ref(false)
@@ -58,14 +67,6 @@ const totals = computed(() => {
     first.walletName.localeCompare(second.walletName, 'pt-BR'),
   )
 })
-
-async function loadHoldings() {
-  try {
-    holdings.value = await incomeApi.findHoldings()
-  } finally {
-    loading.value = false
-  }
-}
 
 reloadWhenPortfolioChanges(loadHoldings)
 
@@ -186,7 +187,8 @@ onBeforeRouteLeave(() => {
 
         <Card class="mb-0 is-relative">
           <b-loading :is-full-page="false" :model-value="loading" />
-          <CardBody>
+          <LoadError v-if="loadFailure" @retry="loadHoldings" />
+          <CardBody v-if="!loadFailure || holdings.length > 0">
             <div class="chart-title">Novo provento</div>
             <div class="sub-caption mb-4">
               Investimento, data e tipo continuam preenchidos para o próximo

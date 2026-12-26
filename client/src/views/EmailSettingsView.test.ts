@@ -401,3 +401,19 @@ describe('EmailSettingsView', () => {
     expect(wrapper.find('.message').exists()).toBe(false)
   })
 })
+
+describe('EmailSettingsView load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper, mailSettingsStore } = await mountView()
+    mailSettingsStore.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Servidor SMTP')
+
+    vi.mocked(mailSettingsStore.load).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(mailSettingsStore.load).toHaveBeenCalledOnce()
+  })
+})

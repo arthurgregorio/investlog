@@ -128,3 +128,49 @@ describe('CashReconciliationView', () => {
     expect(router.currentRoute.value.name).toBe('wallets')
   })
 })
+
+describe('CashReconciliationView load failure', () => {
+  it('keeps what is typed in the other cards when the reload after a registration fails', async () => {
+    vi.mocked(cashApi.findReconciliation).mockReset()
+    const { wrapper } = await mountView([
+      [reconciliationOf('wallet-1', 'Ações EUA'), reconciliationOf('wallet-2', 'Fundos')],
+    ])
+    const typedInSecondCard = () =>
+      wrapper
+        .get('[data-testid="reconciliation-card-wallet-2"]')
+        .get<HTMLInputElement>('input[inputmode="decimal"]')
+    await typedInSecondCard().setValue('123,00')
+    vi.mocked(cashApi.findReconciliation).mockRejectedValueOnce(new Error('500'))
+
+    wrapper.findComponent(CashReconciliationCard).vm.$emit('registered', ['Ações EUA: feito'])
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="reconciliation-card-wallet-1"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(typedInSecondCard().element.value).toBe('123,00')
+
+    vi.mocked(cashApi.findReconciliation).mockResolvedValueOnce([
+      reconciliationOf('wallet-2', 'Fundos'),
+    ])
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
+    expect(typedInSecondCard().element.value).toBe('123,00')
+  })
+
+  it('shows the error and loads the screen again on retry', async () => {
+    vi.mocked(cashApi.findReconciliation).mockReset()
+    vi.mocked(cashApi.findReconciliation).mockRejectedValueOnce(new Error('500'))
+    const { wrapper } = await mountView([])
+    vi.mocked(cashApi.findReconciliation).mockResolvedValue([])
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="reconciliation-done"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="reconciliation-done"]').exists()).toBe(true)
+  })
+})

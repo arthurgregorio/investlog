@@ -23,6 +23,7 @@ import { holdingTypeLabel } from '@/utils/holdingLabels'
 import { badgeColor } from '@/utils/walletTypes'
 import type { LedgerRow } from '@/utils/holdingLedger'
 import type { FundHoldingDetail, HoldingRow, IncomeValues, StockHoldingDetail } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 type HoldingModal =
   | 'addPosition'
@@ -61,6 +62,7 @@ const {
   hasMore,
   loadingPage,
   pageFailed,
+  loadFailed,
   load,
   loadMore,
   refresh,
@@ -347,7 +349,8 @@ onMounted(() => {
         </div>
       </header>
 
-      <template v-if="detail">
+      <LoadError v-if="loadFailed" class="drawer-section" @retry="load" />
+      <template v-else-if="detail">
         <dl class="drawer-section drawer-stats" data-testid="drawer-stats">
           <div v-for="stat in stats" :key="stat.label" class="drawer-stat">
             <dt class="drawer-label">{{ stat.label }}</dt>

@@ -13,6 +13,7 @@ import { useRatesStore } from '@/stores/rates'
 import { useModals } from '@/composables/useModals'
 import { fmt } from '@/composables/useFormat'
 import type { WalletResponse } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const walletsStore = useWalletsStore()
 const currencyStore = useCurrencyStore()
@@ -87,8 +88,10 @@ function showInvestments(wallet: WalletResponse) {
       </div>
     </b-message>
 
+    <LoadError v-if="walletsStore.error" @retry="walletsStore.load()" />
+
     <EmptyState
-      v-if="walletsStore.loaded && walletsStore.wallets.length === 0"
+      v-else-if="walletsStore.loaded && walletsStore.wallets.length === 0"
       icon="wallet-outline"
       title="Nenhuma carteira ainda"
       text="Crie sua primeira carteira para começar a registrar investimentos."

@@ -46,7 +46,7 @@ describe('useConfirmDialog', () => {
       cancelText: 'Cancelar',
       type: 'is-danger',
       hasIcon: true,
-      onConfirm,
+      onConfirm: expect.any(Function),
     })
   })
 
@@ -65,5 +65,24 @@ describe('useConfirmDialog', () => {
     expect(options).not.toHaveProperty('type')
     expect(options).not.toHaveProperty('hasIcon')
     expect(options.cancelText).toBe('Cancelar')
+  })
+})
+
+describe('useConfirmDialog failures', () => {
+  beforeEach(() => dialogConfirm.mockClear())
+
+  it('runs the confirmed action and swallows its rejection, which the interceptor reports', async () => {
+    const onConfirm = vi.fn().mockRejectedValue(new Error('500'))
+    const { confirm } = useConfirmDialog()
+
+    confirm({
+      title: 'Remover',
+      message: safeHtml`Remover?`,
+      confirmText: 'Remover',
+      onConfirm,
+    })
+
+    await expect(dialogConfirm.mock.calls[0][0].onConfirm()).resolves.toBeUndefined()
+    expect(onConfirm).toHaveBeenCalledOnce()
   })
 })

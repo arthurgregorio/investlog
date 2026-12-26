@@ -18,6 +18,7 @@ export function usePagedResource<Row, Filters>(
   const pageSize = ref(options.pageSize)
   const totalElements = ref(0)
   const totalPages = ref(0)
+  let shownQuery = ''
 
   function lastQuery(): PagedQuery<Filters> {
     return { filters: filters.value, page: page.value, size: pageSize.value }
@@ -33,12 +34,19 @@ export function usePagedResource<Row, Filters>(
     return { page: lastPage, result: await fetchPage({ ...query, page: lastPage }) }
   }
 
-  const request = useGuardedRequest(fetchLastQuery, ({ page: servedPage, result }) => {
+  function commit({ page: servedPage, result }: Awaited<ReturnType<typeof fetchLastQuery>>) {
     page.value = servedPage
     rows.value = result.content
     totalElements.value = result.page.totalElements
     totalPages.value = result.page.totalPages
-  })
+    shownQuery = JSON.stringify(lastQuery())
+  }
+
+  function dropRowsOfAnotherQuery() {
+    if (JSON.stringify(lastQuery()) !== shownQuery) rows.value = []
+  }
+
+  const request = useGuardedRequest(fetchLastQuery, commit, dropRowsOfAnotherQuery)
 
   function apply(change: Partial<PagedQuery<Filters>>): boolean {
     const previous = lastQuery()
