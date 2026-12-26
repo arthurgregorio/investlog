@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, type ComponentPublicInstance } from 'vue'
+import { onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
 import { fmt } from '@/composables/useFormat'
 import { parseTypedDate } from '@/utils/typedDate'
 
@@ -11,9 +11,12 @@ const picker = ref<(ComponentPublicInstance & { togglePicker: (active: boolean) 
 )
 
 // b-datepicker forwards an id to its wrapper element, never to the text field a label must point at.
-onMounted(() => {
+function applyInputId() {
   if (props.inputId) picker.value?.$el.querySelector('input')?.setAttribute('id', props.inputId)
-})
+}
+
+onMounted(applyInputId)
+watch(() => props.inputId, applyInputId, { flush: 'post' })
 
 defineExpose({ close: () => picker.value?.togglePicker(false) })
 </script>

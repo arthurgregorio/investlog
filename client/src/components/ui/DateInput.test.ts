@@ -94,4 +94,16 @@ describe('DateInput', () => {
     expect(wrapper.get('input').attributes('id')).toBe('purchase-date')
     wrapper.unmount()
   })
+
+  it('moves the id on its text field when the one asked for changes', async () => {
+    const wrapper = mount(DateInput, {
+      props: { modelValue: null, inputId: 'row-1-date' },
+      attachTo: document.body,
+    })
+
+    await wrapper.setProps({ inputId: 'row-0-date' })
+
+    expect(wrapper.get('input').attributes('id')).toBe('row-0-date')
+    wrapper.unmount()
+  })
 })
