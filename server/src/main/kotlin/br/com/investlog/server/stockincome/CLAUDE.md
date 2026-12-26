@@ -1,0 +1,5 @@
+# Stock income
+
+`stockincome` records what a stock or FII pays (issue #687, umbrella #663). A row of `finances.stock_income` is a `DIVIDEND`, `INTEREST_ON_EQUITY` or `DISTRIBUTION` with a gross amount, the tax withheld and a generated `net_amount`. It is profit and cash on its `income_date` and nothing else: quantity, average price, cost basis and the holding's gain do not change, so no view over the holdings reads it.
+
+`POST`/`PUT`/`DELETE /private/v1/wallets/{walletId}/stock-holdings/{holdingId}/income` manage one payment, `POST /private/v1/income` records 1 to 100 of them in one transaction, `GET /private/v1/income` pages them all newest first and `GET /private/v1/income/holdings` lists every stock holding the user owns, sold ones included. No admin role is needed, and frozen and `COMPLETED` holdings take payments. A date after today (the `Clock` bean in `America/Sao_Paulo`) is refused. A batch with any wrong line saves nothing and answers 400 with `lineErrors: [{index, message}]`, so its lines are validated in `StockIncomeService` rather than by `@Valid`. Deleting a holding cascades its payments.

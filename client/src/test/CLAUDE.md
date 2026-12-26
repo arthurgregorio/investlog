@@ -1,0 +1,7 @@
+# Test setup and coverage
+
+`src/test/setup.ts` runs before every file (`test.setupFiles`) and does the bootstrapping no test should repeat: it installs Buefy into `@vue/test-utils`' global config, and clears `document.body` after each test because Buefy's `append-to-body` components teleport outside the wrapper.
+
+## Coverage ratchet
+
+The only way to make a coverage regression pass CI is to lower a threshold, and a PR never does that. Set each floor to what the suite actually reaches, not to a round target: Vue templates are dense with defensive `?.` and `?? 0` fallbacks that v8 counts as branches and no realistic test drives both sides of, so branches is the metric to watch when a new view lands.
