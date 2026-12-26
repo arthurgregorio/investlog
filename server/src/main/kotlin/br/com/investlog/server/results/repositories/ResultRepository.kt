@@ -9,6 +9,7 @@ import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.CURRENCY_RATES
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW
+import br.com.investlog.server.jooq.finances.tables.references.HOLDING_RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
@@ -164,20 +165,10 @@ class ResultRepository(
     }
 
     fun findAll(userId: Long, resultType: ResultType?, pageable: Pageable): PagedModel<ResultResponse> {
-        val results = RESULTS.`as`("results")
-        val stockHoldings = STOCK_HOLDINGS.`as`("stock_holdings")
-        val cryptoHoldings = CRYPTO_HOLDINGS.`as`("crypto_holdings")
-        val fundHoldings = FUND_HOLDINGS.`as`("fund_holdings")
+        val results = HOLDING_RESULTS.`as`("results")
         val wallets = WALLETS.`as`("wallets")
 
-        val walletId = DSL.coalesce(stockHoldings.WALLET_ID, cryptoHoldings.WALLET_ID, fundHoldings.WALLET_ID)
-        val holdingName = DSL.coalesce(stockHoldings.NAME, cryptoHoldings.NAME, fundHoldings.NAME)
-        val ticker = DSL.coalesce(stockHoldings.TICKER, cryptoHoldings.TICKER)
-        val kind = DSL.case_()
-            .`when`(results.STOCK_HOLDING_ID.isNotNull, WalletKind.STOCKS.literal)
-            .`when`(results.CRYPTO_HOLDING_ID.isNotNull, WalletKind.CRYPTO.literal)
-            .else_(WalletKind.FUNDS.literal)
-        val listedResults = wallets.USER_ID.eq(userId)
+        val listedResults = results.USER_ID.eq(userId)
             .and(resultType?.let { results.RESULT_TYPE.eq(it) } ?: DSL.noCondition())
 
         val content = dsl.select(
@@ -191,18 +182,15 @@ class ResultRepository(
             results.COST_BASIS,
             results.NET_AMOUNT,
             results.PROFIT,
-            kind.`as`("kind"),
-            holdingName.`as`("holding_name"),
-            ticker.`as`("ticker"),
+            results.KIND,
+            results.HOLDING_NAME,
+            results.TICKER,
             wallets.EXTERNAL_ID,
             wallets.NAME,
             wallets.CURRENCY,
         )
             .from(results)
-            .leftJoin(stockHoldings).on(stockHoldings.ID.eq(results.STOCK_HOLDING_ID))
-            .leftJoin(cryptoHoldings).on(cryptoHoldings.ID.eq(results.CRYPTO_HOLDING_ID))
-            .leftJoin(fundHoldings).on(fundHoldings.ID.eq(results.FUND_HOLDING_ID))
-            .join(wallets).on(wallets.ID.eq(walletId))
+            .join(wallets).on(wallets.ID.eq(results.WALLET_ID))
             .where(listedResults)
             .orderBy(results.RESULT_DATE.desc(), results.ID.desc())
             .limit(pageable.pageSize)
@@ -210,10 +198,10 @@ class ResultRepository(
             .fetch { record ->
                 ResultResponse(
                     id = record.get(results.EXTERNAL_ID)!!,
-                    kind = record.get("kind", String::class.java)!!,
+                    kind = record.get(results.KIND)!!.literal,
                     resultType = record.get(results.RESULT_TYPE)!!.literal,
-                    holdingName = record.get("holding_name", String::class.java)!!,
-                    ticker = record.get("ticker", String::class.java),
+                    holdingName = record.get(results.HOLDING_NAME)!!,
+                    ticker = record.get(results.TICKER),
                     walletId = record.get(wallets.EXTERNAL_ID)!!,
                     walletName = record.get(wallets.NAME)!!,
                     walletCurrency = record.get(wallets.CURRENCY)!!,
@@ -228,28 +216,15 @@ class ResultRepository(
                 )
             }
 
-        val total = dsl.fetchCount(
-            dsl.select(DSL.one())
-                .from(results)
-                .leftJoin(stockHoldings).on(stockHoldings.ID.eq(results.STOCK_HOLDING_ID))
-                .leftJoin(cryptoHoldings).on(cryptoHoldings.ID.eq(results.CRYPTO_HOLDING_ID))
-                .leftJoin(fundHoldings).on(fundHoldings.ID.eq(results.FUND_HOLDING_ID))
-                .join(wallets).on(wallets.ID.eq(walletId))
-                .where(listedResults)
-        )
+        val total = dsl.fetchCount(results, listedResults)
 
         return pagedModelOf(content, pageable, total.toLong())
     }
 
     fun findSummary(userId: Long, displayCurrency: String, from: LocalDate?, to: LocalDate?): ResultSummaryResponse {
-        val results = RESULTS.`as`("results")
-        val stockHoldings = STOCK_HOLDINGS.`as`("stock_holdings")
-        val cryptoHoldings = CRYPTO_HOLDINGS.`as`("crypto_holdings")
-        val fundHoldings = FUND_HOLDINGS.`as`("fund_holdings")
-        val wallets = WALLETS.`as`("wallets")
+        val results = HOLDING_RESULTS.`as`("results")
         val currencyRates = CURRENCY_RATES.`as`("currency_rates")
 
-        val walletId = DSL.coalesce(stockHoldings.WALLET_ID, cryptoHoldings.WALLET_ID, fundHoldings.WALLET_ID)
         val displayCurrencyRate = currencyRateRepository.findRateOrAnchor(displayCurrency)
         val appliedRate = DSL.coalesce(currencyRates.RATE, BigDecimal.ONE).div(displayCurrencyRate)
 
@@ -269,12 +244,8 @@ class ResultRepository(
             DSL.count(),
         )
             .from(results)
-            .leftJoin(stockHoldings).on(stockHoldings.ID.eq(results.STOCK_HOLDING_ID))
-            .leftJoin(cryptoHoldings).on(cryptoHoldings.ID.eq(results.CRYPTO_HOLDING_ID))
-            .leftJoin(fundHoldings).on(fundHoldings.ID.eq(results.FUND_HOLDING_ID))
-            .join(wallets).on(wallets.ID.eq(walletId))
-            .leftJoin(currencyRates).on(currencyRates.CURRENCY_CODE.eq(wallets.CURRENCY))
-            .where(wallets.USER_ID.eq(userId))
+            .leftJoin(currencyRates).on(currencyRates.CURRENCY_CODE.eq(results.CURRENCY))
+            .where(results.USER_ID.eq(userId))
             .and(DSL.and(dateRange))
             .fetchSingle()
             .let { record ->

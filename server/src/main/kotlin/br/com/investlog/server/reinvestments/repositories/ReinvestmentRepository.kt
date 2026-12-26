@@ -7,8 +7,8 @@ import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_LOTS
 import br.com.investlog.server.jooq.finances.tables.references.FUND_CONTRIBUTIONS
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW
+import br.com.investlog.server.jooq.finances.tables.references.HOLDING_RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.REINVESTMENTS
-import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
@@ -20,6 +20,7 @@ import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.Record
 import org.jooq.impl.DSL
+import org.jooq.impl.SQLDataType
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Repository
@@ -127,10 +128,7 @@ class ReinvestmentRepository(private val dsl: DSLContext) {
 
     fun findAll(userId: Long, pageable: Pageable): PagedModel<ReinvestmentResponse> {
         val reinvestments = REINVESTMENTS.`as`("reinvestments")
-        val results = RESULTS.`as`("results")
-        val sourceStocks = STOCK_HOLDINGS.`as`("source_stocks")
-        val sourceCryptos = CRYPTO_HOLDINGS.`as`("source_cryptos")
-        val sourceFunds = FUND_HOLDINGS.`as`("source_funds")
+        val results = HOLDING_RESULTS.`as`("results")
         val sourceWallets = WALLETS.`as`("source_wallets")
         val destinationStocks = STOCK_HOLDINGS.`as`("destination_stocks")
         val destinationCryptos = CRYPTO_HOLDINGS.`as`("destination_cryptos")
@@ -138,15 +136,10 @@ class ReinvestmentRepository(private val dsl: DSLContext) {
         val destinationWallets = WALLETS.`as`("destination_wallets")
 
         val source = SideColumns(
-            holdingId = DSL.coalesce(sourceStocks.EXTERNAL_ID, sourceCryptos.EXTERNAL_ID, sourceFunds.EXTERNAL_ID)
-                .`as`("source_holding_id"),
-            kind = DSL.case_()
-                .`when`(results.STOCK_HOLDING_ID.isNotNull, WalletKind.STOCKS.literal)
-                .`when`(results.CRYPTO_HOLDING_ID.isNotNull, WalletKind.CRYPTO.literal)
-                .else_(WalletKind.FUNDS.literal)
-                .`as`("source_kind"),
-            name = DSL.coalesce(sourceStocks.NAME, sourceCryptos.NAME, sourceFunds.NAME).`as`("source_name"),
-            ticker = DSL.coalesce(sourceStocks.TICKER, sourceCryptos.TICKER).`as`("source_ticker"),
+            holdingId = results.HOLDING_EXTERNAL_ID.`as`("source_holding_id"),
+            kind = results.KIND.cast(SQLDataType.VARCHAR).`as`("source_kind"),
+            name = results.HOLDING_NAME.`as`("source_name"),
+            ticker = results.TICKER.`as`("source_ticker"),
             walletId = sourceWallets.EXTERNAL_ID.`as`("source_wallet_id"),
             walletName = sourceWallets.NAME.`as`("source_wallet_name"),
         )
@@ -169,7 +162,6 @@ class ReinvestmentRepository(private val dsl: DSLContext) {
             walletName = destinationWallets.NAME.`as`("destination_wallet_name"),
         )
 
-        val sourceWalletId = DSL.coalesce(sourceStocks.WALLET_ID, sourceCryptos.WALLET_ID, sourceFunds.WALLET_ID)
         val destinationWalletId = DSL.coalesce(
             destinationStocks.WALLET_ID,
             destinationCryptos.WALLET_ID,
@@ -178,10 +170,7 @@ class ReinvestmentRepository(private val dsl: DSLContext) {
 
         val joined = reinvestments
             .join(results).on(results.ID.eq(reinvestments.RESULT_ID))
-            .leftJoin(sourceStocks).on(sourceStocks.ID.eq(results.STOCK_HOLDING_ID))
-            .leftJoin(sourceCryptos).on(sourceCryptos.ID.eq(results.CRYPTO_HOLDING_ID))
-            .leftJoin(sourceFunds).on(sourceFunds.ID.eq(results.FUND_HOLDING_ID))
-            .join(sourceWallets).on(sourceWallets.ID.eq(sourceWalletId))
+            .join(sourceWallets).on(sourceWallets.ID.eq(results.WALLET_ID))
             .leftJoin(destinationStocks).on(destinationStocks.ID.eq(reinvestments.DESTINATION_STOCK_HOLDING_ID))
             .leftJoin(destinationCryptos).on(destinationCryptos.ID.eq(reinvestments.DESTINATION_CRYPTO_HOLDING_ID))
             .leftJoin(destinationFunds).on(destinationFunds.ID.eq(reinvestments.DESTINATION_FUND_HOLDING_ID))
@@ -211,7 +200,7 @@ class ReinvestmentRepository(private val dsl: DSLContext) {
             destination.walletName,
         )
             .from(joined)
-            .where(sourceWallets.USER_ID.eq(userId))
+            .where(results.USER_ID.eq(userId))
             .orderBy(reinvestments.REINVESTMENT_DATE.desc(), reinvestments.ID.desc())
             .limit(pageable.pageSize)
             .offset(pageable.offset.toInt())
@@ -234,7 +223,7 @@ class ReinvestmentRepository(private val dsl: DSLContext) {
         val total = dsl.fetchCount(
             dsl.select(DSL.one())
                 .from(joined)
-                .where(sourceWallets.USER_ID.eq(userId))
+                .where(results.USER_ID.eq(userId))
         )
 
         return pagedModelOf(content, pageable, total.toLong())
