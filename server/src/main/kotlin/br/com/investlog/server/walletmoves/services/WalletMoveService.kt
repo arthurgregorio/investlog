@@ -1,6 +1,7 @@
 package br.com.investlog.server.walletmoves.services
 
 import br.com.investlog.server.cash.services.CashService
+import br.com.investlog.server.cash.services.CashShortfall
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.shared.exceptions.InvalidWalletMoveException
@@ -19,7 +20,6 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 @Service
@@ -61,13 +61,17 @@ class WalletMoveService(
 
         val movedAt = LocalDate.now(MOVE_ZONE)
 
-        items.forEach { item -> moveHolding(origin, destination, item, movedAt) }
-
-        cashService.shortfallOf(origin.id)?.let { shortfall ->
-            throw InvalidWalletMoveException(
+        val alreadySpent = { shortfall: CashShortfall ->
+            InvalidWalletMoveException(
                 "O caixa dos resgates e proventos desse investimento já saiu da carteira de origem em " +
-                    "${shortfall.date.format(DATE_FORMAT)}. Exclua a transferência ou o saque antes de mover."
+                    "${shortfall.formattedDate}. Exclua a transferência ou o saque antes de mover."
             )
+        }
+
+        cashService.keepingCashCovered(listOf(destination.id)) {
+            cashService.keepingCashCovered(listOf(origin.id), alreadySpent) {
+                items.forEach { item -> moveHolding(origin, destination, item, movedAt) }
+            }
         }
     }
 
@@ -210,6 +214,5 @@ class WalletMoveService(
     companion object {
         private const val SCALE = 20
         private val MOVE_ZONE: ZoneId = ZoneId.of("America/Sao_Paulo")
-        private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     }
 }
