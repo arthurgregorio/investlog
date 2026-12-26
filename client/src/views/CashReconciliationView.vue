@@ -19,6 +19,7 @@ const initialCount = ref(0)
 const loading = ref(false)
 const loaded = ref(false)
 const registered = ref<string[]>([])
+const walletsAwaitingReload = ref(new Set<string>())
 
 const reconciledCount = computed(() => initialCount.value - reconciliations.value.length)
 
@@ -52,16 +53,27 @@ function deductRegistered(walletId: string, registeredAmount: number) {
   })
 }
 
-async function onInterrupted(walletId: string, descriptions: string[], registeredAmount: number) {
-  registered.value.push(...descriptions)
-  deductRegistered(walletId, registeredAmount)
+async function reloadWallet(walletId: string) {
   const [latest] = await Promise.allSettled([cashApi.findReconciliation(), walletsStore.refresh()])
   if (latest.status === 'rejected') return
+  walletsAwaitingReload.value.delete(walletId)
   const reloaded = latest.value.find((reconciliation) => reconciliation.walletId === walletId)
   reconciliations.value = reconciliations.value.map((current) => {
     if (current.walletId !== walletId) return current
     return reloaded ?? { ...current, cash: 0, sources: [], suggestion: null }
   })
+}
+
+async function onInterrupted(
+  walletId: string,
+  descriptions: string[],
+  registeredAmount: number,
+  unconfirmed: boolean,
+) {
+  registered.value.push(...descriptions)
+  deductRegistered(walletId, registeredAmount)
+  if (unconfirmed) walletsAwaitingReload.value.add(walletId)
+  await reloadWallet(walletId)
 }
 </script>
 
@@ -103,10 +115,12 @@ async function onInterrupted(walletId: string, descriptions: string[], registere
         v-for="reconciliation in reconciliations"
         :key="reconciliation.walletId"
         :reconciliation="reconciliation"
+        :awaiting-reload="walletsAwaitingReload.has(reconciliation.walletId)"
+        @reload="reloadWallet(reconciliation.walletId)"
         @registered="(descriptions) => onRegistered(reconciliation.walletId, descriptions)"
         @interrupted="
-          (descriptions, registeredAmount) =>
-            onInterrupted(reconciliation.walletId, descriptions, registeredAmount)
+          (descriptions, registeredAmount, unconfirmed) =>
+            onInterrupted(reconciliation.walletId, descriptions, registeredAmount, unconfirmed)
         "
       />
 

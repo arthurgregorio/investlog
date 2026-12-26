@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { isAxiosError } from 'axios'
 import EntityCard from '@/components/ui/EntityCard.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
@@ -35,11 +36,12 @@ const DESTINATIONS: { value: Destination; label: string }[] = [
 
 const BANK_NAME_MAX_LENGTH = 60
 
-const props = defineProps<{ reconciliation: CashReconciliation }>()
+const props = defineProps<{ reconciliation: CashReconciliation; awaitingReload?: boolean }>()
 
 const emit = defineEmits<{
   registered: [descriptions: string[]]
-  interrupted: [descriptions: string[], registeredAmount: number]
+  interrupted: [descriptions: string[], registeredAmount: number, unconfirmed: boolean]
+  reload: []
 }>()
 
 const walletsStore = useWalletsStore()
@@ -143,9 +145,8 @@ function removeLine(index: number) {
   lines.value.splice(index, 1)
 }
 
-async function register(line: ReconciliationLine): Promise<string | null> {
+async function register(line: ReconciliationLine, amount: number): Promise<string | null> {
   const { walletId, currency } = props.reconciliation
-  const amount = amountOf(line)
   if (line.destination === 'keep') return null
   const date = toIsoDate(line.date!)
   if (line.destination === 'bank') {
@@ -168,7 +169,7 @@ async function register(line: ReconciliationLine): Promise<string | null> {
 }
 
 async function submit() {
-  if (!valid.value) return
+  if (!valid.value || props.awaitingReload) return
   error.value = ''
   registeredCount.value = 0
   submitting.value = true
@@ -178,10 +179,11 @@ async function submit() {
   let registeredAmount = 0
   try {
     for (const line of [...lines.value]) {
-      const description = await register(line)
+      const amount = amountOf(line)
+      const description = await register(line, amount)
       if (!description) continue
       descriptions.push(`${walletName}: ${description}`)
-      registeredAmount += amountOf(line)
+      registeredAmount += amount
       lines.value = lines.value.filter((candidate) => candidate.key !== line.key)
     }
     await cashApi.markReconciled(props.reconciliation.walletId)
@@ -190,10 +192,15 @@ async function submit() {
     }
     emit('registered', descriptions)
   } catch (caughtError) {
-    error.value = problemDetailMessage(caughtError) ?? 'Não foi possível registrar a conciliação.'
+    const unconfirmed = isAxiosError(caughtError) && !caughtError.response
+    error.value =
+      problemDetailMessage(caughtError) ??
+      (unconfirmed
+        ? 'Não foi possível confirmar se o registro foi feito. Confira o caixa da carteira antes de tentar novamente.'
+        : 'Não foi possível registrar a conciliação.')
     registeredCount.value = descriptions.length
     if (lines.value.length === 0) lines.value = [newLine('keep')]
-    emit('interrupted', descriptions, registeredAmount)
+    emit('interrupted', descriptions, registeredAmount, unconfirmed)
   } finally {
     submitting.value = false
   }
@@ -279,6 +286,16 @@ async function submit() {
     <b-message v-if="error" type="is-danger" size="is-small" data-testid="reconciliation-error">
       {{ error }}
       <p v-if="registeredCount > 0">{{ registeredNotice }}</p>
+      <b-button
+        v-if="awaitingReload"
+        size="is-small"
+        icon-left="refresh"
+        class="mt-2"
+        data-testid="reconciliation-reload"
+        @click="emit('reload')"
+      >
+        Atualizar caixa
+      </b-button>
     </b-message>
 
     <div
@@ -400,7 +417,7 @@ async function submit() {
         <b-button
           type="is-success"
           icon-left="check"
-          :disabled="!valid"
+          :disabled="!valid || awaitingReload"
           :loading="submitting"
           data-testid="reconciliation-submit"
           @click="submit"

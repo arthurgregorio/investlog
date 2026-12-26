@@ -161,7 +161,7 @@ describe('CashReconciliationView', () => {
     vi.mocked(cashApi.findReconciliation).mockRejectedValue(new Error('network'))
     vi.mocked(cashApi.withdrawToBank)
       .mockResolvedValueOnce()
-      .mockRejectedValueOnce(new Error('network'))
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 500, data: {} } })
       .mockResolvedValue()
 
     await toBankLine(wrapper, 0, '600')
@@ -179,6 +179,43 @@ describe('CashReconciliationView', () => {
     expect(wrapper.get('[data-testid="reconciliation-registered"]').text()).toContain(
       'R$ 100,00 continuam em caixa',
     )
+  })
+
+  it('does not send an unanswered line again before the cash has been reloaded', async () => {
+    const { wrapper } = await mountView([
+      [{ ...reconciliationOf('wallet-1', 'Ações EUA'), cash: 1000 }],
+    ])
+    vi.mocked(cashApi.findReconciliation).mockRejectedValue(new Error('network'))
+    vi.mocked(cashApi.withdrawToBank)
+      .mockResolvedValueOnce()
+      .mockRejectedValueOnce({ isAxiosError: true })
+
+    await toBankLine(wrapper, 0, '600')
+    await wrapper.get('[data-testid="reconciliation-add-line"]').trigger('click')
+    await toBankLine(wrapper, 1, '300')
+    await wrapper.get('[data-testid="reconciliation-submit"]').trigger('click')
+    await flushPromises()
+
+    const error = () => wrapper.get('[data-testid="reconciliation-error"]').text()
+    const submitButton = () => wrapper.get('[data-testid="reconciliation-submit"]')
+    expect(error()).toContain('Não foi possível confirmar se o registro foi feito.')
+    expect(error()).not.toContain('Não foi possível registrar a conciliação.')
+    expect(submitButton().attributes('disabled')).toBeDefined()
+    await submitButton().trigger('click')
+    await wrapper.get('[data-testid="reconciliation-reload"]').trigger('click')
+    await flushPromises()
+    expect(submitButton().attributes('disabled')).toBeDefined()
+    expect(cashApi.withdrawToBank).toHaveBeenCalledTimes(2)
+
+    vi.mocked(cashApi.findReconciliation).mockResolvedValue([
+      { ...reconciliationOf('wallet-1', 'Ações EUA'), cash: 400 },
+    ])
+    await wrapper.get('[data-testid="reconciliation-reload"]').trigger('click')
+    await flushPromises()
+
+    expect(submitButton().attributes('disabled')).toBeUndefined()
+    expect(error()).toContain('Confira o caixa da carteira antes de tentar novamente.')
+    expect(wrapper.find('[data-testid="reconciliation-reload"]').exists()).toBe(false)
   })
 
   it('drops the card of a registered wallet even when the reload fails', async () => {

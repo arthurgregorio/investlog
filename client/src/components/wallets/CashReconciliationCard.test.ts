@@ -362,6 +362,26 @@ describe('CashReconciliationCard', () => {
     expect(wrapper.emitted('registered')).toBeUndefined()
   })
 
+  it('counts the amount that was sent when the line is edited while it is being registered', async () => {
+    let confirm!: () => void
+    vi.mocked(cashApi.withdrawToBank)
+      .mockReturnValueOnce(new Promise<void>((resolve) => (confirm = resolve)))
+      .mockRejectedValueOnce(new Error('refused'))
+    const wrapper = mountCard()
+    await fillTwoBankLines(wrapper)
+
+    await submit(wrapper)
+    await inputOf(wrapper, 'reconciliation-amount').setValue('100,00')
+    confirm()
+    await flushPromises()
+
+    expect(wrapper.emitted('interrupted')![0]).toEqual([
+      ['Ações EUA: US$ 600,00 sacados para o banco'],
+      600,
+      false,
+    ])
+  })
+
   async function fillTwoBankLines(wrapper: VueWrapper) {
     await chooseDestination(wrapper, 'Banco')
     await inputOf(wrapper, 'reconciliation-amount').setValue('600,00')
@@ -386,7 +406,7 @@ describe('CashReconciliationCard', () => {
       '1 destino já foi registrado',
     )
     expect(wrapper.emitted('interrupted')).toEqual([
-      [['Ações EUA: US$ 600,00 sacados para o banco'], 600],
+      [['Ações EUA: US$ 600,00 sacados para o banco'], 600, false],
     ])
     expect(wrapper.emitted('registered')).toBeUndefined()
 
