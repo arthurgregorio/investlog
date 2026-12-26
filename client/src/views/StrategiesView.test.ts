@@ -4,6 +4,7 @@ import { createTestingPinia } from '@pinia/testing'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import StrategiesView from './StrategiesView.vue'
 import { strategiesApi } from '@/api/strategies'
+import { useGoalsStore } from '@/stores/goals'
 import { useStrategiesStore } from '@/stores/strategies'
 import {
   classHolding,
@@ -62,6 +63,36 @@ afterEach(() => {
 })
 
 describe('StrategiesView', () => {
+  it('opens the goal tab asked for in the address, only the first time', async () => {
+    const other = strategy({ id: 'strategy-short', name: 'Curto prazo' })
+    const wrapper = await mountView([strategy(), other, defaultStrategy()], {
+      strategy: 'strategy-long',
+      tab: 'goal',
+    })
+
+    expect(wrapper.find('.tabs li.is-active').text()).toBe('Objetivo')
+    expect(useGoalsStore().load).toHaveBeenCalledWith('strategy-long')
+    expect(wrapper.find('[data-testid="kpi-largest-drift"]').exists()).toBe(false)
+
+    await railOption(wrapper, 'strategy-short').trigger('change')
+    await flushPromises()
+    await railOption(wrapper, 'strategy-long').trigger('change')
+    await flushPromises()
+
+    expect(wrapper.find('.tabs li.is-active').text()).toBe('Alocação')
+  })
+
+  it('has no goal tab to open on the default strategy', async () => {
+    const wrapper = await mountView([strategy(), defaultStrategy()], {
+      strategy: defaultStrategy().id,
+      tab: 'goal',
+    })
+
+    expect(wrapper.find('.tabs li.is-active').text()).toContain('Classes e metas')
+    expect(wrapper.find('.tabs li.is-disabled [title="Sem objetivo"]').exists()).toBe(true)
+    expect(useGoalsStore().load).not.toHaveBeenCalled()
+  })
+
   it('opens on the first strategy with its allocation, KPIs and Não definida notice', async () => {
     const wrapper = await mountView()
 
