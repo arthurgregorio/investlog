@@ -103,6 +103,17 @@ class LoginAttemptLimiterTest {
     }
 
     @Test
+    fun `clearing an account clears its keys whatever the case the e-mail was typed or stored in`() {
+        val limiter = limiterWith(maxAttemptsBeforeLockout = 1, baseLockoutDuration = Duration.ofMinutes(1))
+        val attemptKey = AttemptKeys.of(" Someone@Example.com", "203.0.113.1")
+        limiter.recordFailure(attemptKey)
+
+        limiter.clearAllFor("SomeOne@example.com")
+
+        limiter.checkNotLocked(attemptKey)
+    }
+
+    @Test
     fun `tracks accounts independently`() {
         val limiter = limiterWith(maxAttemptsBeforeLockout = 2, baseLockoutDuration = Duration.ofMinutes(1))
 
