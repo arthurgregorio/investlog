@@ -1,13 +1,14 @@
 package br.com.investlog.server.wallets.repositories
 
+import br.com.investlog.server.jooq.finances.enums.HoldingStatus
+import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_CASH
-import br.com.investlog.server.jooq.finances.tables.references.WALLET_TOTALS
 import br.com.investlog.server.shared.utils.pagedModelOf
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
+import org.jooq.Condition
 import org.jooq.DSLContext
-import org.jooq.Record
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
@@ -20,12 +21,7 @@ import java.util.UUID
 class WalletRepository(private val dsl: DSLContext) {
 
     fun findAll(userId: Long, pageable: Pageable): PagedModel<WalletResponse> {
-        val content = selectWallets()
-            .where(WALLETS.USER_ID.eq(userId))
-            .orderBy(WALLETS.CREATED_AT.desc())
-            .limit(pageable.pageSize)
-            .offset(pageable.offset.toInt())
-            .fetch { record -> record.toResponse() }
+        val content = findWallets(WALLETS.USER_ID.eq(userId), pageable.pageSize, pageable.offset.toInt())
 
         val total = dsl.fetchCount(dsl.selectFrom(WALLETS).where(WALLETS.USER_ID.eq(userId)))
 
@@ -41,16 +37,11 @@ class WalletRepository(private val dsl: DSLContext) {
             .returning()
             .fetchSingle()
 
-        return selectWallets()
-            .where(WALLETS.ID.eq(wallet.id))
-            .fetchSingle { record -> record.toResponse() }
+        return findWallets(WALLETS.ID.eq(wallet.id)).single()
     }
 
     fun findByExternalId(userId: Long, externalId: UUID): WalletResponse? =
-        selectWallets()
-            .where(WALLETS.USER_ID.eq(userId))
-            .and(WALLETS.EXTERNAL_ID.eq(externalId))
-            .fetchOne { record -> record.toResponse() }
+        findWallets(WALLETS.USER_ID.eq(userId).and(WALLETS.EXTERNAL_ID.eq(externalId))).singleOrNull()
 
     fun findInternalId(userId: Long, externalId: UUID): Long? =
         dsl.select(WALLETS.ID)
@@ -68,9 +59,7 @@ class WalletRepository(private val dsl: DSLContext) {
             .returning(WALLETS.ID)
             .fetchOne() ?: return null
 
-        return selectWallets()
-            .where(WALLETS.ID.eq(updated.id))
-            .fetchSingle { record -> record.toResponse() }
+        return findWallets(WALLETS.ID.eq(updated.id)).single()
     }
 
     fun deleteByExternalId(userId: Long, externalId: UUID): Int =
@@ -79,40 +68,75 @@ class WalletRepository(private val dsl: DSLContext) {
             .and(WALLETS.EXTERNAL_ID.eq(externalId))
             .execute()
 
-    private fun selectWallets() =
-        dsl.select(
-            WALLETS.EXTERNAL_ID, WALLETS.NAME, WALLETS.KIND, WALLETS.CURRENCY, WALLETS.CREATED_AT,
-            HOLDING_COUNT, TOTAL_INVESTED,
-            WALLET_TOTALS.CURRENT_VALUE, WALLET_TOTALS.GAIN, WALLET_TOTALS.GAIN_PCT,
-            WALLETS.CASH_RECONCILED, CASH,
+    private fun findWallets(condition: Condition, limit: Int = 1, offset: Int = 0): List<WalletResponse> {
+        val page = dsl.select(
+            WALLETS.ID, WALLETS.EXTERNAL_ID, WALLETS.NAME, WALLETS.KIND, WALLETS.CURRENCY, WALLETS.CREATED_AT,
+            WALLETS.CASH_RECONCILED,
         )
             .from(WALLETS)
-            .leftJoin(WALLET_TOTALS).on(WALLET_TOTALS.WALLET_ID.eq(WALLETS.ID))
-            .leftJoin(WALLET_CASH).on(WALLET_CASH.WALLET_ID.eq(WALLETS.ID))
+            .where(condition)
+            .orderBy(WALLETS.CREATED_AT.desc())
+            .limit(limit)
+            .offset(offset)
+            .asTable("page")
+        val pageWalletId = page.field(WALLETS.ID)!!
 
-    private fun Record.toResponse(): WalletResponse {
-        val cash = get(CASH)!!
-        val positionsValue = get(WALLET_TOTALS.CURRENT_VALUE)
+        val holdings = HOLDINGS_OVERVIEW.`as`("holdings")
+        val holdingCount = DSL.count().`as`("holding_count")
+        val totalInvested = DSL.coalesce(DSL.sum(holdings.COST_BASIS), BigDecimal.ZERO).`as`("total_invested")
+        val positionsValue = DSL.sum(holdings.CURRENT_VALUE).`as`("current_value")
+        val totals = DSL.lateral(
+            DSL.select(holdingCount, totalInvested, positionsValue)
+                .from(holdings)
+                .where(holdings.WALLET_ID.eq(pageWalletId))
+                .and(holdings.STATUS.eq(HoldingStatus.ACTIVE))
+        ).`as`("totals")
+        val walletCash = DSL.lateral(
+            DSL.select(WALLET_CASH.CASH)
+                .from(WALLET_CASH)
+                .where(WALLET_CASH.WALLET_ID.eq(pageWalletId))
+        ).`as`("cash")
 
-        return WalletResponse(
-            id = get(WALLETS.EXTERNAL_ID)!!,
-            name = get(WALLETS.NAME)!!,
-            kind = WalletKind.fromText(get(WALLETS.KIND)!!.literal),
-            currency = get(WALLETS.CURRENCY)!!,
-            holdingCount = get(HOLDING_COUNT)!!.toInt(),
-            totalInvested = get(TOTAL_INVESTED)!!,
-            currentValue = if (cash.signum() == 0) positionsValue else (positionsValue ?: BigDecimal.ZERO) + cash,
-            gain = get(WALLET_TOTALS.GAIN),
-            gainPct = get(WALLET_TOTALS.GAIN_PCT),
-            cash = cash,
-            cashReconciled = get(WALLETS.CASH_RECONCILED)!!,
-            createdAt = get(WALLETS.CREATED_AT)!!,
+        val invested = totals.field(totalInvested)!!
+        val value = totals.field(positionsValue)!!
+        val gain = value.minus(invested).`as`("gain")
+        val gainPercentage = DSL.`when`(
+            invested.ne(BigDecimal.ZERO),
+            DSL.round(value.minus(invested).div(invested), PERCENTAGE_SCALE).mul(BigDecimal("100")),
+        ).`as`("gain_pct")
+        val cash = DSL.coalesce(walletCash.field(WALLET_CASH.CASH)!!, BigDecimal.ZERO).`as`("cash")
+
+        return dsl.select(
+            page.field(WALLETS.EXTERNAL_ID), page.field(WALLETS.NAME), page.field(WALLETS.KIND),
+            page.field(WALLETS.CURRENCY), page.field(WALLETS.CREATED_AT), page.field(WALLETS.CASH_RECONCILED),
+            totals.field(holdingCount), invested, value, gain, gainPercentage, cash,
         )
+            .from(page)
+            .leftJoin(totals).on(DSL.trueCondition())
+            .leftJoin(walletCash).on(DSL.trueCondition())
+            .orderBy(page.field(WALLETS.CREATED_AT)!!.desc())
+            .fetch { record ->
+                val walletCashBalance = record.get(cash)!!
+                val valueOfPositions = record.get(value)
+
+                WalletResponse(
+                    id = record.get(page.field(WALLETS.EXTERNAL_ID)!!)!!,
+                    name = record.get(page.field(WALLETS.NAME)!!)!!,
+                    kind = WalletKind.fromText(record.get(page.field(WALLETS.KIND)!!)!!.literal),
+                    currency = record.get(page.field(WALLETS.CURRENCY)!!)!!,
+                    holdingCount = record.get(totals.field(holdingCount)!!)!!,
+                    totalInvested = record.get(invested)!!,
+                    currentValue = if (walletCashBalance.signum() == 0) valueOfPositions else (valueOfPositions ?: BigDecimal.ZERO) + walletCashBalance,
+                    gain = record.get(gain),
+                    gainPct = record.get(gainPercentage),
+                    cash = walletCashBalance,
+                    cashReconciled = record.get(page.field(WALLETS.CASH_RECONCILED)!!)!!,
+                    createdAt = record.get(page.field(WALLETS.CREATED_AT)!!)!!,
+                )
+            }
     }
 
     private companion object {
-        val HOLDING_COUNT = DSL.coalesce(WALLET_TOTALS.HOLDING_COUNT, 0L).`as`("holding_count")
-        val TOTAL_INVESTED = DSL.coalesce(WALLET_TOTALS.TOTAL_INVESTED, BigDecimal.ZERO).`as`("total_invested")
-        val CASH = DSL.coalesce(WALLET_CASH.CASH, BigDecimal.ZERO).`as`("cash")
+        const val PERCENTAGE_SCALE = 10
     }
 }
