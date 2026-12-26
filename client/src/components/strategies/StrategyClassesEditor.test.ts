@@ -34,7 +34,7 @@ function mountEditor(subject: Strategy = strategy(), expandedClassId: string | n
   return activeWrapper
 }
 
-async function mountWithRealStore() {
+async function mountWithRealStore(errorHandler?: () => void) {
   const pinia = createTestingPinia({ stubActions: false })
   vi.mocked(strategiesApi.findAll).mockImplementation(async () => [strategy()])
   const store = useStrategiesStore()
@@ -46,7 +46,10 @@ async function mountWithRealStore() {
         expandedClassId: null,
       }),
   )
-  activeWrapper = mount(Host, { global: { plugins: [pinia] }, attachTo: document.body })
+  activeWrapper = mount(Host, {
+    global: { plugins: [pinia], config: { errorHandler } },
+    attachTo: document.body,
+  })
   return { wrapper: activeWrapper, store }
 }
 
@@ -218,8 +221,7 @@ describe('StrategyClassesEditor', () => {
     vi.mocked(strategiesApi.rename).mockResolvedValue(strategy({ name: 'Longo prazo 2' }))
     vi.mocked(strategiesApi.replaceClasses).mockRejectedValue(new Error('refused'))
     const onError = vi.fn()
-    const { wrapper } = await mountWithRealStore()
-    wrapper.vm.$.appContext.config.errorHandler = onError
+    const { wrapper } = await mountWithRealStore(onError)
 
     await wrapper.find('input[data-testid="strategy-name"]').setValue('Longo prazo 2')
     await wrapper.findAll('input[data-testid="class-name"]')[0].setValue('Ações do Brasil')
