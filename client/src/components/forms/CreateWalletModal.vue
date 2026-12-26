@@ -6,6 +6,7 @@ import { walletsApi } from '@/api/wallets'
 import { useWalletsStore } from '@/stores/wallets'
 import { useRatesStore } from '@/stores/rates'
 import type { WalletKind } from '@/types'
+import type { MdiIconName } from '@/components/ui/mdiIcons'
 
 const props = defineProps<{ initialType?: WalletKind }>()
 const emit = defineEmits<{ close: []; created: [id: string, kind: WalletKind] }>()
@@ -20,7 +21,7 @@ const currency = ref(ratesStore.baseCurrency || 'BRL')
 const submitting = ref(false)
 const valid = computed(() => name.value.trim().length > 0)
 
-const KIND_OPTS: { value: WalletKind; label: string; icon: string }[] = [
+const KIND_OPTS: { value: WalletKind; label: string; icon: MdiIconName }[] = [
   { value: 'STOCKS', label: 'Ações', icon: 'trending-up' },
   { value: 'CRYPTO', label: 'Cripto', icon: 'bitcoin' },
   { value: 'FUNDS', label: 'Fundos', icon: 'office-building-outline' },

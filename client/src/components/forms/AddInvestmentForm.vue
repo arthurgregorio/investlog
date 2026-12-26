@@ -9,6 +9,7 @@ import { fmt } from '@/composables/useFormat'
 import { MATURITY_YEARS_RANGE } from '@/utils/maturity'
 import type { AddInvestmentForm } from '@/composables/useAddInvestmentForm'
 import type { WalletKind } from '@/types'
+import type { MdiIconName } from '@/components/ui/mdiIcons'
 
 const props = defineProps<{ form: AddInvestmentForm }>()
 const emit = defineEmits<{ 'create-wallet': [WalletKind] }>()
@@ -16,7 +17,7 @@ const emit = defineEmits<{ 'create-wallet': [WalletKind] }>()
 const typesListStore = useTypesListStore()
 const strategiesStore = useStrategiesStore()
 
-const KIND_OPTS: { value: WalletKind; label: string; icon: string }[] = [
+const KIND_OPTS: { value: WalletKind; label: string; icon: MdiIconName }[] = [
   { value: 'STOCKS', label: 'Ações', icon: 'trending-up' },
   { value: 'CRYPTO', label: 'Cripto', icon: 'bitcoin' },
   { value: 'FUNDS', label: 'Fundos', icon: 'office-building-outline' },

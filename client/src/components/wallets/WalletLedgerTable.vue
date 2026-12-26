@@ -10,10 +10,11 @@ import { useWalletDetailStore } from '@/stores/walletDetail'
 import { useWalletLedgerStore } from '@/stores/walletLedger'
 import { useWalletsStore } from '@/stores/wallets'
 import type { WalletLedgerEntry, WalletLedgerEventType } from '@/types'
+import type { MdiIconName } from '@/components/ui/mdiIcons'
 
 interface EventTypeMeta {
   label: string
-  icon: string
+  icon: MdiIconName
   tone: 'is-in' | 'is-out'
 }
 
