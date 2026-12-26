@@ -183,6 +183,7 @@ async function submit() {
           <template #label>
             <FieldLabel
               text="Vencimento (opcional)"
+              position="is-bottom"
               tip="Sem vencimento, o fundo não mostra data nem entra no lembrete por e-mail."
             />
           </template>
