@@ -19,103 +19,113 @@ import org.springframework.http.HttpRequest as SpringHttpRequest
 class RestClientTestConfiguration {
 
     @Bean
-    fun adminSessionRestTestClientBuilderCustomizer(): RestTestClientBuilderCustomizer =
-        RestTestClientBuilderCustomizer { builder -> builder.requestInterceptor(AdminSessionCookieInterceptor()) }
+    fun adminSessionCookieInterceptor(): AdminSessionCookieInterceptor = AdminSessionCookieInterceptor()
 
-    private class AdminSessionCookieInterceptor : ClientHttpRequestInterceptor {
+    @Bean
+    fun adminSessionRestTestClientBuilderCustomizer(
+        interceptor: AdminSessionCookieInterceptor,
+    ): RestTestClientBuilderCustomizer =
+        RestTestClientBuilderCustomizer { builder -> builder.requestInterceptor(interceptor) }
+}
 
-        @Volatile
-        private var adminSessionCookie: String? = null
+class AdminSessionCookieInterceptor : ClientHttpRequestInterceptor {
 
-        override fun intercept(
-            request: SpringHttpRequest,
-            body: ByteArray,
-            execution: ClientHttpRequestExecution,
-        ): ClientHttpResponse {
+    @Volatile
+    var adminSessionCookie: String? = null
+        private set
 
-            val isAuthEndpoint = request.method == HttpMethod.POST &&
-                (request.uri.path.endsWith(LOGIN_PATH) || request.uri.path.endsWith(ENROLL_PATH) ||
-                    request.uri.path.endsWith(VERIFY_PATH) || request.uri.path.endsWith(REGISTER_PATH) ||
-                    request.uri.path.endsWith(GOOGLE_LINK_PATH))
+    fun forgetSession() {
+        adminSessionCookie = null
+    }
 
-            if (!isAuthEndpoint && request.headers.getFirst(HttpHeaders.COOKIE) == null) {
-                request.headers.set(HttpHeaders.COOKIE, adminSessionCookieFor(request.uri))
-            }
-            return execution.execute(request, body)
+    override fun intercept(
+        request: SpringHttpRequest,
+        body: ByteArray,
+        execution: ClientHttpRequestExecution,
+    ): ClientHttpResponse {
+
+        val isAuthEndpoint = request.method == HttpMethod.POST &&
+            (request.uri.path.endsWith(LOGIN_PATH) || request.uri.path.endsWith(ENROLL_PATH) ||
+                request.uri.path.endsWith(VERIFY_PATH) || request.uri.path.endsWith(REGISTER_PATH) ||
+                request.uri.path.endsWith(GOOGLE_LINK_PATH))
+
+        if (!isAuthEndpoint && request.headers.getFirst(HttpHeaders.COOKIE) == null) {
+            request.headers.set(HttpHeaders.COOKIE, adminSessionCookieFor(request.uri))
+        }
+        return execution.execute(request, body)
+    }
+
+    private fun adminSessionCookieFor(requestUri: URI): String =
+        adminSessionCookie ?: synchronized(this) {
+            adminSessionCookie ?: loginAsAdmin(requestUri).also { adminSessionCookie = it }
         }
 
-        private fun adminSessionCookieFor(requestUri: URI): String =
-            adminSessionCookie ?: synchronized(this) {
-                adminSessionCookie ?: loginAsAdmin(requestUri).also { adminSessionCookie = it }
-            }
+    private fun loginAsAdmin(requestUri: URI): String {
+        val httpClient = HttpClient.newHttpClient()
 
-        private fun loginAsAdmin(requestUri: URI): String {
-            val httpClient = HttpClient.newHttpClient()
+        val loginResponse = postJson(httpClient, requestUri, LOGIN_PATH, ADMIN_CREDENTIALS_JSON)
 
-            val loginResponse = postJson(httpClient, requestUri, LOGIN_PATH, ADMIN_CREDENTIALS_JSON)
-
-            if (loginResponse.statusCode() == 200) {
-                return loginResponse.setCookie()
-            }
-
-            check(loginResponse.statusCode() == 202) {
-                "Admin login failed with status ${loginResponse.statusCode()} while authenticating the shared test RestTestClient"
-            }
-
-            val enrollResponse = postJson(httpClient, requestUri, ENROLL_PATH, ADMIN_CREDENTIALS_JSON)
-            check(enrollResponse.statusCode() == 200) {
-                "Admin TOTP enrollment failed with status ${enrollResponse.statusCode()}"
-            }
-
-            val secret = extractJsonField(enrollResponse.body(), "secretKey")
-            val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-            val verifyResponse = postJson(
-                httpClient,
-                requestUri,
-                VERIFY_PATH,
-                """{"email":"admin@admin.com","password":"admin","code":"$code"}""",
-            )
-            check(verifyResponse.statusCode() == 200) {
-                "Admin TOTP verification failed with status ${verifyResponse.statusCode()}"
-            }
-
-            return verifyResponse.setCookie()
+        if (loginResponse.statusCode() == 200) {
+            return loginResponse.setCookie()
         }
 
-        private fun postJson(
-            httpClient: HttpClient,
-            requestUri: URI,
-            path: String,
-            jsonBody: String
-        ): HttpResponse<String> {
-
-            val targetUri = URI(requestUri.scheme, null, requestUri.host, requestUri.port, path, null, null)
-            val httpRequest = HttpRequest.newBuilder(targetUri)
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-                .build()
-
-            return httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString())
+        check(loginResponse.statusCode() == 202) {
+            "Admin login failed with status ${loginResponse.statusCode()} while authenticating the shared test RestTestClient"
         }
 
-        private fun HttpResponse<String>.setCookie(): String = headers().firstValue("Set-Cookie")
-            .orElseThrow { IllegalStateException("Expected a session cookie in the response from ${uri()}") }
-            .substringBefore(";")
-
-        private fun extractJsonField(json: String, field: String): String {
-            val regex = """"$field"\s*:\s*"([^"]+)"""".toRegex()
-            return regex.find(json)?.groupValues?.get(1)
-                ?: error("Field \"$field\" not found in response body: $json")
+        val enrollResponse = postJson(httpClient, requestUri, ENROLL_PATH, ADMIN_CREDENTIALS_JSON)
+        check(enrollResponse.statusCode() == 200) {
+            "Admin TOTP enrollment failed with status ${enrollResponse.statusCode()}"
         }
 
-        companion object {
-            private const val LOGIN_PATH = "/private/v1/auth/login"
-            private const val ENROLL_PATH = "/private/v1/auth/totp/enroll"
-            private const val VERIFY_PATH = "/private/v1/auth/totp/verify"
-            private const val REGISTER_PATH = "/private/v1/auth/register"
-            private const val GOOGLE_LINK_PATH = "/private/v1/auth/google/link"
-            private const val ADMIN_CREDENTIALS_JSON = """{"email":"admin@admin.com","password":"admin"}"""
+        val secret = extractJsonField(enrollResponse.body(), "secretKey")
+        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
+
+        val verifyResponse = postJson(
+            httpClient,
+            requestUri,
+            VERIFY_PATH,
+            """{"email":"admin@admin.com","password":"admin","code":"$code"}""",
+        )
+        check(verifyResponse.statusCode() == 200) {
+            "Admin TOTP verification failed with status ${verifyResponse.statusCode()}"
         }
+
+        return verifyResponse.setCookie()
+    }
+
+    private fun postJson(
+        httpClient: HttpClient,
+        requestUri: URI,
+        path: String,
+        jsonBody: String
+    ): HttpResponse<String> {
+
+        val targetUri = URI(requestUri.scheme, null, requestUri.host, requestUri.port, path, null, null)
+        val httpRequest = HttpRequest.newBuilder(targetUri)
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+            .build()
+
+        return httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString())
+    }
+
+    private fun HttpResponse<String>.setCookie(): String = headers().firstValue("Set-Cookie")
+        .orElseThrow { IllegalStateException("Expected a session cookie in the response from ${uri()}") }
+        .substringBefore(";")
+
+    private fun extractJsonField(json: String, field: String): String {
+        val regex = """"$field"\s*:\s*"([^"]+)"""".toRegex()
+        return regex.find(json)?.groupValues?.get(1)
+            ?: error("Field \"$field\" not found in response body: $json")
+    }
+
+    companion object {
+        private const val LOGIN_PATH = "/private/v1/auth/login"
+        private const val ENROLL_PATH = "/private/v1/auth/totp/enroll"
+        private const val VERIFY_PATH = "/private/v1/auth/totp/verify"
+        private const val REGISTER_PATH = "/private/v1/auth/register"
+        private const val GOOGLE_LINK_PATH = "/private/v1/auth/google/link"
+        private const val ADMIN_CREDENTIALS_JSON = """{"email":"admin@admin.com","password":"admin"}"""
     }
 }

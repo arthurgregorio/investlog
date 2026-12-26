@@ -3,12 +3,18 @@
 - JUnit 5 (`useJUnitPlatform()`, `maxParallelForks = 4`) + `kotlin-test-junit5`. Forks are capped
   (rather than using all available processors) to avoid Docker/Testcontainers connection-pool
   contention when many forks start a Postgres container at once.
-- `TestcontainersConfiguration` (`src/test/.../TestcontainersConfiguration.kt`) registers a
-  Postgres `@ServiceConnection` testcontainer; `BaseIntegrationTest` imports it for
-  `@SpringBootTest` and carries `@DirtiesContext(classMode = AFTER_CLASS)` so
-  each test class gets its own fresh container/schema — controller test classes assert exact row
-  counts assuming a clean table at class start, and the Spring test-context cache would otherwise
-  share one container/database across classes with identical `@SpringBootTest` config.
+- `TestcontainersConfiguration` (`src/test/.../TestcontainersConfiguration.kt`) starts one Postgres
+  container per test JVM and hands it to every context as `SharedPostgresConnectionDetails`, so
+  Spring caches contexts across classes (`spring.test.context.cache.maxSize` in
+  `src/test/resources/spring.properties`). Don't declare the container as a bean: a closing
+  context would stop it for every other one.
+- `SharedStateResetTestExecutionListener` (registered in `META-INF/spring.factories`) runs before
+  each test class, nested ones included, so controller tests can assert exact row counts. It puts
+  every table and sequence back to what the migrations and `AdminBootstrapRunner` left
+  (`DatabaseBaseline`), then clears every `ConcurrentMap` held by an application bean (attempt
+  limiters, `GoogleLinkTokenStore`), the Spring caches, any `MutableClock` bean, the admin session
+  cookie, and reloads the configuration cache. State kept any other way needs adding to
+  `SharedStateReset`. Don't add `@DirtiesContext`.
 - `RestClientTestConfiguration` / `AdminSessionCookieInterceptor`
   (`src/test/.../AdminSessionCookieInterceptor.kt`, imported by `BaseIntegrationTest` alongside
   `TestcontainersConfiguration`) auto-authenticates every `RestTestClient` request as the seeded
