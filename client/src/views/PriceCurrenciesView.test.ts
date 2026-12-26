@@ -355,3 +355,16 @@ describe('PriceCurrenciesView configuration load failure', () => {
     expect(configurationsStore.load).toHaveBeenCalledOnce()
   })
 })
+
+describe('PriceCurrenciesView failed save', () => {
+  it('puts a toggle that could not be saved back to the saved position', async () => {
+    const { wrapper, configurationsStore } = await mountView()
+    vi.mocked(configurationsStore.updateConfiguration).mockRejectedValue(new Error('500'))
+    const toggle = () => wrapper.get<HTMLInputElement>('.switch input[type="checkbox"]')
+
+    await toggle().setValue(true)
+    await flushPromises()
+
+    expect(toggle().element.checked).toBe(false)
+  })
+})
