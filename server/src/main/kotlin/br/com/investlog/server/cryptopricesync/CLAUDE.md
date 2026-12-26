@@ -27,7 +27,9 @@ fallback as `stockpricesync`. The two CoinGecko calls are shared by every tenant
 isolates its inputs: tickers and wallet currencies that do not match `^[A-Za-z0-9]{1,20}$` and
 `^[A-Za-z]{3,5}$` are dropped and logged before any call, and when CoinGecko answers a batch with
 400/404/414/422 the service retries one ticker (resolve) or one currency (prices) at a time and
-skips only the one that fails, while a 5xx, 429 or network error still skips the run. The wallet
+skips only the one that fails, while a 5xx, 429 or network error still skips the run. A run where no
+resolve or no price request succeeded is logged once as failed and `syncPrices()` returns `false`, so
+the scheduler logs no completion; the manual trigger still answers 204. The wallet
 `currency` and the crypto `ticker` carry the same patterns plus `@Size` at the API boundary
 (`WalletCreateRequest`, `CryptoHoldingCreateRequest`, `CryptoHoldingUpdateRequest`).
 `CoinGeckoClient` lives in `cryptopricesync/http` (not `shared/`,

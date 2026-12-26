@@ -1,6 +1,7 @@
 package br.com.investlog.server.cryptopricesync
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.config.core.CachingConfiguration
 import br.com.investlog.server.configurations.services.ConfigurationService
 import br.com.investlog.server.cryptopricesync.repositories.CryptoPriceSyncRepository
 import br.com.investlog.server.cryptopricesync.scheduler.CryptoPriceSyncScheduler
@@ -10,6 +11,8 @@ import br.com.investlog.server.shared.http.coingecko.CoinGeckoClient
 import br.com.investlog.server.shared.http.coingecko.CoinGeckoMarketEntry
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import com.github.tomakehurst.wiremock.WireMockServer
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder
+import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.get
 import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.okJson
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
+import org.springframework.cache.CacheManager
 import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
@@ -54,6 +58,9 @@ class CryptoPriceSyncSchedulerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var transactionTemplate: TransactionTemplate
+
+    @Autowired
+    lateinit var cacheManager: CacheManager
 
     lateinit var walletId: UUID
 
@@ -88,6 +95,7 @@ class CryptoPriceSyncSchedulerTest : BaseIntegrationTest() {
     @BeforeEach
     fun resetWireMock() {
         wireMockServer.resetAll()
+        cacheManager.getCache(CachingConfiguration.CRYPTO_TICKER_RESOLUTION_CACHE)!!.clear()
     }
 
     @AfterAll
@@ -166,7 +174,48 @@ class CryptoPriceSyncSchedulerTest : BaseIntegrationTest() {
         assertFalse("Crypto price sync run completed" in output.out)
     }
 
+    @Test
+    fun `a run whose ticker request gets a server error is reported as failed once`(output: CapturedOutput) {
+        assertReportedAsFailedOnce(output, markets = aResponse().withStatus(500), prices = okJson(GUARD_PRICE))
+    }
+
+    @Test
+    fun `a run whose ticker request times out is reported as failed once`(output: CapturedOutput) {
+        assertReportedAsFailedOnce(output, markets = okJson(GUARD_MARKET).withFixedDelay(DELAY_MILLISECONDS), prices = okJson(GUARD_PRICE))
+    }
+
+    @Test
+    fun `a run whose price request gets a server error is reported as failed once`(output: CapturedOutput) {
+        assertReportedAsFailedOnce(output, markets = okJson(GUARD_MARKET), prices = aResponse().withStatus(500))
+    }
+
+    @Test
+    fun `a run whose price request times out is reported as failed once`(output: CapturedOutput) {
+        assertReportedAsFailedOnce(output, markets = okJson(GUARD_MARKET), prices = okJson(GUARD_PRICE).withFixedDelay(DELAY_MILLISECONDS))
+    }
+
+    private fun assertReportedAsFailedOnce(
+        output: CapturedOutput,
+        markets: ResponseDefinitionBuilder,
+        prices: ResponseDefinitionBuilder,
+    ) {
+        setSyncEnabled(true)
+        val priceBefore = currentPrice()
+        wireMockServer.stubFor(get(urlPathEqualTo("/coins/markets")).willReturn(markets))
+        wireMockServer.stubFor(get(urlPathEqualTo("/simple/price")).willReturn(prices))
+
+        cryptoPriceSyncScheduler.syncPrices()
+
+        assertEquals(0, priceBefore.compareTo(currentPrice()))
+        assertEquals(1, output.out.split("Crypto price sync run failed").size - 1)
+        assertFalse("Crypto price sync run completed" in output.out)
+        assertFalse("Crypto price sync completed" in output.out)
+    }
+
     companion object {
+        private const val DELAY_MILLISECONDS = 1500
+        private const val GUARD_MARKET = """[{"id":"guard-coin","symbol":"guard"}]"""
+        private const val GUARD_PRICE = """{"guard-coin":{"brl":99.99}}"""
         private val wireMockServer = WireMockServer(wireMockConfig().dynamicPort())
 
         @JvmStatic
@@ -174,6 +223,7 @@ class CryptoPriceSyncSchedulerTest : BaseIntegrationTest() {
         fun properties(registry: DynamicPropertyRegistry) {
             wireMockServer.start()
             registry.add("investlog.coingecko.base-url") { "http://localhost:${wireMockServer.port()}" }
+            registry.add("investlog.coingecko.read-timeout") { "500ms" }
         }
     }
 }
