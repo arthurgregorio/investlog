@@ -165,17 +165,17 @@ withDefaults(
 }
 
 @media (width <= 680px) {
-  .is-detailed .legend-row.has-maturity {
+  .is-detailed .legend-row {
     grid-template-columns: 12px minmax(0, 1fr) 64px 110px;
     row-gap: 4px;
     padding-block: 6px;
   }
 
-  .is-detailed .has-maturity .legend-label {
+  .is-detailed .legend-label {
     grid-column: 2 / -1;
   }
 
-  .is-detailed .has-maturity .progress {
+  .is-detailed .progress {
     grid-column: 2;
   }
 }

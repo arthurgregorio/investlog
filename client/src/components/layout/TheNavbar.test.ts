@@ -166,6 +166,18 @@ describe('TheNavbar', () => {
       expect(useCurrencyStore().setDisplayCurrency).toHaveBeenCalledWith('BRL')
     })
 
+    it('cycles the currency from the user menu, where phones have no chip', async () => {
+      useCurrencyStore().displayCurrency = 'BRL'
+      await mountNavbar()
+
+      const item = dropdownItem('Moeda de exibição')
+      expect(item.textContent).toContain('BRL')
+      item.click()
+      await flushPromises()
+
+      expect(useCurrencyStore().setDisplayCurrency).toHaveBeenCalledWith('USD')
+    })
+
     it('falls back to BRL and USD when no rates are loaded', async () => {
       useCurrencyStore().displayCurrency = 'BRL'
       const wrapper = await mountNavbar()

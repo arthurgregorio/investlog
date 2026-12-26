@@ -117,5 +117,6 @@ function formatAxis(value: number) {
   font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 </style>

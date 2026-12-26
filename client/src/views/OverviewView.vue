@@ -74,7 +74,7 @@ function gotoType(kind: WalletKind) {
 
         <div class="fixed-grid has-3-cols has-1-cols-mobile">
           <div class="grid">
-            <div class="cell is-col-span-2">
+            <div class="cell is-col-span-2 is-col-span-1-mobile">
               <EvolutionCard :series="overviewStore.series" :currency="baseCurrency" />
             </div>
             <div v-if="overviewStore.month" class="cell">
