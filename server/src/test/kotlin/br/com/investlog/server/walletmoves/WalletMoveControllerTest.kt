@@ -1,6 +1,7 @@
 package br.com.investlog.server.walletmoves
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
@@ -597,12 +598,7 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
         val destination = createWallet("Destino Segmento", "stocks")
         val holdingId = createStockHolding(origin, "TAEE11", "10", "30")
         val segmentId = createSegment("Energia")
-        restTestClient.put()
-            .uri("/private/v1/wallets/$origin/stock-holdings/$holdingId/segment")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"segmentId":"$segmentId"}""")
-            .exchange()
-            .expectStatus().isOk()
+        setSegment(origin, "stock-holdings", holdingId, segmentId)
 
         move(origin, """{"destinationWalletId":"$destination","items":[{"holdingId":"$holdingId","quantity":4}]}""")
             .expectStatus().isCreated()
@@ -673,12 +669,7 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
         val destination = createWallet("Destino Tipo Cripto", "crypto")
         val holdingId = createCryptoHolding(origin, "DOT", "10", "5")
         val cryptoTypeId = createHoldingType("Cripto Movida", "CRYPTO")
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$origin/crypto-holdings/$holdingId")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"typeId":"$cryptoTypeId"}""")
-            .exchange()
-            .expectStatus().isOk()
+        restTestClient.updateDetails(origin, "crypto", holdingId, "typeId" to cryptoTypeId).expectStatus().isOk()
         setSegment(origin, "crypto-holdings", holdingId, createSegment("Interoperabilidade"))
 
         move(origin, """{"destinationWalletId":"$destination","items":[{"holdingId":"$holdingId","quantity":3}]}""")
@@ -794,11 +785,7 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     private fun setSegment(walletId: UUID, holdingsPath: String, holdingId: UUID, segmentId: UUID) {
-        restTestClient.put()
-            .uri("/private/v1/wallets/$walletId/$holdingsPath/$holdingId/segment")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"segmentId":"$segmentId"}""")
-            .exchange()
+        restTestClient.updateDetails(walletId, holdingsPath.removeSuffix("-holdings"), holdingId, "segmentId" to segmentId)
             .expectStatus().isOk()
     }
 
