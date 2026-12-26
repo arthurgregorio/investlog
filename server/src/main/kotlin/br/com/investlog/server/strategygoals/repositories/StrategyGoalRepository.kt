@@ -15,6 +15,13 @@ class StrategyGoalRepository(private val dsl: DSLContext) {
             .fetchOne()
             ?.toGoal()
 
+    fun findByStrategies(strategyIds: Collection<Long>): Map<Long, StrategyGoal> =
+        dsl.selectFrom(STRATEGY_GOALS)
+            .where(STRATEGY_GOALS.STRATEGY_ID.`in`(strategyIds))
+            .fetch()
+            .map { record -> record.toGoal() }
+            .associateBy { goal -> goal.strategyId }
+
     fun save(goal: StrategyGoal) {
         val values = mapOf(
             STRATEGY_GOALS.GOAL_TYPE to goal.type,
