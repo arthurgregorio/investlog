@@ -176,6 +176,20 @@ describe('ClassHoldingTargets', () => {
 })
 
 describe('ClassHoldingTargets load failure', () => {
+  it('keeps the holdings when a later reload fails', async () => {
+    vi.mocked(strategiesApi.findClassHoldings).mockReset()
+    vi.mocked(strategiesApi.findClassHoldings)
+      .mockResolvedValueOnce(HOLDINGS)
+      .mockRejectedValueOnce(new Error('500'))
+    const wrapper = await mountTargets()
+
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(rows(wrapper)).toHaveLength(3)
+  })
+
   it('shows the error in place of the empty note and retries', async () => {
     vi.mocked(strategiesApi.findClassHoldings).mockReset()
     vi.mocked(strategiesApi.findClassHoldings)

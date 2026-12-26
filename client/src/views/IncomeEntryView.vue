@@ -188,7 +188,7 @@ onBeforeRouteLeave(() => {
         <Card class="mb-0 is-relative">
           <b-loading :is-full-page="false" :model-value="loading" />
           <LoadError v-if="loadFailure" @retry="loadHoldings" />
-          <CardBody v-else>
+          <CardBody v-if="!loadFailure || holdings.length > 0">
             <div class="chart-title">Novo provento</div>
             <div class="sub-caption mb-4">
               Investimento, data e tipo continuam preenchidos para o próximo

@@ -10,6 +10,7 @@ import { incomeApi } from '@/api/income'
 import { useAuthStore } from '@/stores/auth'
 import { useOverviewStore } from '@/stores/overview'
 import { useWalletsStore } from '@/stores/wallets'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import type { IncomeHolding } from '@/types'
 
 vi.mock('@/api/income', () => ({ incomeApi: { findHoldings: vi.fn(), createMany: vi.fn() } }))
@@ -372,6 +373,23 @@ describe('IncomeEntryView', () => {
 })
 
 describe('IncomeEntryView load failure', () => {
+  it('keeps what is typed in the form when a later reload fails', async () => {
+    vi.mocked(incomeApi.findHoldings).mockReset()
+    vi.mocked(incomeApi.findHoldings)
+      .mockResolvedValueOnce(holdings)
+      .mockRejectedValueOnce(new Error('500'))
+    const { wrapper } = await mountView()
+    await inputOf(wrapper, 'income-entry-gross').setValue('42,00')
+
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(valueOf(wrapper, 'income-entry-gross')).toBe('42,00')
+    activeWrapper?.unmount()
+    activeWrapper = undefined
+  })
+
   it('shows the error in place of the form and loads the holdings again on retry', async () => {
     vi.mocked(incomeApi.findHoldings).mockReset()
     vi.mocked(incomeApi.findHoldings).mockRejectedValueOnce(new Error('500')).mockResolvedValue([])

@@ -227,7 +227,7 @@ reloadWhenPortfolioChanges(() =>
         <LoadError v-if="holdingsListStore.error" @retry="holdingsListStore.loadIfStale()" />
 
         <EmptyState
-          v-else-if="
+          v-if="
             holdingsListStore.loaded &&
             !holdingsListStore.loading &&
             holdingsListStore.rows.length === 0 &&
@@ -245,7 +245,11 @@ reloadWhenPortfolioChanges(() =>
         </EmptyState>
 
         <HoldingsTable
-          v-else
+          v-else-if="
+            !holdingsListStore.error ||
+            holdingsListStore.rows.length > 0 ||
+            holdingsTable?.overlayOpen
+          "
           ref="holdingsTable"
           :rows="holdingsListStore.rows"
           :loading="holdingsListStore.loading"

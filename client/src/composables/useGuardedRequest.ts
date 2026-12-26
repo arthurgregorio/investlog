@@ -3,6 +3,7 @@ import { ref } from 'vue'
 export function useGuardedRequest<Value>(
   fetchValue: () => Promise<Value>,
   commit: (value: Value) => void,
+  fail: () => void = () => {},
 ) {
   const loaded = ref(false)
   const loading = ref(false)
@@ -20,6 +21,7 @@ export function useGuardedRequest<Value>(
       if (request !== sequence) return inFlight
       error.value = caughtError
       loaded.value = false
+      fail()
     }
     loading.value = false
   }

@@ -317,6 +317,19 @@ describe('StrategiesView load failure', () => {
     expect(strategiesStore.load).toHaveBeenCalledOnce()
   })
 
+  it('keeps what is typed in the classes when a later reload of the strategies fails', async () => {
+    const wrapper = await mountView()
+    await openClassesTab(wrapper)
+    const name = () => wrapper.get<HTMLInputElement>('.investments-main .table-card input')
+    await name().setValue('Meu nome novo')
+
+    useStrategiesStore().error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(name().element.value).toBe('Meu nome novo')
+  })
+
   it('shows the error in place of the spinner when the allocation fails, and retries', async () => {
     vi.mocked(strategiesApi.findAllocation).mockReset()
     vi.mocked(strategiesApi.findAllocation).mockRejectedValue(new Error('500'))

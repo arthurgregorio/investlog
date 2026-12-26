@@ -109,6 +109,10 @@ function onPositionsRelocated() {
   walletLedgerStore.load(walletId.value, 0)
 }
 
+function retryDetail() {
+  return detail.value ? walletDetailStore.loadIfStale() : showWallet()
+}
+
 function goToWallets() {
   router.push({ name: 'wallets' })
 }
@@ -118,9 +122,9 @@ function goToWallets() {
   <div class="page">
     <b-loading :is-full-page="false" :model-value="walletDetailStore.loading" />
 
-    <LoadError v-if="walletDetailStore.error" @retry="showWallet" />
+    <LoadError v-if="walletDetailStore.error" @retry="retryDetail" />
 
-    <template v-else-if="detail">
+    <template v-if="detail">
       <div>
         <b-button type="is-ghost" icon-left="arrow-left" size="is-small" @click="goToWallets">
           Carteiras
@@ -163,7 +167,7 @@ function goToWallets() {
       >
         <LoadError v-if="holdingsListStore.error" @retry="holdingsListStore.loadIfStale()" />
         <EmptyState
-          v-else-if="
+          v-if="
             holdingsListStore.loaded &&
             holdingsListStore.rows.length === 0 &&
             !holdingsTable?.overlayOpen
@@ -173,7 +177,11 @@ function goToWallets() {
           text="Adicione um investimento para começar a acompanhar esta carteira."
         />
         <HoldingsTable
-          v-else
+          v-else-if="
+            !holdingsListStore.error ||
+            holdingsListStore.rows.length > 0 ||
+            holdingsTable?.overlayOpen
+          "
           ref="holdingsTable"
           :rows="holdingsListStore.rows"
           :loading="holdingsListStore.loading"

@@ -19,7 +19,6 @@ const ratesStore = useRatesStore()
 
 const {
   data: reconciliations,
-  loaded,
   loading,
   error,
   refresh: loadReconciliations,
@@ -29,6 +28,7 @@ const {
 )
 const initialCount = ref(0)
 const registered = ref<string[]>([])
+const ready = ref(false)
 
 const reconciledCount = computed(() => initialCount.value - reconciliations.value.length)
 
@@ -37,13 +37,17 @@ const loadFailure = computed(() => error.value ?? walletsStore.error ?? ratesSto
 async function loadScreen() {
   await Promise.all([loadReconciliations(), walletsStore.load(), ratesStore.load()])
   initialCount.value ||= reconciliations.value.length
+  ready.value ||= !loadFailure.value
 }
 
-reloadWhenPortfolioChanges(() => Promise.all([loadReconciliations(), walletsStore.load()]))
+reloadWhenPortfolioChanges(loadScreen)
 
 onMounted(loadScreen)
 
-function onRegistered(descriptions: string[]) {
+function onRegistered(walletId: string, descriptions: string[]) {
+  reconciliations.value = reconciliations.value.filter(
+    (reconciliation) => reconciliation.walletId !== walletId,
+  )
   registered.value.push(...descriptions)
   invalidatePortfolio()
 }
@@ -71,7 +75,7 @@ function onRegistered(descriptions: string[]) {
 
     <LoadError v-if="loadFailure" @retry="loadScreen" />
 
-    <template v-else-if="loaded">
+    <template v-if="ready">
       <Card v-if="initialCount > 0" class="mb-0" data-testid="reconciliation-progress">
         <CardBody>
           <div class="is-flex is-justify-content-space-between is-size-7 mb-2">
@@ -89,7 +93,7 @@ function onRegistered(descriptions: string[]) {
         v-for="reconciliation in reconciliations"
         :key="reconciliation.walletId"
         :reconciliation="reconciliation"
-        @registered="onRegistered"
+        @registered="onRegistered(reconciliation.walletId, $event)"
       />
 
       <b-message

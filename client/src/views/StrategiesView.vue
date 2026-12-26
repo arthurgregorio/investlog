@@ -157,7 +157,10 @@ function openPlanner() {
 
     <LoadError v-if="strategiesStore.error" @retry="strategiesStore.load()" />
 
-    <div v-else class="investments-body">
+    <div
+      v-if="!strategiesStore.error || strategiesStore.strategies.length > 0"
+      class="investments-body"
+    >
       <StrategyRail
         :strategies="strategiesStore.strategies"
         :selected-id="selectedId"

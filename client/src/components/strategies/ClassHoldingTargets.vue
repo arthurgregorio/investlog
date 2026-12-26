@@ -60,7 +60,7 @@ const typed = computed(() => typedSum(drafts.value))
 const share = computed(() => blankShare(drafts.value))
 const blankCount = computed(() => drafts.value.filter((target) => target === '').length)
 const valid = computed(() => holdingTargetsValid(drafts.value))
-const hasHoldings = computed(() => !error.value && holdings.value.length > 0)
+const hasHoldings = computed(() => holdings.value.length > 0)
 const dirty = computed(() =>
   holdings.value.some(
     (holding) => (targets.value[holding.id] ?? '') !== (holding.targetPercentage ?? ''),
@@ -153,7 +153,7 @@ async function save() {
     </div>
 
     <LoadError v-if="error" @retry="refresh" />
-    <div v-else-if="loading || hasHoldings" class="table-wrap is-relative">
+    <div v-if="loading || hasHoldings" class="table-wrap is-relative">
       <b-loading :is-full-page="false" :model-value="loading" />
       <div class="table-scroll">
         <table class="inv-table">
