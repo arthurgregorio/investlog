@@ -42,4 +42,9 @@ class PasswordRecoveryAttemptRepository(private val dsl: DSLContext) {
             .and(PASSWORD_RECOVERY_ATTEMPTS.USED.isFalse)
             .execute()
     }
+
+    fun deleteExpiredBy(moment: OffsetDateTime): Int =
+        dsl.deleteFrom(PASSWORD_RECOVERY_ATTEMPTS)
+            .where(PASSWORD_RECOVERY_ATTEMPTS.EXPIRES_AT.le(moment))
+            .execute()
 }

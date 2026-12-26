@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="26-1230-1" author="${claude}">
+        <comment>
+            Deleting a wallet cascades through wallet_id, which had no index on the largest table
+            (issue #742).
+        </comment>
+        <sql>
+            CREATE INDEX idx_holding_daily_snapshots_wallet_id_snapshot_date
+                ON finances.holding_daily_snapshots (wallet_id, snapshot_date);
+        </sql>
+        <rollback>
+            <sql>DROP INDEX finances.idx_holding_daily_snapshots_wallet_id_snapshot_date;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="26-1230-2" author="${claude}">
+        <comment>
+            Removes the snapshots whose holding no longer exists. This cannot be undone, so the
+            rollback is empty.
+        </comment>
+        <sql>
+            DELETE FROM finances.holding_daily_snapshots AS snapshots
+            WHERE snapshots.kind = 'STOCKS'
+              AND NOT EXISTS (SELECT 1 FROM finances.stock_holdings WHERE stock_holdings.id = snapshots.holding_id);
+
+            DELETE FROM finances.holding_daily_snapshots AS snapshots
+            WHERE snapshots.kind = 'CRYPTO'
+              AND NOT EXISTS (SELECT 1 FROM finances.crypto_holdings WHERE crypto_holdings.id = snapshots.holding_id);
+
+            DELETE FROM finances.holding_daily_snapshots AS snapshots
+            WHERE snapshots.kind = 'FUNDS'
+              AND NOT EXISTS (SELECT 1 FROM finances.fund_holdings WHERE fund_holdings.id = snapshots.holding_id);
+        </sql>
+        <rollback/>
+    </changeSet>
+
+    <changeSet id="26-1230-3" author="${claude}">
+        <comment>
+            A holding moved to another wallet left its snapshots under the old one, so deleting that
+            wallet removed the history of a holding that still exists. They follow the holding now.
+            The previous wallet is not recorded anywhere else, so the rollback is empty.
+        </comment>
+        <sql>
+            UPDATE finances.holding_daily_snapshots AS snapshots
+            SET wallet_id = stock_holdings.wallet_id
+            FROM finances.stock_holdings
+            WHERE snapshots.kind = 'STOCKS'
+              AND stock_holdings.id = snapshots.holding_id
+              AND stock_holdings.wallet_id <![CDATA[<>]]> snapshots.wallet_id;
+
+            UPDATE finances.holding_daily_snapshots AS snapshots
+            SET wallet_id = crypto_holdings.wallet_id
+            FROM finances.crypto_holdings
+            WHERE snapshots.kind = 'CRYPTO'
+              AND crypto_holdings.id = snapshots.holding_id
+              AND crypto_holdings.wallet_id <![CDATA[<>]]> snapshots.wallet_id;
+
+            UPDATE finances.holding_daily_snapshots AS snapshots
+            SET wallet_id = fund_holdings.wallet_id
+            FROM finances.fund_holdings
+            WHERE snapshots.kind = 'FUNDS'
+              AND fund_holdings.id = snapshots.holding_id
+              AND fund_holdings.wallet_id <![CDATA[<>]]> snapshots.wallet_id;
+        </sql>
+        <rollback/>
+    </changeSet>
+
+    <changeSet id="26-1230-4" author="${claude}">
+        <comment>
+            Both indexes are covered by a unique constraint that starts with the same column.
+        </comment>
+        <sql>
+            DROP INDEX finances.idx_reinvestments_result_id;
+            DROP INDEX finances.strategy_classes_strategy_id_idx;
+        </sql>
+        <rollback>
+            <sql>
+                CREATE INDEX idx_reinvestments_result_id ON finances.reinvestments (result_id);
+                CREATE INDEX strategy_classes_strategy_id_idx ON finances.strategy_classes (strategy_id);
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="26-1230-5" author="${claude}">
+        <comment>
+            Nothing reads external_id on the snapshot tables and its unique indexes were a large part
+            of their size. The rollback adds the column back with new values, as the last column.
+        </comment>
+        <sql>
+            ALTER TABLE finances.holding_daily_snapshots DROP COLUMN external_id;
+            ALTER TABLE finances.wallet_daily_snapshots DROP COLUMN external_id;
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE finances.holding_daily_snapshots ADD COLUMN external_id UUID NOT NULL DEFAULT gen_random_uuid() UNIQUE;
+                ALTER TABLE finances.wallet_daily_snapshots ADD COLUMN external_id UUID NOT NULL DEFAULT gen_random_uuid() UNIQUE;
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
