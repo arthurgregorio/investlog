@@ -11,7 +11,6 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTe
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpHeaders
-import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.NestedTestConfiguration
 import org.springframework.test.context.NestedTestConfiguration.EnclosingConfiguration
@@ -74,7 +73,6 @@ class AuthConfigControllerTest : BaseIntegrationTest() {
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = ["investlog.demo-mode.enabled=true"],
     )
-    @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
     inner class WhenDemoModeIsEnabled {
 
         @Autowired

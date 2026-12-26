@@ -6,7 +6,13 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-class MutableClock(private var currentInstant: Instant) : Clock() {
+class MutableClock(private val initialInstant: Instant) : Clock() {
+
+    private var currentInstant: Instant = initialInstant
+
+    fun reset() {
+        currentInstant = initialInstant
+    }
 
     fun advance(duration: Duration) {
         currentInstant = currentInstant.plus(duration)
