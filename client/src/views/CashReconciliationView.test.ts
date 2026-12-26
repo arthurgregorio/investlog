@@ -108,6 +108,41 @@ describe('CashReconciliationView', () => {
     expect(done.get('a').attributes('href')).toBe('/overview')
   })
 
+  it('reloads only the interrupted wallet, keeping what was already registered', async () => {
+    const { wrapper } = await mountView([
+      [reconciliationOf('wallet-1', 'Ações EUA'), reconciliationOf('wallet-2', 'Fundos')],
+      [
+        { ...reconciliationOf('wallet-1', 'Ações EUA'), cash: 200 },
+        { ...reconciliationOf('wallet-2', 'Fundos'), cash: 999 },
+      ],
+      [],
+    ])
+
+    wrapper.findComponent(CashReconciliationCard).vm.$emit('interrupted', ['Ações EUA: feito'])
+    await flushPromises()
+
+    const cashes = wrapper.findAll('[data-testid="reconciliation-cash"]').map((cash) => cash.text())
+    expect(cashes).toEqual(['R$ 200,00', 'R$ 500,00'])
+    expect(useWalletsStore().refresh).toHaveBeenCalled()
+
+    wrapper.findComponent(CashReconciliationCard).vm.$emit('registered', ['Ações EUA: resto'])
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="reconciliation-registered"]').text()).toBe(
+      'Ações EUA: feitoAções EUA: resto',
+    )
+  })
+
+  it('keeps the card of an interrupted wallet whose cash is all gone', async () => {
+    const { wrapper } = await mountView([[reconciliationOf('wallet-1', 'Ações EUA')], []])
+
+    wrapper.findComponent(CashReconciliationCard).vm.$emit('interrupted', [])
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="reconciliation-cash"]').text()).toBe('R$ 0,00')
+    expect(wrapper.find('[data-testid="reconciliation-done"]').exists()).toBe(false)
+  })
+
   it('shows the success state without a progress card when nothing was pending', async () => {
     const { wrapper } = await mountView([[]])
 

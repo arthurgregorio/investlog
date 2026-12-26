@@ -41,6 +41,16 @@ async function onRegistered(descriptions: string[]) {
   registered.value.push(...descriptions)
   await Promise.all([loadReconciliations(), walletsStore.refresh()])
 }
+
+async function onInterrupted(walletId: string, descriptions: string[]) {
+  registered.value.push(...descriptions)
+  const [latest] = await Promise.all([cashApi.findReconciliation(), walletsStore.refresh()])
+  const reloaded = latest.find((reconciliation) => reconciliation.walletId === walletId)
+  reconciliations.value = reconciliations.value.map((current) => {
+    if (current.walletId !== walletId) return current
+    return reloaded ?? { ...current, cash: 0, sources: [], suggestion: null }
+  })
+}
 </script>
 
 <template>
@@ -82,6 +92,7 @@ async function onRegistered(descriptions: string[]) {
         :key="reconciliation.walletId"
         :reconciliation="reconciliation"
         @registered="onRegistered"
+        @interrupted="(descriptions) => onInterrupted(reconciliation.walletId, descriptions)"
       />
 
       <b-message

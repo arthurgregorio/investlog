@@ -18,6 +18,7 @@ import type { CashReconciliation, CashSource, CashSuggestion } from '@/types'
 type Destination = 'wallet' | 'bank' | 'keep'
 
 interface ReconciliationLine {
+  key: number
   destination: Destination
   walletId: string | null
   date: Date | null
@@ -36,7 +37,10 @@ const BANK_NAME_MAX_LENGTH = 60
 
 const props = defineProps<{ reconciliation: CashReconciliation }>()
 
-const emit = defineEmits<{ registered: [descriptions: string[]] }>()
+const emit = defineEmits<{
+  registered: [descriptions: string[]]
+  interrupted: [descriptions: string[]]
+}>()
 
 const walletsStore = useWalletsStore()
 const ratesStore = useRatesStore()
@@ -46,9 +50,18 @@ const firstSourceDate = computed(() => {
   return dates.length > 0 ? parseIsoDate(dates[0]!) : new Date()
 })
 
+let lineCount = 0
+
 const lines = ref<ReconciliationLine[]>([newLine()])
 const submitting = ref(false)
 const error = ref('')
+const registeredCount = ref(0)
+
+const registeredNotice = computed(() =>
+  registeredCount.value === 1
+    ? '1 destino já foi registrado e saiu do formulário.'
+    : `${registeredCount.value} destinos já foram registrados e saíram do formulário.`,
+)
 
 const destinationWallets = computed(() =>
   walletsStore.wallets.filter((wallet) => wallet.id !== props.reconciliation.walletId),
@@ -62,9 +75,11 @@ function parseIsoDate(isoDate: string): Date {
   return new Date(`${isoDate}T12:00:00`)
 }
 
-function newLine(): ReconciliationLine {
+function newLine(destination: Destination = 'wallet'): ReconciliationLine {
+  lineCount += 1
   return {
-    destination: 'wallet',
+    key: lineCount,
+    destination,
     walletId: null,
     date: firstSourceDate.value,
     amount: '',
@@ -155,21 +170,28 @@ async function register(line: ReconciliationLine): Promise<string | null> {
 async function submit() {
   if (!valid.value) return
   error.value = ''
+  registeredCount.value = 0
   submitting.value = true
   const { walletName, currency } = props.reconciliation
+  const leftInCash = remaining.value
   const descriptions: string[] = []
   try {
-    for (const line of lines.value) {
+    for (const line of [...lines.value]) {
       const description = await register(line)
-      if (description) descriptions.push(`${walletName}: ${description}`)
+      if (!description) continue
+      descriptions.push(`${walletName}: ${description}`)
+      lines.value = lines.value.filter((candidate) => candidate.key !== line.key)
     }
     await cashApi.markReconciled(props.reconciliation.walletId)
-    if (remaining.value > 0.005) {
-      descriptions.push(`${walletName}: ${fmt.money(remaining.value, currency)} continuam em caixa`)
+    if (leftInCash > 0.005) {
+      descriptions.push(`${walletName}: ${fmt.money(leftInCash, currency)} continuam em caixa`)
     }
     emit('registered', descriptions)
   } catch (caughtError) {
     error.value = problemDetailMessage(caughtError) ?? 'Não foi possível registrar a conciliação.'
+    registeredCount.value = descriptions.length
+    if (lines.value.length === 0) lines.value = [newLine('keep')]
+    emit('interrupted', descriptions)
   } finally {
     submitting.value = false
   }
@@ -254,11 +276,12 @@ async function submit() {
 
     <b-message v-if="error" type="is-danger" size="is-small" data-testid="reconciliation-error">
       {{ error }}
+      <p v-if="registeredCount > 0">{{ registeredNotice }}</p>
     </b-message>
 
     <div
       v-for="(line, index) in lines"
-      :key="index"
+      :key="line.key"
       class="reconciliation-line mt-3"
       data-testid="reconciliation-line"
     >

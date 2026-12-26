@@ -362,6 +362,65 @@ describe('CashReconciliationCard', () => {
     expect(wrapper.emitted('registered')).toBeUndefined()
   })
 
+  async function fillTwoBankLines(wrapper: VueWrapper) {
+    await chooseDestination(wrapper, 'Banco')
+    await inputOf(wrapper, 'reconciliation-amount').setValue('600,00')
+    await wrapper.get('[data-testid="reconciliation-add-line"]').trigger('click')
+    await chooseDestination(wrapper, 'Banco', 1)
+    await inputOf(wrapper, 'reconciliation-amount', 1).setValue('300,00')
+  }
+
+  it('sends only the lines still unregistered when a failed reconciliation is retried', async () => {
+    vi.mocked(cashApi.withdrawToBank)
+      .mockResolvedValueOnce()
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce()
+    vi.mocked(cashApi.markReconciled).mockResolvedValue()
+    const wrapper = mountCard()
+    await fillTwoBankLines(wrapper)
+
+    await submit(wrapper)
+
+    expect(wrapper.findAll('[data-testid="reconciliation-line"]')).toHaveLength(1)
+    expect(wrapper.get('[data-testid="reconciliation-error"]').text()).toContain(
+      '1 destino já foi registrado',
+    )
+    expect(wrapper.emitted('interrupted')).toEqual([
+      [['Ações EUA: US$ 600,00 sacados para o banco']],
+    ])
+    expect(wrapper.emitted('registered')).toBeUndefined()
+
+    await wrapper.setProps({ reconciliation: reconciliationOf({ cash: 400 }) })
+    await submit(wrapper)
+
+    expect(vi.mocked(cashApi.withdrawToBank).mock.calls.map((call) => call[1].amount)).toEqual([
+      600, 300, 300,
+    ])
+    expect(wrapper.emitted('registered')).toEqual([
+      [['Ações EUA: US$ 300,00 sacados para o banco', 'Ações EUA: US$ 100,00 continuam em caixa']],
+    ])
+  })
+
+  it('only marks the wallet on the retry when every line was already registered', async () => {
+    vi.mocked(cashApi.withdrawToBank).mockResolvedValue()
+    vi.mocked(cashApi.markReconciled)
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce()
+    const wrapper = mountCard()
+    await fillTwoBankLines(wrapper)
+
+    await submit(wrapper)
+
+    expect(wrapper.get('[data-testid="reconciliation-error"]').text()).toContain(
+      '2 destinos já foram registrados',
+    )
+    await submit(wrapper)
+
+    expect(cashApi.withdrawToBank).toHaveBeenCalledTimes(2)
+    expect(cashApi.markReconciled).toHaveBeenCalledTimes(2)
+    expect(wrapper.emitted('registered')).toHaveLength(1)
+  })
+
   it('falls back to a generic message when the refusal has no detail', async () => {
     vi.mocked(cashApi.markReconciled).mockRejectedValue(new Error('network'))
     const wrapper = mountCard()
