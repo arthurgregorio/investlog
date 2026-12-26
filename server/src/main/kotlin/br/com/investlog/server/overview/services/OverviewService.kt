@@ -23,26 +23,28 @@ class OverviewService(
     private val clock: Clock,
 ) {
 
-    fun findSeries(userId: Long, displayCurrency: String): List<SeriesPointResponse> =
-        series(
-            userId = userId,
-            displayCurrency = displayCurrency,
+    fun findSeries(userId: Long, displayCurrency: String): List<SeriesPointResponse> {
+        val capital = overviewRepository.findCapitalSeries(userId, displayCurrency)
+        if (capital.isEmpty()) return emptyList()
+
+        return series(
+            capital = capital,
             currentMonth = YearMonth.from(today()),
-            lifetimeResult = overviewRepository.findSummary(userId, displayCurrency).lifetimeResult,
+            lifetimeResult = overviewRepository.findCurrentValue(userId, displayCurrency) - capital.last().ownMoney,
             snapshotGains = overviewRepository.findWalletSnapshotGains(userId, displayCurrency),
         )
+    }
 
     fun findMonth(userId: Long, displayCurrency: String): MonthSummaryResponse {
         val currentMonth = YearMonth.from(today())
         val monthStart = currentMonth.atDay(1)
-        val summary = overviewRepository.findSummary(userId, displayCurrency)
         val baselineGain = baselineGain(overviewRepository.findWalletSnapshotGains(userId, displayCurrency), monthStart)
 
         return monthSummary(
             userId = userId,
             displayCurrency = displayCurrency,
             month = currentMonth,
-            currentResultChange = baselineGain?.let { gain -> summary.totalGain - gain },
+            currentResultChange = baselineGain?.let { gain -> overviewRepository.findTotalGain(userId, displayCurrency) - gain },
             moverCandidates = overviewRepository.findMoverCandidates(userId, monthStart),
         )
     }
@@ -95,15 +97,11 @@ class OverviewService(
     }
 
     private fun series(
-        userId: Long,
-        displayCurrency: String,
+        capital: List<CapitalMonth>,
         currentMonth: YearMonth,
         lifetimeResult: BigDecimal,
         snapshotGains: List<WalletSnapshotGain>,
     ): List<SeriesPointResponse> {
-        val capital = overviewRepository.findCapitalSeries(userId, displayCurrency)
-        if (capital.isEmpty()) return emptyList()
-
         val monthEndGains = monthEndGains(snapshotGains)
         val capitalByMonth = capital.associateBy { point -> point.month }
         val lastMonth = maxOf(currentMonth, capital.last().month)
