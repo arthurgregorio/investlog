@@ -1,5 +1,6 @@
 package br.com.investlog.server.usdpricesync.scheduler
 
+import br.com.investlog.server.shared.utils.SAO_PAULO_ZONE_ID
 import br.com.investlog.server.configurations.ConfigurationKey
 import br.com.investlog.server.configurations.services.ConfigurationService
 import br.com.investlog.server.usdpricesync.services.UsdPriceSyncService
@@ -15,7 +16,7 @@ class UsdPriceSyncScheduler(
     private val configurationService: ConfigurationService,
 ) {
 
-    @Scheduled(cron = "0 0 7,18 * * *", zone = "America/Sao_Paulo")
+    @Scheduled(cron = "0 0 7,18 * * *", zone = SAO_PAULO_ZONE_ID)
     fun syncRate() {
 
         if (!configurationService.isEnabled(ConfigurationKey.USD_PRICE_SYNC_ENABLED)) {

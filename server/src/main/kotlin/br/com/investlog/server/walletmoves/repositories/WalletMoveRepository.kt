@@ -1,5 +1,6 @@
 package br.com.investlog.server.walletmoves.repositories
 
+import br.com.investlog.server.wallets.repositories.OwnedWallet
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_MOVES
 import org.jooq.DSLContext
@@ -10,20 +11,7 @@ import java.util.UUID
 @Repository
 class WalletMoveRepository(private val dsl: DSLContext) {
 
-    fun findWallet(userId: Long, externalId: UUID): MoveWallet? =
-        dsl.select(WALLETS.ID, WALLETS.KIND, WALLETS.CURRENCY)
-            .from(WALLETS)
-            .where(WALLETS.USER_ID.eq(userId))
-            .and(WALLETS.EXTERNAL_ID.eq(externalId))
-            .fetchOne { record ->
-                MoveWallet(
-                    id = record.get(WALLETS.ID)!!,
-                    kind = record.get(WALLETS.KIND)!!,
-                    currency = record.get(WALLETS.CURRENCY)!!,
-                )
-            }
-
-    fun insertAll(origin: MoveWallet, destination: MoveWallet, moves: List<WalletMoveRecord>, movedAt: LocalDate) {
+    fun insertAll(origin: OwnedWallet, destination: OwnedWallet, moves: List<WalletMoveRecord>, movedAt: LocalDate) {
         moves.fold(
             dsl.insertInto(
                 WALLET_MOVES,

@@ -1,5 +1,6 @@
 package br.com.investlog.server.investmentreport.services
 
+import br.com.investlog.server.shared.utils.SAO_PAULO
 import br.com.investlog.server.currencyrates.repositories.CurrencyRateRepository
 import br.com.investlog.server.holdingsoverview.repositories.HoldingsOverviewRepository
 import br.com.investlog.server.holdingsoverview.rest.payloads.HoldingRowResponse
@@ -12,7 +13,6 @@ import java.math.RoundingMode
 import java.text.Collator
 import java.time.Clock
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Locale
 
@@ -36,12 +36,10 @@ class InvestmentReportService(
         val currencies = rows.map { row -> row.walletCurrency }.toSet() + user.preferredCurrency
         val ratesByCurrency = currencies.associateWith { currency -> currencyRateRepository.findRateOrAnchor(currency) }
 
-        return consolidate(rows, ratesByCurrency, user.preferredCurrency, user.name, ZonedDateTime.now(clock).withZoneSameInstant(REPORT_ZONE))
+        return consolidate(rows, ratesByCurrency, user.preferredCurrency, user.name, ZonedDateTime.now(clock).withZoneSameInstant(SAO_PAULO))
     }
 
     companion object {
-
-        val REPORT_ZONE: ZoneId = ZoneId.of("America/Sao_Paulo")
 
         private const val CALCULATION_SCALE = 20
         private val ONE_HUNDRED = BigDecimal("100")

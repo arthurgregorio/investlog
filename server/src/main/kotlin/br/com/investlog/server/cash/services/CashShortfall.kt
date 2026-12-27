@@ -1,8 +1,8 @@
 package br.com.investlog.server.cash.services
 
+import br.com.investlog.server.shared.utils.DATE_FORMAT
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 data class CashShortfall(
     val walletName: String,
@@ -12,8 +12,4 @@ data class CashShortfall(
 ) {
     val formattedDate: String
         get() = date.format(DATE_FORMAT)
-
-    private companion object {
-        val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-    }
 }

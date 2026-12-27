@@ -1,6 +1,5 @@
 package br.com.investlog.server.walletledger.repositories
 
-import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_LEDGER
 import br.com.investlog.server.walletledger.rest.payloads.WalletLedgerEventType
 import org.jooq.DSLContext
@@ -10,13 +9,6 @@ import java.util.UUID
 
 @Repository
 class WalletLedgerRepository(private val dsl: DSLContext) {
-
-    fun findWalletId(userId: Long, externalId: UUID): Long? =
-        dsl.select(WALLETS.ID)
-            .from(WALLETS)
-            .where(WALLETS.USER_ID.eq(userId))
-            .and(WALLETS.EXTERNAL_ID.eq(externalId))
-            .fetchOne(WALLETS.ID)
 
     fun findByWallet(walletId: Long, pageable: Pageable): WalletLedgerPage {
         val walletLedger = WALLET_LEDGER.`as`("wallet_ledger")

@@ -1,5 +1,6 @@
 package br.com.investlog.server.overview.services
 
+import br.com.investlog.server.shared.utils.SAO_PAULO
 import br.com.investlog.server.overview.repositories.CapitalMonth
 import br.com.investlog.server.overview.repositories.MoverCandidate
 import br.com.investlog.server.overview.repositories.OverviewRepository
@@ -14,7 +15,6 @@ import java.math.RoundingMode
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 
 @Service
 @Transactional(readOnly = true)
@@ -134,10 +134,9 @@ class OverviewService(
             .groupBy { snapshot -> YearMonth.from(snapshot.snapshotDate) }
             .mapValues { (_, monthEndSnapshots) -> monthEndSnapshots.sumOf { snapshot -> snapshot.gain } }
 
-    private fun today(): LocalDate = LocalDate.now(clock.withZone(ZoneId.of(SCHEDULING_ZONE)))
+    private fun today(): LocalDate = LocalDate.now(clock.withZone(SAO_PAULO))
 
     companion object {
-        private const val SCHEDULING_ZONE = "America/Sao_Paulo"
         private val ONE_HUNDRED = BigDecimal("100")
     }
 }

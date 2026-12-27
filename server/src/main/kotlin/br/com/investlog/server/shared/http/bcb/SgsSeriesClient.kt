@@ -1,5 +1,6 @@
 package br.com.investlog.server.shared.http.bcb
 
+import br.com.investlog.server.shared.utils.DATE_PATTERN
 import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonProperty
 import org.springframework.web.bind.annotation.PathVariable
@@ -21,7 +22,7 @@ interface SgsSeriesClient {
 
 data class SgsSeriesEntry(
     @param:JsonProperty("data")
-    @param:JsonFormat(pattern = "dd/MM/yyyy")
+    @param:JsonFormat(pattern = DATE_PATTERN)
     val date: LocalDate,
     @param:JsonProperty("valor")
     val value: BigDecimal,

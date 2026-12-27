@@ -1,5 +1,6 @@
 package br.com.investlog.server.ipcasync.scheduler
 
+import br.com.investlog.server.shared.utils.SAO_PAULO_ZONE_ID
 import br.com.investlog.server.configurations.ConfigurationKey
 import br.com.investlog.server.configurations.services.ConfigurationService
 import br.com.investlog.server.ipcasync.services.IpcaSyncService
@@ -15,7 +16,7 @@ class IpcaSyncScheduler(
     private val configurationService: ConfigurationService,
 ) {
 
-    @Scheduled(cron = "0 30 7 * * *", zone = "America/Sao_Paulo")
+    @Scheduled(cron = "0 30 7 * * *", zone = SAO_PAULO_ZONE_ID)
     fun syncSeries() {
 
         if (!configurationService.isEnabled(ConfigurationKey.IPCA_SYNC_ENABLED)) {

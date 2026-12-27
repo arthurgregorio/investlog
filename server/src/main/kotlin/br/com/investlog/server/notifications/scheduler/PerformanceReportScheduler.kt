@@ -1,5 +1,7 @@
 package br.com.investlog.server.notifications.scheduler
 
+import br.com.investlog.server.shared.utils.SAO_PAULO_ZONE_ID
+import br.com.investlog.server.shared.utils.SAO_PAULO
 import br.com.investlog.server.mail.services.MailMessage
 import br.com.investlog.server.mail.services.MailSendOutcome
 import br.com.investlog.server.mail.services.MailSender
@@ -14,7 +16,6 @@ import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import java.time.Clock
 import java.time.LocalDate
-import java.time.ZoneId
 
 private val logger = KotlinLogging.logger {}
 
@@ -27,9 +28,9 @@ class PerformanceReportScheduler(
     private val clock: Clock,
 ) {
 
-    @Scheduled(cron = "0 0 7 * * *", zone = SCHEDULING_ZONE)
+    @Scheduled(cron = "0 0 7 * * *", zone = SAO_PAULO_ZONE_ID)
     fun sendReports() {
-        val today = LocalDate.now(clock.withZone(ZoneId.of(SCHEDULING_ZONE)))
+        val today = LocalDate.now(clock.withZone(SAO_PAULO))
         val periods = (DAYS_LOOKED_BACK - 1 downTo 0L).flatMap { daysAgo -> ReportPeriod.dueOn(today.minusDays(daysAgo)) }
         val recipients = notificationRecipientRepository.findAll()
 
@@ -81,7 +82,6 @@ class PerformanceReportScheduler(
     }
 
     companion object {
-        private const val SCHEDULING_ZONE = "America/Sao_Paulo"
         private const val TEMPLATE_NAME = "performance-report"
         private const val DAYS_LOOKED_BACK = 3L
     }
