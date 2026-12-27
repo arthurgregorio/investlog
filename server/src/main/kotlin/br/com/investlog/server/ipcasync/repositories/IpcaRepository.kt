@@ -17,6 +17,14 @@ class IpcaRepository(private val dsl: DSLContext) {
             ?.value1()
             ?.let(YearMonth::from)
 
+    fun findAll(): Map<YearMonth, BigDecimal> =
+        dsl.select(IPCA_INDEX.REFERENCE_MONTH, IPCA_INDEX.VARIATION)
+            .from(IPCA_INDEX)
+            .fetch()
+            .associate { record ->
+                YearMonth.from(record.get(IPCA_INDEX.REFERENCE_MONTH)!!) to record.get(IPCA_INDEX.VARIATION)!!
+            }
+
     fun upsert(variations: Map<YearMonth, BigDecimal>) {
         if (variations.isEmpty()) return
 

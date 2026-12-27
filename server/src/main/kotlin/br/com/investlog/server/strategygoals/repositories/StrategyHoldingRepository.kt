@@ -15,6 +15,7 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
+import java.time.LocalDate
 
 @Repository
 class StrategyHoldingRepository(private val dsl: DSLContext) {
@@ -24,15 +25,31 @@ class StrategyHoldingRepository(private val dsl: DSLContext) {
     private val bookedValue = DSL.`when`(HOLDINGS_VALUED.STATUS.eq(HoldingStatus.COMPLETED), BigDecimal.ZERO)
         .otherwise(DSL.coalesce(HOLDINGS_VALUED.CURRENT_VALUE_ANCHOR, HOLDINGS_VALUED.COST_BASIS_ANCHOR))
 
+    private val classOfValuedHolding = HOLDING_STRATEGY_CLASSES.KIND.eq(HOLDINGS_VALUED.KIND)
+        .and(HOLDING_STRATEGY_CLASSES.HOLDING_ID.eq(HOLDINGS_VALUED.HOLDING_ID))
+        .and(HOLDING_STRATEGY_CLASSES.USER_ID.eq(HOLDINGS_VALUED.USER_ID))
+
+    fun findStrategyIncome(userId: Long, strategyId: Long, from: LocalDate, to: LocalDate): List<DatedAmount> {
+        val amount = STOCK_INCOME.NET_AMOUNT.mul(HOLDINGS_VALUED.RATE)
+
+        return dsl.select(STOCK_INCOME.INCOME_DATE, amount)
+            .from(STOCK_INCOME)
+            .join(HOLDINGS_VALUED)
+            .on(HOLDINGS_VALUED.KIND.eq(WalletKind.STOCKS).and(HOLDINGS_VALUED.HOLDING_ID.eq(STOCK_INCOME.STOCK_HOLDING_ID)))
+            .join(HOLDING_STRATEGY_CLASSES).on(classOfValuedHolding)
+            .join(STRATEGY_CLASSES).on(STRATEGY_CLASSES.ID.eq(HOLDING_STRATEGY_CLASSES.STRATEGY_CLASS_ID))
+            .where(HOLDINGS_VALUED.USER_ID.eq(userId))
+            .and(STRATEGY_CLASSES.STRATEGY_ID.eq(strategyId))
+            .and(STOCK_INCOME.INCOME_DATE.between(from, to))
+            .fetch { record -> DatedAmount(record.get(STOCK_INCOME.INCOME_DATE)!!, record.get(amount)!!) }
+    }
+
     fun findStrategyValues(userId: Long): Map<Long, BigDecimal> {
         val value = DSL.sum(bookedValue)
 
         return dsl.select(STRATEGY_CLASSES.STRATEGY_ID, value)
             .from(HOLDINGS_VALUED)
-            .join(HOLDING_STRATEGY_CLASSES)
-            .on(HOLDING_STRATEGY_CLASSES.KIND.eq(HOLDINGS_VALUED.KIND))
-            .and(HOLDING_STRATEGY_CLASSES.HOLDING_ID.eq(HOLDINGS_VALUED.HOLDING_ID))
-            .and(HOLDING_STRATEGY_CLASSES.USER_ID.eq(HOLDINGS_VALUED.USER_ID))
+            .join(HOLDING_STRATEGY_CLASSES).on(classOfValuedHolding)
             .join(STRATEGY_CLASSES).on(STRATEGY_CLASSES.ID.eq(HOLDING_STRATEGY_CLASSES.STRATEGY_CLASS_ID))
             .join(STRATEGIES)
             .on(STRATEGIES.ID.eq(STRATEGY_CLASSES.STRATEGY_ID))
@@ -64,10 +81,7 @@ class StrategyHoldingRepository(private val dsl: DSLContext) {
             createdAt,
         )
             .from(HOLDINGS_VALUED)
-            .join(HOLDING_STRATEGY_CLASSES)
-            .on(HOLDING_STRATEGY_CLASSES.KIND.eq(HOLDINGS_VALUED.KIND))
-            .and(HOLDING_STRATEGY_CLASSES.HOLDING_ID.eq(HOLDINGS_VALUED.HOLDING_ID))
-            .and(HOLDING_STRATEGY_CLASSES.USER_ID.eq(HOLDINGS_VALUED.USER_ID))
+            .join(HOLDING_STRATEGY_CLASSES).on(classOfValuedHolding)
             .join(STRATEGY_CLASSES).on(STRATEGY_CLASSES.ID.eq(HOLDING_STRATEGY_CLASSES.STRATEGY_CLASS_ID))
             .join(STRATEGIES)
             .on(STRATEGIES.ID.eq(STRATEGY_CLASSES.STRATEGY_ID))

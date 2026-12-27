@@ -27,13 +27,16 @@ class StrategyGoalService(
     private val strategyGoalRepository: StrategyGoalRepository,
     private val strategyHoldingRepository: StrategyHoldingRepository,
     private val strategySnapshotRepository: StrategySnapshotRepository,
+    private val goalProgressService: GoalProgressService,
     private val goalCalendar: GoalCalendar,
 ) {
 
     fun find(strategyExternalId: UUID): StrategyGoalResponse {
-        val strategy = goalStrategy(currentUserProvider.getCurrentUser().id, strategyExternalId)
+        val userId = currentUserProvider.getCurrentUser().id
+        val strategy = goalStrategy(userId, strategyExternalId)
+        val goal = strategyGoalRepository.findByStrategy(strategy.id) ?: return StrategyGoalResponse(null)
 
-        return StrategyGoalResponse(strategyGoalRepository.findByStrategy(strategy.id)?.let(::toResponse))
+        return StrategyGoalResponse(toResponse(goal), goalProgressService.progress(userId, goal))
     }
 
     @Transactional

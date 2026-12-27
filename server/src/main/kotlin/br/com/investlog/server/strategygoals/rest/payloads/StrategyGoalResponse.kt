@@ -1,3 +1,9 @@
 package br.com.investlog.server.strategygoals.rest.payloads
 
-data class StrategyGoalResponse(val goal: GoalResponse?)
+import com.fasterxml.jackson.annotation.JsonUnwrapped
+
+data class StrategyGoalResponse(
+    val goal: GoalResponse?,
+    @get:JsonUnwrapped
+    val progress: GoalProgressResponse? = null,
+)
