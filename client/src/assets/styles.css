@@ -671,6 +671,35 @@ a {
   font-weight: 700;
 }
 
+.sort-menu {
+  width: 100%;
+}
+
+.sort-menu .dropdown-trigger {
+  width: 100%;
+}
+
+.actions-group-label {
+  padding: 6px 16px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+@media (width <= 768px) {
+  .investments-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .touch-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 .table-wrap {
   position: relative;
   min-height: 120px;
@@ -880,6 +909,59 @@ td.c-num {
   height: 8px;
   border-radius: 3px;
   flex-shrink: 0;
+}
+
+.inv-table.phone-table > tbody > tr > td {
+  padding: 12px;
+  vertical-align: top;
+}
+
+.inv-table.phone-table > tbody > tr > td + td {
+  padding-left: 0;
+}
+
+.inv-table.phone-table > tbody > tr > td:first-child:not([colspan]) {
+  width: 100%;
+  max-width: 0;
+}
+
+.inv-table.phone-table > tbody > tr > td:first-child .is-flex > div {
+  min-width: 0;
+}
+
+.inv-table.phone-table > tbody > tr > td.phone-figures {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.inv-table.phone-table > tbody > tr > td.phone-action {
+  width: 1%;
+  padding-right: 4px;
+  vertical-align: middle;
+}
+
+.phone-table .t-name {
+  max-width: 100%;
+}
+
+.phone-table .t-name.phone-wrap {
+  white-space: normal;
+}
+
+.phone-table .open-holding {
+  overflow-wrap: anywhere;
+}
+
+.phone-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.phone-kind .wallet-ref {
+  font-size: 12px;
 }
 
 .wd-tabs .tabs {

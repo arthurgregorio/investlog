@@ -6,6 +6,7 @@ import HoldingsTable from '@/components/investments/HoldingsTable.vue'
 import InvestmentsFilterRail from '@/components/investments/InvestmentsFilterRail.vue'
 import ExportReportModal from '@/components/investments/ExportReportModal.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import SortMenu from '@/components/ui/SortMenu.vue'
 import type { HoldingsFilterParams } from '@/api/holdings'
 import { useHoldingsListStore } from '@/stores/holdingsList'
 import { useOverviewStore } from '@/stores/overview'
@@ -16,6 +17,7 @@ import { useRatesStore } from '@/stores/rates'
 import { useTypeLabelsStore } from '@/stores/typeLabels'
 import { useModals } from '@/composables/useModals'
 import { fmt } from '@/composables/useFormat'
+import { useIsPhone } from '@/composables/useIsPhone'
 import { useInvestmentFilters, type InvestmentKindFilter } from '@/composables/useInvestmentFilters'
 import { WALLET_TYPES } from '@/utils/walletTypes'
 import LoadError from '@/components/ui/LoadError.vue'
@@ -33,6 +35,7 @@ const currencyStore = useCurrencyStore()
 const ratesStore = useRatesStore()
 const typeLabelsStore = useTypeLabelsStore()
 const modals = useModals()
+const isPhone = useIsPhone()
 const holdingsTable = useTemplateRef('holdingsTable')
 
 onMounted(() => {
@@ -207,6 +210,13 @@ reloadWhenPortfolioChanges(() =>
             placeholder="Buscar por ticker, nome ou segmento"
             aria-label="Buscar investimentos"
             @update:model-value="filters.changeSearch"
+          />
+          <SortMenu
+            v-if="isPhone"
+            show-wallet
+            :active-key="sortKey"
+            :direction="sortDirection"
+            @sort="filters.toggleSort"
           />
           <b-taglist v-if="chips.length > 0" class="mb-0">
             <b-tag

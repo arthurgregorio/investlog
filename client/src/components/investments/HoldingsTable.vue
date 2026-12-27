@@ -7,6 +7,7 @@ import HoldingsTableRow from '@/components/investments/HoldingsTableRow.vue'
 import UpdatePriceModal from '@/components/investments/UpdatePriceModal.vue'
 import SortTh from '@/components/ui/SortTh.vue'
 import TablePagination from '@/components/ui/TablePagination.vue'
+import { useIsPhone } from '@/composables/useIsPhone'
 import { holdingsApi } from '@/api/holdings'
 import type { HoldingRow } from '@/types'
 
@@ -56,6 +57,7 @@ const numericColumns = [
   { key: 'gainPct', label: 'Resultado' },
 ]
 
+const isPhone = useIsPhone()
 const tableWrap = useTemplateRef<HTMLElement>('tableWrap')
 const openRow = ref<HoldingRow | null>(null)
 const rowModal = ref<RowModal | null>(null)
@@ -111,8 +113,8 @@ defineExpose({ closeDrawer, overlayOpen })
   <div ref="tableWrap" class="table-wrap">
     <b-loading :is-full-page="false" :model-value="loading" />
     <div class="table-scroll">
-      <table class="inv-table">
-        <thead>
+      <table class="inv-table" :class="{ 'phone-table': isPhone }">
+        <thead v-if="!isPhone">
           <tr>
             <SortTh
               v-if="sortable"
@@ -153,6 +155,7 @@ defineExpose({ closeDrawer, overlayOpen })
             v-if="cash > 0"
             :cash="cash"
             :currency="cashCurrency"
+            :phone="isPhone"
             @transfer="emit('transfer-cash')"
             @withdraw-to-bank="emit('withdraw-cash')"
           />
@@ -163,6 +166,8 @@ defineExpose({ closeDrawer, overlayOpen })
             :current="row.id === openRow?.id"
             :show-wallet-column="showWalletColumn"
             :convert-to-display-currency="convertToDisplayCurrency"
+            :phone="isPhone"
+            :span-actions="isPhone && cash > 0"
             @open="openDrawer(row)"
             @add-position="rowModal = { kind: 'addPosition', row }"
             @update-price="rowModal = { kind: 'updatePrice', row }"

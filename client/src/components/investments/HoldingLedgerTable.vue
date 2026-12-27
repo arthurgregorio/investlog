@@ -130,13 +130,13 @@ onBeforeUnmount(() => observer?.disconnect())
 
   <ul class="ledger-list">
     <li v-for="entry in entries" :key="entry.id" class="ledger-item c-num">
-      <div class="is-flex is-flex-direction-column is-align-items-flex-start is-gap-0.5">
+      <div class="ledger-when">
         <span class="ledger-tag" :class="TAG_CLASSES[entry.type]">
           {{ movementLabel(entry.type) }}
         </span>
         <span class="has-text-muted" data-testid="ledger-date">{{ fmt.date(entry.date) }}</span>
       </div>
-      <div class="is-flex is-flex-direction-column is-gap-0.5">
+      <div class="ledger-detail is-flex is-flex-direction-column is-gap-0.5">
         <span data-testid="ledger-detail">{{ movementDetail(entry) }}</span>
         <span v-if="entry.costs != null" class="ledger-note" data-testid="ledger-costs">
           taxas + impostos {{ money(entry.costs) }}
@@ -145,7 +145,9 @@ onBeforeUnmount(() => observer?.disconnect())
           imposto {{ money(entry.tax) }}
         </span>
       </div>
-      <div class="is-flex is-flex-direction-column is-align-items-flex-end is-gap-0.5">
+      <div
+        class="ledger-figures is-flex is-flex-direction-column is-align-items-flex-end is-gap-0.5"
+      >
         <span class="has-text-weight-bold" data-testid="ledger-amount">{{
           money(entry.amount)
         }}</span>
@@ -156,12 +158,13 @@ onBeforeUnmount(() => observer?.disconnect())
           data-testid="ledger-result"
         />
       </div>
-      <div class="is-flex is-justify-content-flex-end is-gap-0.5">
+      <div class="ledger-actions is-flex is-justify-content-flex-end is-gap-0.5">
         <b-button
           v-if="isEditable(entry)"
           type="is-ghost"
           size="is-small"
           icon-left="pencil"
+          class="touch-target"
           :aria-label="`Editar ${movementLabel(entry.type).toLowerCase()} de ${fmt.date(entry.date)}`"
           data-testid="ledger-edit"
           @click="editEntry(entry)"
@@ -172,6 +175,7 @@ onBeforeUnmount(() => observer?.disconnect())
           type="is-danger"
           size="is-small"
           icon-left="delete"
+          class="touch-target"
           :aria-label="`Remover ${movementLabel(entry.type).toLowerCase()} de ${fmt.date(entry.date)}`"
           data-testid="ledger-delete"
           @click="deleteEntry(entry)"
@@ -267,6 +271,13 @@ onBeforeUnmount(() => observer?.disconnect())
   border-bottom: none;
 }
 
+.ledger-when {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
 .ledger-tag {
   display: inline-flex;
   font-size: 9.5px;
@@ -307,5 +318,37 @@ onBeforeUnmount(() => observer?.disconnect())
   padding-top: 10px;
   border-top: 1px solid var(--border-2);
   color: var(--text-muted);
+}
+
+@media (width <= 768px) {
+  .ledger-list {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ledger-item {
+    grid-template-areas:
+      'when figures'
+      'detail actions';
+    row-gap: 6px;
+  }
+
+  .ledger-when {
+    grid-area: when;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .ledger-figures {
+    grid-area: figures;
+  }
+
+  .ledger-detail {
+    grid-area: detail;
+  }
+
+  .ledger-actions {
+    grid-area: actions;
+  }
 }
 </style>
