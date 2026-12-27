@@ -8,6 +8,7 @@ import { useDisplayMoney } from '@/composables/useDisplayMoney'
 import { fmt } from '@/composables/useFormat'
 import { holdingTypeLabel } from '@/utils/holdingLabels'
 import { badgeColor, WALLET_TYPES } from '@/utils/walletTypes'
+import { valueDateNote } from '@/utils/valueDate'
 import type { HoldingRow } from '@/types'
 
 const props = defineProps<{
@@ -26,6 +27,8 @@ const displayName = computed(() => props.row.ticker ?? props.row.name)
 const averagePrice = computed(() =>
   !isFund.value && props.row.quantity ? props.row.costBasis / props.row.quantity : null,
 )
+
+const valueNote = computed(() => valueDateNote(props.row))
 
 const gain = computed(() =>
   props.row.gain == null
@@ -90,6 +93,18 @@ function money(amount: number): string {
     <td class="c-num has-text-right has-text-weight-bold">
       <span v-if="row.currentValue == null" class="gl-empty">—</span>
       <template v-else>{{ money(row.currentValue) }}</template>
+      <div v-if="valueNote" class="is-flex is-justify-content-flex-end">
+        <b-tooltip :label="valueNote.tooltip" position="is-left">
+          <span
+            class="is-size-7 is-flex is-align-items-center is-gap-0.5"
+            :class="valueNote.toneClass"
+            data-testid="row-value-date"
+          >
+            <b-icon :icon="valueNote.icon" size="is-small" />
+            <span>{{ valueNote.date }}</span>
+          </span>
+        </b-tooltip>
+      </div>
     </td>
     <td class="c-num has-text-right">
       <GainChip :value="gain?.amount ?? null" :pct="row.gainPct" :cur="gain?.currency" stacked />

@@ -15,7 +15,12 @@ import type {
   WalletKind,
 } from '@/types'
 
-vi.mock('@/api/holdings', () => ({ holdingsApi: { updateHoldingDetails: vi.fn() } }))
+vi.mock('@/api/holdings', () => ({
+  holdingsApi: {
+    updateHoldingDetails: vi.fn(),
+    getIssuers: vi.fn().mockResolvedValue([]),
+  },
+}))
 
 const history = {
   firstPurchaseDate: null,
@@ -197,6 +202,9 @@ describe('EditHoldingModal', () => {
         'Segmento',
         'Taxa de administração (% a.a.)',
         'Taxa de performance (%)',
+        'Emissor (opcional)',
+        'Liquidez (opcional)',
+        'Cobertura FGC',
         'Estratégia',
         'Classe',
       ].map((label) => expect.stringContaining(label)),
@@ -287,6 +295,28 @@ describe('EditHoldingModal', () => {
       maturityDate: null,
       administrationFeeRate: null,
       performanceFeeRate: 0,
+      issuer: null,
+      liquidity: null,
+      fgcCoverage: null,
+    })
+  })
+
+  it('sends the stored issuer, liquidity and coverage back when another field changes', async () => {
+    const wrapper = mountModal(
+      'FUNDS',
+      fundDetail({ issuer: 'Banco Aurora', liquidity: 'DAILY', fgcCoverage: 'COVERED' }),
+    )
+    await flushPromises()
+    expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
+
+    await control(wrapper, 'edit-holding-name').setValue('Outro nome')
+    await save(wrapper)
+
+    expect(sentDetails()).toMatchObject({
+      name: 'Outro nome',
+      issuer: 'Banco Aurora',
+      liquidity: 'DAILY',
+      fgcCoverage: 'COVERED',
     })
   })
 
