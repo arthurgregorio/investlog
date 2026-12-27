@@ -30,7 +30,6 @@ import com.icegreen.greenmail.util.ServerSetupTest
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
@@ -119,7 +118,6 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `a holding that passes the minimum gain overnight is emailed on the first run from 08,00 with every holding above it`() {
 
         val (magazineLuiza, petrobras, logistics) = createFrozenHoldings()
@@ -158,7 +156,6 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `re-running the same day sends nothing more`() {
 
         sendFirstAlert()
@@ -170,7 +167,6 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a second holding turning green the same day waits for the next day, which marks it new against the earlier ones`() {
 
         val (_, petrobras) = sendFirstAlert()
@@ -203,7 +199,6 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `a holding that falls to the minimum gain and passes it again is new again`() {
 
         val (magazineLuiza) = sendSecondAlert()
@@ -227,7 +222,6 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `unfreezing or deleting a holding removes its state`() {
 
         val (magazineLuiza, petrobras, logistics) = sendSecondAlert()
@@ -251,7 +245,6 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `with a minimum gain of 0 any positive gain is alerted`() {
 
         notificationPreferencesRepository.save(administratorId, NotificationPreferences.DEFAULTS.copy(frozenAlertMinimumGainPercentage = BigDecimal("0.00")))
@@ -268,7 +261,6 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `with a minimum gain of 5 percent, 3,20 percent is ignored and 5,40 percent is alerted`() {
 
         notificationPreferencesRepository.save(administratorId, NotificationPreferences.DEFAULTS.copy(frozenAlertMinimumGainPercentage = BigDecimal("5.00")))
@@ -293,7 +285,6 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `nothing is claimed or marked alerted while email sending is off`() {
 
         notificationPreferencesRepository.save(administratorId, NotificationPreferences.DEFAULTS)
@@ -315,7 +306,6 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `users with the alert off, pending users and blocked users receive nothing`() {
 
         val alertOff = createUser("sem-alerta@example.com", CurrentUser.Status.APPROVED)
@@ -336,7 +326,6 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `an alert that could not be delivered is sent once on a later run and marked only then`() {
 
         notificationPreferencesRepository.save(administratorId, NotificationPreferences.DEFAULTS)
@@ -361,7 +350,6 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `an alert that was sent but never marked is not sent again`() {
 
         val marked = createFundHolding("Fundo Já Avisado", currentValue = "1100.00")

@@ -17,7 +17,6 @@ import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingRespons
 import br.com.investlog.server.stockholdings.rest.payloads.LotResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpMethod
@@ -55,7 +54,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
         postCryptoHolding(targetWalletId, ticker, "2024-01-01", "0.5", "42000.00", "95000.00", name = "Bitcoin")
 
     @Test
-    @Order(1)
     fun `creates a crypto holding with initial lot`() {
         val h = createHolding("BTC")
         assertNotNull(h.id)
@@ -64,7 +62,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `lists crypto holdings`() {
         val listedWalletId = createWallet("Listed Crypto Wallet", "CRYPTO", "USD")
         createHolding("BTC", listedWalletId)
@@ -79,7 +76,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `adds a lot`() {
         val h = createHolding("ETH")
         restTestClient.post()
@@ -93,7 +89,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `updates current price`() {
         val h = createHolding("SOL")
         restTestClient.patch()
@@ -107,7 +102,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `deletes a holding`() {
         val h = createHolding("ADA")
         restTestClient.delete()
@@ -117,7 +111,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `deletes a lot`() {
         val h = createHolding("XRP")
         val lot = restTestClient.post()
@@ -135,7 +128,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `returns 404 for unknown wallet`() {
         restTestClient.get()
             .uri("/private/v1/wallets/${UUID.randomUUID()}/crypto-holdings")
@@ -144,7 +136,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `updates a lot's date`() {
         val h = createHolding("DOGE")
         val lot = restTestClient.post()
@@ -166,7 +157,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `returns 404 when updating an unknown lot's date`() {
         val h = createHolding("LTC")
         restTestClient.patch()
@@ -178,7 +168,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `rejects a ticker with symbols or spaces on create`() {
         restTestClient.post()
             .uri("/private/v1/wallets/$walletId/crypto-holdings")
@@ -196,7 +185,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `returns 404 with the holding id when fetching an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -209,7 +197,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `returns 404 with the holding id when updating an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -224,7 +211,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `returns 404 with the holding id when deleting an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -237,7 +223,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(15)
     fun `returns 404 with the holding id when adding a lot to an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -252,7 +237,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(16)
     fun `returns 404 with the holding id when deleting a lot of an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -265,7 +249,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(17)
     fun `returns 404 with the lot id when deleting an unknown lot`() {
         val holding = createHolding("SOL")
         val unknownLotId = UUID.randomUUID()
@@ -279,7 +262,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(18)
     fun `returns 404 with the holding id when updating the lot date of an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -294,7 +276,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(19)
     fun `updates a lot's quantity and price and the holding's average price follows`() {
         val holding = createHolding("EDCA")
         val firstLot = lotsOf(holding.id).single()
@@ -323,7 +304,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(20)
     fun `a date-only body changes only the lot's date`() {
         val holding = createHolding("EDCB")
         val lot = lotsOf(holding.id).single()
@@ -337,7 +317,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(21)
     fun `null quantity or price keeps the stored value`() {
         val holding = createHolding("EDCC")
         val lot = lotsOf(holding.id).single()
@@ -356,7 +335,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(22)
     fun `rejects a zero quantity or a negative price`() {
         val holding = createHolding("EDCD")
         val lot = lotsOf(holding.id).single()
@@ -373,7 +351,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(23)
     fun `rejects lowering a lot below the quantity already sold`() {
         val holding = createHolding("EDCE")
         val lot = lotsOf(holding.id).single()
@@ -394,7 +371,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(24)
     fun `edits a lot of a frozen holding`() {
         val holding = createHolding("EDCF")
         val lot = lotsOf(holding.id).single()
@@ -413,7 +389,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(25)
     fun `returns 404 with the lot id when editing the quantity of an unknown lot`() {
         val holding = createHolding("EDCG")
         val unknownLotId = UUID.randomUUID()
@@ -425,7 +400,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(26)
     fun `editing a lot keeps the cost basis and profit of an existing sale`() {
         val holding = createHolding("EDCH")
         val lot = lotsOf(holding.id).single()
@@ -456,7 +430,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(27)
     fun `creates a crypto holding without a type or a segment`() {
         val holding = createHolding("NOTYPE")
 
@@ -467,7 +440,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(28)
     fun `creates a crypto holding with a type and a segment and changes the type through the details request`() {
         val cryptoType = seededCryptoTypeId()
         val segment = postSegment("Camada 1")
@@ -515,7 +487,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(29)
     fun `rejects a type that does not apply to crypto with 400`() {
         val stockOnly = postHoldingType("Só Ações", "STOCKS")
 
@@ -544,7 +515,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(30)
     fun `sets, changes and clears the segment of a crypto holding`() {
         val holding = createHolding("SOL")
         val layerOne = postSegment("Contratos Inteligentes")
@@ -568,7 +538,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(31)
     fun `returns 404 when setting an unknown segment or the segment of an unknown holding`() {
         val holding = createHolding("ADA")
         val unknownSegmentId = UUID.randomUUID()
@@ -586,7 +555,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(32)
     fun `rejects an oversized ticker on create`() {
         val oversizedTicker = "A".repeat(300)
         restTestClient.post()

@@ -10,7 +10,6 @@ import br.com.investlog.server.post
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -89,7 +88,6 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `own money counts new money and transfers less bank withdrawals, and every exit adds its profit`() {
         val points = overviewSeries()
 
@@ -99,7 +97,6 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `the series has one point per calendar month up to the current month, repeating the totals of quiet months`() {
         val points = overviewSeries()
         val currentMonth = YearMonth.now(ZoneId.of("America/Sao_Paulo"))
@@ -117,7 +114,6 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `the lifetime result is realized profit plus the current result, and the series ends on it`() {
         val summary = overview()
 
@@ -132,7 +128,6 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `the series ends at the invested cost basis plus the cash, also after a partial move`() {
         val before = overviewSeries().last()
         val summaryBefore = overview()

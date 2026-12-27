@@ -8,7 +8,6 @@ import br.com.investlog.server.postCryptoHolding
 import br.com.investlog.server.postFundHolding
 import br.com.investlog.server.postStockHolding
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -68,7 +67,6 @@ class OverviewSeriesPayloadTest : BaseIntegrationTest() {
     private fun seriesBody(): String = get("/private/v1/overview/series")
 
     @Test
-    @Order(1)
     fun `the series in the anchor currency accumulates every kind month by month`() {
         assertStartsWith(
             """[{"month":"2025-01","ownMoney":1850.0000000000000000000000,"reinvestedProfit":0,"totalInvested":1850.0000000000000000000000,"result":0,"marketValued":false},{"month":"2025-02","ownMoney":2467.28000000000000000000000,"reinvestedProfit":0,"totalInvested":2467.28000000000000000000000,"result":0,"marketValued":false},{"month":"2025-03","ownMoney":5414.84000000000000000000000,"reinvestedProfit":0,"totalInvested":5414.84000000000000000000000,"result":0,"marketValued":false},""",
@@ -77,7 +75,6 @@ class OverviewSeriesPayloadTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `the series in another display currency divides by that currency's rate`() {
         restTestClient.patch()
             .uri("/private/v1/profile")

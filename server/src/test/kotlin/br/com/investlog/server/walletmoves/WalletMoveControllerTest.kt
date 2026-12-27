@@ -24,7 +24,6 @@ import br.com.investlog.server.postSegment
 import br.com.investlog.server.postStockHolding
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpMethod
@@ -114,7 +113,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     private fun countRows(table: org.jooq.Table<*>): Int = dsl.fetchCount(dsl.selectFrom(table))
 
     @Test
-    @Order(1)
     fun `moving a whole holding reassigns it with its lots untouched`() {
         val origin = createWallet("Origem 1", "stocks")
         val destination = createWallet("Destino 1", "stocks")
@@ -144,7 +142,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `moving into a wallet holding the same ticker merges both sets of lots`() {
         val origin = createWallet("Origem 2", "stocks")
         val destination = createWallet("Destino 2", "stocks")
@@ -162,7 +159,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a partial move splits the position at an unchanged average price`() {
         val origin = createWallet("Origem 3", "stocks")
         val destination = createWallet("Destino 3", "stocks")
@@ -182,7 +178,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `one call listing every holding empties the origin but keeps it`() {
         val origin = createWallet("Origem 4", "stocks")
         val destination = createWallet("Destino 4", "stocks")
@@ -210,7 +205,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `moves between different kinds or currencies are rejected and write nothing`() {
         val origin = createWallet("Origem 5", "stocks")
         val crypto = createWallet("Cripto 5", "crypto")
@@ -230,7 +224,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `a rejected item rolls back every item in the same call`() {
         val origin = createWallet("Origem 6", "stocks")
         val destination = createWallet("Destino 6", "stocks")
@@ -247,7 +240,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `a quantity on a fund holding is rejected`() {
         val origin = createWallet("Fundos 7", "funds")
         val destination = createWallet("Fundos Destino 7", "funds")
@@ -258,7 +250,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `a completed holding cannot be moved`() {
         val origin = createWallet("Origem 8", "stocks")
         val destination = createWallet("Destino 8", "stocks")
@@ -270,7 +261,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `a fund merge adds contributions and current value to the destination`() {
         val origin = createWallet("Fundos 9", "funds")
         val destination = createWallet("Fundos Destino 9", "funds")
@@ -293,7 +283,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `a partial move of a holding with withdrawals keeps its history and its net average`() {
         val origin = createWallet("Origem 10", "stocks")
         val destination = createWallet("Destino 10", "stocks")
@@ -316,7 +305,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `merging a holding with withdrawals completes the origin instead of deleting its history`() {
         val origin = createWallet("Origem 11", "stocks")
         val destination = createWallet("Destino 11", "stocks")
@@ -341,7 +329,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `every move is recorded and readable from both wallets without creating results`() {
         val origin = createWallet("Origem 12", "stocks")
         val destination = createWallet("Destino 12", "stocks")
@@ -375,7 +362,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `deleting the emptied origin wallet keeps the move in the destination history`() {
         val origin = createWallet("Origem 13", "stocks")
         val destination = createWallet("Destino 13", "stocks")
@@ -402,7 +388,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `moves involving an unknown wallet, an unknown holding or a repeated holding are rejected and write nothing`() {
         val origin = createWallet("Origem 14", "stocks")
         val destination = createWallet("Destino 14", "stocks")
@@ -425,7 +410,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(15)
     fun `listing the moves of an unknown wallet responds 404`() {
         restTestClient.get()
             .uri("/private/v1/wallets/${UUID.randomUUID()}/moves")
@@ -434,7 +418,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(16)
     fun `a partial crypto move into an empty wallet copies the holding and splits the cost`() {
         val origin = createWallet("Cripto Origem 16", "crypto")
         val destination = createWallet("Cripto Destino 16", "crypto")
@@ -453,7 +436,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(17)
     fun `moving a whole crypto holding into a wallet holding the same ticker merges the lots and drops the origin`() {
         val origin = createWallet("Cripto Origem 17", "crypto")
         val destination = createWallet("Cripto Destino 17", "crypto")
@@ -470,7 +452,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(18)
     fun `merging a fund that has withdrawals keeps its history and moves only the remaining cost and value`() {
         val origin = createWallet("Fundos Origem 18", "funds")
         val destination = createWallet("Fundos Destino 18", "funds")
@@ -499,7 +480,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(19)
     fun `a partial move keeps the segment on the copy`() {
         val origin = createWallet("Origem Segmento", "stocks")
         val destination = createWallet("Destino Segmento", "stocks")
@@ -520,7 +500,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(20)
     fun `fully withdrawing a moved position with a repeating average price nets the holding to exactly zero`() {
         val origin = createWallet("Origem Dízima", "stocks")
         val destination = createWallet("Destino Dízima", "stocks")
@@ -555,7 +534,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(21)
     fun `a partial stock move keeps the type and the segment on the copy`() {
         val origin = createWallet("Origem Tipo Ação", "stocks")
         val destination = createWallet("Destino Tipo Ação", "stocks")
@@ -570,7 +548,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(22)
     fun `a partial crypto move keeps the type and the segment on the copy`() {
         val origin = createWallet("Origem Tipo Cripto", "crypto")
         val destination = createWallet("Destino Tipo Cripto", "crypto")
@@ -586,7 +563,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(23)
     fun `a whole fund move keeps the type and the segment and merges only into a fund of the same type`() {
         val origin = createWallet("Origem Tipo Fundo", "funds")
         val destination = createWallet("Destino Tipo Fundo", "funds")
@@ -618,7 +594,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(24)
     fun `an item without a holding fails validation`() {
         val origin = createWallet("Origem Validação", "stocks")
         val destination = createWallet("Destino Validação", "stocks")
@@ -631,7 +606,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(25)
     fun `a fund merges into a same-named fund only when both share the maturity date or have none`() {
         val name = "CDB 118% CDI"
         val destination = createWallet("Destino Vencimento", "funds")

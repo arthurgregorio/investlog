@@ -15,7 +15,6 @@ import jakarta.mail.internet.MimeMultipart
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
 import org.springframework.context.ConfigurableApplicationContext
@@ -53,7 +52,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `starts disabled and not configured`() {
         restTestClient.get()
             .uri(SETTINGS_URI)
@@ -69,7 +67,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `refuses to enable sending before the server is saved`() {
         restTestClient.patch()
             .uri("$SETTINGS_URI/enabled")
@@ -82,7 +79,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `refuses a test send before the server is saved`() {
         restTestClient.post()
             .uri("$SETTINGS_URI/test")
@@ -95,7 +91,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `rejects settings without the required fields`() {
         restTestClient.put()
             .uri(SETTINGS_URI)
@@ -108,7 +103,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `rejects a port above the valid range and an unknown security mode`() {
         restTestClient.put()
             .uri(SETTINGS_URI)
@@ -126,7 +120,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `saves the server and stores the password encrypted`() {
         val body = restTestClient.put()
             .uri(SETTINGS_URI)
@@ -168,7 +161,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `saving with a blank password keeps the stored one`() {
         saveServerWithPassword()
 
@@ -199,7 +191,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `sends the test email to the typed recipient`() {
         saveServerWithPassword()
 
@@ -226,7 +217,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `toggles sending on and off once the server is saved`() {
         saveServerWithPassword()
 
@@ -250,7 +240,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `rejects a test send to an invalid recipient`() {
         saveServerWithPassword()
 
@@ -263,7 +252,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `reports the SMTP error when the server cannot be reached`() {
         val closedPort = ServerSocket(0).use { socket -> socket.localPort }
 
@@ -287,7 +275,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `a non-admin is forbidden from every mail settings endpoint`() {
         val cookie = registerApproveAndLogin("mail-settings-user@example.com", "Senha123")
 

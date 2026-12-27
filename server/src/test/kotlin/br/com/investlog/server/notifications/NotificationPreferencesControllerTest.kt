@@ -10,7 +10,6 @@ import br.com.investlog.server.notifications.rest.payloads.NotificationPreferenc
 import br.com.investlog.server.notifications.rest.payloads.PeriodicReportFrequency
 import br.com.investlog.server.registerApproveAndLogin
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
 import org.springframework.context.ConfigurableApplicationContext
@@ -40,7 +39,6 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `a user without saved preferences reads the defaults`() {
 
         val response = findPreferences()
@@ -55,7 +53,6 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `saving the preferences returns and persists them`() {
 
         val saved = savePreferences(
@@ -72,7 +69,6 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `saving again replaces the previous preferences`() {
 
         savePreferences(
@@ -94,7 +90,6 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `the minimum gain accepts both ends of the range with two decimals`() {
 
         val highest = savePreferences(
@@ -111,31 +106,26 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `a minimum gain below zero is rejected`() {
         rejectMinimumGain("-0.01", "frozenAlertMinimumGainPercentage deve estar entre 0 e 100")
     }
 
     @Test
-    @Order(6)
     fun `a minimum gain above one hundred is rejected`() {
         rejectMinimumGain("100.01", "frozenAlertMinimumGainPercentage deve estar entre 0 e 100")
     }
 
     @Test
-    @Order(7)
     fun `a minimum gain with three decimals is rejected`() {
         rejectMinimumGain("1.234", "frozenAlertMinimumGainPercentage deve ter no máximo duas casas decimais")
     }
 
     @Test
-    @Order(8)
     fun `an unknown frequency is rejected`() {
         rejectUnknownFrequency()
     }
 
     @Test
-    @Order(9)
     fun `a rejected request leaves the saved preferences untouched`() {
 
         saveBiweeklyPreferences()
@@ -151,7 +141,6 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `a non-admin user reads and saves their own preferences without touching anyone else's`() {
 
         saveBiweeklyPreferences()
@@ -185,7 +174,6 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `emailConfigured follows the mail settings`() {
 
         mailSettingsRepository.updateServer(
@@ -213,14 +201,12 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `the maturity reminder accepts both ends of the range`() {
         assertEquals(1, savePreferences(preferencesWithDaysBefore("1")).maturityAlertDaysBefore)
         assertEquals(365, savePreferences(preferencesWithDaysBefore("365")).maturityAlertDaysBefore)
     }
 
     @Test
-    @Order(13)
     fun `a maturity reminder outside 1 to 365 days is rejected and keeps the saved value`() {
 
         savePreferences(preferencesWithDaysBefore("365"))

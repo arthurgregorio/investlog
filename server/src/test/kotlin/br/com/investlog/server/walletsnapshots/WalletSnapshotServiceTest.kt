@@ -13,7 +13,6 @@ import br.com.investlog.server.wallet
 import br.com.investlog.server.walletsnapshots.services.WalletSnapshotService
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -103,7 +102,6 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
         .fetchOne()
 
     @Test
-    @Order(1)
     fun `captures exactly one snapshot per wallet for the run date`() {
 
         val investedWalletId = createWallet("Captured Invested Wallet")
@@ -117,7 +115,6 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `snapshot figures match what the live wallet endpoint reports`() {
 
         val investedWalletId = createWallet("Compared Wallet")
@@ -134,7 +131,6 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a wallet with no holdings is snapshotted with zeroed figures`() {
 
         val emptyWalletId = createWallet("Zeroed Wallet")
@@ -149,7 +145,6 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `re-running for a date that already has a snapshot updates it instead of duplicating`() {
 
         val investedWalletId = createWallet("Rerun Wallet")
@@ -169,7 +164,6 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `a later run date adds a second snapshot rather than replacing the first`() {
 
         val investedWalletId = createWallet("Later Run Wallet")
@@ -184,7 +178,6 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `every run also records each active holding's price once per date`() {
 
         val investedWalletId = createWallet("Priced Wallet")

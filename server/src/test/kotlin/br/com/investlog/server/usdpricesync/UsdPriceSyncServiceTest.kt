@@ -15,7 +15,6 @@ import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import javax.sql.DataSource
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.DynamicPropertyRegistry
@@ -49,7 +48,6 @@ class UsdPriceSyncServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `keeps the last-known rate when AwesomeAPI fails`() {
         setUsdRate("5")
         wireMockServer.stubFor(
@@ -63,7 +61,6 @@ class UsdPriceSyncServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `fetches the USD-BRL quote and upserts it as a non-base currency rate`() {
         setUsdRate("5")
         wireMockServer.stubFor(
@@ -77,7 +74,6 @@ class UsdPriceSyncServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `keeps the last-known rate when the AwesomeAPI response has no USDBRL entry`() {
         setUsdRate("5.35")
         wireMockServer.stubFor(
@@ -91,7 +87,6 @@ class UsdPriceSyncServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `no transaction is open while AwesomeAPI answers`() {
         wireMockServer.stubFor(
             get(urlPathEqualTo("/json/last/USD-BRL"))

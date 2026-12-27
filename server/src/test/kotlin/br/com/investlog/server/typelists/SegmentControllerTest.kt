@@ -7,7 +7,6 @@ import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -30,7 +29,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `returns no segments initially`() {
         restTestClient.get()
             .uri("/private/v1/segments")
@@ -43,7 +41,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `creates a segment`() {
         val response = restTestClient.post()
             .uri("/private/v1/segments")
@@ -58,7 +55,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `lists the created segment`() {
         postSegment("Tecnologia")
 
@@ -72,7 +68,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `rejects a duplicate name with 409`() {
         postSegment("Tecnologia")
 
@@ -85,7 +80,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `rejects a blank name with 400`() {
         restTestClient.post()
             .uri("/private/v1/segments")
@@ -96,7 +90,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `deletes the created segment`() {
         val createdId = postSegment("Tecnologia").id
 
@@ -107,7 +100,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `returns 404 when deleting an unknown id`() {
         restTestClient.delete()
             .uri("/private/v1/segments/${UUID.randomUUID()}")
@@ -116,7 +108,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `admin creates a global segment visible to any approved user`() {
         postSegment("Segmento Compartilhado")
 
@@ -136,7 +127,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `a non-admin is forbidden from creating or deleting a segment`() {
         val sharedSegmentId = postSegment("Segmento Compartilhado").id
         val cookie = registerApproveAndLogin("segments-writer@example.com", "Senha123")
@@ -157,7 +147,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `renames a segment`() {
         val original = restTestClient.post()
             .uri("/private/v1/segments")
@@ -183,7 +172,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `returns 404 when renaming an unknown id`() {
         restTestClient.put()
             .uri("/private/v1/segments/${UUID.randomUUID()}")
@@ -194,7 +182,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `a non-admin is forbidden from renaming a segment`() {
         val sharedSegmentId = postSegment("Segmento Compartilhado").id
         val cookie = registerApproveAndLogin("segments-renamer@example.com", "Senha123")
@@ -209,7 +196,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `rejects deleting a segment that is in use`() {
         val inUseSegment = restTestClient.post()
             .uri("/private/v1/segments")

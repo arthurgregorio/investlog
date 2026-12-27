@@ -47,7 +47,6 @@ import com.icegreen.greenmail.util.ServerSetupTest
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
@@ -191,7 +190,6 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `the month-end report shows what the Overview showed on the month's last day`() {
         val overviewMonth = get<MonthSummaryResponse>("/private/v1/overview/month")
         val overviewSummary = get<PortfolioSummaryResponse>("/private/v1/overview")
@@ -239,7 +237,6 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `a second run for the same period sends nothing`() {
         sendMonthEndReport()
         greenMail.purgeEmailFromAllMailboxes()
@@ -251,7 +248,6 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a missing end snapshot sends and records nothing, and exits count by their date`() {
         sendMonthEndReport()
         greenMail.purgeEmailFromAllMailboxes()
@@ -290,7 +286,6 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `one recipient's failure is logged and never stops the others`() {
         sendReportsUpToTheSecondOfNovember()
 
@@ -317,7 +312,6 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `a report that could not be delivered is sent once on a later day`() {
         sendReportsUpToTheThirdOfNovember()
 
@@ -346,7 +340,6 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `nothing stays recorded when the mail settings skip the report`() {
         sendReportsUpToTheFourthOfNovember()
 

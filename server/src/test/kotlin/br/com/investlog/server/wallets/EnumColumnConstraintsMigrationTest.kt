@@ -6,7 +6,6 @@ import br.com.investlog.server.migrate
 import br.com.investlog.server.rollbackFrom
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataIntegrityViolationException
 import javax.sql.DataSource
@@ -28,7 +27,6 @@ class EnumColumnConstraintsMigrationTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `migrates a database that already has wallets in EUR and in lowercase usd`() {
         try {
             dataSource.rollbackFrom(CHANGELOG)
@@ -43,7 +41,6 @@ class EnumColumnConstraintsMigrationTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `a wallet left in another currency cannot be written until its currency is corrected`() {
         try {
             dataSource.rollbackFrom(CHANGELOG)
@@ -62,7 +59,6 @@ class EnumColumnConstraintsMigrationTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `the database refuses an unknown currency, role, status or login provider`() {
         assertFailsWith<DataIntegrityViolationException> { insertWallet("Libra", "GBP") }
         assertFailsWith<DataIntegrityViolationException> { insertWallet("Minúscula", "brl") }
@@ -75,7 +71,6 @@ class EnumColumnConstraintsMigrationTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `rolling back removes the constraints`() {
         try {
             dataSource.rollbackFrom(CHANGELOG)

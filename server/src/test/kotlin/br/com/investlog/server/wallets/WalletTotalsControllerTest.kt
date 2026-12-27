@@ -7,7 +7,6 @@ import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -70,7 +69,6 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
     private fun walletBody(walletId: UUID): String = get("/private/v1/wallets/$walletId")
 
     @Test
-    @Order(1)
     fun `an empty wallet reports no holdings, nothing invested and no value`() {
         val body = walletBody(emptyWalletId)
 
@@ -82,7 +80,6 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `a priced wallet reports exact totals, gain and gainPct`() {
         val body = walletBody(pricedWalletId)
 
@@ -94,7 +91,6 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a wallet holding only unpriced holdings reports a null value and a null gain`() {
         val body = walletBody(unpricedWalletId)
 
@@ -106,7 +102,6 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `a wallet with priced and unpriced holdings sums the priced value against every cost`() {
         val body = walletBody(mixedWalletId)
 
@@ -118,7 +113,6 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `a wallet whose holdings are all completed reports no positions and its exits as cash`() {
         val body = walletBody(completedWalletId)
 
@@ -130,7 +124,6 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `listing, creating and renaming a wallet return the same figures as fetching it`() {
         val listed = restTestClient.get()
             .uri("/private/v1/wallets?size=100")

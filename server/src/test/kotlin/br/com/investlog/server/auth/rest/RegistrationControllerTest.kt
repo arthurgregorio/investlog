@@ -5,7 +5,6 @@ import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import br.com.investlog.server.enrollAndLogin
 import dev.samstevens.totp.code.DefaultCodeGenerator
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -20,7 +19,6 @@ class RegistrationControllerTest : BaseIntegrationTest() {
     lateinit var restTestClient: RestTestClient
 
     @Test
-    @Order(1)
     fun `register creates a pending local user`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -31,7 +29,6 @@ class RegistrationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `duplicate email registration responds identically to a new registration, without overwriting the existing account`() {
         register("duplicada@example.com")
 
@@ -58,7 +55,6 @@ class RegistrationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a pending user can log in after totp enrollment but is forbidden from private endpoints`() {
         register("pendente-sem-acesso@example.com")
 
@@ -105,7 +101,6 @@ class RegistrationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `a pending user can still check their session and log out`() {
         register("pendente-com-sessao@example.com")
         val cookie = enrollAndLogin("pendente-com-sessao@example.com", "Senha123")
@@ -127,7 +122,6 @@ class RegistrationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `registration rejects a password shorter than 8 characters`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -138,7 +132,6 @@ class RegistrationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `registration rejects a password without an uppercase letter`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -156,7 +149,6 @@ class RegistrationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `registration rejects a password without a number`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")

@@ -7,7 +7,6 @@ import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpMethod
@@ -90,7 +89,6 @@ class ResultListControllerTest : BaseIntegrationTest() {
     private fun Map<String, Any?>.totalElements(): Int = ((this["page"] as Map<*, *>)["totalElements"] as Number).toInt()
 
     @Test
-    @Order(1)
     fun `without a result type every result of the user is listed`() {
 
         val response = listResults("")
@@ -103,7 +101,6 @@ class ResultListControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `filtering by WITHDRAWAL lists only withdrawals, newest first, with a matching total`() {
 
         val response = listResults("?resultType=WITHDRAWAL")
@@ -114,7 +111,6 @@ class ResultListControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `the withdrawal filter pages through withdrawals alone`() {
 
         val firstPage = listResults("?resultType=WITHDRAWAL&size=1&page=0")
@@ -127,7 +123,6 @@ class ResultListControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `filtering by REINVESTMENT lists only reinvestments with a matching total`() {
 
         val response = listResults("?resultType=REINVESTMENT")
@@ -138,7 +133,6 @@ class ResultListControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `an unknown result type is rejected with 400`() {
 
         restTestClient.get()
@@ -148,7 +142,6 @@ class ResultListControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `another user's results never appear in the list`() {
 
         val adminTickers = listResults("?resultType=WITHDRAWAL").rows().map { it["ticker"] }

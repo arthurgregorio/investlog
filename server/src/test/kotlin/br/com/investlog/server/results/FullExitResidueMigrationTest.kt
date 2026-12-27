@@ -20,7 +20,6 @@ import org.jooq.DSLContext
 import org.jooq.TableField
 import org.jooq.impl.DSL
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -152,7 +151,6 @@ class FullExitResidueMigrationTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `the migration moves each completed stock or crypto residue onto its most recent result and nothing else`() {
         val stockWithResidue = createStockHolding("PETR4", "3", "10")
         val cryptoSharingItsId = createCryptoHolding("BTC", "2", "100")
@@ -216,7 +214,6 @@ class FullExitResidueMigrationTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `running the migration again changes nothing`() {
         val before = dsl.select(RESULTS.ID, RESULTS.COST_BASIS).from(RESULTS).orderBy(RESULTS.ID).fetch().intoMaps()
 

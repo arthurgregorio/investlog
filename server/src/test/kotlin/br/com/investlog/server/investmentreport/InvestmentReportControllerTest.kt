@@ -9,7 +9,6 @@ import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders
@@ -108,7 +107,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     private fun occurrences(text: String, token: String): Int = Regex("\\b${Regex.escape(token)}\\b").findAll(text).count()
 
     @Test
-    @Order(1)
     fun `GET report pdf downloads an A4 landscape attachment named after the generation date`() {
         val today = LocalDate.now(InvestmentReportService.REPORT_ZONE)
 
@@ -140,7 +138,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `GET report pdf merges a ticker held in a BRL and a USD wallet into one converted row`() {
         val text = pdfText("/private/v1/holdings/report/pdf")
 
@@ -151,7 +148,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `GET report pdf groups positions by type with type totals`() {
         val text = pdfText("/private/v1/holdings/report/pdf")
 
@@ -162,7 +158,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `GET report pdf honours the kind filter`() {
         val text = pdfText("/private/v1/holdings/report/pdf?kind=FUNDS")
 
@@ -173,7 +168,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `GET report pdf honours a typeLabel that contains a comma, alone or repeated`() {
         val single = pdfText("/private/v1/holdings/report/pdf?typeLabel={typeLabel}", commaTypeLabel)
 
@@ -188,7 +182,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `GET report pdf honours the walletId filter`() {
         val text = pdfText("/private/v1/holdings/report/pdf?walletId={walletId}", usdCryptoWalletId)
 
@@ -197,7 +190,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `GET report pdf honours the search filter`() {
         val text = pdfText("/private/v1/holdings/report/pdf?search={search}", "pdfb3")
 
@@ -207,7 +199,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `GET report pdf drops frozen positions only when hideFrozen is set`() {
         assertEquals(1, occurrences(pdfText("/private/v1/holdings/report/pdf"), "PDFFRZ3"))
 
@@ -218,7 +209,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `GET report pdf answers 204 when the filters select nothing`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report/pdf?search={search}", "nothing-matches-this")

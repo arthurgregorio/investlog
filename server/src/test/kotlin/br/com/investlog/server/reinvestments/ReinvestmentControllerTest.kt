@@ -24,7 +24,6 @@ import br.com.investlog.server.postStockHolding
 import org.jooq.DSLContext
 import org.jooq.Table
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpMethod
@@ -139,7 +138,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `reinvesting part of a stock into a fund reduces the stock and contributes the net amount`() {
 
         val petrobrasId = createStockHolding(stocksWalletId, "PETR4", "100", "35.00", "38.50")
@@ -180,7 +178,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `reinvesting the whole remaining position completes the source and drops it from overview`() {
 
         val holdingId = createStockHolding(stocksWalletId, "WEGE3", "10", "30.00", "40.00")
@@ -201,7 +198,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `reinvesting into crypto buys at its current price and, with no fees or taxes, moves the full gross`() {
 
         val valeId = createStockHolding(stocksWalletId, "VALE3", "10", "20.00", "25.00")
@@ -216,7 +212,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `a stock or crypto destination without a current price is rejected and writes nothing`() {
 
         val sourceId = createStockHolding(stocksWalletId, "ABEV3", "10", "10.00", "12.00")
@@ -228,7 +223,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `a reinvestment between wallets of different currencies is rejected and writes nothing`() {
 
         val sourceId = createStockHolding(stocksWalletId, "BBDC4", "10", "10.00", "12.00")
@@ -240,7 +234,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `reinvesting a holding into itself is rejected`() {
 
         val holdingId = createStockHolding(stocksWalletId, "SUZB3", "10", "10.00", "12.00")
@@ -251,7 +244,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `reinvesting more than the remaining position is rejected`() {
 
         val holdingId = createStockHolding(stocksWalletId, "GGBR4", "10", "10.00", "12.00")
@@ -272,7 +264,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `fees and taxes consuming the whole gross amount are rejected`() {
 
         val holdingId = createStockHolding(stocksWalletId, "EMBR3", "10", "10.00", "12.00")
@@ -286,7 +277,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `a stock source without a unit price is rejected`() {
 
         val holdingId = createStockHolding(stocksWalletId, "RADL3", "10", "10.00", "12.00")
@@ -305,7 +295,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `a fund source reinvests an amount and reduces its current value`() {
 
         val fundId = createFundHolding("Fundo Multimercado", "1000", "1200")
@@ -331,7 +320,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `the history lists reinvestments newest first with both sides labelled`() {
 
         val holdingId = createStockHolding(stocksWalletId, "TAEE11", "10", "30.00", "35.00")
@@ -360,7 +348,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `a reinvestment shows on the source's ledger and cannot be undone as a withdrawal`() {
 
         val holdingId = createStockHolding(stocksWalletId, "CMIG4", "10", "10.00", "12.00")
@@ -383,7 +370,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `merging a reinvestment destination into another wallet keeps the reinvestment linked`() {
 
         val sourceId = createStockHolding(stocksWalletId, "KLBN11", "10", "20.00", "20.00")
@@ -411,7 +397,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `reinvesting into a frozen stock is rejected with 409 and writes nothing`() {
 
         val sourceId = createStockHolding(stocksWalletId, "CMIG4", "10", "10.00", "12.00")
@@ -431,7 +416,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(15)
     fun `reinvesting into a frozen fund is rejected with 409 and writes nothing`() {
 
         val sourceId = createStockHolding(stocksWalletId, "TAEE11", "10", "10.00", "12.00")
@@ -444,7 +428,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(16)
     fun `a frozen holding can still be the source of a reinvestment`() {
 
         val frozenSourceId = createStockHolding(stocksWalletId, "EGIE3", "10", "10.00", "12.00")

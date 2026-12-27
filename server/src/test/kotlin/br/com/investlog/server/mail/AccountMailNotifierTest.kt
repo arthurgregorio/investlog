@@ -19,7 +19,6 @@ import jakarta.mail.internet.MimeMessage
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
 import org.springframework.context.ApplicationEventPublisher
@@ -68,7 +67,6 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `a registration sends nothing while the default admin is the only admin`() {
         register("Primeiro Cadastro", "primeiro-cadastro@example.com")
 
@@ -76,7 +74,6 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `a local registration emails every approved admin except the default admin, one message each`() {
         createAdministratorsAndUsers()
 
@@ -109,7 +106,6 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a duplicate registration sends nothing and answers exactly like a new one`() {
         createAdministratorsAndUsers()
 
@@ -124,7 +120,6 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `a first Google sign-in emails every approved admin, and a later sign-in sends nothing`() {
         createAdministratorsAndUsers()
 
@@ -149,7 +144,6 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `approving a pending user emails them the login link`() {
         createAdministratorsAndUsers()
         createUser("Maria Souza", MARIA_EMAIL, UserRole.USER, CurrentUser.Status.PENDING)
@@ -177,7 +171,6 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `approving a user who is not pending is refused and sends nothing`() {
         createAdministratorsAndUsers()
         createUser("Maria Souza", MARIA_EMAIL, UserRole.USER, CurrentUser.Status.APPROVED)
@@ -194,7 +187,6 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `unblocking a user sends nothing`() {
         createAdministratorsAndUsers()
         createUser("Maria Souza", MARIA_EMAIL, UserRole.USER, CurrentUser.Status.APPROVED)
@@ -213,7 +205,6 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `registration and approval answer the same while sending is disabled or failing`() {
         createAdministratorsAndUsers()
 

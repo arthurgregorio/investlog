@@ -14,7 +14,6 @@ import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.UserRepository
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
 import org.springframework.context.ConfigurableApplicationContext
@@ -52,7 +51,6 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `only approved users are recipients, each with their saved preferences or the defaults`() {
 
         val approved = createUser("aprovado@example.com", CurrentUser.Status.APPROVED)
@@ -86,7 +84,6 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `claim succeeds once per user, kind and period end`() {
 
         val userId = userRepository.findByEmail(ADMIN_EMAIL)!!.id
@@ -104,7 +101,6 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a released claim can be claimed again`() {
 
         val userId = userRepository.findByEmail(ADMIN_EMAIL)!!.id
@@ -118,7 +114,6 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `every delivery kind can be claimed`() {
 
         val userId = createUser("aprovado@example.com", CurrentUser.Status.APPROVED)
@@ -130,7 +125,6 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `preferences saved before the maturity reminder existed have it on, 30 days ahead`() {
 
         val userId = createUser("antigo@example.com", CurrentUser.Status.APPROVED)

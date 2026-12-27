@@ -20,7 +20,6 @@ import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import javax.sql.DataSource
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -85,7 +84,6 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
         postCryptoHolding(walletId, ticker, "2024-01-15", "1", "$currentPrice", currentPrice = "$currentPrice", name = ticker)
 
     @Test
-    @Order(1)
     fun `does not call CoinGecko when there are no crypto holdings to sync`() {
         cryptoPriceSyncService.syncPrices()
 
@@ -94,7 +92,6 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `resolves collision-prone tickers to the canonical coin and prices them in each wallet's currency, leaving unresolved tickers untouched`() {
         val bitcoinBrl = createHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
         val ethereumUsd = createHolding(usdWalletId, "ETH", BigDecimal("1500.00"))
@@ -108,7 +105,6 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `keeps every last-known price when CoinGecko fails to return the prices`() {
         wireMockServer.stubFor(
             get(urlPathEqualTo("/simple/price"))
@@ -123,7 +119,6 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `keeps every last-known price when CoinGecko fails to resolve the tickers`() {
         wireMockServer.stubFor(
             get(urlPathEqualTo("/coins/markets"))
@@ -138,7 +133,6 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `no transaction is open while CoinGecko answers, and what the user changes meanwhile is kept`() {
         val untouched = createHolding(usdWalletId, "DOGE", BigDecimal("1.00"))
         val repriced = createHolding(brlWalletId, "DOGE", BigDecimal("2.00"))

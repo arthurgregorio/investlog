@@ -17,7 +17,6 @@ import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpMethod
@@ -110,7 +109,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     private fun latestResult() = dsl.selectFrom(RESULTS).orderBy(RESULTS.ID.desc()).limit(1).fetchSingle()
 
     @Test
-    @Order(1)
     fun `a partial withdrawal reduces the position, leaves it ACTIVE and stores average cost`() {
 
         withdrawFromStock(
@@ -133,7 +131,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `withdrawing the full remaining position completes it and drops it from every total`() {
 
         withdrawFromStock(
@@ -170,7 +167,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `withdrawing from an already completed holding is rejected and writes nothing`() {
 
         withdrawFromStock(
@@ -188,7 +184,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `withdrawing more than the remaining quantity is rejected and writes nothing`() {
 
         val holdingId = createStockHolding("VALE3", "10", "20.00", "25.00")
@@ -209,7 +204,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `a withdrawal with no fees and no taxes stores zero for both`() {
 
         val holdingId = createStockHolding("ITUB4", "10", "10.00", "12.00")
@@ -225,7 +219,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `gross 10 with fees 1 taxes 2 and cost basis 5 stores net 7 and profit 2`() {
 
         val holdingId = createStockHolding("BBAS3", "10", "0.50", "1.00")
@@ -243,7 +236,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `a fund withdrawal reduces current value and records a proportional cost basis`() {
 
         val holdingId = createFundHolding("Tesouro IPCA+", "5000.00", "10000.00")
@@ -262,7 +254,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `a fund withdrawal larger than the current value is rejected and writes nothing`() {
 
         val holdingId = createFundHolding("Fundo Pequeno", "1000.00", "1200.00")
@@ -281,7 +272,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `the results endpoint returns recorded results with holding and wallet labels`() {
 
         withdrawFromStock(
@@ -302,7 +292,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `a stock holding's detail response lists its withdrawals alongside its lots`() {
 
         val holdingId = createStockHolding("WEGE3", "20", "40.00", "45.00")
@@ -330,7 +319,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `a stock holding with no withdrawals has no realized profit`() {
 
         val holdingId = createStockHolding("TAEE11", "5", "30.00", "32.00")
@@ -345,7 +333,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `a fund holding's ledger lists its withdrawals alongside its contributions`() {
 
         val holdingId = createFundHolding("Fundo Multimercado", "4000.00", "4000.00")
@@ -362,7 +349,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `deleting a holding's most recent withdrawal reverses its quantity and cost basis`() {
 
         val holdingId = createStockHolding("RENT3", "50", "20.00", "22.00")
@@ -389,7 +375,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `deleting the withdrawal that fully closed a position reactivates the holding`() {
 
         val holdingId = createStockHolding("CPLE6", "15", "10.00", "11.00")
@@ -419,7 +404,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(15)
     fun `deleting a fund withdrawal restores the withdrawn amount to the current value`() {
 
         val holdingId = createFundHolding("Fundo Cambial", "3000.00", "3000.00")
@@ -440,7 +424,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(16)
     fun `deleting any withdrawal other than the most recent is rejected and deletes nothing`() {
 
         val holdingId = createStockHolding("EGIE3", "30", "40.00", "42.00")
@@ -464,7 +447,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(17)
     fun `deleting a withdrawal that doesn't belong to the holding responds 404`() {
 
         val holdingId = createStockHolding("SBSP3", "5", "60.00", "65.00")
@@ -473,7 +455,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(18)
     fun `a partial crypto withdrawal is listed with the holding in both its detail and its list`() {
 
         val cryptoWalletId = createWallet("Crypto Wallet 18", "crypto")
@@ -503,7 +484,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(19)
     fun `withdrawing a whole crypto position completes it and deleting that withdrawal reactivates it`() {
 
         val cryptoWalletId = createWallet("Crypto Wallet 19", "crypto")
@@ -541,7 +521,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(20)
     fun `the list endpoint counts a stock withdrawal and sums its profit`() {
 
         val listedWalletId = createWallet("Stocks Wallet 20", "stocks")
@@ -582,7 +561,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(21)
     fun `the list endpoint counts a fund withdrawal and sums its profit`() {
 
         val listedWalletId = createWallet("Funds Wallet 21", "funds")
@@ -625,7 +603,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(22)
     fun `withdrawing a whole fund completes it and deleting that withdrawal reactivates it`() {
 
         val holdingId = createFundHolding("Fundo Resgate Total", "1000.00", "1500.00")
@@ -650,7 +627,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(23)
     fun `withdrawing from or deleting a withdrawal of an unknown holding responds 404`() {
 
         val unknownHoldingId = UUID.randomUUID()
@@ -664,7 +640,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(24)
     fun `a holding of another kind is not found through the wrong kind's withdrawal routes`() {
 
         val stockHoldingId = createStockHolding("CMIG4", "10", "10.00", "11.00")

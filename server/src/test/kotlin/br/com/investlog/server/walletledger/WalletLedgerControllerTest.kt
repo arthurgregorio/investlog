@@ -16,7 +16,6 @@ import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.registerApproveAndLogin
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -112,7 +111,6 @@ class WalletLedgerControllerTest : BaseIntegrationTest() {
             .fetchSingle(RESULTS.PROFIT)!!
 
     @Test
-    @Order(1)
     fun `stock purchases and withdrawals are listed newest first with net amount and profit`() {
         val walletId = createWallet("Ledger Ações", "stocks")
         val holdingId = createStockHolding(walletId, "PETR4", "2024-01-15", "10", "30")
@@ -144,7 +142,6 @@ class WalletLedgerControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `crypto purchases, fund contributions and fund withdrawals are listed in their own wallets`() {
         val cryptoWalletId = createWallet("Ledger Cripto", "crypto")
         val cryptoHoldingId = createCryptoHolding(cryptoWalletId, "BTC", "0.5", "100")
@@ -182,7 +179,6 @@ class WalletLedgerControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a fully withdrawn holding keeps its purchases and its withdrawal in the ledger`() {
         val walletId = createWallet("Ledger Resgatada", "stocks")
         val holdingId = createStockHolding(walletId, "ITSA4", "2024-01-15", "10", "10")
@@ -206,7 +202,6 @@ class WalletLedgerControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `a move is listed as out in the origin and in in the destination with the other wallet as counterpart`() {
         val originId = createWallet("Ledger Origem", "stocks")
         val destinationId = createWallet("Ledger Destino", "stocks")
@@ -262,7 +257,6 @@ class WalletLedgerControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `a reinvestment names its destination holding, which lists the money as an ordinary purchase or contribution`() {
         val sourceWalletId = createWallet("Ledger Fonte", "stocks")
         val sourceHoldingId = createStockHolding(sourceWalletId, "WEGE3", "2024-01-15", "10", "20")
@@ -303,7 +297,6 @@ class WalletLedgerControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `same-day events fall back to creation order and pages never overlap`() {
         val walletId = createWallet("Ledger Paginada", "stocks")
         val holdingId = createStockHolding(walletId, "BBDC4", "2024-01-01", "3", "10")
@@ -321,7 +314,6 @@ class WalletLedgerControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `another user's wallet or an unknown wallet responds 404`() {
         val otherUserCookie = registerApproveAndLogin("ledger-outro@example.com", "Senha123")
         val otherWalletId = createWallet("Ledger Outro Usuário", "stocks", otherUserCookie)

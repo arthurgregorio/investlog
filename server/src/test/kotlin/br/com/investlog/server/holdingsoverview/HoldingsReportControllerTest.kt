@@ -6,7 +6,6 @@ import br.com.investlog.server.post
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -78,7 +77,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `GET holdings report merges same-wallet same-ticker crypto holdings into one row`() {
         // A combined ticker+walletId filter that still matched more than one row would fail this
         // scalar assertion (JsonPath rejects a multi-match here), so a single value proves merge.
@@ -96,7 +94,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `GET holdings report does not merge the same ticker across different wallets`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report?search={ticker}", mergedHoldingTicker)
@@ -110,7 +107,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `GET holdings report passes stock holdings through unaffected`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report?walletId={walletId}", stockWalletId)
@@ -123,7 +119,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `GET holdings report respects the kind filter`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report?kind=FUNDS&walletId={walletId}", stockWalletId)
@@ -134,7 +129,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `GET holdings report respects the typeLabel filter`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report?typeLabel={typeLabel}", "Report Test Type")
@@ -145,7 +139,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `GET holdings report returns a plain array with no pagination envelope`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report?walletId={walletId}", stockWalletId)
@@ -157,7 +150,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `GET holdings report carries the segment and keeps merging same-ticker holdings that disagree on it`() {
         val segmentWalletId = createWallet("Report Test Segment Wallet", "STOCKS")
         val segmentId = restTestClient.post()
@@ -202,7 +194,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `GET holdings report honors two walletId values`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report?walletId={first}&walletId={second}", cryptoWalletId, stockWalletId)
@@ -216,7 +207,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `GET holdings report honors two typeLabel values`() {
         val secondStockTypeId = restTestClient.post()
             .uri("/private/v1/holding-types")

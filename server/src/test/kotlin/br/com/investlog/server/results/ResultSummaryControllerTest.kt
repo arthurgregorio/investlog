@@ -8,7 +8,6 @@ import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -71,7 +70,6 @@ class ResultSummaryControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `a user with no results gets zeroed totals rather than an error`() {
 
         restTestClient.get()
@@ -89,7 +87,6 @@ class ResultSummaryControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `totals add up the recorded results`() {
 
         recordResultsInReais()
@@ -108,7 +105,6 @@ class ResultSummaryControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a date range keeps only the results dated inside it`() {
 
         recordResultsInReais()
@@ -140,7 +136,6 @@ class ResultSummaryControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `results in another currency are converted with the configured rate`() {
 
         recordResultsInReais()

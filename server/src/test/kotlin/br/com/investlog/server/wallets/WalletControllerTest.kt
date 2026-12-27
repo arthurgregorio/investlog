@@ -6,7 +6,6 @@ import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -27,7 +26,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     ): WalletResponse = create("/private/v1/wallets", """{"name":"$name","kind":"$kind","currency":"$currency"}""")
 
     @Test
-    @Order(1)
     fun `creates a wallet and returns 201`() {
 
         val wallet = createWallet()
@@ -40,7 +38,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `lists wallets`() {
         testDsl.truncate(WALLETS).cascade().execute()
         createWallet()
@@ -55,7 +52,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `fetches a wallet by id`() {
 
         val wallet = createWallet("Crypto Bag", WalletKind.CRYPTO, "USD")
@@ -70,7 +66,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `renames a wallet`() {
 
         val wallet = createWallet(name = "Old Name", currency = "USD")
@@ -86,7 +81,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `deletes a wallet`() {
 
         val wallet = createWallet("To Delete")
@@ -103,7 +97,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `returns 400 when kind is missing`() {
         restTestClient.post()
             .uri("/private/v1/wallets")
@@ -114,7 +107,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `wallet response includes currentValue and gain computed from its holdings`() {
         val wallet = createWallet("Wallet With Holdings", WalletKind.STOCKS, "BRL")
 
@@ -149,7 +141,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `rejects an oversized wallet currency on create`() {
         restTestClient.post()
             .uri("/private/v1/wallets")
@@ -160,7 +151,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `rejects a wallet currency that is not a code of letters on create`() {
         listOf("US", "U\$D", "BR L", "BRL,USD", "12345").forEach { currency ->
             restTestClient.post()
@@ -173,7 +163,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `refuses a currency without an exchange rate and says which ones work`() {
         listOf("\"EUR\"", "\"XYZ\"", "\"\"").forEach { currency ->
             restTestClient.post()
@@ -188,7 +177,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `returns 400 when the currency is missing or null`() {
         restTestClient.post()
             .uri("/private/v1/wallets")
@@ -206,7 +194,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `stores a currency typed in lowercase as its code`() {
         assertEquals("USD", createWallet(name = "Minúsculas", currency = "usd").currency)
         assertEquals("BRL", createWallet(name = "Misturadas", currency = "bRl").currency)

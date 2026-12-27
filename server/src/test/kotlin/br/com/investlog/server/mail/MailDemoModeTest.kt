@@ -9,7 +9,6 @@ import br.com.investlog.server.mail.services.MailSender
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.context.TestPropertySource
@@ -30,7 +29,6 @@ class MailDemoModeTest : BaseIntegrationTest() {
     lateinit var mailSettingsRepository: MailSettingsRepository
 
     @Test
-    @Order(1)
     fun `the settings stay readable in demo mode`() {
         restTestClient.get()
             .uri(SETTINGS_URI)
@@ -41,7 +39,6 @@ class MailDemoModeTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `saving the server is refused in demo mode`() {
         restTestClient.put()
             .uri(SETTINGS_URI)
@@ -55,7 +52,6 @@ class MailDemoModeTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `toggling sending is refused in demo mode`() {
         restTestClient.patch()
             .uri("$SETTINGS_URI/enabled")
@@ -66,7 +62,6 @@ class MailDemoModeTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `the test send is refused in demo mode`() {
         restTestClient.post()
             .uri("$SETTINGS_URI/test")
@@ -77,7 +72,6 @@ class MailDemoModeTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `the mail sender sends nothing in demo mode, even with complete and enabled settings`() {
         mailSettingsRepository.updateServer(
             MailServerUpdate(

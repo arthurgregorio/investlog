@@ -6,7 +6,6 @@ import br.com.investlog.server.get
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -59,7 +58,6 @@ class OverviewSummaryPayloadTest : BaseIntegrationTest() {
     private fun summaryBody(): String = get("/private/v1/overview")
 
     @Test
-    @Order(1)
     fun `the summary in the anchor currency converts every wallet at its stored rate`() {
         assertEquals(
             """{"displayCurrency":"BRL","totalCostBasis":2549.9300000000000000000000,"totalCurrentValue":2040.0000000000000000000000,"totalCash":0,"totalGain":-509.9300000000000000000000,"totalGainPct":-19.9978038600,"positionsValue":2040.0000000000000000000000,"ownMoney":2549.9300000000000000000000,"realizedProfit":0,"lifetimeResult":-509.9300000000000000000000,"lifetimeResultPct":-19.9978038600,"unpricedHoldingCount":1,"cashWalletCount":0,"kindSummaries":[{"kind":"STOCKS","holdingCount":3,"walletCount":2,"totalCostBasis":2549.9300000000000000000000,"totalCurrentValue":2040.0000000000000000000000,"totalGain":-509.9300000000000000000000,"totalGainPct":-19.9978038600}]}""",
@@ -68,7 +66,6 @@ class OverviewSummaryPayloadTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `the summary in another display currency divides by that currency's rate`() {
         restTestClient.patch()
             .uri("/private/v1/profile")

@@ -5,7 +5,6 @@ import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import dev.samstevens.totp.code.DefaultCodeGenerator
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.http.MediaType
 import org.springframework.test.context.TestPropertySource
@@ -99,7 +98,6 @@ class DemoModeGuardTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `role change on the protected admin account is forbidden in demo mode`() {
         restTestClient.patch()
             .uri("/private/v1/users/$protectedAdminId/role")
@@ -111,7 +109,6 @@ class DemoModeGuardTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `password reset on the protected admin account is forbidden in demo mode`() {
         restTestClient.patch()
             .uri("/private/v1/users/$protectedAdminId/password")
@@ -123,7 +120,6 @@ class DemoModeGuardTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `deleting the protected admin account is forbidden in demo mode`() {
         restTestClient.delete()
             .uri("/private/v1/users/$protectedAdminId")
@@ -133,7 +129,6 @@ class DemoModeGuardTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `self-service password change on the protected admin account is forbidden in demo mode`() {
         restTestClient.patch()
             .uri("/private/v1/profile/password")
@@ -144,7 +139,6 @@ class DemoModeGuardTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `blocking the protected admin account is forbidden in demo mode`() {
         restTestClient.patch()
             .uri("/private/v1/users/$protectedAdminId/block")

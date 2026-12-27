@@ -16,7 +16,6 @@ import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -113,7 +112,6 @@ class OverviewMonthTest : BaseIntegrationTest() {
         dsl.select(CRYPTO_HOLDINGS.ID).from(CRYPTO_HOLDINGS).where(CRYPTO_HOLDINGS.EXTERNAL_ID.eq(externalId)).fetchSingle().value1()!!
 
     @Test
-    @Order(1)
     fun `without snapshots or movement this month the month summary is empty`() {
         val month = month()
 
@@ -127,7 +125,6 @@ class OverviewMonthTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `with last month's snapshots the change and the movers are measured from them`() {
         recordWalletSnapshot(stocksWalletId, gain = "5")
         recordWalletSnapshot(cryptoWalletId, gain = "2")
@@ -150,7 +147,6 @@ class OverviewMonthTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `this month's contributions and realized profit come from this month's movements`() {
         restTestClient.post()
             .uri("/private/v1/wallets/$stocksWalletId/stock-holdings/$risingStockId/withdrawals")

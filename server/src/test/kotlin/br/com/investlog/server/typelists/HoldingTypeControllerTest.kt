@@ -8,7 +8,6 @@ import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.typelists.rest.payloads.HoldingTypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
 import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -28,7 +27,6 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     inner class OnTheSeededTypes {
 
         @Test
-        @Order(1)
         fun `lists the stock and fund types carried over plus the seeded crypto type`() {
             restTestClient.get()
                 .uri("/private/v1/holding-types")
@@ -49,7 +47,6 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
         }
 
         @Test
-        @Order(2)
         fun `filters by kind`() {
             val funds = listContent("/private/v1/holding-types?kind=FUNDS&size=200")
 
@@ -59,7 +56,6 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `creates a type for several kinds and returns them in kind order`() {
         val response = createHoldingType("Ações Globais", """["FUNDS","STOCKS"]""")
 
@@ -77,7 +73,6 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `rejects a type without kinds with 400`() {
         val target = createHoldingType("Tipo Sem Espécies", """["STOCKS"]""")
 
@@ -104,7 +99,6 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `rejects a blank name with 400`() {
         restTestClient.post()
             .uri("/private/v1/holding-types")
@@ -115,7 +109,6 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `rejects a duplicate name with 409`() {
         createHoldingType("Tipo Duplicado", """["FUNDS","STOCKS"]""")
 
@@ -128,7 +121,6 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `renames a type and changes its kinds`() {
         val original = createHoldingType("Tipo Para Renomear", """["STOCKS"]""")
 
@@ -147,7 +139,6 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `returns 404 when renaming or deleting an unknown id`() {
         restTestClient.put()
             .uri("/private/v1/holding-types/${UUID.randomUUID()}")
@@ -163,7 +154,6 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `removing a kind still used by a holding is rejected with 409 while an unused kind can go`() {
         val multiKindTypeId = createHoldingType("Tipo Em Uso Parcial", """["FUNDS","STOCKS"]""").id
         val walletId = createWallet("Wallet Tipo Multi", "stocks")
@@ -194,7 +184,6 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `rejects deleting a type that is in use`() {
         val usedTypeId = createHoldingType("Tipo Em Uso", """["STOCKS"]""").id
         createStockHolding(createWallet("Wallet Tipo Em Uso", "stocks"), usedTypeId, "USED3")
@@ -206,7 +195,6 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `deletes an unused type`() {
         val unused = createHoldingType("Tipo Descartável", """["CRYPTO"]""")
 
@@ -219,7 +207,6 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `a non-admin reads the global list but is forbidden from writing it`() {
         val protectedTypeId = createHoldingType("Tipo Protegido", """["STOCKS"]""").id
         val cookie = registerApproveAndLogin("holding-types-reader@example.com", "Senha123")

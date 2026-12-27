@@ -6,7 +6,6 @@ import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -62,7 +61,6 @@ class OverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `GET overview returns summary with non-null totals`() {
         restTestClient.get()
             .uri("/private/v1/overview")
@@ -76,7 +74,6 @@ class OverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `GET overview includes stocks kind summary with correct holding count`() {
         restTestClient.get()
             .uri("/private/v1/overview")
@@ -87,7 +84,6 @@ class OverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `GET overview series returns monthly data points in chronological order`() {
         restTestClient.get()
             .uri("/private/v1/overview/series")
@@ -99,7 +95,6 @@ class OverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `GET overview series totalInvested is cumulative`() {
         val body = restTestClient.get()
             .uri("/private/v1/overview/series")
@@ -121,7 +116,6 @@ class OverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `GET overview converts a wallet in a different currency using the configured rate`() {
 
         restTestClient.put()
@@ -179,7 +173,6 @@ class OverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `GET overview uses the currently selected preferred currency for conversion`() {
 
         val beforeSwitch = restTestClient.get()
@@ -213,7 +206,6 @@ class OverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `GET overview series converts to the currently selected preferred currency`() {
 
         val body = restTestClient.get()

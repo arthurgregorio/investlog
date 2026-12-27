@@ -7,7 +7,6 @@ import br.com.investlog.server.rollbackFrom
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
 import org.springframework.context.ConfigurableApplicationContext
@@ -41,7 +40,6 @@ class UniqueUserEmailMigrationTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `the migration stops listing the ids of the accounts whose e-mails differ only by case or spaces`() {
         dataSource.rollbackFrom(CHANGELOG)
         val (original, twin, otherOriginal, otherTwin) = insertClashingAccounts()
@@ -56,7 +54,6 @@ class UniqueUserEmailMigrationTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `once the accounts are told apart, the migration trims the e-mails and refuses a second one in another case`() {
         dataSource.rollbackFrom(CHANGELOG)
         insertClashingAccounts()
@@ -73,7 +70,6 @@ class UniqueUserEmailMigrationTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `rolling back drops the index`() {
         insertUser("gemea@example.com")
         dataSource.rollbackFrom(CHANGELOG)

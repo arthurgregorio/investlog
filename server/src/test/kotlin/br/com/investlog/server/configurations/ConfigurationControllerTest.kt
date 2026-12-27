@@ -6,7 +6,6 @@ import br.com.investlog.server.configurations.services.ConfigurationService
 import br.com.investlog.server.exchange
 import br.com.investlog.server.registerApproveAndLogin
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
 import org.springframework.context.ConfigurableApplicationContext
@@ -37,7 +36,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `returns the seeded stock_price_sync_enabled configuration initially`() {
         restTestClient.get()
             .uri("/private/v1/configurations")
@@ -48,7 +46,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `admin updates a configuration value`() {
         restTestClient.patch()
             .uri("/private/v1/configurations/stock_price_sync_enabled")
@@ -69,7 +66,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `rejects a blank value with 400`() {
         restTestClient.patch()
             .uri("/private/v1/configurations/stock_price_sync_enabled")
@@ -80,7 +76,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `returns 404 when updating an unknown key`() {
         restTestClient.patch()
             .uri("/private/v1/configurations/not_a_real_key")
@@ -91,7 +86,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `a non-admin is forbidden from updating a configuration`() {
         val cookie = registerApproveAndLogin("configurations-writer@example.com", "Senha123")
 
@@ -105,7 +99,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `returns the seeded usd_price_sync_enabled configuration as false`() {
         restTestClient.get()
             .uri("/private/v1/configurations")
@@ -116,13 +109,11 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `the daily history is kept forever until a limit is chosen`() {
         assertStoredValue("snapshot_retention", "FOREVER")
     }
 
     @Test
-    @Order(8)
     fun `every snapshot retention value is accepted`() {
         for (retention in SnapshotRetention.entries.reversed()) {
             patchConfiguration("snapshot_retention", retention.name).expectStatus().isOk()
@@ -132,7 +123,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `an unknown snapshot retention value returns 400 and keeps the stored one`() {
         patchConfiguration("snapshot_retention", "TWO_MONTHS").expectStatus().isOk()
 
@@ -144,7 +134,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `a toggle refuses anything but true or false with 400`() {
         for (configurationKey in ConfigurationKey.entries - ConfigurationKey.SNAPSHOT_RETENTION) {
             for (value in listOf("yes", "TRUE", "1", "FOREVER")) {
@@ -157,7 +146,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `an update that does not commit leaves the running value unchanged`() {
         transactionTemplate.executeWithoutResult { status ->
             configurationService.update(ConfigurationKey.CRYPTO_PRICE_SYNC_ENABLED.key, "true")

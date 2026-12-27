@@ -15,7 +15,6 @@ import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -73,7 +72,6 @@ class CryptoPriceSyncControllerTest : BaseIntegrationTest() {
     private fun fetchHolding(holdingId: UUID): CryptoHoldingResponse = cryptoHolding(walletId, holdingId)
 
     @Test
-    @Order(1)
     fun `admin forces a sync run even when the toggle is disabled`() {
         restTestClient.patch()
             .uri("/private/v1/configurations/crypto_price_sync_enabled")
@@ -93,7 +91,6 @@ class CryptoPriceSyncControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `a non-admin is forbidden from forcing a sync run`() {
         val cookie = registerApproveAndLogin("crypto-force-sync-writer@example.com", "Senha123")
 

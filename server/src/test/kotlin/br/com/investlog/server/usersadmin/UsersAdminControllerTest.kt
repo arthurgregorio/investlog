@@ -9,7 +9,6 @@ import br.com.investlog.server.enrollAndLogin
 import br.com.investlog.server.shared.security.UserRepository
 import br.com.investlog.server.usersadmin.rest.payloads.UserAdminResponse
 import dev.samstevens.totp.code.DefaultCodeGenerator
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpServletRequest
@@ -33,7 +32,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     lateinit var userRepository: UserRepository
 
     @Test
-    @Order(1)
     fun `list includes the seeded admin`() {
         val response = restTestClient.get()
             .uri("/private/v1/users?size=200")
@@ -48,7 +46,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `approve sets the user's status to APPROVED`() {
         val targetId = registerUser("Para Aprovar", "aprovar@example.com")
 
@@ -63,7 +60,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `block is rejected when the target isn't currently APPROVED`() {
         val targetId = registerUser("Ainda Pendente", "ainda-pendente@example.com")
 
@@ -74,7 +70,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `block sets the user's status to BLOCKED once approved`() {
         val targetId = registerApprovedUser("Para Bloquear", "bloquear@example.com")
 
@@ -89,7 +84,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `unblock is rejected when the target isn't currently BLOCKED`() {
         val targetId = registerApprovedUser("Sem Bloqueio", "sem-bloqueio@example.com")
 
@@ -100,7 +94,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `unblock sets the user's status back to APPROVED`() {
         val targetId = registerApprovedUser("Para Desbloquear", "desbloquear@example.com")
 
@@ -120,7 +113,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `a blocked user's login fails with a generic error and no session cookie`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -164,7 +156,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `approve on an unknown id returns 404`() {
         restTestClient.patch()
             .uri("/private/v1/users/00000000-0000-0000-0000-000000000000/approve")
@@ -173,7 +164,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `role change promotes the target user to admin`() {
         val targetId = registerUser("Para Promover", "promover@example.com")
 
@@ -190,7 +180,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `role change rejects targeting your own account`() {
         val adminId = (
             restTestClient.get()
@@ -213,7 +202,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `totp reset clears the enabled flag`() {
         val targetId = registerUser("Para Redefinir", "redefinir-autenticador@example.com")
 
@@ -228,7 +216,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `delete rejects targeting your own account`() {
         val adminId = (
             restTestClient.get()
@@ -249,7 +236,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(15)
     fun `delete removes the target user`() {
         val targetId = registerUser("Para Excluir", "excluir@example.com")
 
@@ -271,7 +257,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(16)
     fun `blocking a user revokes their already-open session on the next request, without a new login`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -343,7 +328,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(17)
     fun `block rejects targeting your own account`() {
         val adminId = (
             restTestClient.get()
@@ -364,7 +348,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(18)
     fun `a non-admin user is forbidden from the users-admin endpoints`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -423,7 +406,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(19)
     fun `admin password reset updates a LOCAL user's password, allowing login with the new one`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -466,7 +448,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(20)
     fun `admin password reset rejects targeting your own account`() {
         val adminId = (
             restTestClient.get()
@@ -489,7 +470,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(21)
     fun `admin password reset rejects a Google-linked account`() {
         val servletRequest = MockHttpServletRequest()
         val servletResponse = MockHttpServletResponse()
@@ -519,7 +499,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(22)
     fun `admin password reset rejects a new password shorter than 8 characters`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -554,7 +533,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(23)
     fun `admin password reset rejects a new password without an uppercase letter`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -596,7 +574,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(24)
     fun `admin password reset rejects a new password without a number`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -638,7 +615,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(25)
     fun `an admin session opened before that admin is blocked is rejected by every users-admin operation`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -731,7 +707,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(26)
     fun `admin totp reset revokes the account's trusted devices, so the next login asks for a code from the new authenticator`() {
         val email = "trusted-reset@example.com"
         restTestClient.post()

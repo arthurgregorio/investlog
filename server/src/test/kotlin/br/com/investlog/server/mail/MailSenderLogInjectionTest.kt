@@ -11,7 +11,6 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import java.net.ServerSocket
@@ -44,7 +43,6 @@ class MailSenderLogInjectionTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `a stored name with line breaks cannot split the record logged while sending is disabled`() {
         mailSender.send(forgedMessage())
 
@@ -58,7 +56,6 @@ class MailSenderLogInjectionTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `a stored name or recipient with line breaks cannot split the record logged when delivery fails`() {
         mailSettingsRepository.pointAtLocalServer(ServerSocket(0).use { socket -> socket.localPort })
         mailSettingsRepository.updateEnabled(true)

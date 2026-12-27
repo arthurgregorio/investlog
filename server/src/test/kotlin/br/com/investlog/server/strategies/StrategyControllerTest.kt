@@ -18,7 +18,6 @@ import br.com.investlog.server.strategies.rest.payloads.ClassHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.StrategyResponse
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
@@ -67,7 +66,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `every user starts with Sem estrategia and its Nao definida class`() {
         val strategies = findStrategies()
 
@@ -80,7 +78,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `a new holding lands in Nao definida`() {
         petr4 = createStock("PETR4")
 
@@ -90,7 +87,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `creates a strategy with no classes and refuses a duplicate name`() {
         val created = restTestClient.post()
             .uri("/private/v1/strategies")
@@ -121,7 +117,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `the default strategy cannot be renamed, deleted or given classes`() {
         val defaultId = findStrategies().single { strategy -> strategy.default }.id
 
@@ -141,7 +136,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `refuses class targets that do not add up to 100, repeated names and unknown classes`() {
         longTermId = createStrategy()
 
@@ -165,7 +159,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `saves classes whose targets add up to 100 in the order given`() {
         longTermId = createStrategy()
 
@@ -180,7 +173,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `a holding can be created straight into a class of any kind`() {
         createLongTermStrategy()
 
@@ -203,7 +195,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `moves one holding through its details request, for every kind`() {
         createLongTermStrategy()
         petr4 = createStock("PETR4")
@@ -240,7 +231,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `moves many holdings at once and lists a class's holdings`() {
         createLongTermStrategy()
         createStock("PETR4", brazilClassId)
@@ -277,7 +267,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `typed holding targets leave the rest to the blanks`() {
         createLongTermStrategy()
         petr4 = createStock("PETR4", brazilClassId)
@@ -302,7 +291,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `refuses holding targets over 100, a fully typed class off 100, Nao definida and holdings outside the class`() {
         createLongTermStrategy()
         petr4 = createStock("PETR4", brazilClassId)
@@ -328,7 +316,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `the holdings list carries each holding's strategy and class`() {
         createLongTermStrategy()
         createStock("VALE3", brazilClassId)
@@ -344,7 +331,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `removing a class sends its holdings back to Nao definida while renamed classes keep theirs`() {
         createPortfolioAcrossClasses()
 
@@ -363,7 +349,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `renames a strategy and deleting it returns its holdings to Nao definida without targets`() {
         createPortfolioAcrossClasses()
 
@@ -394,7 +379,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(15)
     fun `another user gets their own default strategy and cannot reach this user's classes`() {
         petr4 = createStock("PETR4")
         val cookie = registerApproveAndLogin("strategies-reader@example.com", "Senha123")

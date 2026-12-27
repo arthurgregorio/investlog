@@ -3,7 +3,6 @@ package br.com.investlog.server.currencyrates
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.currencyrates.rest.payloads.CurrencyRateResponse
 import br.com.investlog.server.registerApproveAndLogin
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -20,7 +19,6 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
     lateinit var restTestClient: RestTestClient
 
     @Test
-    @Order(1)
     fun `returns the seeded currency rates ordered by currency code`() {
         restTestClient.get()
             .uri("/private/v1/currency-rates")
@@ -33,7 +31,6 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `updates an existing rate`() {
 
         val response = restTestClient.put()
@@ -49,7 +46,6 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `refuses a rate for the base currency with 400 and keeps it at 1`() {
         restTestClient.put()
             .uri("/private/v1/currency-rates/BRL")
@@ -73,7 +69,6 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `rejects a non-positive rate with 400`() {
         restTestClient.put()
             .uri("/private/v1/currency-rates/USD")
@@ -84,7 +79,6 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `a non-admin approved user can read the shared currency rates`() {
         val cookie = registerApproveAndLogin("currency-rates-reader@example.com", "Senha123")
 
@@ -102,7 +96,6 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `a non-admin is forbidden from updating a currency rate`() {
         val cookie = registerApproveAndLogin("currency-rates-writer@example.com", "Senha123")
 

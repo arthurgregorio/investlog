@@ -17,7 +17,6 @@ import com.icegreen.greenmail.util.ServerSetupTest
 import jakarta.mail.internet.MimeMessage
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
 import org.springframework.context.ApplicationEventPublisher
@@ -61,7 +60,6 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `sends nothing while the settings are incomplete, even when enabled`() {
         mailSettingsRepository.updateEnabled(true)
 
@@ -72,7 +70,6 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `sends nothing while sending is disabled`() {
         mailSettingsRepository.updateServer(serverUpdate())
         mailSettingsRepository.updateEnabled(false)
@@ -84,7 +81,6 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `sends HTML with a plain-text alternative rendered from the shared layout`() {
         enableSendingThroughGreenMail()
 
@@ -109,7 +105,6 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `never decrypts a stored password while no encryption key is configured`() {
         enableSendingThroughGreenMail()
 
@@ -127,7 +122,6 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `an SMTP failure is logged and never reaches the caller`() {
         enableSendingThroughGreenMail()
 
@@ -142,7 +136,6 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `a MailRequested event is sent asynchronously after the transaction commits`() {
         enableSendingThroughGreenMail()
 
@@ -156,7 +149,6 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `a MailRequested event from a rolled-back transaction is never sent`() {
         enableSendingThroughGreenMail()
 
@@ -172,7 +164,6 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `refuses to save a password without an encryption key`() {
         restTestClient.put()
             .uri("/private/v1/mail-settings")
@@ -195,7 +186,6 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `the message accent colors the tile, the wordmark and the footer link`() {
         enableSendingThroughGreenMail()
 
@@ -209,7 +199,6 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `a delivered message is reported as sent`() {
         enableSendingThroughGreenMail()
 
@@ -217,13 +206,11 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `a connection that fails to close after the server took the message is not a failure`() {
         MailSender.transmit(senderThrowing(MailSendException("Failed to close server connection after message sending")), mimeMessage())
     }
 
     @Test
-    @Order(12)
     fun `a message the server rejects after reading it is a failure`() {
         enableSendingThroughGreenMail()
 
@@ -238,7 +225,6 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `a message the server read but never answered is not sent again, and the test send still reports it`() {
         enableSendingThroughGreenMail()
 

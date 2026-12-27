@@ -17,7 +17,6 @@ import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpMethod
@@ -66,7 +65,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
         postFundHolding(targetWalletId, fundTypeId, name, "2024-01-10", "5000.00", "5500.00")
 
     @Test
-    @Order(1)
     fun `creates a fund holding with initial contribution`() {
         val h = createHolding()
         assertNotNull(h.id)
@@ -76,7 +74,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `lists fund holdings`() {
         val listedWalletId = createWallet("Listed Funds Wallet", "funds")
         createHolding("Tesouro IPCA+", listedWalletId)
@@ -92,7 +89,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `adds a contribution`() {
         val h = createHolding("CDB XP")
         restTestClient.post()
@@ -106,7 +102,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `updates current value`() {
         val h = createHolding("LCI Banco Inter")
         restTestClient.patch()
@@ -120,7 +115,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `deletes a holding`() {
         val h = createHolding("FII KNRI11")
         restTestClient.delete()
@@ -130,7 +124,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `deletes a contribution`() {
         val h = createHolding("Debênture Petrobras")
         val contribution = restTestClient.post()
@@ -148,7 +141,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `returns 404 for unknown wallet`() {
         restTestClient.get()
             .uri("/private/v1/wallets/${UUID.randomUUID()}/fund-holdings")
@@ -157,7 +149,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `updates a contribution's date`() {
         val h = createHolding("Tesouro Selic 2027")
         val contribution = restTestClient.post()
@@ -179,7 +170,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `returns 404 when updating an unknown contribution's date`() {
         val h = createHolding("Tesouro Prefixado 2030")
         restTestClient.patch()
@@ -191,7 +181,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `returns 404 with the holding id when fetching an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -204,7 +193,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `returns 404 with the type id when creating a holding with an unknown fund type`() {
         val unknownTypeId = UUID.randomUUID()
 
@@ -228,7 +216,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `returns 404 with the type id when updating a holding to an unknown fund type`() {
         val holding = createHolding("Fundo Tipo Inexistente")
         val unknownTypeId = UUID.randomUUID()
@@ -240,7 +227,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `returns 404 with the holding id when updating an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -255,7 +241,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `returns 404 with the holding id when deleting an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -268,7 +253,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(15)
     fun `returns 404 with the holding id when adding a contribution to an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -283,7 +267,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(16)
     fun `returns 404 with the holding id when deleting a contribution of an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -296,7 +279,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(17)
     fun `returns 404 with the contribution id when deleting an unknown contribution`() {
         val holding = createHolding("Fundo Aporte Inexistente")
         val unknownContributionId = UUID.randomUUID()
@@ -310,7 +292,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(18)
     fun `returns 404 with the holding id when updating the contribution date of an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -340,7 +321,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
         )
 
     @Test
-    @Order(19)
     fun `creates a fund holding with both fee rates and returns them on the next get`() {
         val holding = createHoldingWithRates("1.5", "20")
 
@@ -354,7 +334,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(20)
     fun `creates a fund holding without fee rates and stores null for both`() {
         val holding = createHolding("Fundo Sem Taxas")
         assertNull(holding.administrationFeeRate)
@@ -370,7 +349,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(21)
     fun `creates a fund holding with only one fee rate`() {
         val holding = restTestClient.post()
             .uri("/private/v1/wallets/$walletId/fund-holdings")
@@ -393,7 +371,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(22)
     fun `lists fee rates on fund holdings`() {
         val holding = createHoldingWithRates("2", "10")
 
@@ -410,7 +387,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(23)
     fun `the details request replaces both fee rates and keeps the current value`() {
         val holding = createHoldingWithRates("1.5", "20")
 
@@ -425,7 +401,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(25)
     fun `patching the current value keeps the stored fee rates`() {
         val holding = createHoldingWithRates("1.5", "20")
 
@@ -442,7 +417,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(26)
     fun `sets a fee rate on a fund holding that had none`() {
         val holding = createHolding("Fundo Legado")
 
@@ -454,7 +428,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(27)
     fun `rejects a negative administration fee rate on create`() {
         restTestClient.post()
             .uri("/private/v1/wallets/$walletId/fund-holdings")
@@ -472,7 +445,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(28)
     fun `rejects a negative performance fee rate on create`() {
         restTestClient.post()
             .uri("/private/v1/wallets/$walletId/fund-holdings")
@@ -490,7 +462,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(29)
     fun `rejects a negative fee rate on update`() {
         val holding = createHoldingWithRates("1.5", "20")
 
@@ -510,7 +481,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(30)
     fun `updates a contribution's amount and date and the holding's invested amount follows`() {
         val holding = createHolding("Fundo EditadoA")
         val firstContribution = contributionsOf(holding.id).single()
@@ -537,7 +507,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(31)
     fun `a date-only body or a null amount changes only the contribution's date`() {
         val holding = createHolding("Fundo EditadoB")
         val contribution = contributionsOf(holding.id).single()
@@ -556,7 +525,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(32)
     fun `rejects a zero or negative contribution amount`() {
         val holding = createHolding("Fundo EditadoC")
         val contribution = contributionsOf(holding.id).single()
@@ -571,7 +539,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(33)
     fun `edits a contribution of a frozen holding`() {
         val holding = createHolding("Fundo EditadoD")
         val contribution = contributionsOf(holding.id).single()
@@ -589,7 +556,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(34)
     fun `returns 404 with the contribution id when editing the amount of an unknown contribution`() {
         val holding = createHolding("Fundo EditadoE")
         val unknownContributionId = UUID.randomUUID()
@@ -601,7 +567,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(35)
     fun `editing a contribution keeps the cost basis and profit of an existing redemption`() {
         val holding = createHolding("Fundo EditadoF")
         val contribution = contributionsOf(holding.id).single()
@@ -629,7 +594,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(36)
     fun `exposes the type name and rejects a type that does not apply to funds with 400`() {
         val holding = createHolding("Fundo Tipado")
         assertEquals(fundTypeId, holding.typeId)
@@ -661,7 +625,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(37)
     fun `creates a fund holding with a segment, then changes and clears it`() {
         val realEstate = postSegment("Imobiliário")
         val credit = postSegment("Crédito")
@@ -708,7 +671,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(38)
     fun `returns 404 when setting an unknown segment or the segment of an unknown holding`() {
         val holding = createHolding("Fundo Sem Segmento")
         val unknownSegmentId = UUID.randomUUID()

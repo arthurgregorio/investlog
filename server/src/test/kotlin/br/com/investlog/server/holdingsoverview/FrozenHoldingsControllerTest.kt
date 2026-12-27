@@ -14,7 +14,6 @@ import br.com.investlog.server.postFundHolding
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpMethod
@@ -97,7 +96,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     )
 
     @Test
-    @Order(1)
     fun `every kind of holding is created unfrozen`() {
 
         assertFalse(createStockHolding("FRZS1").frozen)
@@ -106,7 +104,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `patching a stock holding flips the flag and leaves every other field untouched`() {
 
         val holding = createStockHolding("FRZS2")
@@ -134,7 +131,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `patching a crypto holding flips the flag and leaves every other field untouched`() {
 
         val holding = createCryptoHolding("FRZC2")
@@ -156,7 +152,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `patching a fund holding flips the flag and leaves every other field untouched`() {
 
         val holding = createFundHolding("Fundo Frz 2")
@@ -177,7 +172,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `a lot posted to a frozen stock holding returns 409 and persists nothing`() {
 
         val holding = createStockHolding("FRZS3")
@@ -194,7 +188,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `a lot posted to a frozen crypto holding returns 409 and persists nothing`() {
 
         val holding = createCryptoHolding("FRZC3")
@@ -211,7 +204,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `a contribution posted to a frozen fund holding returns 409 and persists nothing`() {
 
         val holding = createFundHolding("Fundo Frz 3")
@@ -228,7 +220,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `the 409 carries the standard problem payload`() {
 
         val holding = createStockHolding("FRZS4")
@@ -244,7 +235,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `an unfrozen holding still accepts a new position`() {
 
         val stock = createStockHolding("FRZS5")
@@ -257,7 +247,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `unfreezing a holding lets it accept a new position again`() {
 
         val holding = createStockHolding("FRZS6")
@@ -271,7 +260,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `everything except a new position stays allowed on a frozen holding`() {
 
         val holding = createStockHolding("FRZS7")
@@ -290,7 +278,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `holdings overview returns the frozen flag on every row`() {
 
         restTestClient.get()
@@ -305,7 +292,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `holdings report returns the frozen flag on every row`() {
 
         restTestClient.get()
@@ -320,7 +306,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `a report row merging a frozen holding with an unfrozen one reads as frozen`() {
 
         createCryptoHolding("FRZMRG")
@@ -356,7 +341,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
         .expectBody()
 
     @Test
-    @Order(15)
     fun `hideFrozen drops frozen stocks, crypto and funds from the list and its total`() {
 
         for (walletId in listOf(hideFrozenStocksWalletId, hideFrozenCryptoWalletId, hideFrozenFundsWalletId)) {
@@ -375,7 +359,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(16)
     fun `hideFrozen combines with the kind, wallet and search filters`() {
 
         getHoldings("/private/v1/holdings?kind=STOCKS&search=hfzs")
@@ -395,7 +378,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(17)
     fun `the holdings report honors hideFrozen`() {
 
         for (walletId in listOf(hideFrozenStocksWalletId, hideFrozenCryptoWalletId, hideFrozenFundsWalletId)) {

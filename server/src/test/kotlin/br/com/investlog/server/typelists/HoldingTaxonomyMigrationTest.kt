@@ -11,7 +11,6 @@ import liquibase.database.DatabaseFactory
 import liquibase.database.jvm.JdbcConnection
 import liquibase.resource.ClassLoaderResourceAccessor
 import org.jooq.DSLContext
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import java.util.UUID
@@ -31,7 +30,6 @@ class HoldingTaxonomyMigrationTest : BaseIntegrationTest() {
     private data class OverviewRow(val externalId: UUID, val kind: WalletKind, val typeLabel: String?, val segmentLabel: String?)
 
     @Test
-    @Order(1)
     fun `rolls back to the kind-specific type lists, then migrates them into one list without regrouping any holding`() {
         val stockTypeExternalId = UUID.randomUUID()
         val fundTypeExternalId = UUID.randomUUID()

@@ -10,7 +10,6 @@ import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.shared.exceptions.AccountNotLocalException
 import br.com.investlog.server.shared.security.UserRepository
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
 import org.springframework.context.ConfigurableApplicationContext
@@ -48,7 +47,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `returns the current user's profile`() {
 
         val response = restTestClient.get()
@@ -65,7 +63,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `updates accent color and preserves preferred currency`() {
 
         val response = restTestClient.patch()
@@ -82,7 +79,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `updates preferred currency and preserves the previously set accent color`() {
 
         restTestClient.patch()
@@ -106,7 +102,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `rejects an invalid accent color`() {
         restTestClient.patch()
             .uri("/private/v1/profile")
@@ -119,7 +114,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `self-service password change rejects the wrong current password`() {
         val cookie = registerApproveAndLogin("senha-errada@example.com", "Senha123")
 
@@ -133,7 +127,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `self-service password change updates the password, allowing login with the new one`() {
         val email = "trocar-senha@example.com"
         val cookie = registerApproveAndLogin(email, "Senha123")
@@ -161,7 +154,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `self-service password change is rejected for a Google-linked account`() {
         val servletRequest = MockHttpServletRequest()
         val servletResponse = MockHttpServletResponse()
@@ -189,7 +181,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `self-service password change rejects a new password shorter than 8 characters`() {
         val email = "senha-curta@example.com"
         val cookie = registerApproveAndLogin(email, "Senha123")
@@ -204,7 +195,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `self-service password change rejects a new password without an uppercase letter`() {
         val email = "senha-semmaiuscula@example.com"
         val cookie = registerApproveAndLogin(email, "Senha123")
@@ -226,7 +216,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `self-service password change rejects a new password without a number`() {
         val email = "senha-semnumero@example.com"
         val cookie = registerApproveAndLogin(email, "Senha123")
@@ -248,7 +237,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `accepts every accent color of the palette`() {
         listOf("blue", "indigo", "teal", "yellow").forEach { accentColor ->
             val response = restTestClient.patch()
@@ -265,7 +253,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `rejects the retired green accent color`() {
         restTestClient.patch()
             .uri("/private/v1/profile")
@@ -276,7 +263,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `a newly registered account starts with the blue accent color`() {
         val cookie = registerApproveAndLogin("cor-padrao@example.com", "Senha123")
 

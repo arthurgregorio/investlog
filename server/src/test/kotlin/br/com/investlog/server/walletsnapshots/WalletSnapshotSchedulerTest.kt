@@ -7,7 +7,6 @@ import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import br.com.investlog.server.walletsnapshots.scheduler.WalletSnapshotScheduler
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -46,7 +45,6 @@ class WalletSnapshotSchedulerTest : BaseIntegrationTest() {
     private fun countSnapshots(): Int = dsl.fetchCount(dsl.selectFrom(WALLET_DAILY_SNAPSHOTS))
 
     @Test
-    @Order(1)
     fun `scheduler skips the capture run when wallet_snapshot_enabled is false`() {
 
         toggleSnapshotJob(false)
@@ -57,7 +55,6 @@ class WalletSnapshotSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `scheduler captures snapshots when wallet_snapshot_enabled is true`() {
 
         toggleSnapshotJob(true)
