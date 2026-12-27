@@ -35,6 +35,7 @@ const nav = computed<NavItem[]>(() => {
       children: [
         { name: 'overview', label: 'Visão geral', icon: 'piggy-bank-outline' },
         { name: 'overview-results', label: 'Resultados', icon: 'cash-multiple' },
+        { name: 'overview-fixed-income', label: 'Renda fixa', icon: 'bank-outline' },
       ],
     },
     {

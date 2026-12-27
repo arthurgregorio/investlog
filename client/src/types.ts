@@ -433,6 +433,43 @@ export interface ProfileUpdateRequest {
 
 export type PeriodicReportFrequency = 'DAILY' | 'WEEKLY' | 'BIWEEKLY' | 'DISABLED'
 
+export interface IssuerExposure {
+  issuer: string
+  fundCount: number
+  coveredAmount: number
+  notCoveredAmount: number
+  totalAmount: number
+  netWorthPercentage: number | null
+  treasury: boolean
+  fgcExcessAmount: number
+  fgcRemainingAmount: number | null
+  concentrationPercentage: number | null
+  overConcentration: boolean
+}
+
+export interface FixedIncomeFund {
+  holdingId: string
+  walletId: string
+  name: string
+  issuer: string | null
+  maturityDate: string | null
+  daysToMaturity: number | null
+  currentValue: number
+}
+
+export interface FixedIncomeSummary {
+  currency: string
+  netWorth: number
+  fgcLimit: number
+  concentration: { enabled: boolean; limitPercentage: number }
+  withIssuer: { amount: number; issuerCount: number; fundCount: number }
+  covered: { guaranteedAmount: number; excessAmount: number }
+  maturingIn12Months: { amount: number; fundCount: number; nextMaturityDate: string | null }
+  withoutIssuer: { amount: number; fundCount: number }
+  issuers: IssuerExposure[]
+  funds: FixedIncomeFund[]
+}
+
 export interface NotificationPreferencesResponse {
   periodicReportFrequency: PeriodicReportFrequency
   monthEndReportEnabled: boolean
@@ -440,6 +477,8 @@ export interface NotificationPreferencesResponse {
   frozenAlertMinimumGainPercentage: number
   maturityAlertEnabled: boolean
   maturityAlertDaysBefore: number
+  concentrationAlertEnabled: boolean
+  concentrationAlertLimitPercentage: number
   emailConfigured: boolean
 }
 
