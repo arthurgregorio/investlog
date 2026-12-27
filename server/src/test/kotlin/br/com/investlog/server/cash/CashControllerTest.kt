@@ -317,10 +317,32 @@ class CashControllerTest : BaseIntegrationTest() {
             .returnResult<Map<String, Any?>>()
             .responseBody!!
         assertEquals(
-            "O caixa deste resgate já saiu da carteira em 05/03/2024. Exclua a transferência ou o saque antes de desfazer o resgate.",
+            "O caixa deste resgate já saiu da carteira em 05/03/2024. Exclua a transferência ou o saque dessa data antes de desfazer este resgate.",
             problem["detail"],
         )
         assertAmountAtScale8("0", wallet(walletId).cash)
+    }
+
+    @Test
+    fun `undoing a withdrawal whose cash another holding's sale charges need is refused`() {
+        val walletId = createWallet("Caixa Resgate Taxas")
+        val holdingId = createStockHolding(walletId, "CSAN3", "2024-01-10", "10", "10")
+        val chargedId = createStockHolding(walletId, "UGPA3", "2024-01-11", "10", "10")
+        withdrawFromStock(walletId, holdingId, "2024-03-01", "5", "20")
+        post(
+            "/private/v1/wallets/$walletId/stock-holdings/$chargedId/withdrawals",
+            """{"resultDate":"2024-03-05","quantity":1,"unitPrice":10,"fees":50}""",
+        )
+
+        val resultId = ledger(walletId).single { row -> row["type"] == "WITHDRAWAL" && row["date"] == "2024-03-01" }["id"]
+
+        exchange(HttpMethod.DELETE, "/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals/$resultId")
+            .expectStatus().isEqualTo(409)
+            .expectDetail(
+                "O caixa deste resgate já saiu da carteira em 05/03/2024. " +
+                    "Exclua o resgate dessa data antes de desfazer este resgate.",
+            )
+        assertAmountAtScale8("60", wallet(walletId).cash)
     }
 
     @Test

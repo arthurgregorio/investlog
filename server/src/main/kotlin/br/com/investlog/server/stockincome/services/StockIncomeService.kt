@@ -87,7 +87,7 @@ class StockIncomeService(
         val alreadySpent = { shortfall: CashShortfall ->
             CashNotCoveredException(
                 "O caixa deste provento já saiu da carteira em ${shortfall.formattedDate}. " +
-                    "Exclua a transferência ou o saque antes de alterar ou remover o provento."
+                    "Exclua ${shortfall.operationName} antes de alterar ou remover o provento."
             )
         }
 

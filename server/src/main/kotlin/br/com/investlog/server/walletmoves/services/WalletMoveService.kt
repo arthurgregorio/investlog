@@ -69,7 +69,7 @@ class WalletMoveService(
         val alreadySpent = { shortfall: CashShortfall ->
             InvalidWalletMoveException(
                 "O caixa dos resgates e proventos desse investimento já saiu da carteira de origem em " +
-                    "${shortfall.formattedDate}. Exclua a transferência ou o saque antes de mover."
+                    "${shortfall.formattedDate}. Exclua ${shortfall.operationName} antes de mover."
             )
         }
 
