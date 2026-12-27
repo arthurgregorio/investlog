@@ -1,6 +1,7 @@
 package br.com.investlog.server.config
 
 import br.com.investlog.server.shared.exceptions.AccountNotLocalException
+import br.com.investlog.server.shared.exceptions.BaseCurrencyRateException
 import br.com.investlog.server.shared.exceptions.CashNotCoveredException
 import br.com.investlog.server.shared.exceptions.DemoModeProtectedAccountException
 import br.com.investlog.server.shared.exceptions.DemoModeRestrictedException
@@ -110,6 +111,13 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, message)
         problemDetail.setProperty("timestamp", Instant.now())
 
+        return problemDetail
+    }
+
+    @ExceptionHandler(BaseCurrencyRateException::class)
+    fun handleBaseCurrencyRate(ex: BaseCurrencyRateException): ProblemDetail {
+        val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, ex.message!!)
+        problemDetail.setProperty("timestamp", Instant.now())
         return problemDetail
     }
 

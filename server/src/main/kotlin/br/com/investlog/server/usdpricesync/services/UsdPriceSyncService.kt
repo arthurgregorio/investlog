@@ -33,7 +33,7 @@ class UsdPriceSyncService(
         }
 
         val roundedValue = quote.bid.setScale(2, RoundingMode.HALF_UP)
-        currencyRateService.upsert(CurrencyCode.USD, roundedValue, isBase = false)
+        currencyRateService.upsert(CurrencyCode.USD, roundedValue)
 
         logger.info { "USD/BRL rate sync completed: rate=$roundedValue" }
     }
