@@ -5,7 +5,6 @@ import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_CLASSES
 import org.jooq.DSLContext
 import org.jooq.Record
 import org.springframework.stereotype.Repository
-import java.math.BigDecimal
 import java.util.UUID
 
 @Repository
@@ -35,6 +34,7 @@ class StrategyClassRepository(private val dsl: DSLContext) {
             .fetchSingle(STRATEGY_CLASSES.ID)!!
 
     fun save(strategyId: Long, classes: List<StrategyClassDraft>) {
+        if (classes.isEmpty()) return
         dsl.batch(
             classes.map { strategyClass ->
                 strategyClass.id?.let { id -> updateOf(id, strategyClass) } ?: insertOf(strategyId, strategyClass)

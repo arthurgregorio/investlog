@@ -135,6 +135,7 @@ class HoldingClassRepository(
     }
 
     fun setTargets(targets: List<Pair<HoldingTargetRow, BigDecimal?>>) {
+        if (targets.isEmpty()) return
         dsl.batch(
             targets.map { (holding, targetPercentage) ->
                 val holdingTable = tables.getValue(holding.kind)

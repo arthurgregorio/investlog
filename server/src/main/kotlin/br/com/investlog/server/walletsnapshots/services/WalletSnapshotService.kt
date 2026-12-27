@@ -4,7 +4,6 @@ import br.com.investlog.server.walletsnapshots.repositories.WalletSnapshotReposi
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.math.BigDecimal
 import java.time.LocalDate
 
 private val logger = KotlinLogging.logger {}
