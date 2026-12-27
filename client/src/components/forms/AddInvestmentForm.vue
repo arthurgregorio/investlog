@@ -3,6 +3,7 @@ import { computed, useId } from 'vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import FieldLabel from '@/components/ui/FieldLabel.vue'
+import FundAttributeFields from '@/components/forms/FundAttributeFields.vue'
 import { useTypesListStore } from '@/stores/typesList'
 import { useStrategiesStore } from '@/stores/strategies'
 import { fmt } from '@/composables/useFormat'
@@ -231,6 +232,11 @@ const kindLabelPt = computed(() =>
               data-testid="maturity-date"
             />
           </b-field>
+          <FundAttributeFields
+            v-model:issuer="form.issuer"
+            v-model:liquidity="form.liquidity"
+            v-model:fgc-coverage="form.fgcCoverage"
+          />
           <b-field
             :label-for="`${fieldId}-taxa-de-administracao`"
             label="Taxa de administração (% a.a.)"

@@ -8,6 +8,7 @@ data class InvestmentReportPosition(
     val name: String,
     val segment: String?,
     val maturityDate: LocalDate?,
+    val issuer: String?,
     val quantity: BigDecimal?,
     val averagePrice: BigDecimal?,
     val currentPrice: BigDecimal?,

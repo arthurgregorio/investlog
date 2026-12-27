@@ -126,6 +126,7 @@ Each package's detail lives in the `CLAUDE.md` named in its row, under `src/main
 | `stockpricesync`, `cryptopricesync`, `usdpricesync` | Scheduled price refresh → the `CLAUDE.md` in each |
 | `ipcasync` | The daily IPCA series sync, `finances.ipca_index` → `ipcasync/CLAUDE.md` |
 | `strategygoals` | Each strategy's nightly value and return index, and its goal → `strategygoals/CLAUDE.md` |
+| `fixedincome` | `GET /fixed-income`, exposure per issuer and the funds behind the maturity ladder → `fixedincome/CLAUDE.md` |
 | `typelists`, `currencyrates`, `configurations` | Reference data and runtime feature toggles → the `CLAUDE.md` in each |
 
 ## Rules every feature follows
@@ -168,7 +169,7 @@ The check lives in the three holding services, in `addLot` / `addContribution` t
 
 `fund_holdings.maturity_date` (issue #675) is optional for every fund and accepts past dates. It is set through the create request and changed or cleared through `PUT /wallets/{walletId}/fund-holdings/{holdingId}/details`. `holdings_overview`, `holdings_report_rows` and `holdings_valued` expose it, null for stocks and crypto. Every payload that lists a holding carries it with `daysToMaturity`, negative once the date has passed, which `MaturityCalendar` counts from today in `America/Sao_Paulo` so the client never compares dates.
 
-**Two funds with the same name and type but different maturities are different assets, and null equals null.** Wallet moves (`AssetKey`), the `GROUP BY` of `holdings_report_rows` and the PDF's merge key all compare the date. Maturity changes nothing else: an overdue fund stays active and accepts every operation.
+**Two funds with the same name and type but different maturities or issuers are different assets, and null equals null.** Wallet moves (`AssetKey`), the `GROUP BY` of `holdings_report_rows` and the PDF's merge key all compare both. Maturity changes nothing else: an overdue fund stays active and accepts every operation.
 
 ## Stack
 

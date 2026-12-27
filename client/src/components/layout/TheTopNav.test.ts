@@ -138,7 +138,7 @@ describe('TheTopNav', () => {
     expect(router.currentRoute.value.name).toBe('settings-users')
   })
 
-  it('turns the first item into a Dashboards dropdown holding Visão geral and Resultados', async () => {
+  it('turns the first item into a Dashboards dropdown holding Visão geral, Resultados and Renda fixa', async () => {
     router.push('/wallets')
     await router.isReady()
 
@@ -147,7 +147,7 @@ describe('TheTopNav', () => {
     const labels = Array.from(document.body.querySelectorAll('.dropdown-item')).map((item) =>
       item.textContent?.trim(),
     )
-    expect(labels).toEqual(['Visão geral', 'Resultados'])
+    expect(labels).toEqual(['Visão geral', 'Resultados', 'Renda fixa'])
   })
 
   it.each(['/overview', '/overview/resultados'])(

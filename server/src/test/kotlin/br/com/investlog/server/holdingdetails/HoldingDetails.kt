@@ -13,6 +13,9 @@ private val DETAIL_FIELDS = listOf(
     "maturityDate",
     "administrationFeeRate",
     "performanceFeeRate",
+    "issuer",
+    "liquidity",
+    "fgcCoverage",
 )
 
 fun RestTestClient.updateDetails(

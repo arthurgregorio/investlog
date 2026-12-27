@@ -21,6 +21,8 @@ class NotificationPreferencesRepository(private val dsl: DSLContext) {
             .set(NOTIFICATION_PREFERENCES.FROZEN_ALERT_MINIMUM_GAIN_PERCENTAGE, preferences.frozenAlertMinimumGainPercentage)
             .set(NOTIFICATION_PREFERENCES.MATURITY_ALERT_ENABLED, preferences.maturityAlertEnabled)
             .set(NOTIFICATION_PREFERENCES.MATURITY_ALERT_DAYS_BEFORE, preferences.maturityAlertDaysBefore)
+            .set(NOTIFICATION_PREFERENCES.CONCENTRATION_ALERT_ENABLED, preferences.concentrationAlertEnabled)
+            .set(NOTIFICATION_PREFERENCES.CONCENTRATION_ALERT_LIMIT_PERCENTAGE, preferences.concentrationAlertLimitPercentage)
             .set(NOTIFICATION_PREFERENCES.UPDATED_AT, OffsetDateTime.now())
             .onConflict(NOTIFICATION_PREFERENCES.USER_ID)
             .doUpdate()
@@ -33,6 +35,11 @@ class NotificationPreferencesRepository(private val dsl: DSLContext) {
             )
             .set(NOTIFICATION_PREFERENCES.MATURITY_ALERT_ENABLED, DSL.excluded(NOTIFICATION_PREFERENCES.MATURITY_ALERT_ENABLED))
             .set(NOTIFICATION_PREFERENCES.MATURITY_ALERT_DAYS_BEFORE, DSL.excluded(NOTIFICATION_PREFERENCES.MATURITY_ALERT_DAYS_BEFORE))
+            .set(NOTIFICATION_PREFERENCES.CONCENTRATION_ALERT_ENABLED, DSL.excluded(NOTIFICATION_PREFERENCES.CONCENTRATION_ALERT_ENABLED))
+            .set(
+                NOTIFICATION_PREFERENCES.CONCENTRATION_ALERT_LIMIT_PERCENTAGE,
+                DSL.excluded(NOTIFICATION_PREFERENCES.CONCENTRATION_ALERT_LIMIT_PERCENTAGE),
+            )
             .set(NOTIFICATION_PREFERENCES.UPDATED_AT, DSL.excluded(NOTIFICATION_PREFERENCES.UPDATED_AT))
             .returning()
             .fetchSingle()

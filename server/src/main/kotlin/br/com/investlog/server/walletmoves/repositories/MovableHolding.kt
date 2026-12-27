@@ -16,6 +16,7 @@ data class MovableHolding(
     val typeId: Long?,
     val segmentId: Long?,
     val maturityDate: LocalDate?,
+    val issuer: String?,
     val currentPrice: BigDecimal?,
     val currentValue: BigDecimal?,
     val quantity: BigDecimal?,
@@ -24,7 +25,7 @@ data class MovableHolding(
     val hasIncome: Boolean,
 ) {
     val asset: AssetKey
-        get() = AssetKey.of(kind, if (kind == WalletKind.FUNDS) name else ticker!!, typeId, maturityDate)
+        get() = AssetKey.of(kind, if (kind == WalletKind.FUNDS) name else ticker!!, typeId, maturityDate, issuer)
 
     val reference: HoldingReference
         get() = HoldingReference(id, externalId)

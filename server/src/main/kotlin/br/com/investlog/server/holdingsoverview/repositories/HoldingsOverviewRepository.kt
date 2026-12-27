@@ -1,12 +1,16 @@
 package br.com.investlog.server.holdingsoverview.repositories
 
+import br.com.investlog.server.fundholdings.rest.payloads.FgcCoverage
+import br.com.investlog.server.fundholdings.rest.payloads.FundLiquidity
 import br.com.investlog.server.fundholdings.services.MaturityCalendar
 import br.com.investlog.server.holdingsoverview.rest.payloads.HoldingRowResponse
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
+import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW
 import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_REPORT_ROWS
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGIES
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_CLASSES
+import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.shared.utils.pagedModelOf
 import org.jooq.DSLContext
 import org.jooq.Field
@@ -83,6 +87,10 @@ class HoldingsOverviewRepository(
             overview.GAIN_PCT,
             overview.SEGMENT_LABEL,
             overview.MATURITY_DATE,
+            overview.ISSUER,
+            overview.LIQUIDITY,
+            overview.FGC_COVERAGE,
+            overview.CURRENT_VALUE_UPDATED_ON,
             strategies.EXTERNAL_ID,
             strategies.NAME,
             strategyClasses.EXTERNAL_ID,
@@ -115,6 +123,11 @@ class HoldingsOverviewRepository(
                     gainPct = record.get(overview.GAIN_PCT),
                     maturityDate = record.get(overview.MATURITY_DATE),
                     daysToMaturity = maturityCalendar.daysTo(record.get(overview.MATURITY_DATE)),
+                    issuer = record.get(overview.ISSUER),
+                    liquidity = FundLiquidity.of(record.get(overview.LIQUIDITY)),
+                    fgcCoverage = FgcCoverage.of(record.get(overview.FGC_COVERAGE)),
+                    valueUpdatedOn = record.get(overview.CURRENT_VALUE_UPDATED_ON),
+                    daysSinceValueUpdate = record.get(overview.CURRENT_VALUE_UPDATED_ON)?.let(maturityCalendar::daysSince),
                     strategyId = record.get(strategies.EXTERNAL_ID),
                     strategyName = record.get(strategies.NAME),
                     strategyClassId = record.get(strategyClasses.EXTERNAL_ID),
@@ -170,6 +183,7 @@ class HoldingsOverviewRepository(
             reportRows.GAIN_PCT,
             reportRows.SEGMENT_LABEL,
             reportRows.MATURITY_DATE,
+            reportRows.ISSUER,
         )
             .from(reportRows)
             .where(baseCondition).and(kindCondition).and(typeLabelCondition).and(walletIdCondition).and(frozenCondition).and(searchCondition)
@@ -194,7 +208,21 @@ class HoldingsOverviewRepository(
                     gainPct = record.get(reportRows.GAIN_PCT),
                     maturityDate = record.get(reportRows.MATURITY_DATE),
                     daysToMaturity = maturityCalendar.daysTo(record.get(reportRows.MATURITY_DATE)),
+                    issuer = record.get(reportRows.ISSUER),
                 )
             }
+    }
+
+    fun findIssuers(userId: Long): List<String> {
+        val fundHoldings = FUND_HOLDINGS.`as`("fund_holdings")
+        val wallets = WALLETS.`as`("wallets")
+
+        return dsl.selectDistinct(fundHoldings.ISSUER)
+            .from(fundHoldings)
+            .join(wallets).on(wallets.ID.eq(fundHoldings.WALLET_ID))
+            .where(wallets.USER_ID.eq(userId))
+            .and(fundHoldings.ISSUER.isNotNull)
+            .orderBy(fundHoldings.ISSUER)
+            .fetch { record -> record.get(fundHoldings.ISSUER)!! }
     }
 }

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import FrozenBadge from '@/components/ui/FrozenBadge.vue'
 import GainChip from '@/components/ui/GainChip.vue'
+import RowValueDate from '@/components/investments/RowValueDate.vue'
 import HoldingSubtitle from '@/components/ui/HoldingSubtitle.vue'
 import TickerBadge from '@/components/ui/TickerBadge.vue'
 import WalletKindMeta from '@/components/ui/WalletKindMeta.vue'
@@ -9,6 +10,7 @@ import { useDisplayMoney } from '@/composables/useDisplayMoney'
 import { fmt } from '@/composables/useFormat'
 import { holdingTypeLabel } from '@/utils/holdingLabels'
 import { badgeColor } from '@/utils/walletTypes'
+import { valueDateNote } from '@/utils/valueDate'
 import type { HoldingRow } from '@/types'
 
 const props = defineProps<{
@@ -30,6 +32,7 @@ const averagePrice = computed(() =>
   !isFund.value && props.row.quantity ? props.row.costBasis / props.row.quantity : null,
 )
 
+const valueNote = computed(() => valueDateNote(props.row))
 const quantityAtPrice = computed(() =>
   isFund.value || props.row.quantity == null || props.row.currentPrice == null
     ? null
@@ -94,6 +97,7 @@ function money(amount: number): string {
         <span v-if="row.currentValue == null" class="gl-empty">—</span>
         <template v-else>{{ money(row.currentValue) }}</template>
       </div>
+      <RowValueDate v-if="valueNote" :note="valueNote" />
       <GainChip :value="gain?.amount ?? null" :pct="row.gainPct" :cur="gain?.currency" stacked />
     </td>
     <template v-else>
@@ -119,6 +123,7 @@ function money(amount: number): string {
       <td class="c-num has-text-right has-text-weight-bold">
         <span v-if="row.currentValue == null" class="gl-empty">—</span>
         <template v-else>{{ money(row.currentValue) }}</template>
+        <RowValueDate v-if="valueNote" :note="valueNote" />
       </td>
       <td class="c-num has-text-right">
         <GainChip :value="gain?.amount ?? null" :pct="row.gainPct" :cur="gain?.currency" stacked />

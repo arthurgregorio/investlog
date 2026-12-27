@@ -20,6 +20,8 @@ import { useAuthStore } from '@/stores/auth'
 import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { holdingTypeLabel } from '@/utils/holdingLabels'
 import { badgeColor } from '@/utils/walletTypes'
+import { FGC_COVERAGE_LABELS, LIQUIDITY_LABELS } from '@/utils/fundAttributes'
+import { valueDateNote } from '@/utils/valueDate'
 import type { LedgerRow } from '@/utils/holdingLedger'
 import type { FundHoldingDetail, HoldingRow, IncomeValues, StockHoldingDetail } from '@/types'
 import LoadError from '@/components/ui/LoadError.vue'
@@ -98,6 +100,8 @@ const currentAmount = computed<number | null>(() =>
   isFund.value ? props.row.currentValue : props.row.currentPrice,
 )
 
+const valueNote = computed(() => valueDateNote(props.row))
+
 const gain = computed(() =>
   props.row.gain == null
     ? null
@@ -142,6 +146,7 @@ const stats = computed<DrawerStat[]>(() => {
         label: 'Vencimento',
         value: props.row.maturityDate ? fmt.date(props.row.maturityDate) : '—',
       },
+      ...fundAttributeStats(fundDetail.value),
       {
         testId: 'administration-fee-rate',
         label: 'Taxa de administração (% a.a.)',
@@ -182,6 +187,22 @@ const cancelOptions = computed(() => (activeModal.value ? [] : ['escape']))
 
 function money(amount: number): string {
   return formatDisplayAmount(amount, props.row.walletCurrency, props.convertToDisplayCurrency)
+}
+
+function fundAttributeStats({ liquidity, issuer, fgcCoverage }: FundHoldingDetail): DrawerStat[] {
+  return [
+    {
+      testId: 'stat-liquidity',
+      label: 'Liquidez',
+      value: liquidity ? LIQUIDITY_LABELS[liquidity] : '—',
+    },
+    { testId: 'stat-issuer', label: 'Emissor', value: issuer ?? '—' },
+    {
+      testId: 'stat-fgc-coverage',
+      label: 'Cobertura FGC',
+      value: fgcCoverage ? FGC_COVERAGE_LABELS[fgcCoverage] : '—',
+    },
+  ]
 }
 
 function feeRate(rate: number | null): string {
@@ -332,6 +353,15 @@ onMounted(() => {
               :cur="gain?.currency"
               data-testid="drawer-gain"
             />
+            <p
+              v-if="valueNote"
+              class="is-size-7 is-flex is-align-items-center is-gap-0.5 mt-1"
+              :class="valueNote.toneClass"
+              data-testid="drawer-value-date"
+            >
+              <b-icon :icon="valueNote.icon" size="is-small" />
+              <span>{{ valueNote.text }}</span>
+            </p>
           </div>
           <div v-if="!isFund" class="has-text-right ml-auto">
             <p class="drawer-label">Preço atual</p>

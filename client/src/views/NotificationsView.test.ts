@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { AxiosError, AxiosHeaders } from 'axios'
 import NotificationsView from './NotificationsView.vue'
 import { useNotificationPreferencesStore } from '@/stores/notificationPreferences'
@@ -17,15 +18,24 @@ const defaults: NotificationPreferencesResponse = {
   frozenAlertMinimumGainPercentage: 1,
   maturityAlertEnabled: true,
   maturityAlertDaysBefore: 30,
+  concentrationAlertEnabled: true,
+  concentrationAlertLimitPercentage: 10,
   emailConfigured: true,
 }
 
 let activeWrapper: VueWrapper | undefined
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [{ path: '/notifications', component: NotificationsView }],
+})
 
 async function mountView(preferences: NotificationPreferencesResponse | null = defaults) {
   const wrapper = mount(NotificationsView, {
     global: {
-      plugins: [createTestingPinia({ initialState: { notificationPreferences: { preferences } } })],
+      plugins: [
+        createTestingPinia({ initialState: { notificationPreferences: { preferences } } }),
+        router,
+      ],
       config: { errorHandler: () => undefined },
     },
     attachTo: document.body,
@@ -73,8 +83,9 @@ function daysBeforeInput(wrapper: VueWrapper) {
 }
 
 describe('NotificationsView', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks()
+    await router.push('/notifications')
   })
 
   afterEach(() => {
@@ -88,25 +99,26 @@ describe('NotificationsView', () => {
     expect(store.load).toHaveBeenCalledOnce()
   })
 
-  it('shows the page header and the four sections', async () => {
+  it('shows the page header and the five sections', async () => {
     const { wrapper } = await mountView()
 
     expect(wrapper.get('.page-title').text()).toBe('Notificações')
     expect(wrapper.get('.page-desc').text()).toBe(
-      'Escolha quais e-mails você quer receber sobre seus investimentos.',
+      'Escolha quais e-mails você quer receber e quando um aviso aparece.',
     )
     expect(wrapper.findAll('.settings-title').map((title) => title.text())).toEqual([
       'Relatório de desempenho',
       'Relatório de fim de mês',
       'Congelados no positivo',
       'Vencimento de fundos',
+      'Concentração por emissor',
     ])
   })
 
   it('renders no controls and no warning until the preferences arrive', async () => {
     const { wrapper } = await mountView(null)
 
-    expect(wrapper.findAll('.settings-title')).toHaveLength(4)
+    expect(wrapper.findAll('.settings-title')).toHaveLength(5)
     expect(wrapper.find('.segmented').exists()).toBe(false)
     expect(wrapper.find('.switch').exists()).toBe(false)
     expect(wrapper.find('input[data-testid="minimum-gain"]').exists()).toBe(false)
@@ -200,6 +212,8 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 1,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
+        concentrationAlertEnabled: true,
+        concentrationAlertLimitPercentage: 10,
       }, undefined)
       expect(activeFrequency(wrapper)).toBe('Semanal')
       expect(wrapper.find('.message.is-info').exists()).toBe(false)
@@ -249,6 +263,8 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 1,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
+        concentrationAlertEnabled: true,
+        concentrationAlertLimitPercentage: 10,
       }, undefined)
       expect(switchInput(wrapper, 'month-end-switch').element.checked).toBe(false)
     })
@@ -281,6 +297,8 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 1,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
+        concentrationAlertEnabled: true,
+        concentrationAlertLimitPercentage: 10,
       }, undefined)
       expect(minimumGainInput(wrapper).element.disabled).toBe(true)
     })
@@ -341,6 +359,8 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 5.5,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
+        concentrationAlertEnabled: true,
+        concentrationAlertLimitPercentage: 10,
       }, { inlineErrorStatuses: [400] })
       expect(input.element.value).toBe('5,50')
     })
@@ -457,6 +477,8 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 1,
         maturityAlertEnabled: false,
         maturityAlertDaysBefore: 30,
+        concentrationAlertEnabled: true,
+        concentrationAlertLimitPercentage: 10,
       }, undefined)
       expect(daysBeforeInput(wrapper).element.disabled).toBe(true)
     })
@@ -475,7 +497,9 @@ describe('NotificationsView', () => {
       const { wrapper } = await mountView()
 
       expect(daysBeforeInput(wrapper).element.value).toBe('30')
-      expect(wrapper.findAll('.button.is-static')).toHaveLength(1)
+      expect(
+        daysBeforeInput(wrapper).element.closest('.field')!.querySelector('.button.is-static'),
+      ).toBeNull()
     })
 
     it('explains the number of days in a tooltip on the label', async () => {
@@ -547,6 +571,76 @@ describe('NotificationsView', () => {
     })
   })
 
+  describe('concentration per issuer', () => {
+    const limitInput = (wrapper: VueWrapper) =>
+      wrapper.get<HTMLInputElement>('input[data-testid="concentration-limit"]')
+
+    it('saves the whole preferences when turned off and disables the limit', async () => {
+      const { wrapper, store } = await mountView()
+      savesSucceed(store)
+
+      await switchInput(wrapper, 'concentration-alert-switch').setValue(false)
+      await flushPromises()
+
+      expect(vi.mocked(store.save).mock.calls[0]![0]).toMatchObject({
+        concentrationAlertEnabled: false,
+        concentrationAlertLimitPercentage: 10,
+        maturityAlertDaysBefore: 30,
+      })
+      expect(limitInput(wrapper).element.disabled).toBe(true)
+    })
+
+    it('switches back to the saved value when saving fails', async () => {
+      const { wrapper, store } = await mountView()
+      vi.mocked(store.save).mockRejectedValue(new Error('offline'))
+
+      await switchInput(wrapper, 'concentration-alert-switch').setValue(false)
+      await flushPromises()
+
+      expect(switchInput(wrapper, 'concentration-alert-switch').element.checked).toBe(true)
+    })
+
+    it('saves the limit on blur and on Enter', async () => {
+      const { wrapper, store } = await mountView()
+      savesSucceed(store)
+
+      await limitInput(wrapper).setValue('15,00')
+      await limitInput(wrapper).trigger('blur')
+      await flushPromises()
+      await limitInput(wrapper).setValue('20,00')
+      await limitInput(wrapper).trigger('keydown.enter')
+      await flushPromises()
+
+      expect(
+        vi.mocked(store.save).mock.calls.map(([request]) => request.concentrationAlertLimitPercentage),
+      ).toEqual([15, 20])
+    })
+
+    it.each(['0,50', '101,00'])('refuses a limit of %s without saving', async (value) => {
+      const { wrapper, store } = await mountView()
+
+      await limitInput(wrapper).setValue(value)
+      await limitInput(wrapper).trigger('blur')
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('O limite deve ficar entre 1% e 100%.')
+      expect(store.save).not.toHaveBeenCalled()
+    })
+
+    it('scrolls to the section when the address asks for it', async () => {
+      const original = Element.prototype.scrollIntoView
+      const scrollIntoView = vi.fn()
+      Element.prototype.scrollIntoView = scrollIntoView
+      await router.push('/notifications#concentration')
+
+      await mountView()
+
+      expect(scrollIntoView).toHaveBeenCalledOnce()
+      expect((scrollIntoView.mock.contexts[0] as Element).id).toBe('concentration')
+      Element.prototype.scrollIntoView = original
+    })
+  })
+
   it('waits for a pending save so the next one keeps its change', async () => {
     const { wrapper, store } = await mountView()
     let resolveFirstSave: () => void = () => undefined
@@ -580,6 +674,8 @@ describe('NotificationsView', () => {
       frozenAlertMinimumGainPercentage: 5.5,
       maturityAlertEnabled: true,
       maturityAlertDaysBefore: 30,
+      concentrationAlertEnabled: true,
+      concentrationAlertLimitPercentage: 10,
     })
   })
 })
