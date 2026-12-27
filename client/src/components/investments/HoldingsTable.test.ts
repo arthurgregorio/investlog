@@ -5,6 +5,7 @@ import { createTestingPinia } from '@pinia/testing'
 import HoldingsTable from './HoldingsTable.vue'
 import { holdingsApi } from '@/api/holdings'
 import type { HoldingRow } from '@/types'
+import { setPhoneViewport } from '@/test/viewport'
 
 vi.mock('@/api/holdings')
 
@@ -443,5 +444,37 @@ describe('HoldingsTable', () => {
   it('shows the loading overlay only while loading', () => {
     expect(mountTable().find('.loading-overlay').exists()).toBe(false)
     expect(mountTable({ loading: true }).find('.loading-overlay').exists()).toBe(true)
+  })
+})
+
+describe('HoldingsTable on a phone', () => {
+  afterEach(() => {
+    activeWrapper?.unmount()
+    activeWrapper = undefined
+  })
+
+  it('drops the header and follows the viewport back to the desktop columns', async () => {
+    setPhoneViewport(true)
+    const wrapper = mountTable({ cash: 100 })
+
+    expect(wrapper.get('table').classes()).toContain('phone-table')
+    expect(wrapper.find('thead').exists()).toBe(false)
+    expect(bodyRows(wrapper)[0].findAll('td')).toHaveLength(2)
+
+    setPhoneViewport(false)
+    await nextTick()
+
+    expect(wrapper.get('table').classes()).not.toContain('phone-table')
+    expect(wrapper.find('thead').exists()).toBe(true)
+    expect(bodyRows(wrapper)[0].findAll('td')).toHaveLength(8)
+  })
+
+  it('keeps the drawer reachable from a phone row', async () => {
+    setPhoneViewport(true)
+    const wrapper = mountTable()
+
+    await openFirstRow(wrapper)
+
+    expect(wrapper.get('[data-testid="drawer"]').text()).toBe('holding-1')
   })
 })

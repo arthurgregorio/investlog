@@ -45,6 +45,8 @@ interface RowProps {
   current: boolean
   showWalletColumn: boolean
   convertToDisplayCurrency: boolean
+  phone?: boolean
+  spanActions?: boolean
 }
 
 function mountRow(props: Partial<RowProps> = {}) {
@@ -232,5 +234,58 @@ describe('HoldingsTableRow', () => {
 
     expect(wrapper.get('[data-testid="row-add-position"]').attributes('disabled')).toBeDefined()
     expect(wrapper.get('[data-testid="row-update-price"]').attributes('disabled')).toBeUndefined()
+  })
+})
+
+describe('HoldingsTableRow on a phone', () => {
+  it('lists the holding in two cells with its value and result', () => {
+    const wrapper = mountRow({ phone: true, showWalletColumn: true })
+
+    expect(wrapper.findAll('td')).toHaveLength(2)
+    expect(wrapper.get('.phone-wrap').text()).toBe(`10 × ${fmt.money(200, 'USD')}`)
+    expect(wrapper.get('.phone-kind .wallet-ref').text()).toBe('Carteira EUA')
+    expect(wrapper.get('.phone-kind .type-tag').text()).toBe('Ação')
+    expect(wrapper.get('.phone-figures').text()).toContain(fmt.money(2000, 'USD'))
+    expect(wrapper.get('.phone-figures .gl-stacked').text()).toContain(fmt.moneySigned(500, 'USD'))
+    expect(wrapper.find('[data-testid="row-add-position"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="row-update-price"]').exists()).toBe(false)
+  })
+
+  it('leaves out the quantity line and the wallet where they do not apply', () => {
+    const wrapper = mountRow({ phone: true, row: fundRow })
+
+    expect(wrapper.find('.phone-wrap').exists()).toBe(false)
+    expect(wrapper.find('.wallet-ref').exists()).toBe(false)
+    expect(wrapper.get('.phone-figures').attributes('colspan')).toBeUndefined()
+  })
+
+  it('spans the action column of the cash row and shows a dash without a value', () => {
+    const wrapper = mountRow({
+      phone: true,
+      spanActions: true,
+      row: { ...stockRow, currentPrice: null, currentValue: null, gain: null },
+    })
+
+    expect(wrapper.get('.phone-figures').attributes('colspan')).toBe('2')
+    expect(wrapper.get('.phone-figures').text()).toBe('——')
+  })
+
+  it('dates the value of a fund under it, and warns once it is over 30 days old', () => {
+    const dated = { ...fundRow, valueUpdatedOn: '2026-11-01', daysSinceValueUpdate: 31 }
+    const wrapper = mountRow({ phone: true, row: dated })
+
+    const note = wrapper.get('.phone-figures [data-testid="row-value-date"]')
+    expect(note.text()).toBe(fmt.date('2026-11-01'))
+    expect(note.classes()).toContain('has-text-warning-on-scheme')
+    expect(mountRow({ phone: true }).find('[data-testid="row-value-date"]').exists()).toBe(false)
+  })
+
+  it('opens the drawer from anywhere on the row', async () => {
+    const wrapper = mountRow({ phone: true })
+
+    await wrapper.get('tr').trigger('click')
+    await wrapper.get('button.open-holding').trigger('click')
+
+    expect(rowEmitted(wrapper, 'open')).toHaveLength(2)
   })
 })

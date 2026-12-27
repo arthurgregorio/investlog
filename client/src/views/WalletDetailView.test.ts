@@ -17,6 +17,7 @@ import { useReinvestmentsStore } from '@/stores/reinvestments'
 import { holdingsApi } from '@/api/holdings'
 import type { HoldingRow, WalletDetail, WalletLedgerEntry, WalletResponse } from '@/types'
 import { expectDialogShowsLiterally } from '@/test/expectDialogShowsLiterally'
+import { setPhoneViewport } from '@/test/viewport'
 
 vi.mock('@/api/walletMoves', () => ({ walletMovesApi: { move: vi.fn() } }))
 vi.mock('@/api/walletLedger', () => ({ walletLedgerApi: { findAll: vi.fn() } }))
@@ -1013,5 +1014,22 @@ describe('WalletDetailView load failure', () => {
       { inlineErrorStatuses: 'any' },
     )
     vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([])
+  })
+})
+
+describe('WalletDetailView on a phone', () => {
+  it('sorts from the menu, without the wallet key, and reverses the active one', async () => {
+    setPhoneViewport(true)
+    const { wrapper, holdingsListStore } = await mountView(detailOf())
+    vi.mocked(holdingsListStore.loadKind).mockClear()
+
+    expect(wrapper.find('[data-testid="sort-wallet"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="sort-gainPct"]').trigger('click')
+
+    expect(holdingsListStore.loadKind).toHaveBeenCalledExactlyOnceWith('all', 0, {
+      walletId: 'wallet-1',
+      size: 10,
+      sort: 'gainPct,asc',
+    })
   })
 })

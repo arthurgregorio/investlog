@@ -3,7 +3,9 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useToast } from 'buefy'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { useStrategiesStore } from '@/stores/strategies'
+import { useIsPhone } from '@/composables/useIsPhone'
 import { chartColor } from '@/utils/allocation'
+import { holdingCountLabel } from '@/utils/allocationLabels'
 import {
   classTargetSummary,
   isHundred,
@@ -28,6 +30,7 @@ const expandedClassId = defineModel<string | null>('expandedClassId', { required
 
 const toast = useToast()
 const strategiesStore = useStrategiesStore()
+const isPhone = useIsPhone()
 
 const name = ref('')
 const classes = ref<ClassDraft[]>([])
@@ -92,6 +95,10 @@ function differsFrom(strategy: Strategy): boolean {
 const dirty = computed(() => differsFrom(props.strategy))
 
 const canSave = computed(() => dirty.value && sumReached.value && namesFilled.value)
+
+function savedHoldingCount(draft: ClassDraft): number {
+  return (draft.id && savedClasses.value.get(draft.id)?.holdingCount) || 0
+}
 
 function addClass() {
   classes.value = [...classes.value, blankClass()]
@@ -193,8 +200,8 @@ async function save() {
 
     <div class="table-wrap">
       <div class="table-scroll">
-        <table class="inv-table">
-          <thead>
+        <table class="inv-table" :class="{ 'classes-grid': isPhone }">
+          <thead v-if="!isPhone">
             <tr>
               <th>Classe</th>
               <th class="c-num has-text-right">Meta</th>
@@ -241,8 +248,16 @@ async function save() {
                   <p class="control"><span class="button is-static is-small">%</span></p>
                 </b-field>
               </td>
-              <td class="c-num has-text-right">
-                {{ strategyClass.id ? (savedClasses.get(strategyClass.id)?.holdingCount ?? 0) : 0 }}
+              <td
+                class="c-num"
+                :class="isPhone ? 'is-size-7 has-text-muted' : 'has-text-right'"
+                data-testid="class-holding-count"
+              >
+                {{
+                  isPhone
+                    ? holdingCountLabel(savedHoldingCount(strategyClass))
+                    : savedHoldingCount(strategyClass)
+                }}
               </td>
               <td>
                 <span class="is-size-7 has-text-muted">{{
@@ -252,9 +267,13 @@ async function save() {
                 }}</span>
               </td>
               <td class="c-act is-wide">
-                <div class="is-flex is-justify-content-flex-end">
+                <div
+                  class="is-flex is-justify-content-flex-end"
+                  :class="{ 'is-flex-direction-column-reverse': isPhone }"
+                >
                   <b-button
                     type="is-ghost"
+                    class="touch-target"
                     icon-left="trash-can-outline"
                     :aria-label="`Remover ${strategyClass.name || 'classe'}`"
                     data-testid="remove-class"
@@ -262,6 +281,7 @@ async function save() {
                   />
                   <b-button
                     type="is-ghost"
+                    class="touch-target"
                     :icon-left="
                       expandedClassId === strategyClass.id ? 'chevron-up' : 'chevron-down'
                     "
@@ -310,3 +330,60 @@ async function save() {
     </div>
   </div>
 </template>
+
+<style scoped>
+@media (width <= 768px) {
+  .classes-grid,
+  .classes-grid tbody {
+    display: block;
+  }
+
+  .classes-grid tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name name actions'
+      'target count actions'
+      'summary summary actions';
+    align-items: center;
+    gap: 6px 12px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border-2);
+  }
+
+  .classes-grid tr:last-child {
+    border-bottom: none;
+  }
+
+  .classes-grid tr > td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .classes-grid td:nth-child(1) {
+    grid-area: name;
+  }
+
+  .classes-grid td:nth-child(2) {
+    grid-area: target;
+  }
+
+  .classes-grid td:nth-child(3) {
+    grid-area: count;
+  }
+
+  .classes-grid td:nth-child(4) {
+    grid-area: summary;
+  }
+
+  .classes-grid td:nth-child(5) {
+    grid-area: actions;
+    width: auto;
+  }
+
+  .classes-grid .target-field {
+    width: 104px;
+  }
+}
+</style>

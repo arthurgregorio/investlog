@@ -2,12 +2,14 @@
 import { computed } from 'vue'
 import FrozenBadge from '@/components/ui/FrozenBadge.vue'
 import GainChip from '@/components/ui/GainChip.vue'
+import RowValueDate from '@/components/investments/RowValueDate.vue'
 import HoldingSubtitle from '@/components/ui/HoldingSubtitle.vue'
 import TickerBadge from '@/components/ui/TickerBadge.vue'
+import WalletKindMeta from '@/components/ui/WalletKindMeta.vue'
 import { useDisplayMoney } from '@/composables/useDisplayMoney'
 import { fmt } from '@/composables/useFormat'
 import { holdingTypeLabel } from '@/utils/holdingLabels'
-import { badgeColor, WALLET_TYPES } from '@/utils/walletTypes'
+import { badgeColor } from '@/utils/walletTypes'
 import { valueDateNote } from '@/utils/valueDate'
 import type { HoldingRow } from '@/types'
 
@@ -16,6 +18,8 @@ const props = defineProps<{
   current: boolean
   showWalletColumn: boolean
   convertToDisplayCurrency: boolean
+  phone?: boolean
+  spanActions?: boolean
 }>()
 const emit = defineEmits<{ open: []; 'add-position': []; 'update-price': [] }>()
 
@@ -29,6 +33,13 @@ const averagePrice = computed(() =>
 )
 
 const valueNote = computed(() => valueDateNote(props.row))
+const quantityAtPrice = computed(() =>
+  isFund.value || props.row.quantity == null || props.row.currentPrice == null
+    ? null
+    : `${fmt.qty(props.row.quantity)} × ${money(props.row.currentPrice)}`,
+)
+
+const walletName = computed(() => (props.showWalletColumn ? props.row.walletName : undefined))
 
 const gain = computed(() =>
   props.row.gain == null
@@ -65,73 +76,82 @@ function money(amount: number): string {
             {{ displayName }}
           </button>
           <HoldingSubtitle :holding="row" />
+          <template v-if="phone">
+            <div v-if="quantityAtPrice" class="t-name c-num phone-wrap">{{ quantityAtPrice }}</div>
+            <WalletKindMeta
+              class="phone-kind"
+              :kind="row.kind"
+              :wallet-name="walletName"
+              :tag-label="holdingTypeLabel(row)"
+            />
+          </template>
         </div>
       </div>
     </td>
-    <td>
-      <div class="kind-meta">
-        <span v-if="showWalletColumn" class="wallet-ref">
-          <span class="wref-dot" :style="{ background: WALLET_TYPES[row.kind].accent }" />
-          {{ row.walletName }}
-        </span>
-        <span class="type-tag" :class="`tt-${row.kind.toLowerCase()}`">{{
-          holdingTypeLabel(row)
-        }}</span>
+    <td
+      v-if="phone"
+      class="c-num has-text-right phone-figures"
+      :colspan="spanActions ? 2 : undefined"
+    >
+      <div class="has-text-weight-bold">
+        <span v-if="row.currentValue == null" class="gl-empty">—</span>
+        <template v-else>{{ money(row.currentValue) }}</template>
       </div>
-    </td>
-    <td class="c-num has-text-right">
-      {{ isFund || row.quantity == null ? '—' : fmt.qty(row.quantity) }}
-    </td>
-    <td class="c-num has-text-right has-text-weight-semibold">
-      <span v-if="averagePrice == null" class="gl-empty">—</span>
-      <template v-else>{{ money(averagePrice) }}</template>
-    </td>
-    <td class="c-num has-text-right">
-      <span v-if="isFund || row.currentPrice == null" class="gl-empty">—</span>
-      <template v-else>{{ money(row.currentPrice) }}</template>
-    </td>
-    <td class="c-num has-text-right has-text-weight-bold">
-      <span v-if="row.currentValue == null" class="gl-empty">—</span>
-      <template v-else>{{ money(row.currentValue) }}</template>
-      <div v-if="valueNote" class="is-flex is-justify-content-flex-end">
-        <b-tooltip :label="valueNote.tooltip" position="is-left">
-          <span
-            class="is-size-7 is-flex is-align-items-center is-gap-0.5"
-            :class="valueNote.toneClass"
-            data-testid="row-value-date"
-          >
-            <b-icon :icon="valueNote.icon" size="is-small" />
-            <span>{{ valueNote.date }}</span>
-          </span>
-        </b-tooltip>
-      </div>
-    </td>
-    <td class="c-num has-text-right">
+      <RowValueDate v-if="valueNote" :note="valueNote" />
       <GainChip :value="gain?.amount ?? null" :pct="row.gainPct" :cur="gain?.currency" stacked />
     </td>
-    <td class="c-act is-wide">
-      <div class="is-flex is-justify-content-flex-end">
-        <b-tooltip :label="addLabel" position="is-left">
-          <b-button
-            type="is-ghost"
-            icon-left="plus"
-            :aria-label="`${addLabel} — ${displayName}`"
-            :disabled="row.frozen"
-            data-testid="row-add-position"
-            @click.stop="emit('add-position')"
-          />
-        </b-tooltip>
-        <b-tooltip :label="updateLabel" position="is-left">
-          <b-button
-            type="is-ghost"
-            icon-left="currency-usd"
-            :aria-label="`${updateLabel} — ${displayName}`"
-            data-testid="row-update-price"
-            @click.stop="emit('update-price')"
-          />
-        </b-tooltip>
-      </div>
-    </td>
+    <template v-else>
+      <td>
+        <WalletKindMeta
+          class="kind-meta"
+          :kind="row.kind"
+          :wallet-name="walletName"
+          :tag-label="holdingTypeLabel(row)"
+        />
+      </td>
+      <td class="c-num has-text-right">
+        {{ isFund || row.quantity == null ? '—' : fmt.qty(row.quantity) }}
+      </td>
+      <td class="c-num has-text-right has-text-weight-semibold">
+        <span v-if="averagePrice == null" class="gl-empty">—</span>
+        <template v-else>{{ money(averagePrice) }}</template>
+      </td>
+      <td class="c-num has-text-right">
+        <span v-if="isFund || row.currentPrice == null" class="gl-empty">—</span>
+        <template v-else>{{ money(row.currentPrice) }}</template>
+      </td>
+      <td class="c-num has-text-right has-text-weight-bold">
+        <span v-if="row.currentValue == null" class="gl-empty">—</span>
+        <template v-else>{{ money(row.currentValue) }}</template>
+        <RowValueDate v-if="valueNote" :note="valueNote" />
+      </td>
+      <td class="c-num has-text-right">
+        <GainChip :value="gain?.amount ?? null" :pct="row.gainPct" :cur="gain?.currency" stacked />
+      </td>
+      <td class="c-act is-wide">
+        <div class="is-flex is-justify-content-flex-end">
+          <b-tooltip :label="addLabel" position="is-left">
+            <b-button
+              type="is-ghost"
+              icon-left="plus"
+              :aria-label="`${addLabel} — ${displayName}`"
+              :disabled="row.frozen"
+              data-testid="row-add-position"
+              @click.stop="emit('add-position')"
+            />
+          </b-tooltip>
+          <b-tooltip :label="updateLabel" position="is-left">
+            <b-button
+              type="is-ghost"
+              icon-left="currency-usd"
+              :aria-label="`${updateLabel} — ${displayName}`"
+              data-testid="row-update-price"
+              @click.stop="emit('update-price')"
+            />
+          </b-tooltip>
+        </div>
+      </td>
+    </template>
   </tr>
 </template>
 

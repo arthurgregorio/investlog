@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import FrozenBadge from '@/components/ui/FrozenBadge.vue'
 import HoldingSubtitle from '@/components/ui/HoldingSubtitle.vue'
 import TickerBadge from '@/components/ui/TickerBadge.vue'
-import { badgeColor, WALLET_TYPES } from '@/utils/walletTypes'
+import WalletKindMeta from '@/components/ui/WalletKindMeta.vue'
+import { badgeColor } from '@/utils/walletTypes'
 import type { ClassHolding } from '@/types'
 
 const props = defineProps<{
@@ -19,6 +20,7 @@ const props = defineProps<{
     | 'maturityDate'
     | 'daysToMaturity'
   >
+  compact?: boolean
 }>()
 
 const displayName = computed(() => props.holding.ticker ?? props.holding.name)
@@ -33,16 +35,24 @@ const tagLabel = computed(() => props.holding.segmentLabel ?? props.holding.type
       <div class="name-meta">
         <div class="t-ticker has-text-weight-bold">{{ displayName }}</div>
         <HoldingSubtitle :holding="holding" />
+        <template v-if="compact">
+          <slot />
+          <WalletKindMeta
+            class="phone-kind"
+            :kind="holding.kind"
+            :tag-label="tagLabel"
+            :wallet-name="holding.walletName"
+          />
+        </template>
       </div>
     </div>
   </td>
-  <td>
-    <div class="kind-meta">
-      <span class="wallet-ref">
-        <span class="wref-dot" :style="{ background: WALLET_TYPES[holding.kind].accent }" />
-        {{ holding.walletName }}
-      </span>
-      <span class="type-tag" :class="`tt-${holding.kind.toLowerCase()}`">{{ tagLabel }}</span>
-    </div>
+  <td v-if="!compact">
+    <WalletKindMeta
+      class="kind-meta"
+      :kind="holding.kind"
+      :tag-label="tagLabel"
+      :wallet-name="holding.walletName"
+    />
   </td>
 </template>
