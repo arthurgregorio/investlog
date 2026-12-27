@@ -160,27 +160,27 @@ class StockHoldingRepository(
             .join(strategies).on(strategies.ID.eq(strategyClasses.STRATEGY_ID))
             .where(stockHoldings.ID.eq(internalId))
             .and(stockHoldings.WALLET_ID.eq(walletInternalId))
-            .fetchOne { rec ->
+            .fetchOne { record ->
                 StockHoldingResponse(
-                    id = rec.get(stockHoldings.EXTERNAL_ID)!!,
-                    walletId = rec.get(wallets.EXTERNAL_ID)!!,
-                    typeId = rec.get(holdingTypes.EXTERNAL_ID)!!,
-                    typeName = rec.get(holdingTypes.NAME)!!,
-                    segmentId = rec.get(segments.EXTERNAL_ID),
-                    segmentName = rec.get(segments.NAME),
-                    ticker = rec.get(stockHoldings.TICKER)!!,
-                    name = rec.get(stockHoldings.NAME)!!,
-                    currentPrice = rec.get(stockHoldings.CURRENT_PRICE),
-                    frozen = rec.get(stockHoldings.FROZEN)!!,
-                    strategyId = rec.get(strategies.EXTERNAL_ID)!!,
-                    strategyName = rec.get(strategies.NAME)!!,
-                    strategyClassId = rec.get(strategyClasses.EXTERNAL_ID)!!,
-                    strategyClassName = rec.get(strategyClasses.NAME)!!,
-                    movementCount = rec.get(figures.movementCount)!!,
-                    firstPurchaseDate = rec.get(figures.firstPurchaseDate),
-                    realizedProfit = rec.get(figures.realizedProfit),
-                    incomeTotal = rec.get(income.total),
-                    lastIncomeType = rec.get(income.lastType),
+                    id = record.get(stockHoldings.EXTERNAL_ID)!!,
+                    walletId = record.get(wallets.EXTERNAL_ID)!!,
+                    typeId = record.get(holdingTypes.EXTERNAL_ID)!!,
+                    typeName = record.get(holdingTypes.NAME)!!,
+                    segmentId = record.get(segments.EXTERNAL_ID),
+                    segmentName = record.get(segments.NAME),
+                    ticker = record.get(stockHoldings.TICKER)!!,
+                    name = record.get(stockHoldings.NAME)!!,
+                    currentPrice = record.get(stockHoldings.CURRENT_PRICE),
+                    frozen = record.get(stockHoldings.FROZEN)!!,
+                    strategyId = record.get(strategies.EXTERNAL_ID)!!,
+                    strategyName = record.get(strategies.NAME)!!,
+                    strategyClassId = record.get(strategyClasses.EXTERNAL_ID)!!,
+                    strategyClassName = record.get(strategyClasses.NAME)!!,
+                    movementCount = record.get(figures.movementCount)!!,
+                    firstPurchaseDate = record.get(figures.firstPurchaseDate),
+                    realizedProfit = record.get(figures.realizedProfit),
+                    incomeTotal = record.get(income.total),
+                    lastIncomeType = record.get(income.lastType),
                 )
             }
     }

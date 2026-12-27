@@ -1,5 +1,7 @@
 package br.com.investlog.server.ipcasync.services
 
+import br.com.investlog.server.shared.utils.DATE_FORMAT
+import br.com.investlog.server.shared.utils.SAO_PAULO
 import br.com.investlog.server.ipcasync.repositories.IpcaRepository
 import br.com.investlog.server.shared.http.bcb.SgsSeriesClient
 import br.com.investlog.server.shared.http.bcb.SgsSeriesEntry
@@ -12,8 +14,6 @@ import org.springframework.web.client.HttpClientErrorException
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 private val logger = KotlinLogging.logger {}
 
@@ -47,7 +47,7 @@ class IpcaSyncService(
 
     private fun fetchSeries(from: LocalDate, to: LocalDate): List<SgsSeriesEntry> =
         try {
-            sgsSeriesClient.getSeries(IPCA_SERIES, from.format(REQUEST_DATE), to.format(REQUEST_DATE))
+            sgsSeriesClient.getSeries(IPCA_SERIES, from.format(DATE_FORMAT), to.format(DATE_FORMAT))
         } catch (_: HttpClientErrorException.NotFound) {
             emptyList()
         }
@@ -55,7 +55,5 @@ class IpcaSyncService(
     companion object {
         private const val IPCA_SERIES = 433
         private const val FIRST_LOAD_MONTHS = 60L
-        private val SAO_PAULO: ZoneId = ZoneId.of("America/Sao_Paulo")
-        private val REQUEST_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     }
 }

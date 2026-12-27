@@ -156,25 +156,25 @@ class CryptoHoldingRepository(
             .join(strategies).on(strategies.ID.eq(strategyClasses.STRATEGY_ID))
             .where(cryptoHoldings.ID.eq(internalId))
             .and(cryptoHoldings.WALLET_ID.eq(walletInternalId))
-            .fetchOne { rec ->
+            .fetchOne { record ->
                 CryptoHoldingResponse(
-                    id = rec.get(cryptoHoldings.EXTERNAL_ID)!!,
-                    walletId = rec.get(wallets.EXTERNAL_ID)!!,
-                    typeId = rec.get(holdingTypes.EXTERNAL_ID),
-                    typeName = rec.get(holdingTypes.NAME),
-                    segmentId = rec.get(segments.EXTERNAL_ID),
-                    segmentName = rec.get(segments.NAME),
-                    ticker = rec.get(cryptoHoldings.TICKER)!!,
-                    name = rec.get(cryptoHoldings.NAME)!!,
-                    currentPrice = rec.get(cryptoHoldings.CURRENT_PRICE),
-                    frozen = rec.get(cryptoHoldings.FROZEN)!!,
-                    strategyId = rec.get(strategies.EXTERNAL_ID)!!,
-                    strategyName = rec.get(strategies.NAME)!!,
-                    strategyClassId = rec.get(strategyClasses.EXTERNAL_ID)!!,
-                    strategyClassName = rec.get(strategyClasses.NAME)!!,
-                    movementCount = rec.get(figures.movementCount)!!,
-                    firstPurchaseDate = rec.get(figures.firstPurchaseDate),
-                    realizedProfit = rec.get(figures.realizedProfit),
+                    id = record.get(cryptoHoldings.EXTERNAL_ID)!!,
+                    walletId = record.get(wallets.EXTERNAL_ID)!!,
+                    typeId = record.get(holdingTypes.EXTERNAL_ID),
+                    typeName = record.get(holdingTypes.NAME),
+                    segmentId = record.get(segments.EXTERNAL_ID),
+                    segmentName = record.get(segments.NAME),
+                    ticker = record.get(cryptoHoldings.TICKER)!!,
+                    name = record.get(cryptoHoldings.NAME)!!,
+                    currentPrice = record.get(cryptoHoldings.CURRENT_PRICE),
+                    frozen = record.get(cryptoHoldings.FROZEN)!!,
+                    strategyId = record.get(strategies.EXTERNAL_ID)!!,
+                    strategyName = record.get(strategies.NAME)!!,
+                    strategyClassId = record.get(strategyClasses.EXTERNAL_ID)!!,
+                    strategyClassName = record.get(strategyClasses.NAME)!!,
+                    movementCount = record.get(figures.movementCount)!!,
+                    firstPurchaseDate = record.get(figures.firstPurchaseDate),
+                    realizedProfit = record.get(figures.realizedProfit),
                 )
             }
     }

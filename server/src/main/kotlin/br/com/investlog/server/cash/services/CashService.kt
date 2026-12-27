@@ -1,10 +1,10 @@
 package br.com.investlog.server.cash.services
 
+import br.com.investlog.server.wallets.repositories.OwnedWallet
 import br.com.investlog.server.cash.repositories.CashReplayEvent
 import br.com.investlog.server.cash.repositories.CashRepository
 import br.com.investlog.server.cash.repositories.CashSource
 import br.com.investlog.server.cash.repositories.CashTransferRow
-import br.com.investlog.server.cash.repositories.CashWallet
 import br.com.investlog.server.cash.rest.payloads.CashReconciliationResponse
 import br.com.investlog.server.cash.rest.payloads.CashSourceResponse
 import br.com.investlog.server.cash.rest.payloads.CashSuggestionResponse
@@ -37,7 +37,7 @@ class CashService(
     @Transactional
     fun transfer(userId: Long, walletId: UUID, request: CashTransferRequest): CashTransferResponse {
         val origin = requireWallet(userId, walletId)
-        val destination = cashRepository.findWallet(userId, request.destinationWalletId!!)
+        val destination = walletRepository.findOwnedWallet(userId, request.destinationWalletId!!)
             ?: throw NotFoundException("Carteira de destino não encontrada")
 
         if (origin.id == destination.id) {
@@ -197,10 +197,10 @@ class CashService(
     )
 
     private fun suggestionFor(
-        wallet: CashWallet,
+        wallet: OwnedWallet,
         cash: BigDecimal,
         sources: List<CashSource>,
-        wallets: List<CashWallet>,
+        wallets: List<OwnedWallet>,
         replays: Map<Long, List<CashReplayEvent>>,
         rateOf: (String) -> BigDecimal,
     ): CashSuggestionResponse? {
@@ -239,7 +239,7 @@ class CashService(
         )
     }
 
-    private fun rateFor(origin: CashWallet, destination: CashWallet, rate: BigDecimal?): BigDecimal {
+    private fun rateFor(origin: OwnedWallet, destination: OwnedWallet, rate: BigDecimal?): BigDecimal {
         if (origin.currency == destination.currency) {
             if (rate != null && rate.compareTo(BigDecimal.ONE) != 0) {
                 throw InvalidCashOperationException("Carteiras na mesma moeda não usam câmbio")
@@ -252,10 +252,10 @@ class CashService(
         )
     }
 
-    private fun requireWallet(userId: Long, walletId: UUID): CashWallet =
-        cashRepository.findWallet(userId, walletId) ?: throw NotFoundException("Carteira não encontrada")
+    private fun requireWallet(userId: Long, walletId: UUID): OwnedWallet =
+        walletRepository.findOwnedWallet(userId, walletId) ?: throw NotFoundException("Carteira não encontrada")
 
-    private fun lockWallet(userId: Long, walletId: UUID): CashWallet =
+    private fun lockWallet(userId: Long, walletId: UUID): OwnedWallet =
         requireWallet(userId, walletId).also { wallet -> walletRepository.lockWallets(listOf(wallet.id)) }
 
     private fun requireTransfer(walletId: Long, transferId: UUID): CashTransferRow =

@@ -1,5 +1,6 @@
 package br.com.investlog.server.stockincome.services
 
+import br.com.investlog.server.shared.utils.SAO_PAULO
 import br.com.investlog.server.cash.services.CashService
 import br.com.investlog.server.cash.services.CashShortfall
 import br.com.investlog.server.shared.exceptions.CashNotCoveredException
@@ -17,7 +18,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.UUID
 
 @Service
@@ -78,7 +78,7 @@ class StockIncomeService(
     }
 
     private fun isInTheFuture(date: LocalDate): Boolean =
-        date.isAfter(LocalDate.now(clock.withZone(TODAY_ZONE)))
+        date.isAfter(LocalDate.now(clock.withZone(SAO_PAULO)))
 
     private fun lockWallet(userId: Long, walletId: UUID): Long =
         walletRepository.lockByExternalId(userId, walletId) ?: throw NotFoundException("Investimento não encontrado")
@@ -105,7 +105,6 @@ class StockIncomeService(
     companion object {
         private const val FUTURE_DATE = "A data não pode ser futura"
         private const val UNKNOWN_HOLDING = "Este investimento não existe mais"
-        private val TODAY_ZONE: ZoneId = ZoneId.of("America/Sao_Paulo")
         private val REPORTED_ORDER = listOf("incomeDate", "type", "grossAmount", "tax", "taxBelowGrossAmount")
     }
 }

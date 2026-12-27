@@ -28,15 +28,15 @@ private val logger = KotlinLogging.logger {}
 class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
 
     override fun handleMethodArgumentNotValid(
-        ex: MethodArgumentNotValidException,
+        exception: MethodArgumentNotValidException,
         headers: HttpHeaders,
         status: HttpStatusCode,
         request: WebRequest,
     ): ResponseEntity<Any>? {
 
-        br.com.investlog.server.config.logger.debug(ex) { "Data validation failed" }
+        br.com.investlog.server.config.logger.debug(exception) { "Data validation failed" }
 
-        val errors = ex.allErrors.map(DefaultMessageSourceResolvable::getDefaultMessage)
+        val errors = exception.allErrors.map(DefaultMessageSourceResolvable::getDefaultMessage)
 
         val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, "Falha na validação dos dados enviados")
         problemDetail.title = "Erro de validação"
@@ -47,16 +47,16 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     }
 
     override fun handleHttpMessageNotReadable(
-        ex: HttpMessageNotReadableException,
+        exception: HttpMessageNotReadableException,
         headers: HttpHeaders,
         status: HttpStatusCode,
         request: WebRequest,
     ): ResponseEntity<Any>? {
 
-        val invalidCurrency = generateSequence<Throwable>(ex) { it.cause }
+        val invalidCurrency = generateSequence<Throwable>(exception) { it.cause }
             .filterIsInstance<InvalidCurrencyCodeException>()
             .firstOrNull()
-            ?: return super.handleHttpMessageNotReadable(ex, headers, status, request)
+            ?: return super.handleHttpMessageNotReadable(exception, headers, status, request)
 
         val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, invalidCurrency.message)
         problemDetail.setProperty("timestamp", Instant.now())
@@ -65,22 +65,22 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     }
 
     @ExceptionHandler(DomainException::class)
-    fun handleDomainException(ex: DomainException): ProblemDetail {
+    fun handleDomainException(exception: DomainException): ProblemDetail {
 
-        val problemDetail = ProblemDetail.forStatusAndDetail(ex.status, ex.message)
-        ex.errorCode?.let { errorCode -> problemDetail.setProperty("error", errorCode) }
-        ex.responseProperties().forEach(problemDetail::setProperty)
+        val problemDetail = ProblemDetail.forStatusAndDetail(exception.status, exception.message)
+        exception.errorCode?.let { errorCode -> problemDetail.setProperty("error", errorCode) }
+        exception.responseProperties().forEach(problemDetail::setProperty)
         problemDetail.setProperty("timestamp", Instant.now())
 
         return problemDetail
     }
 
     @ExceptionHandler(ConstraintViolationException::class)
-    fun handleConstraintViolation(ex: ConstraintViolationException): ProblemDetail {
+    fun handleConstraintViolation(exception: ConstraintViolationException): ProblemDetail {
 
-        br.com.investlog.server.config.logger.error(ex) { "Constraint violation occurred" }
+        br.com.investlog.server.config.logger.error(exception) { "Constraint violation occurred" }
 
-        val errors = ex.constraintViolations.map { it.message }
+        val errors = exception.constraintViolations.map { it.message }
         val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, "Falha na validação")
 
         problemDetail.title = "Erro de validação"
@@ -91,9 +91,9 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     }
 
     @ExceptionHandler(DataIntegrityViolationException::class)
-    fun handleDataIntegrityViolation(ex: DataIntegrityViolationException): ProblemDetail {
+    fun handleDataIntegrityViolation(exception: DataIntegrityViolationException): ProblemDetail {
 
-        br.com.investlog.server.config.logger.error(ex) { "Data integrity violation occurred" }
+        br.com.investlog.server.config.logger.error(exception) { "Data integrity violation occurred" }
 
         val problemDetail = ProblemDetail.forStatusAndDetail(CONFLICT, "A solicitação conflita com dados existentes")
         problemDetail.setProperty("timestamp", Instant.now())
@@ -102,12 +102,12 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     }
 
     @ExceptionHandler(AccessDeniedException::class)
-    fun handleAccessDenied(ex: AccessDeniedException): Nothing = throw ex
+    fun handleAccessDenied(exception: AccessDeniedException): Nothing = throw exception
 
     @ExceptionHandler(Exception::class)
-    fun handleUnexpected(ex: Exception): ProblemDetail {
+    fun handleUnexpected(exception: Exception): ProblemDetail {
 
-        br.com.investlog.server.config.logger.error(ex) { "Unexpected exception occurred" }
+        br.com.investlog.server.config.logger.error(exception) { "Unexpected exception occurred" }
 
         val problemDetail = ProblemDetail.forStatusAndDetail(INTERNAL_SERVER_ERROR, "Ocorreu um erro inesperado")
         problemDetail.setProperty("timestamp", Instant.now())

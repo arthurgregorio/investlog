@@ -1,5 +1,6 @@
 package br.com.investlog.server.notifications.services
 
+import br.com.investlog.server.shared.utils.DATE_FORMAT
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.overview.rest.payloads.MonthSummaryResponse
 import br.com.investlog.server.overview.rest.payloads.MoverResponse
@@ -75,7 +76,6 @@ data class PerformanceReportView(
 
         private val PORTUGUESE_BRAZIL: Locale = Locale.forLanguageTag("pt-BR")
         private val DAY_AND_MONTH: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
-        private val FULL_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
         private val CURRENCY_SYMBOLS = mapOf("BRL" to "R$", "USD" to "US$")
 
         fun of(report: PerformanceReport): PerformanceReportView {
@@ -134,7 +134,7 @@ data class PerformanceReportView(
             val end = period.endDate
 
             return when (period.kind) {
-                PerformanceReportKind.DAILY -> "${weekday(end).replaceFirstChar(Char::uppercase)}, ${end.format(FULL_DATE)}"
+                PerformanceReportKind.DAILY -> "${weekday(end).replaceFirstChar(Char::uppercase)}, ${end.format(DATE_FORMAT)}"
                 PerformanceReportKind.WEEKLY -> "Semana de ${firstDay.format(DAY_AND_MONTH)} a ${end.format(DAY_AND_MONTH)}"
                 PerformanceReportKind.BIWEEKLY -> "${firstDay.dayOfMonth} a ${end.dayOfMonth} de ${monthName(end)} de ${end.year}"
                 PerformanceReportKind.MONTH_END -> "${monthName(end).replaceFirstChar(Char::uppercase)} de ${end.year}"
@@ -146,11 +146,11 @@ data class PerformanceReportView(
             val end = period.endDate
 
             return when (period.kind) {
-                PerformanceReportKind.DAILY -> "Comparado com o fechamento de ${weekday(start)}, ${start.format(FULL_DATE)}."
+                PerformanceReportKind.DAILY -> "Comparado com o fechamento de ${weekday(start)}, ${start.format(DATE_FORMAT)}."
                 PerformanceReportKind.WEEKLY ->
                     "Fechamento de ${weekday(end)}, ${end.format(DAY_AND_MONTH)}, comparado com o de ${start.format(DAY_AND_MONTH)}."
                 PerformanceReportKind.BIWEEKLY -> "Fechamento de ${end.format(DAY_AND_MONTH)} comparado com o de ${start.format(DAY_AND_MONTH)}."
-                PerformanceReportKind.MONTH_END -> "Fechamento de ${end.format(FULL_DATE)} comparado com o de ${start.format(FULL_DATE)}."
+                PerformanceReportKind.MONTH_END -> "Fechamento de ${end.format(DATE_FORMAT)} comparado com o de ${start.format(DATE_FORMAT)}."
             }
         }
 
@@ -171,7 +171,7 @@ data class PerformanceReportView(
             val change = month.currentResultChange
 
             return Month(
-                range = "${period.endDate.withDayOfMonth(1).format(DAY_AND_MONTH)} a ${period.endDate.format(FULL_DATE)}",
+                range = "${period.endDate.withDayOfMonth(1).format(DAY_AND_MONTH)} a ${period.endDate.format(DATE_FORMAT)}",
                 contributions = if (month.contributions.signum() != 0) {
                     Figure(money(month.contributions, currency), TEXT_COLOR)
                 } else {

@@ -1,5 +1,7 @@
 package br.com.investlog.server.walletsnapshots.scheduler
 
+import br.com.investlog.server.shared.utils.SAO_PAULO_ZONE_ID
+import br.com.investlog.server.shared.utils.SAO_PAULO
 import br.com.investlog.server.configurations.ConfigurationKey
 import br.com.investlog.server.configurations.services.ConfigurationService
 import br.com.investlog.server.strategygoals.services.StrategySnapshotService
@@ -8,7 +10,6 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import java.time.LocalDate
-import java.time.ZoneId
 
 private val logger = KotlinLogging.logger {}
 
@@ -19,7 +20,7 @@ class WalletSnapshotScheduler(
     private val strategySnapshotService: StrategySnapshotService,
 ) {
 
-    @Scheduled(cron = "0 45 23 * * *", zone = SCHEDULING_ZONE)
+    @Scheduled(cron = "0 45 23 * * *", zone = SAO_PAULO_ZONE_ID)
     fun captureSnapshots() {
 
         if (!configurationService.isEnabled(ConfigurationKey.WALLET_SNAPSHOT_ENABLED)) {
@@ -27,7 +28,7 @@ class WalletSnapshotScheduler(
             return
         }
 
-        val today = LocalDate.now(ZoneId.of(SCHEDULING_ZONE))
+        val today = LocalDate.now(SAO_PAULO)
 
         try {
             walletSnapshotService.captureSnapshots(today)
@@ -40,9 +41,5 @@ class WalletSnapshotScheduler(
         } catch (exception: Exception) {
             logger.error(exception) { "Strategy snapshot capture failed, next scheduled run will retry" }
         }
-    }
-
-    companion object {
-        private const val SCHEDULING_ZONE = "America/Sao_Paulo"
     }
 }

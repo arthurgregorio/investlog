@@ -1,5 +1,6 @@
 package br.com.investlog.server.walletdetail.services
 
+import br.com.investlog.server.shared.utils.SAO_PAULO
 import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.shared.security.CurrentUserProvider
 import br.com.investlog.server.walletdetail.repositories.WalletDetailRepository
@@ -16,13 +17,11 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Clock
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 private const val PERCENTAGE_SCALE = 10
 private val HUNDRED = BigDecimal("100")
-private val SAO_PAULO: ZoneId = ZoneId.of("America/Sao_Paulo")
 
 @Service
 @Transactional(readOnly = true)

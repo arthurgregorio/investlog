@@ -45,12 +45,13 @@ class WalletRepository(private val dsl: DSLContext) {
     fun findByExternalId(userId: Long, externalId: UUID): WalletResponse? =
         findWallets(WALLETS.USER_ID.eq(userId).and(WALLETS.EXTERNAL_ID.eq(externalId))).singleOrNull()
 
-    fun findInternalId(userId: Long, externalId: UUID): Long? =
-        dsl.select(WALLETS.ID)
-            .from(WALLETS)
+    fun findOwnedWallet(userId: Long, externalId: UUID): OwnedWallet? =
+        dsl.selectOwnedWallets()
             .where(WALLETS.USER_ID.eq(userId))
             .and(WALLETS.EXTERNAL_ID.eq(externalId))
-            .fetchOne(WALLETS.ID)
+            .fetchOne { record -> record.toOwnedWallet() }
+
+    fun findInternalId(userId: Long, externalId: UUID): Long? = findOwnedWallet(userId, externalId)?.id
 
     fun findKind(walletId: Long): JooqWalletKind =
         dsl.select(WALLETS.KIND)

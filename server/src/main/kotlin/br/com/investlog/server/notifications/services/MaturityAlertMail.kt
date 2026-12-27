@@ -1,10 +1,10 @@
 package br.com.investlog.server.notifications.services
 
+import br.com.investlog.server.shared.utils.DATE_FORMAT
 import br.com.investlog.server.mail.services.MailMessage
 import br.com.investlog.server.notifications.repositories.MaturingFund
 import br.com.investlog.server.notifications.repositories.NotificationRecipient
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
 object MaturityAlertMail {
@@ -13,7 +13,6 @@ object MaturityAlertMail {
 
     private const val BADGE_LENGTH = 4
     private const val MISSING_VALUE = "—"
-    private val MATURITY_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
     fun messageFor(recipient: NotificationRecipient, funds: List<MaturingFund>, today: LocalDate): MailMessage {
         val todayCount = funds.count { fund -> fund.maturityDate == today }
@@ -56,7 +55,7 @@ object MaturityAlertMail {
             title = fund.name,
             subtitle = "Fundos · ${fund.walletName}",
             currentValue = fund.currentValue?.let { value -> PerformanceReportView.money(value, fund.walletCurrency) } ?: MISSING_VALUE,
-            maturityDate = fund.maturityDate.format(MATURITY_DATE_FORMAT),
+            maturityDate = fund.maturityDate.format(DATE_FORMAT),
             daysToMaturity = if (maturesToday) "hoje" else inDays(daysBetween(today, fund)),
             maturesToday = maturesToday,
         )
