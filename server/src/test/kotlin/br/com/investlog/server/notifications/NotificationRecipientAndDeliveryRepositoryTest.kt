@@ -1,6 +1,7 @@
 package br.com.investlog.server.notifications
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.SharedStateReset
 import br.com.investlog.server.jooq.system.tables.references.NOTIFICATION_PREFERENCES
 import br.com.investlog.server.jooq.system.tables.references.USERS
 import br.com.investlog.server.notifications.repositories.NotificationDeliveryKind
@@ -12,8 +13,11 @@ import br.com.investlog.server.notifications.rest.payloads.PeriodicReportFrequen
 import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.UserRepository
 import org.jooq.DSLContext
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.ApplicationContext
+import org.springframework.context.ConfigurableApplicationContext
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -38,6 +42,14 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var notificationDeliveryRepository: NotificationDeliveryRepository
+
+    @Autowired
+    lateinit var applicationContext: ApplicationContext
+
+    @BeforeEach
+    fun resetSharedState() {
+        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
+    }
 
     @Test
     @Order(1)
@@ -87,7 +99,7 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
         assertTrue(notificationDeliveryRepository.claim(userId, NotificationDeliveryKind.BIWEEKLY_REPORT, periodEnd))
         assertTrue(notificationDeliveryRepository.claim(userId, NotificationDeliveryKind.MONTH_END_REPORT, periodEnd.minusMonths(1)))
 
-        val otherUserId = userRepository.findByEmail("aprovado@example.com")!!.id
+        val otherUserId = createUser("aprovado@example.com", CurrentUser.Status.APPROVED)
         assertTrue(notificationDeliveryRepository.claim(otherUserId, NotificationDeliveryKind.MONTH_END_REPORT, periodEnd))
     }
 
@@ -109,7 +121,7 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
     @Order(4)
     fun `every delivery kind can be claimed`() {
 
-        val userId = userRepository.findByEmail("aprovado@example.com")!!.id
+        val userId = createUser("aprovado@example.com", CurrentUser.Status.APPROVED)
         val periodEnd = LocalDate.of(2026, 11, 8)
 
         NotificationDeliveryKind.entries.forEach { kind ->

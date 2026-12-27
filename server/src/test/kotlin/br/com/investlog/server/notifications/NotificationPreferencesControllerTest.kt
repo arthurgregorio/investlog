@@ -1,6 +1,7 @@
 package br.com.investlog.server.notifications
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.SharedStateReset
 import br.com.investlog.server.get
 import br.com.investlog.server.mail.repositories.MailServerUpdate
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
@@ -8,8 +9,11 @@ import br.com.investlog.server.mail.rest.payloads.MailSecurity
 import br.com.investlog.server.notifications.rest.payloads.NotificationPreferencesResponse
 import br.com.investlog.server.notifications.rest.payloads.PeriodicReportFrequency
 import br.com.investlog.server.registerApproveAndLogin
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.ApplicationContext
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
@@ -26,6 +30,14 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var mailSettingsRepository: MailSettingsRepository
+
+    @Autowired
+    lateinit var applicationContext: ApplicationContext
+
+    @BeforeEach
+    fun resetSharedState() {
+        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
+    }
 
     @Test
     @Order(1)
@@ -62,6 +74,10 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     @Test
     @Order(3)
     fun `saving again replaces the previous preferences`() {
+
+        savePreferences(
+            """{"periodicReportFrequency":"WEEKLY","monthEndReportEnabled":false,"frozenAlertEnabled":false,"frozenAlertMinimumGainPercentage":5,"maturityAlertEnabled":false,"maturityAlertDaysBefore":15}"""
+        )
 
         savePreferences(
             """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":0,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}"""
@@ -115,17 +131,18 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     @Test
     @Order(8)
     fun `an unknown frequency is rejected`() {
-        restTestClient.put()
-            .uri(PREFERENCES_URI)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"periodicReportFrequency":"HOURLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}""")
-            .exchange()
-            .expectStatus().isBadRequest()
+        rejectUnknownFrequency()
     }
 
     @Test
     @Order(9)
     fun `a rejected request leaves the saved preferences untouched`() {
+
+        saveBiweeklyPreferences()
+        rejectMinimumGain("-0.01", "frozenAlertMinimumGainPercentage deve estar entre 0 e 100")
+        rejectMinimumGain("100.01", "frozenAlertMinimumGainPercentage deve estar entre 0 e 100")
+        rejectMinimumGain("1.234", "frozenAlertMinimumGainPercentage deve ter no máximo duas casas decimais")
+        rejectUnknownFrequency()
 
         val response = findPreferences()
 
@@ -136,6 +153,8 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     @Test
     @Order(10)
     fun `a non-admin user reads and saves their own preferences without touching anyone else's`() {
+
+        saveBiweeklyPreferences()
 
         val cookie = registerApproveAndLogin("notificacoes@example.com", "Senha123")
 
@@ -204,11 +223,28 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     @Order(13)
     fun `a maturity reminder outside 1 to 365 days is rejected and keeps the saved value`() {
 
+        savePreferences(preferencesWithDaysBefore("365"))
+
         for (daysBefore in listOf("-1", "0", "366")) {
             reject(preferencesWithDaysBefore(daysBefore), "maturityAlertDaysBefore deve estar entre 1 e 365")
         }
 
         assertEquals(365, findPreferences().maturityAlertDaysBefore)
+    }
+
+    private fun saveBiweeklyPreferences() {
+        savePreferences(
+            """{"periodicReportFrequency":"BIWEEKLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":2.35,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}"""
+        )
+    }
+
+    private fun rejectUnknownFrequency() {
+        restTestClient.put()
+            .uri(PREFERENCES_URI)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"periodicReportFrequency":"HOURLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}""")
+            .exchange()
+            .expectStatus().isBadRequest()
     }
 
     private fun preferencesWithDaysBefore(daysBefore: String): String =

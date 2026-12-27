@@ -2,6 +2,7 @@ package br.com.investlog.server.wallets
 
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.create
+import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
@@ -41,6 +42,9 @@ class WalletControllerTest : BaseIntegrationTest() {
     @Test
     @Order(2)
     fun `lists wallets`() {
+        testDsl.truncate(WALLETS).cascade().execute()
+        createWallet()
+
         restTestClient.get()
             .uri("/private/v1/wallets")
             .exchange()

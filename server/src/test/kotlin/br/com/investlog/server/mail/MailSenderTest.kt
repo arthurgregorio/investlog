@@ -1,6 +1,7 @@
 package br.com.investlog.server.mail
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.SharedStateReset
 import br.com.investlog.server.mail.repositories.MailServerUpdate
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
 import br.com.investlog.server.mail.rest.payloads.MailSecurity
@@ -18,7 +19,9 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.ApplicationContext
 import org.springframework.context.ApplicationEventPublisher
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.http.MediaType
 import org.springframework.mail.MailSendException
 import org.springframework.mail.javamail.JavaMailSenderImpl
@@ -48,8 +51,12 @@ class MailSenderTest : BaseIntegrationTest() {
     @Autowired
     lateinit var restTestClient: RestTestClient
 
+    @Autowired
+    lateinit var applicationContext: ApplicationContext
+
     @BeforeEach
-    fun purgeMailboxes() {
+    fun resetSharedStateAndMail() {
+        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
         greenMail.purgeEmailFromAllMailboxes()
     }
 
@@ -79,7 +86,7 @@ class MailSenderTest : BaseIntegrationTest() {
     @Test
     @Order(3)
     fun `sends HTML with a plain-text alternative rendered from the shared layout`() {
-        mailSettingsRepository.updateEnabled(true)
+        enableSendingThroughGreenMail()
 
         mailSender.send(testMessage(to = listOf("primeiro@example.com", "segundo@example.com")))
 
@@ -104,6 +111,8 @@ class MailSenderTest : BaseIntegrationTest() {
     @Test
     @Order(4)
     fun `never decrypts a stored password while no encryption key is configured`() {
+        enableSendingThroughGreenMail()
+
         mailSettingsRepository.updateServer(serverUpdate(username = "smtp-user", passwordCiphertext = "sem-chave-para-decifrar"))
 
         mailSender.send(testMessage())
@@ -120,6 +129,8 @@ class MailSenderTest : BaseIntegrationTest() {
     @Test
     @Order(5)
     fun `an SMTP failure is logged and never reaches the caller`() {
+        enableSendingThroughGreenMail()
+
         val closedPort = ServerSocket(0).use { socket -> socket.localPort }
         mailSettingsRepository.updateServer(serverUpdate(port = closedPort))
 
@@ -133,6 +144,8 @@ class MailSenderTest : BaseIntegrationTest() {
     @Test
     @Order(6)
     fun `a MailRequested event is sent asynchronously after the transaction commits`() {
+        enableSendingThroughGreenMail()
+
         transactionTemplate.executeWithoutResult {
             applicationEventPublisher.publishEvent(MailRequested(testMessage()))
             assertTrue(greenMail.receivedMessages.isEmpty())
@@ -145,6 +158,8 @@ class MailSenderTest : BaseIntegrationTest() {
     @Test
     @Order(7)
     fun `a MailRequested event from a rolled-back transaction is never sent`() {
+        enableSendingThroughGreenMail()
+
         transactionTemplate.executeWithoutResult { status ->
             applicationEventPublisher.publishEvent(MailRequested(testMessage()))
             status.setRollbackOnly()
@@ -182,6 +197,8 @@ class MailSenderTest : BaseIntegrationTest() {
     @Test
     @Order(9)
     fun `the message accent colors the tile, the wordmark and the footer link`() {
+        enableSendingThroughGreenMail()
+
         mailSender.send(testMessage().copy(accentColor = AccentColor.INDIGO))
 
         val html = partsOf(greenMail.receivedMessages.single()).second
@@ -194,6 +211,8 @@ class MailSenderTest : BaseIntegrationTest() {
     @Test
     @Order(10)
     fun `a delivered message is reported as sent`() {
+        enableSendingThroughGreenMail()
+
         assertEquals(MailSendOutcome.SENT, mailSender.send(testMessage()))
     }
 
@@ -206,6 +225,8 @@ class MailSenderTest : BaseIntegrationTest() {
     @Test
     @Order(12)
     fun `a message the server rejects after reading it is a failure`() {
+        enableSendingThroughGreenMail()
+
         ScriptedSmtpServer(replyToBody = "554 5.7.1 rejected").use { smtpServer ->
             mailSettingsRepository.updateServer(serverUpdate(port = smtpServer.port))
 
@@ -219,6 +240,8 @@ class MailSenderTest : BaseIntegrationTest() {
     @Test
     @Order(13)
     fun `a message the server read but never answered is not sent again, and the test send still reports it`() {
+        enableSendingThroughGreenMail()
+
         ScriptedSmtpServer(replyToBody = null).use { smtpServer ->
             mailSettingsRepository.updateServer(serverUpdate(port = smtpServer.port))
 
@@ -228,6 +251,11 @@ class MailSenderTest : BaseIntegrationTest() {
         }
 
         mailSettingsRepository.updateServer(serverUpdate())
+    }
+
+    private fun enableSendingThroughGreenMail() {
+        mailSettingsRepository.updateServer(serverUpdate())
+        mailSettingsRepository.updateEnabled(true)
     }
 
     private fun mimeMessage(): MimeMessage = JavaMailSenderImpl().createMimeMessage()

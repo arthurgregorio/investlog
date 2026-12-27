@@ -10,11 +10,14 @@ import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.jooq.finances.tables.references.STRATEGIES
+import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.ClassHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.StrategyResponse
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
@@ -50,11 +53,17 @@ class StrategyControllerTest : BaseIntegrationTest() {
 
     @BeforeAll
     fun setup() {
+        stockTypeId = createHoldingType("Ação Estratégia", "STOCKS")
+        fundTypeId = createHoldingType("Fundo Estratégia", "FUNDS")
+    }
+
+    @BeforeEach
+    fun startFromAnEmptyPortfolio() {
+        testDsl.truncate(WALLETS).cascade().execute()
+        testDsl.deleteFrom(STRATEGIES).where(STRATEGIES.IS_DEFAULT.eq(false)).execute()
         stockWalletId = createWallet("Ações Estratégia", "stocks")
         cryptoWalletId = createWallet("Cripto Estratégia", "crypto")
         fundWalletId = createWallet("Fundos Estratégia", "funds")
-        stockTypeId = createHoldingType("Ação Estratégia", "STOCKS")
-        fundTypeId = createHoldingType("Fundo Estratégia", "FUNDS")
     }
 
     @Test
@@ -95,7 +104,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
         assertEquals("Longo prazo", created.name)
         assertEquals(false, created.default)
         assertTrue(created.classes.isEmpty())
-        longTermId = created.id
 
         restTestClient.post()
             .uri("/private/v1/strategies")
@@ -135,6 +143,8 @@ class StrategyControllerTest : BaseIntegrationTest() {
     @Test
     @Order(5)
     fun `refuses class targets that do not add up to 100, repeated names and unknown classes`() {
+        longTermId = createStrategy()
+
         putClasses(longTermId, """[{"name":"Ações Brasil","targetPercentage":55},{"name":"Exterior","targetPercentage":40}]""")
             .expectStatus().isBadRequest()
             .expectBody()
@@ -157,6 +167,8 @@ class StrategyControllerTest : BaseIntegrationTest() {
     @Test
     @Order(6)
     fun `saves classes whose targets add up to 100 in the order given`() {
+        longTermId = createStrategy()
+
         val strategy = putClasses(longTermId, """[{"name":"Ações Brasil","targetPercentage":60},{"name":"Exterior","targetPercentage":40}]""")
             .expectStatus().isOk()
             .returnResult<StrategyResponse>()
@@ -165,35 +177,21 @@ class StrategyControllerTest : BaseIntegrationTest() {
         assertEquals(listOf("Ações Brasil", "Exterior"), strategy.classes.map { strategyClass -> strategyClass.name })
         assertEquals(listOf(0, 1), strategy.classes.map { strategyClass -> strategyClass.position })
         assertEquals(0, BigDecimal("60").compareTo(strategy.classes[0].targetPercentage))
-        brazilClassId = strategy.classes[0].id
-        abroadClassId = strategy.classes[1].id
     }
 
     @Test
     @Order(7)
     fun `a holding can be created straight into a class of any kind`() {
+        createLongTermStrategy()
+
         vale3 = createStock("VALE3", brazilClassId)
         assertEquals("Longo prazo", vale3.strategyName)
         assertEquals("Ações Brasil", vale3.strategyClassName)
 
-        val bitcoin = restTestClient.post()
-            .uri("/private/v1/wallets/$cryptoWalletId/crypto-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"ticker":"BTC","strategyClassId":"$abroadClassId","lot":{"lotDate":"2024-01-01","quantity":0.5,"price":42000.00}}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
+        val bitcoin = createBitcoin(abroadClassId)
         assertEquals("Exterior", bitcoin.strategyClassName)
 
-        val fund = restTestClient.post()
-            .uri("/private/v1/wallets/$fundWalletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"typeId":"$fundTypeId","name":"Tesouro IPCA+","strategyClassId":"$abroadClassId","contribution":{"contributionDate":"2024-01-10","amount":5000.00}}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<FundHoldingResponse>()
-            .responseBody!!
+        val fund = createFund(abroadClassId)
         assertEquals("Exterior", fund.strategyClassName)
 
         restTestClient.post()
@@ -207,6 +205,11 @@ class StrategyControllerTest : BaseIntegrationTest() {
     @Test
     @Order(8)
     fun `moves one holding through its details request, for every kind`() {
+        createLongTermStrategy()
+        petr4 = createStock("PETR4")
+        createBitcoin(abroadClassId)
+        createFund(abroadClassId)
+
         petr4 = restTestClient.updateDetails(stockWalletId, "stock", petr4.id, "strategyClassId" to brazilClassId)
             .expectStatus().isOk()
             .returnResult<StockHoldingResponse>()
@@ -239,6 +242,11 @@ class StrategyControllerTest : BaseIntegrationTest() {
     @Test
     @Order(9)
     fun `moves many holdings at once and lists a class's holdings`() {
+        createLongTermStrategy()
+        createStock("PETR4", brazilClassId)
+        createStock("VALE3", brazilClassId)
+        createBitcoin(brazilClassId)
+        createFund(brazilClassId)
         itub4 = createStock("ITUB4")
         val crypto = classHoldings(brazilClassId).single { holding -> holding.kind == "CRYPTO" }
         val fund = classHoldings(brazilClassId).single { holding -> holding.kind == "FUNDS" }
@@ -271,6 +279,10 @@ class StrategyControllerTest : BaseIntegrationTest() {
     @Test
     @Order(10)
     fun `typed holding targets leave the rest to the blanks`() {
+        createLongTermStrategy()
+        petr4 = createStock("PETR4", brazilClassId)
+        createStock("VALE3", brazilClassId)
+
         val holdings = putTargets(brazilClassId, """[{"kind":"STOCKS","holdingId":"${petr4.id}","targetPercentage":30}]""")
             .expectStatus().isOk()
             .returnResult<List<ClassHoldingResponse>>()
@@ -292,6 +304,11 @@ class StrategyControllerTest : BaseIntegrationTest() {
     @Test
     @Order(11)
     fun `refuses holding targets over 100, a fully typed class off 100, Nao definida and holdings outside the class`() {
+        createLongTermStrategy()
+        petr4 = createStock("PETR4", brazilClassId)
+        vale3 = createStock("VALE3", brazilClassId)
+        itub4 = createStock("ITUB4", abroadClassId)
+
         putTargets(brazilClassId, """[{"kind":"STOCKS","holdingId":"${petr4.id}","targetPercentage":60},{"kind":"STOCKS","holdingId":"${vale3.id}","targetPercentage":60}]""")
             .expectStatus().isBadRequest()
 
@@ -313,6 +330,9 @@ class StrategyControllerTest : BaseIntegrationTest() {
     @Test
     @Order(12)
     fun `the holdings list carries each holding's strategy and class`() {
+        createLongTermStrategy()
+        createStock("VALE3", brazilClassId)
+
         restTestClient.get()
             .uri("/private/v1/holdings?kind=STOCKS&size=50")
             .exchange()
@@ -326,6 +346,8 @@ class StrategyControllerTest : BaseIntegrationTest() {
     @Test
     @Order(13)
     fun `removing a class sends its holdings back to Nao definida while renamed classes keep theirs`() {
+        createPortfolioAcrossClasses()
+
         val strategy = putClasses(longTermId, """[{"id":"$brazilClassId","name":"Exterior","targetPercentage":100}]""")
             .expectStatus().isOk()
             .returnResult<StrategyResponse>()
@@ -343,6 +365,8 @@ class StrategyControllerTest : BaseIntegrationTest() {
     @Test
     @Order(14)
     fun `renames a strategy and deleting it returns its holdings to Nao definida without targets`() {
+        createPortfolioAcrossClasses()
+
         restTestClient.patch()
             .uri("/private/v1/strategies/$longTermId")
             .contentType(MediaType.APPLICATION_JSON)
@@ -372,6 +396,7 @@ class StrategyControllerTest : BaseIntegrationTest() {
     @Test
     @Order(15)
     fun `another user gets their own default strategy and cannot reach this user's classes`() {
+        petr4 = createStock("PETR4")
         val cookie = registerApproveAndLogin("strategies-reader@example.com", "Senha123")
         val undefinedClassId = findStrategies().single().classes.single().id
 
@@ -399,6 +424,42 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isNotFound()
     }
+
+    private fun createStrategy(): UUID =
+        create<StrategyResponse>("/private/v1/strategies", """{"name":"Longo prazo"}""").id
+
+    private fun createLongTermStrategy() {
+        longTermId = createStrategy()
+
+        val strategy = putClasses(longTermId, """[{"name":"Ações Brasil","targetPercentage":60},{"name":"Exterior","targetPercentage":40}]""")
+            .expectStatus().isOk()
+            .returnResult<StrategyResponse>()
+            .responseBody!!
+
+        brazilClassId = strategy.classes[0].id
+        abroadClassId = strategy.classes[1].id
+    }
+
+    private fun createPortfolioAcrossClasses() {
+        createLongTermStrategy()
+        petr4 = createStock("PETR4", brazilClassId)
+        createStock("VALE3", brazilClassId)
+        createStock("ITUB4", abroadClassId)
+        createBitcoin(abroadClassId)
+        createFund(abroadClassId)
+        putTargets(brazilClassId, """[{"kind":"STOCKS","holdingId":"${petr4.id}","targetPercentage":30}]""")
+            .expectStatus().isOk()
+    }
+
+    private fun createBitcoin(strategyClassId: UUID): CryptoHoldingResponse = create(
+        "/private/v1/wallets/$cryptoWalletId/crypto-holdings",
+        """{"ticker":"BTC","strategyClassId":"$strategyClassId","lot":{"lotDate":"2024-01-01","quantity":0.5,"price":42000.00}}""",
+    )
+
+    private fun createFund(strategyClassId: UUID): FundHoldingResponse = create(
+        "/private/v1/wallets/$fundWalletId/fund-holdings",
+        """{"typeId":"$fundTypeId","name":"Tesouro IPCA+","strategyClassId":"$strategyClassId","contribution":{"contributionDate":"2024-01-10","amount":5000.00}}""",
+    )
 
     private fun classHoldings(classId: UUID): List<ClassHoldingResponse> =
         get("/private/v1/strategy-classes/$classId/holdings")

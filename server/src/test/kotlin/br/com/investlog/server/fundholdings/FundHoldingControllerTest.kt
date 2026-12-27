@@ -6,6 +6,7 @@ import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.contributionsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.create
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
 import br.com.investlog.server.fundHolding
 import br.com.investlog.server.postFundHolding
@@ -61,8 +62,8 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
             .id
     }
 
-    private fun createHolding(name: String = "Tesouro IPCA+"): FundHoldingResponse =
-        postFundHolding(walletId, fundTypeId, name, "2024-01-10", "5000.00", "5500.00")
+    private fun createHolding(name: String = "Tesouro IPCA+", targetWalletId: UUID = walletId): FundHoldingResponse =
+        postFundHolding(targetWalletId, fundTypeId, name, "2024-01-10", "5000.00", "5500.00")
 
     @Test
     @Order(1)
@@ -77,8 +78,11 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     @Test
     @Order(2)
     fun `lists fund holdings`() {
+        val listedWalletId = createWallet("Listed Funds Wallet", "funds")
+        createHolding("Tesouro IPCA+", listedWalletId)
+
         restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/fund-holdings")
+            .uri("/private/v1/wallets/$listedWalletId/fund-holdings")
             .exchange()
             .expectStatus().isOk()
             .expectBody()

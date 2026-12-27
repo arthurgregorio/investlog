@@ -1,6 +1,7 @@
 package br.com.investlog.server.mail
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.SharedStateReset
 import br.com.investlog.server.htmlOf
 import br.com.investlog.server.jooq.system.tables.references.MAIL_SETTINGS
 import br.com.investlog.server.jooq.system.tables.references.USERS
@@ -16,6 +17,8 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.ApplicationContext
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.http.MediaType
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -40,8 +43,12 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     @Autowired
     lateinit var mailPasswordCipher: MailPasswordCipher
 
+    @Autowired
+    lateinit var applicationContext: ApplicationContext
+
     @BeforeEach
-    fun purgeMailboxes() {
+    fun resetSharedStateAndMail() {
+        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
         greenMail.purgeEmailFromAllMailboxes()
     }
 
@@ -163,6 +170,8 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     @Test
     @Order(7)
     fun `saving with a blank password keeps the stored one`() {
+        saveServerWithPassword()
+
         val ciphertextBefore = storedPasswordCiphertext()
 
         restTestClient.put()
@@ -192,6 +201,8 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     @Test
     @Order(8)
     fun `sends the test email to the typed recipient`() {
+        saveServerWithPassword()
+
         dsl.update(USERS).set(USERS.ACCENT_COLOR, "indigo").where(USERS.EMAIL.eq(AdminAccount.EMAIL)).execute()
 
         restTestClient.post()
@@ -217,6 +228,8 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     @Test
     @Order(9)
     fun `toggles sending on and off once the server is saved`() {
+        saveServerWithPassword()
+
         restTestClient.patch()
             .uri("$SETTINGS_URI/enabled")
             .contentType(MediaType.APPLICATION_JSON)
@@ -239,6 +252,8 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     @Test
     @Order(10)
     fun `rejects a test send to an invalid recipient`() {
+        saveServerWithPassword()
+
         restTestClient.post()
             .uri("$SETTINGS_URI/test")
             .contentType(MediaType.APPLICATION_JSON)
@@ -305,6 +320,15 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
             .body("""{"recipient":"destino@example.com"}""")
             .exchange()
             .expectStatus().isEqualTo(403)
+    }
+
+    private fun saveServerWithPassword() {
+        restTestClient.put()
+            .uri(SETTINGS_URI)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(settingsBody(password = SMTP_PASSWORD))
+            .exchange()
+            .expectStatus().isOk()
     }
 
     private fun storedPasswordCiphertext(): String? =

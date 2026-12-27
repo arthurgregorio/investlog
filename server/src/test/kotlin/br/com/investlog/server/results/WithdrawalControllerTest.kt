@@ -8,6 +8,7 @@ import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.contributionsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
+import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.postCryptoHolding
 import br.com.investlog.server.postFundHolding
 import br.com.investlog.server.postStockHolding
@@ -15,6 +16,7 @@ import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
@@ -44,9 +46,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
 
     @BeforeAll
     fun setup() {
-        stocksWalletId = createWallet("Stocks Wallet", "stocks")
-        fundsWalletId = createWallet("Funds Wallet", "funds")
-
         stockTypeId = restTestClient.post()
             .uri("/private/v1/holding-types")
             .contentType(MediaType.APPLICATION_JSON)
@@ -64,7 +63,13 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
             .returnResult<TypeResponse>()
             .responseBody!!
             .id
+    }
 
+    @BeforeEach
+    fun startFromAnEmptyPortfolio() {
+        testDsl.truncate(WALLETS).cascade().execute()
+        stocksWalletId = createWallet("Stocks Wallet", "stocks")
+        fundsWalletId = createWallet("Funds Wallet", "funds")
         petrobrasHoldingId = createStockHolding("PETR4", "100", "35.00", "38.50")
     }
 
@@ -133,6 +138,11 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
 
         withdrawFromStock(
             petrobrasHoldingId,
+            """{"resultDate":"2026-09-19","quantity":40,"unitPrice":50.00,"fees":0,"taxes":0}""",
+        ).expectStatus().isCreated()
+
+        withdrawFromStock(
+            petrobrasHoldingId,
             """{"resultDate":"2026-09-19","quantity":60,"unitPrice":50.00}""",
         ).expectStatus().isCreated()
 
@@ -163,6 +173,10 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     @Order(3)
     fun `withdrawing from an already completed holding is rejected and writes nothing`() {
 
+        withdrawFromStock(
+            petrobrasHoldingId,
+            """{"resultDate":"2026-09-19","quantity":100,"unitPrice":50.00}""",
+        ).expectStatus().isCreated()
         val resultsBefore = countResults()
 
         withdrawFromStock(
@@ -269,6 +283,11 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     @Test
     @Order(9)
     fun `the results endpoint returns recorded results with holding and wallet labels`() {
+
+        withdrawFromStock(
+            petrobrasHoldingId,
+            """{"resultDate":"2026-09-19","quantity":40,"unitPrice":50.00}""",
+        ).expectStatus().isCreated()
 
         restTestClient.get()
             .uri("/private/v1/results")

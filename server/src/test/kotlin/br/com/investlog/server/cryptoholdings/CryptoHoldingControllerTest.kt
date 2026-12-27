@@ -5,6 +5,7 @@ import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.cryptoHolding
 import br.com.investlog.server.exchange
 import br.com.investlog.server.get
@@ -50,8 +51,8 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
             .id
     }
 
-    private fun createHolding(ticker: String = "BTC"): CryptoHoldingResponse =
-        postCryptoHolding(walletId, ticker, "2024-01-01", "0.5", "42000.00", "95000.00", name = "Bitcoin")
+    private fun createHolding(ticker: String = "BTC", targetWalletId: UUID = walletId): CryptoHoldingResponse =
+        postCryptoHolding(targetWalletId, ticker, "2024-01-01", "0.5", "42000.00", "95000.00", name = "Bitcoin")
 
     @Test
     @Order(1)
@@ -65,8 +66,11 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     @Test
     @Order(2)
     fun `lists crypto holdings`() {
+        val listedWalletId = createWallet("Listed Crypto Wallet", "CRYPTO", "USD")
+        createHolding("BTC", listedWalletId)
+
         restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings")
+            .uri("/private/v1/wallets/$listedWalletId/crypto-holdings")
             .exchange()
             .expectStatus().isOk()
             .expectBody()

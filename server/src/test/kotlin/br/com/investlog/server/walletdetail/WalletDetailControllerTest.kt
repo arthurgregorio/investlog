@@ -4,6 +4,7 @@ import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
+import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAPSHOTS
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.shared.security.MutableClock
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
@@ -11,6 +12,7 @@ import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import br.com.investlog.server.walletsnapshots.services.WalletSnapshotService
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
@@ -62,6 +64,11 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
         createStockHolding("PETR4", "100", "35.00", "38.50", "2024-01-15")
         // VALE3 loses: 50 × 20 invested, worth 50 × 18 → -10%.
         createStockHolding("VALE3", "50", "20.00", "18.00", "2024-03-20")
+    }
+
+    @BeforeEach
+    fun removeEverySnapshot() {
+        testDsl.deleteFrom(WALLET_DAILY_SNAPSHOTS).execute()
     }
 
     private fun createStockHolding(
@@ -174,6 +181,7 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
     @Test
     @Order(7)
     fun `computes the day change as the difference against the snapshot a day back`() {
+        walletSnapshotService.captureSnapshots(LocalDate.of(2026, 9, 19))
         walletSnapshotService.captureSnapshots(LocalDate.of(2026, 9, 20))
 
         restTestClient.get()

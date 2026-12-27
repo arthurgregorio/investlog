@@ -1,5 +1,6 @@
 package br.com.investlog.server.usdpricesync
 
+import br.com.investlog.server.setUsdRate
 import br.com.investlog.server.usdRate
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.shared.activeConnections
@@ -50,6 +51,7 @@ class UsdPriceSyncServiceTest : BaseIntegrationTest() {
     @Test
     @Order(1)
     fun `keeps the last-known rate when AwesomeAPI fails`() {
+        setUsdRate("5")
         wireMockServer.stubFor(
             get(urlPathEqualTo("/json/last/USD-BRL"))
                 .willReturn(aResponse().withStatus(500))
@@ -63,6 +65,7 @@ class UsdPriceSyncServiceTest : BaseIntegrationTest() {
     @Test
     @Order(2)
     fun `fetches the USD-BRL quote and upserts it as a non-base currency rate`() {
+        setUsdRate("5")
         wireMockServer.stubFor(
             get(urlPathEqualTo("/json/last/USD-BRL"))
                 .willReturn(okJson("""{"USDBRL":{"code":"USD","codein":"BRL","bid":"5.35"}}"""))
@@ -76,6 +79,7 @@ class UsdPriceSyncServiceTest : BaseIntegrationTest() {
     @Test
     @Order(3)
     fun `keeps the last-known rate when the AwesomeAPI response has no USDBRL entry`() {
+        setUsdRate("5.35")
         wireMockServer.stubFor(
             get(urlPathEqualTo("/json/last/USD-BRL"))
                 .willReturn(okJson("""{"EURBRL":{"code":"EUR","codein":"BRL","bid":"6.10"}}"""))

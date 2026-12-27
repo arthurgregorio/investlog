@@ -45,6 +45,32 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
         fundsWalletId = createWallet("Frozen Funds Wallet", "funds")
         stockTypeId = createHoldingType("Ação Congelada", "STOCKS")
         fundTypeId = createHoldingType("Fundo Congelado", "FUNDS")
+        createFrozenFlagHoldings()
+        createHideFrozenHoldings()
+    }
+
+    private fun createFrozenFlagHoldings() {
+        val frozenStock = createStockHolding("FRZS8")
+        createStockHolding("FRZS9")
+        val frozenCrypto = createCryptoHolding("FRZC8")
+        val frozenFund = createFundHolding("Fundo Frz 8")
+
+        freezeHolding(stocksWalletId, "stock-holdings", frozenStock.id)
+        freezeHolding(cryptoWalletId, "crypto-holdings", frozenCrypto.id)
+        freezeHolding(fundsWalletId, "fund-holdings", frozenFund.id)
+    }
+
+    private fun createHideFrozenHoldings() {
+        hideFrozenStocksWalletId = createWallet("Hide Frozen Stocks Wallet", "stocks")
+        hideFrozenCryptoWalletId = createWallet("Hide Frozen Crypto Wallet", "crypto")
+        hideFrozenFundsWalletId = createWallet("Hide Frozen Funds Wallet", "funds")
+
+        createStockHolding("HFZS1", hideFrozenStocksWalletId)
+        freezeHolding(hideFrozenStocksWalletId, "stock-holdings", createStockHolding("HFZS2", hideFrozenStocksWalletId).id)
+        createCryptoHolding("HFZC1", hideFrozenCryptoWalletId)
+        freezeHolding(hideFrozenCryptoWalletId, "crypto-holdings", createCryptoHolding("HFZC2", hideFrozenCryptoWalletId).id)
+        createFundHolding("Fundo Hfz 1", hideFrozenFundsWalletId)
+        freezeHolding(hideFrozenFundsWalletId, "fund-holdings", createFundHolding("Fundo Hfz 2", hideFrozenFundsWalletId).id)
     }
 
     private fun createStockHolding(ticker: String, walletId: UUID = stocksWalletId): StockHoldingResponse =
@@ -267,17 +293,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     @Order(12)
     fun `holdings overview returns the frozen flag on every row`() {
 
-        val frozenStock = createStockHolding("FRZS8")
-        createStockHolding("FRZS9")
-        val frozenCrypto = createCryptoHolding("FRZC8")
-        val frozenFund = createFundHolding("Fundo Frz 8")
-        patch("/private/v1/wallets/$stocksWalletId/stock-holdings/${frozenStock.id}", """{"frozen":true}""")
-            .expectStatus().isOk()
-        patch("/private/v1/wallets/$cryptoWalletId/crypto-holdings/${frozenCrypto.id}", """{"frozen":true}""")
-            .expectStatus().isOk()
-        patch("/private/v1/wallets/$fundsWalletId/fund-holdings/${frozenFund.id}", """{"frozen":true}""")
-            .expectStatus().isOk()
-
         restTestClient.get()
             .uri("/private/v1/holdings?size=100")
             .exchange()
@@ -343,17 +358,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     @Test
     @Order(15)
     fun `hideFrozen drops frozen stocks, crypto and funds from the list and its total`() {
-
-        hideFrozenStocksWalletId = createWallet("Hide Frozen Stocks Wallet", "stocks")
-        hideFrozenCryptoWalletId = createWallet("Hide Frozen Crypto Wallet", "crypto")
-        hideFrozenFundsWalletId = createWallet("Hide Frozen Funds Wallet", "funds")
-
-        createStockHolding("HFZS1", hideFrozenStocksWalletId)
-        freezeHolding(hideFrozenStocksWalletId, "stock-holdings", createStockHolding("HFZS2", hideFrozenStocksWalletId).id)
-        createCryptoHolding("HFZC1", hideFrozenCryptoWalletId)
-        freezeHolding(hideFrozenCryptoWalletId, "crypto-holdings", createCryptoHolding("HFZC2", hideFrozenCryptoWalletId).id)
-        createFundHolding("Fundo Hfz 1", hideFrozenFundsWalletId)
-        freezeHolding(hideFrozenFundsWalletId, "fund-holdings", createFundHolding("Fundo Hfz 2", hideFrozenFundsWalletId).id)
 
         for (walletId in listOf(hideFrozenStocksWalletId, hideFrozenCryptoWalletId, hideFrozenFundsWalletId)) {
             getHoldings("/private/v1/holdings?walletId=$walletId")

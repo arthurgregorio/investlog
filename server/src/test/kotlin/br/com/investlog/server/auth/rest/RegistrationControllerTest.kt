@@ -3,6 +3,7 @@ package br.com.investlog.server.auth.rest
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.enrollAndLogin
 import dev.samstevens.totp.code.DefaultCodeGenerator
 import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
@@ -32,24 +33,26 @@ class RegistrationControllerTest : BaseIntegrationTest() {
     @Test
     @Order(2)
     fun `duplicate email registration responds identically to a new registration, without overwriting the existing account`() {
+        register("duplicada@example.com")
+
         restTestClient.post()
             .uri("/private/v1/auth/register")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Outra Pessoa","email":"nova@example.com","password":"OutraSenha1"}""")
+            .body("""{"name":"Outra Pessoa","email":"duplicada@example.com","password":"OutraSenha1"}""")
             .exchange()
             .expectStatus().isCreated()
 
         restTestClient.post()
             .uri("/private/v1/auth/login")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"nova@example.com","password":"outrasenha"}""")
+            .body("""{"email":"duplicada@example.com","password":"outrasenha"}""")
             .exchange()
             .expectStatus().isUnauthorized()
 
         restTestClient.post()
             .uri("/private/v1/auth/login")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"nova@example.com","password":"Senha123"}""")
+            .body("""{"email":"duplicada@example.com","password":"Senha123"}""")
             .exchange()
             .expectStatus().isEqualTo(202)
     }
@@ -57,17 +60,19 @@ class RegistrationControllerTest : BaseIntegrationTest() {
     @Test
     @Order(3)
     fun `a pending user can log in after totp enrollment but is forbidden from private endpoints`() {
+        register("pendente-sem-acesso@example.com")
+
         restTestClient.post()
             .uri("/private/v1/auth/login")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"nova@example.com","password":"Senha123"}""")
+            .body("""{"email":"pendente-sem-acesso@example.com","password":"Senha123"}""")
             .exchange()
             .expectStatus().isEqualTo(202)
 
         val secret = restTestClient.post()
             .uri("/private/v1/auth/totp/enroll")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"nova@example.com","password":"Senha123"}""")
+            .body("""{"email":"pendente-sem-acesso@example.com","password":"Senha123"}""")
             .exchange()
             .expectStatus().isOk()
             .returnResult<TotpEnrollResponse>()
@@ -80,7 +85,7 @@ class RegistrationControllerTest : BaseIntegrationTest() {
         val cookie = restTestClient.post()
             .uri("/private/v1/auth/totp/verify")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"nova@example.com","password":"Senha123","code":"$code"}""")
+            .body("""{"email":"pendente-sem-acesso@example.com","password":"Senha123","code":"$code"}""")
             .exchange()
             .expectStatus().isOk()
             .returnResult<SessionResponse>()
@@ -88,8 +93,6 @@ class RegistrationControllerTest : BaseIntegrationTest() {
             .getFirst("Set-Cookie")
             ?.substringBefore(";")
             ?: error("Verify did not set a session cookie")
-
-        pendingUserCookie = cookie
 
         restTestClient.get()
             .uri("/private/v1/profile")
@@ -104,9 +107,12 @@ class RegistrationControllerTest : BaseIntegrationTest() {
     @Test
     @Order(4)
     fun `a pending user can still check their session and log out`() {
+        register("pendente-com-sessao@example.com")
+        val cookie = enrollAndLogin("pendente-com-sessao@example.com", "Senha123")
+
         restTestClient.get()
             .uri("/private/v1/auth/session")
-            .header("Cookie", pendingUserCookie)
+            .header("Cookie", cookie)
             .exchange()
             .expectStatus().isOk()
             .returnResult<SessionResponse>()
@@ -115,7 +121,7 @@ class RegistrationControllerTest : BaseIntegrationTest() {
 
         restTestClient.post()
             .uri("/private/v1/auth/logout")
-            .header("Cookie", pendingUserCookie)
+            .header("Cookie", cookie)
             .exchange()
             .expectStatus().isOk()
     }
@@ -191,7 +197,12 @@ class RegistrationControllerTest : BaseIntegrationTest() {
             .expectStatus().isCreated()
     }
 
-    companion object {
-        private lateinit var pendingUserCookie: String
+    private fun register(email: String) {
+        restTestClient.post()
+            .uri("/private/v1/auth/register")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name":"Nova Usuária","email":"$email","password":"Senha123"}""")
+            .exchange()
+            .expectStatus().isCreated()
     }
 }

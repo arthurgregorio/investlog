@@ -1,11 +1,15 @@
 package br.com.investlog.server.configurations
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.SharedStateReset
 import br.com.investlog.server.configurations.services.ConfigurationService
 import br.com.investlog.server.exchange
 import br.com.investlog.server.registerApproveAndLogin
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.ApplicationContext
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -23,6 +27,14 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var transactionTemplate: TransactionTemplate
+
+    @Autowired
+    lateinit var applicationContext: ApplicationContext
+
+    @BeforeEach
+    fun resetSharedState() {
+        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
+    }
 
     @Test
     @Order(1)
@@ -122,6 +134,8 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     @Test
     @Order(9)
     fun `an unknown snapshot retention value returns 400 and keeps the stored one`() {
+        patchConfiguration("snapshot_retention", "TWO_MONTHS").expectStatus().isOk()
+
         for (value in listOf("ONE_WEEK", "two_months", "true", "2")) {
             patchConfiguration("snapshot_retention", value).expectStatus().isBadRequest()
         }

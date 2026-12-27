@@ -1,6 +1,7 @@
 package br.com.investlog.server.profile
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.SharedStateReset
 import br.com.investlog.server.auth.services.AuthService
 import br.com.investlog.server.profile.services.ProfileService
 import br.com.investlog.server.profile.rest.payloads.PasswordChangeRequest
@@ -8,8 +9,11 @@ import br.com.investlog.server.profile.rest.payloads.ProfileResponse
 import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.shared.exceptions.AccountNotLocalException
 import br.com.investlog.server.shared.security.UserRepository
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.ApplicationContext
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
@@ -34,6 +38,14 @@ class ProfileControllerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var userRepository: UserRepository
+
+    @Autowired
+    lateinit var applicationContext: ApplicationContext
+
+    @BeforeEach
+    fun resetSharedState() {
+        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
+    }
 
     @Test
     @Order(1)
@@ -72,6 +84,13 @@ class ProfileControllerTest : BaseIntegrationTest() {
     @Test
     @Order(3)
     fun `updates preferred currency and preserves the previously set accent color`() {
+
+        restTestClient.patch()
+            .uri("/private/v1/profile")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"accentColor":"INDIGO"}""")
+            .exchange()
+            .expectStatus().isOk()
 
         val response = restTestClient.patch()
             .uri("/private/v1/profile")

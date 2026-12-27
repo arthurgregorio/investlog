@@ -33,17 +33,17 @@ class HoldingTaxonomyMigrationTest : BaseIntegrationTest() {
     @Test
     @Order(1)
     fun `rolls back to the kind-specific type lists, then migrates them into one list without regrouping any holding`() {
-        runLiquibase { liquibase -> liquibase.rollback(changeSetsFromTaxonomyOn(liquibase), "") }
-
         val stockTypeExternalId = UUID.randomUUID()
         val fundTypeExternalId = UUID.randomUUID()
         val plainFundTypeExternalId = UUID.randomUUID()
-        seedLegacyPortfolio(stockTypeExternalId, fundTypeExternalId, plainFundTypeExternalId)
 
-        val overviewBefore = overviewRows()
-        val reportBefore = reportRows()
-
-        runLiquibase { liquibase -> liquibase.update("") }
+        val (overviewBefore, reportBefore) = try {
+            runLiquibase { liquibase -> liquibase.rollback(changeSetsFromTaxonomyOn(liquibase), "") }
+            seedLegacyPortfolio(stockTypeExternalId, fundTypeExternalId, plainFundTypeExternalId)
+            overviewRows() to reportRows()
+        } finally {
+            runLiquibase { liquibase -> liquibase.update("") }
+        }
 
         assertEquals("Colisão", typeNameOf(stockTypeExternalId))
         assertEquals("Colisão (fundo)", typeNameOf(fundTypeExternalId))

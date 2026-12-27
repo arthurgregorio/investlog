@@ -38,18 +38,13 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
     @Autowired
     lateinit var dsl: DSLContext
 
-    lateinit var investedWalletId: UUID
-    lateinit var emptyWalletId: UUID
-    lateinit var stockHoldingId: UUID
+    lateinit var stockTypeId: UUID
 
     private val snapshotDate: LocalDate = LocalDate.of(2026, 9, 19)
 
     @BeforeAll
     fun setup() {
-        investedWalletId = createWallet("Invested Wallet")
-        emptyWalletId = createWallet("Empty Wallet")
-
-        val stockTypeId = restTestClient.post()
+        stockTypeId = restTestClient.post()
             .uri("/private/v1/holding-types")
             .contentType(MediaType.APPLICATION_JSON)
             .body("""{"name":"Ação ON","kinds":["STOCKS"]}""")
@@ -57,9 +52,11 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
             .returnResult<TypeResponse>()
             .responseBody!!
             .id
+    }
 
-        stockHoldingId = restTestClient.post()
-            .uri("/private/v1/wallets/$investedWalletId/stock-holdings")
+    private fun createStockHolding(walletId: UUID): UUID =
+        restTestClient.post()
+            .uri("/private/v1/wallets/$walletId/stock-holdings")
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 """
@@ -77,6 +74,14 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
             .returnResult<StockHoldingResponse>()
             .responseBody!!
             .id
+
+    private fun updatePrice(walletId: UUID, holdingId: UUID) {
+        restTestClient.patch()
+            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"currentPrice":40.00}""")
+            .exchange()
+            .expectStatus().isOk()
     }
 
     private fun countSnapshots(walletId: UUID): Int = dsl.fetchCount(
@@ -101,6 +106,10 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
     @Order(1)
     fun `captures exactly one snapshot per wallet for the run date`() {
 
+        val investedWalletId = createWallet("Captured Invested Wallet")
+        createStockHolding(investedWalletId)
+        val emptyWalletId = createWallet("Captured Empty Wallet")
+
         walletSnapshotService.captureSnapshots(snapshotDate)
 
         assertEquals(1, countSnapshots(investedWalletId))
@@ -110,6 +119,10 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
     @Test
     @Order(2)
     fun `snapshot figures match what the live wallet endpoint reports`() {
+
+        val investedWalletId = createWallet("Compared Wallet")
+        createStockHolding(investedWalletId)
+        walletSnapshotService.captureSnapshots(snapshotDate)
 
         val wallet = wallet(investedWalletId)
         val snapshot = assertNotNull(findSnapshot(investedWalletId, snapshotDate))
@@ -124,6 +137,9 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
     @Order(3)
     fun `a wallet with no holdings is snapshotted with zeroed figures`() {
 
+        val emptyWalletId = createWallet("Zeroed Wallet")
+        walletSnapshotService.captureSnapshots(snapshotDate)
+
         val snapshot = assertNotNull(findSnapshot(emptyWalletId, snapshotDate))
 
         assertEquals(0, BigDecimal.ZERO.compareTo(snapshot.currentValue))
@@ -136,12 +152,11 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
     @Order(4)
     fun `re-running for a date that already has a snapshot updates it instead of duplicating`() {
 
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$investedWalletId/stock-holdings/$stockHoldingId")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"currentPrice":40.00}""")
-            .exchange()
-            .expectStatus().isOk()
+        val investedWalletId = createWallet("Rerun Wallet")
+        val stockHoldingId = createStockHolding(investedWalletId)
+        walletSnapshotService.captureSnapshots(snapshotDate)
+
+        updatePrice(investedWalletId, stockHoldingId)
 
         walletSnapshotService.captureSnapshots(snapshotDate)
 
@@ -157,6 +172,10 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
     @Order(5)
     fun `a later run date adds a second snapshot rather than replacing the first`() {
 
+        val investedWalletId = createWallet("Later Run Wallet")
+        createStockHolding(investedWalletId)
+        walletSnapshotService.captureSnapshots(snapshotDate)
+
         walletSnapshotService.captureSnapshots(snapshotDate.plusDays(1))
 
         assertEquals(2, countSnapshots(investedWalletId))
@@ -167,6 +186,13 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
     @Test
     @Order(6)
     fun `every run also records each active holding's price once per date`() {
+
+        val investedWalletId = createWallet("Priced Wallet")
+        val stockHoldingId = createStockHolding(investedWalletId)
+        walletSnapshotService.captureSnapshots(snapshotDate)
+        updatePrice(investedWalletId, stockHoldingId)
+        walletSnapshotService.captureSnapshots(snapshotDate)
+        walletSnapshotService.captureSnapshots(snapshotDate.plusDays(1))
 
         val holdingSnapshots = dsl.selectFrom(HOLDING_DAILY_SNAPSHOTS)
             .where(HOLDING_DAILY_SNAPSHOTS.KIND.eq(WalletKind.STOCKS))

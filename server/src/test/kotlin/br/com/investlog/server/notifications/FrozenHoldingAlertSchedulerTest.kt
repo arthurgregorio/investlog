@@ -2,6 +2,7 @@ package br.com.investlog.server.notifications
 
 import br.com.investlog.server.createUser
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.SharedStateReset
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.freeze
@@ -28,12 +29,13 @@ import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.ApplicationContext
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
 import org.springframework.http.MediaType
@@ -80,17 +82,19 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     @Autowired
     lateinit var userRepository: UserRepository
 
+    @Autowired
+    lateinit var applicationContext: ApplicationContext
+
     var administratorId: Long = 0
     lateinit var stocksWalletId: UUID
     lateinit var fundsWalletId: UUID
     lateinit var stockTypeId: UUID
     lateinit var fundTypeId: UUID
-    lateinit var magazineLuiza: StockHoldingResponse
-    lateinit var petrobras: StockHoldingResponse
-    lateinit var logistics: FundHoldingResponse
 
-    @BeforeAll
-    fun setup() {
+    @BeforeEach
+    fun resetSharedStateAndCreateWallets() {
+        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
+
         mailSettingsRepository.updateServer(
             MailServerUpdate(
                 host = "localhost",
@@ -110,10 +114,7 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
         fundsWalletId = createWallet("Fundos Imobiliários", "funds")
         stockTypeId = createHoldingType("Ação Alerta", "STOCKS")
         fundTypeId = createHoldingType("Fundo Alerta", "FUNDS")
-    }
 
-    @BeforeEach
-    fun purgeMailboxes() {
         greenMail.purgeEmailFromAllMailboxes()
     }
 
@@ -121,13 +122,7 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     @Order(1)
     fun `a holding that passes the minimum gain overnight is emailed on the first run from 08,00 with every holding above it`() {
 
-        magazineLuiza = createStockHolding("MGLU3", "Magazine Luiza", currentPrice = "10.12")
-        petrobras = createStockHolding("PETR4", "Petrobras", currentPrice = "10.08")
-        createStockHolding("VALE3", "Vale", currentPrice = "10.50")
-        logistics = createFundHolding("CSHG Logística", currentValue = "1012.00")
-        freezeStock(magazineLuiza.id)
-        freezeStock(petrobras.id)
-        freezeFund(logistics.id)
+        val (magazineLuiza, petrobras, logistics) = createFrozenHoldings()
 
         runAt("2026-11-09T02:00")
 
@@ -166,6 +161,8 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     @Order(2)
     fun `re-running the same day sends nothing more`() {
 
+        sendFirstAlert()
+
         runAt("2026-11-09T10:00")
 
         assertTrue(greenMail.receivedMessages.isEmpty())
@@ -175,6 +172,8 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     @Test
     @Order(3)
     fun `a second holding turning green the same day waits for the next day, which marks it new against the earlier ones`() {
+
+        val (_, petrobras) = sendFirstAlert()
 
         patchStock(petrobras.id, """{"currentPrice":10.15}""")
 
@@ -207,6 +206,8 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     @Order(4)
     fun `a holding that falls to the minimum gain and passes it again is new again`() {
 
+        val (magazineLuiza) = sendSecondAlert()
+
         patchStock(magazineLuiza.id, """{"currentPrice":10.10}""")
 
         runAt("2026-11-11T08:00")
@@ -228,6 +229,8 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     @Test
     @Order(5)
     fun `unfreezing or deleting a holding removes its state`() {
+
+        val (magazineLuiza, petrobras, logistics) = sendSecondAlert()
 
         patchStock(petrobras.id, """{"frozen":false}""")
         restTestClient.delete()
@@ -269,6 +272,7 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     fun `with a minimum gain of 5 percent, 3,20 percent is ignored and 5,40 percent is alerted`() {
 
         notificationPreferencesRepository.save(administratorId, NotificationPreferences.DEFAULTS.copy(frozenAlertMinimumGainPercentage = BigDecimal("5.00")))
+        freezeFund(createFundHolding("Fundo Quase Zero", currentValue = "1001.00").id)
         val belowMinimum = createFundHolding("Fundo Três Vírgula Dois", currentValue = "1032.00")
         val aboveMinimum = createFundHolding("Fundo Cinco Vírgula Quatro", currentValue = "1054.00")
         freezeFund(belowMinimum.id)
@@ -360,6 +364,12 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     @Order(11)
     fun `an alert that was sent but never marked is not sent again`() {
 
+        val marked = createFundHolding("Fundo Já Avisado", currentValue = "1100.00")
+        freezeFund(marked.id)
+        runAt("2026-11-16T08:00")
+        assertNotNull(alertedAt(marked.id))
+        greenMail.purgeEmailFromAllMailboxes()
+
         val sent = dsl.selectFrom(FROZEN_HOLDING_ALERTS).where(FROZEN_HOLDING_ALERTS.USER_ID.eq(administratorId)).fetch()
         dsl.update(FROZEN_HOLDING_ALERTS)
             .setNull(FROZEN_HOLDING_ALERTS.ALERTED_AT)
@@ -370,6 +380,37 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
 
         assertTrue(greenMail.receivedMessages.isEmpty())
         assertTrue(sent.filter { alert -> alert.green!! }.all { alert -> alertedAt(alert.holdingExternalId!!) != null })
+    }
+
+    private fun createFrozenHoldings(): FrozenHoldings {
+        val magazineLuiza = createStockHolding("MGLU3", "Magazine Luiza", currentPrice = "10.12")
+        val petrobras = createStockHolding("PETR4", "Petrobras", currentPrice = "10.08")
+        createStockHolding("VALE3", "Vale", currentPrice = "10.50")
+        val logistics = createFundHolding("CSHG Logística", currentValue = "1012.00")
+        freezeStock(magazineLuiza.id)
+        freezeStock(petrobras.id)
+        freezeFund(logistics.id)
+
+        return FrozenHoldings(magazineLuiza, petrobras, logistics)
+    }
+
+    private fun sendFirstAlert(): FrozenHoldings {
+        val holdings = createFrozenHoldings()
+        runAt("2026-11-09T02:00")
+        runAt("2026-11-09T08:00")
+        greenMail.purgeEmailFromAllMailboxes()
+
+        return holdings
+    }
+
+    private fun sendSecondAlert(): FrozenHoldings {
+        val holdings = sendFirstAlert()
+        patchStock(holdings.petrobras.id, """{"currentPrice":10.15}""")
+        runAt("2026-11-09T12:00")
+        runAt("2026-11-10T08:00")
+        greenMail.purgeEmailFromAllMailboxes()
+
+        return holdings
     }
 
     private fun runAt(saoPauloTime: String) {
@@ -412,6 +453,12 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     private fun freezeFund(holdingId: UUID, walletId: UUID = fundsWalletId) {
         freeze("/private/v1/wallets/$walletId/fund-holdings/$holdingId")
     }
+
+    private data class FrozenHoldings(
+        val magazineLuiza: StockHoldingResponse,
+        val petrobras: StockHoldingResponse,
+        val logistics: FundHoldingResponse,
+    )
 
     @TestConfiguration
     class FixedClockConfiguration {

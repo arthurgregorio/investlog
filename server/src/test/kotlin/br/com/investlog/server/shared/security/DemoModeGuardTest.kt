@@ -4,7 +4,9 @@ import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import dev.samstevens.totp.code.DefaultCodeGenerator
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.TestInstance
 import org.springframework.http.MediaType
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -13,14 +15,17 @@ import org.springframework.beans.factory.annotation.Autowired
 import kotlin.test.Test
 
 @TestPropertySource(properties = ["investlog.demo-mode.enabled=true"])
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DemoModeGuardTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
 
-    @Test
-    @Order(1)
-    fun `registers and promotes a second admin used to target the protected account`() {
+    private lateinit var secondAdminCookie: String
+    private lateinit var protectedAdminId: String
+
+    @BeforeAll
+    fun registerAndPromoteSecondAdmin() {
         val email = "segundo-admin@example.com"
         val password = "Senha123"
 
@@ -146,10 +151,5 @@ class DemoModeGuardTest : BaseIntegrationTest() {
             .header("Cookie", secondAdminCookie)
             .exchange()
             .expectStatus().isEqualTo(403)
-    }
-
-    companion object {
-        private lateinit var secondAdminCookie: String
-        private lateinit var protectedAdminId: String
     }
 }

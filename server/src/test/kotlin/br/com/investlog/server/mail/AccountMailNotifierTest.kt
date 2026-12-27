@@ -1,6 +1,7 @@
 package br.com.investlog.server.mail
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.SharedStateReset
 import br.com.investlog.server.auth.services.AuthService
 import br.com.investlog.server.jooq.system.tables.references.USERS
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
@@ -20,7 +21,9 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.ApplicationContext
 import org.springframework.context.ApplicationEventPublisher
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
@@ -53,17 +56,20 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     @Autowired
     lateinit var dsl: DSLContext
 
+    @Autowired
+    lateinit var applicationContext: ApplicationContext
+
     @BeforeEach
-    fun purgeMailboxes() {
+    fun resetSharedStateAndMail() {
+        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
+        mailSettingsRepository.pointAtLocalServer(greenMail.smtp.port)
+        mailSettingsRepository.updateEnabled(true)
         greenMail.purgeEmailFromAllMailboxes()
     }
 
     @Test
     @Order(1)
     fun `a registration sends nothing while the default admin is the only admin`() {
-        mailSettingsRepository.pointAtLocalServer(greenMail.smtp.port)
-        mailSettingsRepository.updateEnabled(true)
-
         register("Primeiro Cadastro", "primeiro-cadastro@example.com")
 
         assertOnlySentinelArrives()
@@ -72,12 +78,7 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     @Test
     @Order(2)
     fun `a local registration emails every approved admin except the default admin, one message each`() {
-        createUser("Ana Admin", "ana-admin@example.com", UserRole.ADMIN, CurrentUser.Status.APPROVED)
-        createUser("Bruno Admin", "bruno-admin@example.com", UserRole.ADMIN, CurrentUser.Status.APPROVED)
-        createUser("Carla Pendente", "carla-pendente@example.com", UserRole.ADMIN, CurrentUser.Status.PENDING)
-        createUser("Diego Bloqueado", "diego-bloqueado@example.com", UserRole.ADMIN, CurrentUser.Status.BLOCKED)
-        createUser("Elisa Usuária", "elisa-usuaria@example.com", UserRole.USER, CurrentUser.Status.APPROVED)
-        setAccentColor(ANA_EMAIL, "indigo")
+        createAdministratorsAndUsers()
 
         register("Maria Souza", MARIA_EMAIL)
 
@@ -110,6 +111,8 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     @Test
     @Order(3)
     fun `a duplicate registration sends nothing and answers exactly like a new one`() {
+        createAdministratorsAndUsers()
+
         val newRegistration = register("Registro Novo", "registro-duplicado@example.com")
         awaitMessages(2)
         greenMail.purgeEmailFromAllMailboxes()
@@ -123,6 +126,8 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     @Test
     @Order(4)
     fun `a first Google sign-in emails every approved admin, and a later sign-in sends nothing`() {
+        createAdministratorsAndUsers()
+
         googleSignIn()
 
         val messages = awaitMessages(2)
@@ -146,6 +151,8 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     @Test
     @Order(5)
     fun `approving a pending user emails them the login link`() {
+        createAdministratorsAndUsers()
+        createUser("Maria Souza", MARIA_EMAIL, UserRole.USER, CurrentUser.Status.PENDING)
         setAccentColor(MARIA_EMAIL, "yellow")
 
         val response = approve(userIdOf(MARIA_EMAIL))
@@ -172,6 +179,9 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     @Test
     @Order(6)
     fun `approving a user who is not pending is refused and sends nothing`() {
+        createAdministratorsAndUsers()
+        createUser("Maria Souza", MARIA_EMAIL, UserRole.USER, CurrentUser.Status.APPROVED)
+
         approve(userIdOf(MARIA_EMAIL))
             .expectStatus().isEqualTo(409)
             .expectBody()
@@ -186,6 +196,9 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     @Test
     @Order(7)
     fun `unblocking a user sends nothing`() {
+        createAdministratorsAndUsers()
+        createUser("Maria Souza", MARIA_EMAIL, UserRole.USER, CurrentUser.Status.APPROVED)
+
         restTestClient.patch()
             .uri("/private/v1/users/${userIdOf(MARIA_EMAIL)}/block")
             .exchange()
@@ -202,6 +215,8 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     @Test
     @Order(8)
     fun `registration and approval answer the same while sending is disabled or failing`() {
+        createAdministratorsAndUsers()
+
         val referenceRegistration = register("Referência", "referencia@example.com")
         awaitMessages(2)
 
@@ -252,6 +267,15 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
             servletRequest = MockHttpServletRequest(),
             servletResponse = MockHttpServletResponse(),
         )
+    }
+
+    private fun createAdministratorsAndUsers() {
+        createUser("Ana Admin", ANA_EMAIL, UserRole.ADMIN, CurrentUser.Status.APPROVED)
+        createUser("Bruno Admin", BRUNO_EMAIL, UserRole.ADMIN, CurrentUser.Status.APPROVED)
+        createUser("Carla Pendente", "carla-pendente@example.com", UserRole.ADMIN, CurrentUser.Status.PENDING)
+        createUser("Diego Bloqueado", "diego-bloqueado@example.com", UserRole.ADMIN, CurrentUser.Status.BLOCKED)
+        createUser("Elisa Usuária", "elisa-usuaria@example.com", UserRole.USER, CurrentUser.Status.APPROVED)
+        setAccentColor(ANA_EMAIL, "indigo")
     }
 
     private fun createUser(name: String, email: String, role: UserRole, status: CurrentUser.Status) {

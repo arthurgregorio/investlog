@@ -6,6 +6,7 @@ import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.create
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
 import br.com.investlog.server.post
 import br.com.investlog.server.postHoldingType
@@ -62,8 +63,8 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .id
     }
 
-    private fun createHolding(ticker: String = "PETR4"): StockHoldingResponse =
-        postStockHolding(walletId, stockTypeId, ticker, "2024-01-15", "100", "35.00", "38.50", name = "Petrobras")
+    private fun createHolding(ticker: String = "PETR4", targetWalletId: UUID = walletId): StockHoldingResponse =
+        postStockHolding(targetWalletId, stockTypeId, ticker, "2024-01-15", "100", "35.00", "38.50", name = "Petrobras")
 
     @Test
     @Order(1)
@@ -78,8 +79,11 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     @Test
     @Order(2)
     fun `lists stock holdings for the wallet`() {
+        val listedWalletId = createWallet("Listed Stocks Wallet")
+        createHolding("PETR4", listedWalletId)
+
         restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
+            .uri("/private/v1/wallets/$listedWalletId/stock-holdings")
             .exchange()
             .expectStatus().isOk()
             .expectBody()

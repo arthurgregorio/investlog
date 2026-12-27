@@ -1,9 +1,12 @@
 package br.com.investlog.server.typelists
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.jooq.finances.tables.references.SEGMENTS
+import br.com.investlog.server.postSegment
 import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
@@ -20,6 +23,11 @@ class SegmentControllerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
+
+    @BeforeEach
+    fun removeEverySegment() {
+        testDsl.truncate(SEGMENTS).cascade().execute()
+    }
 
     @Test
     @Order(1)
@@ -47,12 +55,13 @@ class SegmentControllerTest : BaseIntegrationTest() {
             .responseBody
 
         assertEquals("Tecnologia", response?.name)
-        createdId = response?.id
     }
 
     @Test
     @Order(3)
     fun `lists the created segment`() {
+        postSegment("Tecnologia")
+
         restTestClient.get()
             .uri("/private/v1/segments")
             .exchange()
@@ -65,6 +74,8 @@ class SegmentControllerTest : BaseIntegrationTest() {
     @Test
     @Order(4)
     fun `rejects a duplicate name with 409`() {
+        postSegment("Tecnologia")
+
         restTestClient.post()
             .uri("/private/v1/segments")
             .contentType(MediaType.APPLICATION_JSON)
@@ -87,8 +98,10 @@ class SegmentControllerTest : BaseIntegrationTest() {
     @Test
     @Order(6)
     fun `deletes the created segment`() {
+        val createdId = postSegment("Tecnologia").id
+
         restTestClient.delete()
-            .uri("/private/v1/segments/${createdId}")
+            .uri("/private/v1/segments/$createdId")
             .exchange()
             .expectStatus().isNoContent()
     }
@@ -105,16 +118,7 @@ class SegmentControllerTest : BaseIntegrationTest() {
     @Test
     @Order(8)
     fun `admin creates a global segment visible to any approved user`() {
-        val response = restTestClient.post()
-            .uri("/private/v1/segments")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Segmento Compartilhado"}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<TypeResponse>()
-            .responseBody
-
-        sharedSegmentId = response!!.id
+        postSegment("Segmento Compartilhado")
 
         val cookie = registerApproveAndLogin("segments-reader@example.com", "Senha123")
 
@@ -134,6 +138,7 @@ class SegmentControllerTest : BaseIntegrationTest() {
     @Test
     @Order(9)
     fun `a non-admin is forbidden from creating or deleting a segment`() {
+        val sharedSegmentId = postSegment("Segmento Compartilhado").id
         val cookie = registerApproveAndLogin("segments-writer@example.com", "Senha123")
 
         restTestClient.post()
@@ -191,6 +196,7 @@ class SegmentControllerTest : BaseIntegrationTest() {
     @Test
     @Order(12)
     fun `a non-admin is forbidden from renaming a segment`() {
+        val sharedSegmentId = postSegment("Segmento Compartilhado").id
         val cookie = registerApproveAndLogin("segments-renamer@example.com", "Senha123")
 
         restTestClient.put()
@@ -296,10 +302,5 @@ class SegmentControllerTest : BaseIntegrationTest() {
         @Suppress("UNCHECKED_CAST")
         val content = listResponse?.get("content") as List<Map<String, Any?>>
         return content.first()["id"] as String
-    }
-
-    companion object {
-        private var createdId: UUID? = null
-        private lateinit var sharedSegmentId: UUID
     }
 }

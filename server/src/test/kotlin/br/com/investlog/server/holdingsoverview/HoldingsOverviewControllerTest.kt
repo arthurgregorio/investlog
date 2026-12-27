@@ -62,6 +62,10 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
             .returnResult<StockHoldingResponse>()
             .responseBody!!
             .id
+
+        postStockHolding(walletId, stockTypeId, "OVSML3", "2025-02-01", "1", "10.00", "12.00")
+
+        createSecondWalletHolding()
     }
 
     @Test
@@ -183,17 +187,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
         // costBasis = 1 * 10.00 = 10.00, versus the @BeforeAll fixture's OVTST3 at 450.00 —
         // scoping by typeLabel to just these two stockTypeId siblings keeps content[0]
         // deterministic regardless of any other holdings the dev user already has.
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$stockTypeId","ticker":"OVSML3",
-                   "currentPrice":12.00,
-                   "lot":{"lotDate":"2025-02-01","quantity":1,"price":10.00}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
-
         restTestClient.get()
             .uri("/private/v1/holdings?typeLabel={typeLabel}&sort=invested,asc", "Overview Test Type")
             .exchange()
@@ -205,8 +198,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     @Test
     @Order(12)
     fun `GET holdings with two walletId values returns the holdings of both wallets`() {
-        createSecondWalletHolding()
-
         restTestClient.get()
             .uri("/private/v1/holdings?walletId={first}&walletId={second}", walletId, secondWalletId)
             .exchange()
@@ -292,8 +283,10 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
             .responseBody!!
             .id
 
+        val commaWalletId = createWallet("Overview Comma Wallet", "STOCKS")
+
         restTestClient.post()
-            .uri("/private/v1/wallets/$secondWalletId/stock-holdings")
+            .uri("/private/v1/wallets/$commaWalletId/stock-holdings")
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 """{"typeId":"$commaStockTypeId","ticker":"OVCOM3",
@@ -324,12 +317,14 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
             .responseBody!!
             .id
 
+        val tiedTypeId = createHoldingType("Overview Tied Type", "STOCKS")
+
         val createdIds = (1..9).map { number ->
             restTestClient.post()
                 .uri("/private/v1/wallets/$tiedWalletId/stock-holdings")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(
-                    """{"typeId":"$stockTypeId","ticker":"OVTIE$number",
+                    """{"typeId":"$tiedTypeId","ticker":"OVTIE$number",
                        "currentPrice":20.00,
                        "lot":{"lotDate":"2025-03-01","quantity":5,"price":18.00}}"""
                 )

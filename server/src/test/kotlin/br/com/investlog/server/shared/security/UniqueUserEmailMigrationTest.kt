@@ -1,11 +1,16 @@
 package br.com.investlog.server.shared.security
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.SharedStateReset
 import br.com.investlog.server.migrate
 import br.com.investlog.server.rollbackFrom
 import org.jooq.DSLContext
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.ApplicationContext
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.dao.DataIntegrityViolationException
 import javax.sql.DataSource
 import kotlin.test.Test
@@ -21,14 +26,25 @@ class UniqueUserEmailMigrationTest : BaseIntegrationTest() {
     @Autowired
     lateinit var dsl: DSLContext
 
+    @Autowired
+    lateinit var applicationContext: ApplicationContext
+
+    @BeforeEach
+    fun resetSharedState() {
+        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
+    }
+
+    @AfterEach
+    fun removeAccountsAndMigrate() {
+        dsl.execute("DELETE FROM system.users WHERE name = 'Gêmea'")
+        dataSource.migrate()
+    }
+
     @Test
     @Order(1)
     fun `the migration stops listing the ids of the accounts whose e-mails differ only by case or spaces`() {
         dataSource.rollbackFrom(CHANGELOG)
-        val original = insertUser("gemea@example.com")
-        val twin = insertUser(" Gemea@Example.com ")
-        val otherOriginal = insertUser("outra@example.com")
-        val otherTwin = insertUser("OUTRA@example.com")
+        val (original, twin, otherOriginal, otherTwin) = insertClashingAccounts()
 
         val failure = assertFailsWith<Exception> { dataSource.migrate() }
 
@@ -42,6 +58,10 @@ class UniqueUserEmailMigrationTest : BaseIntegrationTest() {
     @Test
     @Order(2)
     fun `once the accounts are told apart, the migration trims the e-mails and refuses a second one in another case`() {
+        dataSource.rollbackFrom(CHANGELOG)
+        insertClashingAccounts()
+        assertFailsWith<Exception> { dataSource.migrate() }
+
         dsl.execute("DELETE FROM system.users WHERE email IN (' Gemea@Example.com ', 'OUTRA@example.com')")
         val padded = insertUser(" \tEspacada@Example.com\n")
 
@@ -55,6 +75,7 @@ class UniqueUserEmailMigrationTest : BaseIntegrationTest() {
     @Test
     @Order(3)
     fun `rolling back drops the index`() {
+        insertUser("gemea@example.com")
         dataSource.rollbackFrom(CHANGELOG)
 
         assertEquals(0, indexCount())
@@ -64,6 +85,9 @@ class UniqueUserEmailMigrationTest : BaseIntegrationTest() {
         dataSource.migrate()
         assertEquals(1, indexCount())
     }
+
+    private fun insertClashingAccounts(): List<Long> =
+        listOf("gemea@example.com", " Gemea@Example.com ", "outra@example.com", "OUTRA@example.com").map(::insertUser)
 
     private fun insertUser(email: String): Long =
         dsl.fetchSingle("INSERT INTO system.users (email, name) VALUES (?, 'Gêmea') RETURNING id", email)
