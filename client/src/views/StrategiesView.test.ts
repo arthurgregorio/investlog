@@ -160,7 +160,9 @@ describe('StrategiesView', () => {
 
     expect(wrapper.find('[data-testid="class-holding-targets"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="unassigned-notice"]').exists()).toBe(false)
-    expect(strategiesApi.findClassHoldings).toHaveBeenCalledWith('class-brazil')
+    expect(strategiesApi.findClassHoldings).toHaveBeenCalledWith('class-brazil', {
+      inlineErrorStatuses: 'any',
+    })
   })
 
   it('goes to the planner of the selected strategy', async () => {

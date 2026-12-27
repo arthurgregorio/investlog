@@ -1,5 +1,6 @@
 import { apiClient } from './client'
 import type { MonthSummary, PortfolioSummary, SeriesPoint } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN } from './errorDisplay'
 
 export const overviewApi = {
   getSummary(): Promise<PortfolioSummary> {
@@ -7,10 +8,14 @@ export const overviewApi = {
   },
 
   getSeries(): Promise<SeriesPoint[]> {
-    return apiClient.get<SeriesPoint[]>('/overview/series').then((r) => r.data)
+    return apiClient
+      .get<SeriesPoint[]>('/overview/series', FAILURE_SHOWN_ON_SCREEN)
+      .then((r) => r.data)
   },
 
   getMonth(): Promise<MonthSummary> {
-    return apiClient.get<MonthSummary>('/overview/month').then((r) => r.data)
+    return apiClient
+      .get<MonthSummary>('/overview/month', FAILURE_SHOWN_ON_SCREEN)
+      .then((r) => r.data)
   },
 }

@@ -161,7 +161,10 @@ describe('WalletDetailView', () => {
     await mountView(detailOf())
 
     expect(holdingsApi.findAllForReport).toHaveBeenCalledTimes(1)
-    expect(holdingsApi.findAllForReport).toHaveBeenCalledWith({ walletId: 'wallet-1' })
+    expect(holdingsApi.findAllForReport).toHaveBeenCalledWith(
+      { walletId: 'wallet-1' },
+      { inlineErrorStatuses: 'any' },
+    )
   })
 
   it('renders the allocation legend from the report rows and toggles without another request', async () => {
@@ -923,7 +926,10 @@ describe('WalletDetailView', () => {
     expect(holdingsListStore.reset).toHaveBeenCalled()
     expect(walletLedgerStore.reset).toHaveBeenCalled()
     expect(walletDetailStore.load).toHaveBeenLastCalledWith('wallet-2')
-    expect(holdingsApi.findAllForReport).toHaveBeenCalledExactlyOnceWith({ walletId: 'wallet-2' })
+    expect(holdingsApi.findAllForReport).toHaveBeenCalledExactlyOnceWith(
+      { walletId: 'wallet-2' },
+      { inlineErrorStatuses: 'any' },
+    )
     expect(holdingsListStore.loadKind).toHaveBeenCalledExactlyOnceWith(
       'all',
       0,
@@ -1002,7 +1008,10 @@ describe('WalletDetailView load failure', () => {
     const card = wrapper.get('[data-testid="allocation-card"]')
     await card.get('[data-testid="load-error"] button').trigger('click')
 
-    expect(holdingsApi.findAllForReport).toHaveBeenCalledExactlyOnceWith({ walletId: 'wallet-1' })
+    expect(holdingsApi.findAllForReport).toHaveBeenCalledExactlyOnceWith(
+      { walletId: 'wallet-1' },
+      { inlineErrorStatuses: 'any' },
+    )
     vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([])
   })
 })

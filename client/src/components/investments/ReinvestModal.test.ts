@@ -296,7 +296,7 @@ describe('ReinvestModal', () => {
     await submit(wrapper)
 
     expect(wrapper.find('[data-testid="reinvest-error"]').text()).toBe(
-      'Não foi possível registrar o reinvestimento.',
+      'Tesouro Selic está congelado e não pode receber um reinvestimento',
     )
     expect(wrapper.emitted('close')).toBeUndefined()
     expect(wrapper.emitted('reinvested')).toBeUndefined()

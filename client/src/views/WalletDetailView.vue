@@ -25,6 +25,7 @@ import type { HoldingRow } from '@/types'
 import { DEFAULT_SORT, nextSort, sortParam, type InvestmentSort } from '@/utils/investmentSort'
 import LoadError from '@/components/ui/LoadError.vue'
 import { useLazyResource } from '@/composables/useLazyResource'
+import { FAILURE_SHOWN_ON_SCREEN } from '@/api/errorDisplay'
 
 const PAGE_SIZE = 10
 
@@ -48,7 +49,7 @@ const {
   refresh: loadAllocationRows,
   reset: resetAllocationRows,
 } = useLazyResource<HoldingRow[]>(
-  () => holdingsApi.findAllForReport({ walletId: walletId.value }),
+  () => holdingsApi.findAllForReport({ walletId: walletId.value }, FAILURE_SHOWN_ON_SCREEN),
   () => [],
 )
 const sort = ref<InvestmentSort>({ ...DEFAULT_SORT })

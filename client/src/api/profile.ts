@@ -5,6 +5,8 @@ import type {
   ProfileResponse,
   ProfileUpdateRequest,
 } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN } from './errorDisplay'
+import type { ErrorDisplay } from './errorDisplay'
 
 export const profileApi = {
   getProfile(): Promise<ProfileResponse> {
@@ -15,19 +17,24 @@ export const profileApi = {
   },
   changePassword(currentPassword: string, newPassword: string): Promise<void> {
     return apiClient
-      .patch('/profile/password', { currentPassword, newPassword })
+      .patch(
+        '/profile/password',
+        { currentPassword, newPassword },
+        { inlineErrorStatuses: [400], answersUnauthorized: true },
+      )
       .then(() => undefined)
   },
   getNotificationPreferences(): Promise<NotificationPreferencesResponse> {
     return apiClient
-      .get<NotificationPreferencesResponse>('/profile/notifications')
+      .get<NotificationPreferencesResponse>('/profile/notifications', FAILURE_SHOWN_ON_SCREEN)
       .then((response) => response.data)
   },
   updateNotificationPreferences(
     request: NotificationPreferencesRequest,
+    display?: ErrorDisplay,
   ): Promise<NotificationPreferencesResponse> {
     return apiClient
-      .put<NotificationPreferencesResponse>('/profile/notifications', request)
+      .put<NotificationPreferencesResponse>('/profile/notifications', request, display)
       .then((response) => response.data)
   },
 }

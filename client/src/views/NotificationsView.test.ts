@@ -200,7 +200,7 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 1,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
-      })
+      }, undefined)
       expect(activeFrequency(wrapper)).toBe('Semanal')
       expect(wrapper.find('.message.is-info').exists()).toBe(false)
     })
@@ -249,7 +249,7 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 1,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
-      })
+      }, undefined)
       expect(switchInput(wrapper, 'month-end-switch').element.checked).toBe(false)
     })
 
@@ -281,7 +281,7 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 1,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
-      })
+      }, undefined)
       expect(minimumGainInput(wrapper).element.disabled).toBe(true)
     })
 
@@ -341,7 +341,7 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 5.5,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
-      })
+      }, { inlineErrorStatuses: [400] })
       expect(input.element.value).toBe('5,50')
     })
 
@@ -457,7 +457,7 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 1,
         maturityAlertEnabled: false,
         maturityAlertDaysBefore: 30,
-      })
+      }, undefined)
       expect(daysBeforeInput(wrapper).element.disabled).toBe(true)
     })
 
