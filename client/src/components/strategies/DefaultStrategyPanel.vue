@@ -84,7 +84,7 @@ watch(
         Todos os investimentos já estão em uma estratégia.
       </p>
       <div v-else class="table-scroll">
-        <table class="inv-table" :class="{ 'phone-table': isPhone }">
+        <table data-testid="data-table" class="inv-table" :class="{ 'phone-table': isPhone }">
           <thead v-if="!isPhone">
             <tr>
               <th>Investimento</th>

@@ -13,7 +13,7 @@ defineProps<{ rows: PlanHoldingRow[]; currency: string; emptyText: string }>()
   </p>
   <div v-else class="table-wrap">
     <div class="table-scroll">
-      <table class="inv-table">
+      <table data-testid="data-table" class="inv-table">
         <thead>
           <tr>
             <th>Investimento</th>

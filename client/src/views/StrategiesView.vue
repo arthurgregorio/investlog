@@ -179,6 +179,7 @@ function openPlanner() {
 
     <div
       v-if="!strategiesStore.error || strategiesStore.strategies.length > 0"
+      data-testid="investments-body"
       class="investments-body"
     >
       <StrategyRail
@@ -188,7 +189,11 @@ function openPlanner() {
         @select="(strategyId) => (selectedId = strategyId)"
       />
 
-      <div v-if="selected" class="investments-main is-flex is-flex-direction-column is-gap-2.5">
+      <div
+        v-if="selected"
+        data-testid="investments-main"
+        class="investments-main is-flex is-flex-direction-column is-gap-2.5"
+      >
         <b-message
           v-if="selected.default"
           type="is-info"

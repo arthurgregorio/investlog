@@ -58,12 +58,12 @@ provide(ModalKey, {
 </script>
 
 <template>
-  <div class="app-root" :data-theme="theme" :data-accent="accent">
+  <div data-testid="app-root" class="app-root" :data-theme="theme" :data-accent="accent">
     <Transition name="page" mode="out-in">
-      <div v-if="showAppShell" class="main">
+      <div v-if="showAppShell" data-testid="app-main" class="main">
         <TheNavbar />
         <TheTopNav />
-        <div class="app-content">
+        <div data-testid="app-content" class="app-content">
           <RouterView v-slot="{ Component, route: currentRoute }">
             <Transition name="page" mode="out-in">
               <component :is="Component" :key="currentRoute.matched[0]?.path" />

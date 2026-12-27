@@ -3,14 +3,15 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useIncomeStore } from './income'
 import { incomeApi } from '@/api/income'
 import type { IncomeRow, PagedResponse } from '@/types'
+import { pagedResponse } from '@/test/pagedResponseFixture'
 
 vi.mock('@/api/income', () => ({ incomeApi: { findAll: vi.fn() } }))
 
 function pageOf(count: number, number: number, totalElements: number): PagedResponse<IncomeRow> {
-  return {
-    content: Array.from({ length: count }, (_, index) => ({ id: `income-${index}` }) as IncomeRow),
-    page: { size: 10, number, totalElements, totalPages: Math.ceil(totalElements / 10) },
-  }
+  return pagedResponse(
+    Array.from({ length: count }, (_, index) => ({ id: `income-${index}` }) as IncomeRow),
+    { size: 10, number, totalElements, totalPages: Math.ceil(totalElements / 10) },
+  )
 }
 
 describe('useIncomeStore', () => {

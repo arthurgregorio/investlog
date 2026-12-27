@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import GoalsCard from './GoalsCard.vue'
 import { goalListEntry } from '@/test/goalFixtures'
+import { buttonByText } from '@/test/queries'
 
 describe('GoalsCard', () => {
   it('shows a row per goal and opens its tab', async () => {
@@ -28,15 +29,21 @@ describe('GoalsCard', () => {
 
     const rows = wrapper.findAll('[data-testid="goal-row"]')
     expect(rows).toHaveLength(2)
-    expect(rows[0].text()).toContain('Longo prazo')
-    expect(rows[0].text()).toContain('68%')
-    expect(rows[0].find('.type-ic').attributes('style')).toContain('var(--chart-1)')
-    expect(rows[0].find('.tag').text()).toBe('No ritmo')
-    expect(rows[1].find('[data-testid="goal-outlook"]').text()).toContain('3,9 meses')
-    expect(rows[1].find('.tag').exists()).toBe(false)
-    expect(rows[1].find('progress').classes()).toContain('is-warning')
+    const goalRow = (name: string) =>
+      rows.find((row) => row.get('[data-testid="type-name"]').text() === name)!
+    const longTerm = goalRow('Longo prazo')
+    const reserve = goalRow('Reserva de emergência')
+    expect(longTerm.text()).toContain('Longo prazo')
+    expect(longTerm.text()).toContain('68%')
+    expect(longTerm.find('[data-testid="type-icon"]').attributes('style')).toContain(
+      'var(--chart-1)',
+    )
+    expect(longTerm.find('[data-testid="outlook-tag"]').text()).toBe('No ritmo')
+    expect(reserve.find('[data-testid="goal-outlook"]').text()).toContain('3,9 meses')
+    expect(reserve.find('[data-testid="outlook-tag"]').exists()).toBe(false)
+    expect(reserve.find('progress').classes()).toContain('is-warning')
 
-    await rows[1].find('button').trigger('click')
+    await buttonByText(reserve, 'Ver').trigger('click')
     expect(wrapper.emitted('view')).toEqual([['strategy-short']])
   })
 
@@ -53,7 +60,7 @@ describe('GoalsCard', () => {
       },
     })
 
-    expect(wrapper.find('.result-label').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="result-label"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="goal-outlook"]').text()).toBe('Completa')
   })
 })

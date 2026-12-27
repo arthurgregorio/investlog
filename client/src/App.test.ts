@@ -11,6 +11,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useWalletsStore } from '@/stores/wallets'
 import { useModals } from '@/composables/useModals'
 import type { SessionResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 const pageMounts = vi.hoisted(() => ({ overview: 0 }))
 
@@ -225,7 +226,7 @@ describe('App', () => {
     it('stamps the light theme and the stored accent on the root', async () => {
       const wrapper = await mountApp({ session: sessionWithStatus('APPROVED') })
 
-      const root = wrapper.get('.app-root')
+      const root = wrapper.get('[data-testid="app-root"]')
       expect(root.attributes('data-theme')).toBe('light')
       expect(root.attributes('data-accent')).toBe('blue')
     })
@@ -248,7 +249,7 @@ describe('App', () => {
       appearance.accent = 'yellow'
       await flushPromises()
 
-      const root = wrapper.get('.app-root')
+      const root = wrapper.get('[data-testid="app-root"]')
       expect(root.attributes('data-theme')).toBe('dark')
       expect(root.attributes('data-accent')).toBe('yellow')
       expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
@@ -262,7 +263,11 @@ describe('App', () => {
 
       expect(wrapper.find('.navbar-stub').exists()).toBe(true)
       expect(wrapper.find('.top-nav-stub').exists()).toBe(true)
-      expect(wrapper.find('.main .app-content .page-overview').exists()).toBe(true)
+      expect(
+        wrapper
+          .find('[data-testid="app-main"] [data-testid="app-content"] .page-overview')
+          .exists(),
+      ).toBe(true)
     })
 
     it('renders only the routed page, with no chrome, when there is no session', async () => {
@@ -270,7 +275,7 @@ describe('App', () => {
 
       expect(wrapper.find('.navbar-stub').exists()).toBe(false)
       expect(wrapper.find('.top-nav-stub').exists()).toBe(false)
-      expect(wrapper.find('.main').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="app-main"]').exists()).toBe(false)
       expect(wrapper.find('.page-login').exists()).toBe(true)
     })
 
@@ -284,7 +289,7 @@ describe('App', () => {
     it('keeps the chrome off a public page even while an approved session exists', async () => {
       const wrapper = await mountApp({ session: sessionWithStatus('APPROVED'), path: '/login' })
 
-      expect(wrapper.find('.main').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="app-main"]').exists()).toBe(false)
       expect(wrapper.find('.page-login').exists()).toBe(true)
     })
 
@@ -334,7 +339,9 @@ describe('App', () => {
       await appRouter.push('/wallets')
       await flushPromises()
 
-      expect(wrapper.find('.main .app-content .page-wallets').exists()).toBe(true)
+      expect(
+        wrapper.find('[data-testid="app-main"] [data-testid="app-content"] .page-wallets').exists(),
+      ).toBe(true)
       expect(wrapper.find('.page-overview').exists()).toBe(false)
     })
   })
@@ -364,7 +371,7 @@ describe('App', () => {
       expect(sessionWhenLoginWasReached).not.toBeNull()
       expect(auth.session).toBeNull()
       expect(pageMounts.overview).toBe(1)
-      expect(wrapper.find('.main').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="app-main"]').exists()).toBe(false)
       expect(wrapper.find('.page-login').exists()).toBe(true)
     })
 
@@ -376,20 +383,15 @@ describe('App', () => {
       })
       const wallets = useWalletsStore()
       wallets.wallets = [
-        {
-          id: 'wallet-1',
+        walletResponse({
           name: 'Carteira',
-          kind: 'STOCKS',
-          currency: 'BRL',
           holdingCount: 1,
           totalInvested: 100,
           currentValue: 110,
           gain: 10,
           gainPct: 10,
-          cash: 0,
-          cashReconciled: true,
           createdAt: '2026-01-01',
-        },
+        }),
       ]
       wallets.loaded = true
 

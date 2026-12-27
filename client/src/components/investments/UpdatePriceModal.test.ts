@@ -112,16 +112,14 @@ describe('UpdatePriceModal', () => {
     (kind) => {
       const wrapper = mountModal({ kind })
 
-      expect(wrapper.get('label.label').attributes('for')).toBe(
-        priceInput(wrapper).attributes('id'),
-      )
+      expect(wrapper.get('label').attributes('for')).toBe(priceInput(wrapper).attributes('id'))
     },
   )
 
   it('prefixes the field with the symbol of the wallet currency', () => {
     const wrapper = mountModal({ walletCurrency: 'USD' })
 
-    expect(wrapper.find('.button.is-static').text()).toBe('US$')
+    expect(wrapper.get('[data-testid="number-addon"]').text()).toBe('US$')
   })
 
   it('disables Salvar when the field is cleared', async () => {

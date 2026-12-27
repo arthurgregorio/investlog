@@ -5,28 +5,24 @@ import {
   sortHoldingsByDisplayName,
 } from './sortHoldingsByDisplayName'
 import type { HoldingRow } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
 
 function holdingOf(id: string, ticker: string | null, name: string): HoldingRow {
-  return {
+  return holdingRow({
     id,
-    maturityDate: null,
-    daysToMaturity: null,
     kind: ticker ? 'STOCKS' : 'FUNDS',
     name,
     ticker,
     typeLabel: null,
-    segmentLabel: null,
     walletId: 'wallet-stocks',
     walletName: 'Ações',
-    walletCurrency: 'BRL',
     quantity: null,
     costBasis: 0,
     currentPrice: null,
     currentValue: null,
     gain: null,
     gainPct: null,
-    frozen: false,
-  }
+  })
 }
 
 describe('holdingDisplayName', () => {

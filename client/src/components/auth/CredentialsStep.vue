@@ -84,7 +84,7 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', resetAfterBackForwa
     >
       Não tem uma conta? Criar conta
     </b-button>
-    <div v-if="googleAuthEnabled" class="auth-divider">ou</div>
+    <div v-if="googleAuthEnabled" data-testid="auth-divider" class="auth-divider">ou</div>
     <b-button
       v-if="googleAuthEnabled"
       tag="a"

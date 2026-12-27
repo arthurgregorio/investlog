@@ -124,14 +124,19 @@ onBeforeUnmount(() => observer?.disconnect())
 
 <template>
   <div class="is-flex is-align-items-center is-gap-1 mb-1">
-    <h3 class="ledger-title">Movimentações</h3>
-    <span class="ledger-count">{{ count }}</span>
+    <h3 data-testid="ledger-title" class="ledger-title">Movimentações</h3>
+    <span data-testid="ledger-count" class="ledger-count">{{ count }}</span>
   </div>
 
-  <ul class="ledger-list">
-    <li v-for="entry in entries" :key="entry.id" class="ledger-item c-num">
+  <ul data-testid="ledger-list" class="ledger-list">
+    <li
+      v-for="entry in entries"
+      :key="entry.id"
+      data-testid="ledger-item"
+      class="ledger-item c-num"
+    >
       <div class="ledger-when">
-        <span class="ledger-tag" :class="TAG_CLASSES[entry.type]">
+        <span data-testid="ledger-tag" class="ledger-tag" :class="TAG_CLASSES[entry.type]">
           {{ movementLabel(entry.type) }}
         </span>
         <span class="has-text-muted" data-testid="ledger-date">{{ fmt.date(entry.date) }}</span>

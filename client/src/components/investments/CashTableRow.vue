@@ -9,7 +9,12 @@ const emit = defineEmits<{ transfer: []; 'withdraw-to-bank': [] }>()
   <tr data-testid="cash-row">
     <td>
       <div class="is-flex is-align-items-center is-gap-1.5">
-        <b-icon icon="cash" custom-size="mdi-24px" class="ticker-badge cash-badge" />
+        <b-icon
+          data-testid="ticker-badge"
+          icon="cash"
+          custom-size="mdi-24px"
+          class="ticker-badge cash-badge"
+        />
         <div>
           <div class="t-ticker">Caixa</div>
           <div class="t-name phone-wrap">Disponível para compras</div>

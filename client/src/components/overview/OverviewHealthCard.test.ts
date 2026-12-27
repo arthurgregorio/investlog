@@ -31,7 +31,9 @@ describe('OverviewHealthCard', () => {
   it('shows patrimônio with the lifetime and current results side by side, each on its basis', () => {
     const wrapper = mountCard()
 
-    expect(wrapper.get('[data-testid="health-patrimony"] .kpi-value').text()).toBe('R$ 485,8k')
+    expect(
+      wrapper.get('[data-testid="health-patrimony"] [data-testid="patrimony-value"]').text(),
+    ).toBe('R$ 485,8k')
     expect(wrapper.get('[data-testid="lifetime-value"]').text()).toBe('+R$ 33,8k')
     expect(wrapper.get('[data-testid="lifetime-value"]').classes()).toContain('gl-up')
     expect(wrapper.get('[data-testid="health-lifetime"]').text()).toContain(
@@ -43,17 +45,27 @@ describe('OverviewHealthCard', () => {
       'sobre R$ 450,0k pagos nas posições abertas',
     )
     expect(wrapper.get('[data-testid="health-current"]').text()).toContain('Posições em queda')
-    expect(wrapper.get('[data-testid="health-current"] .result-value').text()).toBe('R$ 455,8k')
-    expect(wrapper.get('[data-testid="health-lifetime"] .gl').text()).toBe('+R$ 38,1k')
+    expect(wrapper.get('[data-testid="health-current"] [data-testid="result-value"]').text()).toBe(
+      'R$ 455,8k',
+    )
+    expect(wrapper.get('[data-testid="health-lifetime"] [data-testid="gain"]').text()).toBe(
+      '+R$ 38,1k',
+    )
   })
 
   it('splits patrimônio into own money and result with matching legend shares', () => {
     const wrapper = mountCard()
 
-    const bars = wrapper.get('[data-testid="health-split"]').findAll('div')
-    expect(bars[0]!.classes()).toContain('has-background-primary')
-    expect(bars[1]!.classes()).toContain('has-background-success')
-    expect(wrapper.findAll('.legend-pct').map((share) => share.text())).toEqual(['93,04%', '6,96%'])
+    expect(wrapper.get('[data-testid="split-own-money"]').classes()).toContain(
+      'has-background-primary',
+    )
+    expect(wrapper.get('[data-testid="split-result"]').classes()).toContain(
+      'has-background-success',
+    )
+    expect(wrapper.findAll('[data-testid="legend-pct"]').map((share) => share.text())).toEqual([
+      '93,04%',
+      '6,96%',
+    ])
     expect(wrapper.get('[data-testid="health-tag"]').text()).toBe('Acima do capital próprio')
   })
 
@@ -68,14 +80,14 @@ describe('OverviewHealthCard', () => {
 
     expect(wrapper.get('[data-testid="health-tag"]').text()).toBe('Abaixo do capital próprio')
     expect(wrapper.get('[data-testid="lifetime-value"]').classes()).toContain('gl-down')
-    expect(wrapper.get('[data-testid="health-split"]').findAll('div')[1]!.classes()).toContain(
-      'has-background-danger',
-    )
-    expect(wrapper.findAll('[data-testid="allocation-legend-entry"]')[1]!.text()).toContain(
-      'Perda total',
-    )
+    expect(wrapper.get('[data-testid="split-result"]').classes()).toContain('has-background-danger')
+    expect(
+      wrapper.findAll('[data-testid="allocation-legend-entry"]').map((entry) => entry.text()),
+    ).toEqual([expect.any(String), expect.stringContaining('Perda total')])
     expect(wrapper.get('[data-testid="health-current"]').text()).toContain('Posições em alta')
-    expect(wrapper.get('[data-testid="health-lifetime"] .gl').classes()).toContain('gl-down')
+    expect(wrapper.get('[data-testid="health-lifetime"] [data-testid="gain"]').classes()).toContain(
+      'gl-down',
+    )
   })
 
   it('treats missing percentages and an empty split as zero', () => {
@@ -88,17 +100,21 @@ describe('OverviewHealthCard', () => {
 
     expect(wrapper.get('[data-testid="health-lifetime"]').text()).toContain('+0,00%')
     expect(wrapper.get('[data-testid="health-current"]').text()).toContain('+0,00%')
-    expect(wrapper.findAll('.legend-pct').map((share) => share.text())).toEqual(['0,00%', '0,00%'])
+    expect(wrapper.findAll('[data-testid="legend-pct"]').map((share) => share.text())).toEqual([
+      '0,00%',
+      '0,00%',
+    ])
   })
 
   it('explains both results behind a focusable help icon', () => {
     const wrapper = mountCard()
 
-    const helps = wrapper.findAll('.health-help')
-    expect(helps).toHaveLength(2)
-    expect(helps[0]!.attributes('tabindex')).toBe('0')
-    expect(helps[0]!.attributes('aria-label')).toContain('desde o primeiro aporte')
-    expect(helps[1]!.attributes('aria-label')).toContain('a preço de hoje')
+    expect(wrapper.findAll('[data-testid="health-help"]')).toHaveLength(2)
+    const lifetimeHelp = wrapper.get('[data-testid="health-lifetime"] [data-testid="health-help"]')
+    const currentHelp = wrapper.get('[data-testid="health-current"] [data-testid="health-help"]')
+    expect(lifetimeHelp.attributes('tabindex')).toBe('0')
+    expect(lifetimeHelp.attributes('aria-label')).toContain('desde o primeiro aporte')
+    expect(currentHelp.attributes('aria-label')).toContain('a preço de hoje')
   })
 
   it('emits the links to results and investments', async () => {

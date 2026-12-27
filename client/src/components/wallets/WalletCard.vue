@@ -17,7 +17,11 @@ const { formatConverted } = useDisplayMoney()
 <template>
   <EntityCard :name="wallet.name">
     <template #decoration>
-      <div class="wallet-stripe" :style="{ background: WALLET_TYPES[wallet.kind].accent }" />
+      <div
+        data-testid="wallet-stripe"
+        class="wallet-stripe"
+        :style="{ background: WALLET_TYPES[wallet.kind].accent }"
+      />
     </template>
     <template #leading>
       <span class="type-ic sm" :style="{ background: WALLET_TYPES[wallet.kind].accent }">
@@ -25,10 +29,10 @@ const { formatConverted } = useDisplayMoney()
       </span>
     </template>
     <template #tags>
-      <b-tag :class="`tt-${wallet.kind.toLowerCase()}`">{{
+      <b-tag data-testid="type-tag" :class="`tt-${wallet.kind.toLowerCase()}`">{{
         WALLET_TYPES[wallet.kind].label
       }}</b-tag>
-      <span class="cur-chip">{{ wallet.currency }}</span>
+      <span data-testid="currency-chip" class="cur-chip">{{ wallet.currency }}</span>
       <b-tag v-if="wallet.cash > 0" type="is-success is-light" data-testid="wallet-cash-tag">
         $$ disponível
       </b-tag>
@@ -46,7 +50,7 @@ const { formatConverted } = useDisplayMoney()
       </b-tooltip>
     </template>
 
-    <div class="wallet-invested">
+    <div data-testid="wallet-invested" class="wallet-invested">
       <div class="wallet-invested-value">
         {{ formatConverted(wallet.totalInvested, wallet.currency) }}
       </div>
@@ -54,7 +58,7 @@ const { formatConverted } = useDisplayMoney()
     </div>
     <div class="result-row">
       <div class="result-item">
-        <div class="result-value">
+        <div data-testid="result-value" class="result-value">
           {{
             wallet.currentValue == null
               ? '—'
@@ -74,7 +78,7 @@ const { formatConverted } = useDisplayMoney()
     </div>
 
     <template #foot>
-      <span class="wallet-count">
+      <span data-testid="wallet-count" class="wallet-count">
         {{ wallet.holdingCount }} {{ wallet.holdingCount === 1 ? 'ativo' : 'ativos' }}
       </span>
       <b-button type="is-ghost" size="is-small" @click="emit('show-investments')">

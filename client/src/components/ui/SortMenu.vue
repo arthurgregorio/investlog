@@ -47,7 +47,9 @@ const directionLabel = computed(() => (props.direction === 'asc' ? 'crescente' :
     >
       <b-icon :icon="option === activeOption ? directionIcon : 'blank'" size="is-small" />
       {{ option.label }}
-      <span v-if="option === activeOption" class="is-sr-only">, {{ directionLabel }}</span>
+      <span v-if="option === activeOption" class="is-sr-only" data-testid="sort-direction"
+        >, {{ directionLabel }}</span
+      >
     </b-dropdown-item>
   </b-dropdown>
 </template>

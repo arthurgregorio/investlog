@@ -69,7 +69,7 @@ function signClass(value: number): string {
     <CardBody>
       <div class="mb-4">
         <div class="chart-title">Neste mês</div>
-        <div class="sub-caption">{{ monthLabel }} até hoje</div>
+        <div data-testid="sub-caption" class="sub-caption">{{ monthLabel }} até hoje</div>
       </div>
       <div class="is-flex is-flex-direction-column is-gap-1.5 is-flex-grow-1">
         <EmptyState
@@ -83,7 +83,7 @@ function signClass(value: number): string {
           <div class="month-row is-flex is-align-items-center is-gap-1.5">
             <span class="type-ic has-background-primary"><b-icon icon="cash-plus" /></span>
             <div>
-              <div class="type-name">Aportes no mês</div>
+              <div data-testid="type-name" class="type-name">Aportes no mês</div>
               <div class="is-size-7 has-text-muted">capital próprio novo</div>
             </div>
             <div
@@ -104,7 +104,7 @@ function signClass(value: number): string {
           <div class="month-row is-flex is-align-items-center is-gap-1.5">
             <span class="type-ic has-background-success"><b-icon icon="cash-check" /></span>
             <div>
-              <div class="type-name">Lucro realizado no mês</div>
+              <div data-testid="type-name" class="type-name">Lucro realizado no mês</div>
               <div class="is-size-7 has-text-muted" data-testid="month-realized-detail">
                 {{ realizedDetail }}
               </div>
@@ -130,7 +130,7 @@ function signClass(value: number): string {
               <b-icon icon="chart-line" />
             </span>
             <div>
-              <div class="type-name">Variação do resultado atual</div>
+              <div data-testid="type-name" class="type-name">Variação do resultado atual</div>
               <div class="is-size-7 has-text-muted">desde o início do mês</div>
             </div>
             <div
@@ -165,14 +165,20 @@ function signClass(value: number): string {
                   <b-icon :icon="tile.icon" size="is-small" /><span>{{ tile.label }}</span>
                 </div>
                 <template v-if="tile.mover">
-                  <div class="type-name mt-1">{{ moverName(tile.mover) }}</div>
+                  <div data-testid="type-name" class="type-name mt-1">
+                    {{ moverName(tile.mover) }}
+                  </div>
                   <div class="type-value month-value" :class="signClass(tile.mover.changePct)">
                     {{ fmt.pctSigned(tile.mover.changePct) }}
                   </div>
                 </template>
                 <template v-else>
-                  <div class="type-name mt-1 has-text-muted">{{ tile.missingText }}</div>
-                  <div class="type-value month-value has-text-muted">—</div>
+                  <div data-testid="type-name" class="type-name mt-1 has-text-muted">
+                    {{ tile.missingText }}
+                  </div>
+                  <div data-testid="type-value" class="type-value month-value has-text-muted">
+                    —
+                  </div>
                 </template>
               </div>
             </div>

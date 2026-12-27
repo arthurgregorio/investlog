@@ -13,9 +13,9 @@ describe('SettingsSection', () => {
     })
 
     expect(wrapper.get('h2').text()).toBe('Sincronização automática')
-    expect(wrapper.get('.set-desc').text()).toBe('Ative ou desative.')
+    expect(wrapper.get('[data-testid="settings-description"]').text()).toBe('Ative ou desative.')
     expect(wrapper.get('h2 + .aside').text()).toBe('Base')
-    expect(wrapper.get('.card-body .body-text').text()).toBe('Conteúdo')
+    expect(wrapper.get('[data-testid="card-body"] .body-text').text()).toBe('Conteúdo')
   })
 
   it('shows its loading overlay only while loading', async () => {

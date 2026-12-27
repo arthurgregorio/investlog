@@ -46,7 +46,12 @@ async function forceSync(sync: PriceSync) {
 
 <template>
   <ol class="set-action-list">
-    <li v-for="sync in PRICE_SYNCS" :key="sync.key" class="set-action-item">
+    <li
+      v-for="sync in PRICE_SYNCS"
+      :key="sync.key"
+      data-testid="settings-action"
+      class="set-action-item"
+    >
       <span class="set-action-sentence">
         Clique para
         <b-button :loading="triggering[sync.key]" :disabled="disabled" @click="forceSync(sync)">

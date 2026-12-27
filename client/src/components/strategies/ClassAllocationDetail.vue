@@ -115,8 +115,8 @@ const caption = computed(() =>
         class="is-flex is-flex-wrap-wrap is-align-items-flex-start is-justify-content-space-between is-gap-3"
       >
         <div>
-          <div class="chart-title">{{ strategyClass.name }}</div>
-          <div class="sub-caption">{{ caption }}</div>
+          <div data-testid="chart-title" class="chart-title">{{ strategyClass.name }}</div>
+          <div data-testid="sub-caption" class="sub-caption">{{ caption }}</div>
         </div>
         <SegmentedControl v-model="lens" :options="LENS_OPTIONS" group-label="Ver a classe" />
       </div>
@@ -132,7 +132,7 @@ const caption = computed(() =>
       </p>
       <div v-else class="table-wrap">
         <div class="table-scroll">
-          <table class="inv-table" :class="{ 'phone-table': isPhone }">
+          <table data-testid="data-table" class="inv-table" :class="{ 'phone-table': isPhone }">
             <thead v-if="!isPhone">
               <tr>
                 <th>Ativo</th>
@@ -165,7 +165,11 @@ const caption = computed(() =>
                   </ClassHoldingIdentity>
                   <td class="c-num has-text-right phone-figures">
                     <div class="has-text-weight-bold">{{ fmt.money(holding.value, currency) }}</div>
-                    <span class="tag" :class="driftTagType(holding.driftPercentagePoints)">
+                    <span
+                      data-testid="drift-tag"
+                      class="tag"
+                      :class="driftTagType(holding.driftPercentagePoints)"
+                    >
                       {{ driftLabel(holding.driftPercentagePoints) }}
                     </span>
                   </td>
@@ -185,7 +189,11 @@ const caption = computed(() =>
                     {{ fmt.pct(holding.actualPercentage) }}
                   </td>
                   <td class="c-num has-text-right">
-                    <span class="tag" :class="driftTagType(holding.driftPercentagePoints)">
+                    <span
+                      data-testid="drift-tag"
+                      class="tag"
+                      :class="driftTagType(holding.driftPercentagePoints)"
+                    >
                       {{ driftLabel(holding.driftPercentagePoints) }}
                     </span>
                   </td>

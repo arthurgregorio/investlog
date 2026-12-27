@@ -7,6 +7,9 @@ import { walletsApi } from '@/api/wallets'
 import { walletMovesApi } from '@/api/walletMoves'
 import { useWalletsStore } from '@/stores/wallets'
 import type { HoldingRow, WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
+import { holdingRow } from '@/test/holdingRowFixture'
+import { pagedResponse } from '@/test/pagedResponseFixture'
 
 vi.mock('@/api/holdings', () => ({ holdingsApi: { findAll: vi.fn() } }))
 vi.mock('@/api/wallets', () => ({ walletsApi: { findAll: vi.fn() } }))
@@ -15,45 +18,31 @@ const toastOpen = vi.fn()
 vi.mock('buefy', () => ({ useToast: () => ({ open: toastOpen }) }))
 
 function walletOf(overrides: Partial<WalletResponse>): WalletResponse {
-  return {
+  return walletResponse({
     id: 'wallet-origin',
     name: 'Origem',
-    kind: 'STOCKS',
-    currency: 'BRL',
     holdingCount: 2,
     totalInvested: 1000,
     currentValue: 1100,
     gain: 100,
     gainPct: 10,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
     ...overrides,
-  }
+  })
 }
 
 function holdingOf(overrides: Partial<HoldingRow>): HoldingRow {
-  return {
+  return holdingRow({
     id: 'holding-petr4',
-    maturityDate: null,
-    daysToMaturity: null,
-    kind: 'STOCKS',
-    name: 'Petrobras',
-    ticker: 'PETR4',
-    typeLabel: 'Ação ON',
-    segmentLabel: null,
     walletId: 'wallet-origin',
     walletName: 'Origem',
-    walletCurrency: 'BRL',
     quantity: 30,
     costBasis: 900,
     currentPrice: 35,
     currentValue: 1050,
     gain: 150,
     gainPct: 16.67,
-    frozen: false,
     ...overrides,
-  }
+  })
 }
 
 const petrobras = holdingOf({})
@@ -76,10 +65,7 @@ async function loadedForm(
     originWalletId: 'wallet-origin',
   },
 ) {
-  vi.mocked(holdingsApi.findAll).mockResolvedValue({
-    content: [petrobras, vale],
-    page: { size: 500, number: 0, totalElements: 2, totalPages: 1 },
-  })
+  vi.mocked(holdingsApi.findAll).mockResolvedValue(pagedResponse([petrobras, vale], { size: 500 }))
   const onDone = vi.fn()
   const form = useMoveHoldingsForm(options, onDone)
   await form.load()
@@ -120,17 +106,19 @@ describe('useMoveHoldingsForm', () => {
   })
 
   it('lists the origin holdings A to Z by ticker, or name without one, ignoring case and comparing numbers naturally', async () => {
-    vi.mocked(holdingsApi.findAll).mockResolvedValue({
-      content: [
-        vale,
-        holdingOf({ id: 'holding-itsa10', ticker: 'ITSA10', name: 'Itaúsa' }),
-        fund,
-        holdingOf({ id: 'holding-itsa4', ticker: 'ITSA4', name: 'Itaúsa' }),
-        holdingOf({ id: 'holding-bbas3', ticker: 'bbas3', name: 'Banco do Brasil' }),
-        petrobras,
-      ],
-      page: { size: 500, number: 0, totalElements: 6, totalPages: 1 },
-    })
+    vi.mocked(holdingsApi.findAll).mockResolvedValue(
+      pagedResponse(
+        [
+          vale,
+          holdingOf({ id: 'holding-itsa10', ticker: 'ITSA10', name: 'Itaúsa' }),
+          fund,
+          holdingOf({ id: 'holding-itsa4', ticker: 'ITSA4', name: 'Itaúsa' }),
+          holdingOf({ id: 'holding-bbas3', ticker: 'bbas3', name: 'Banco do Brasil' }),
+          petrobras,
+        ],
+        { size: 500 },
+      ),
+    )
     const form = useMoveHoldingsForm({ originWalletId: 'wallet-origin' })
 
     await form.load()
@@ -147,10 +135,7 @@ describe('useMoveHoldingsForm', () => {
 
   it('loads the wallets when they are not loaded yet', async () => {
     useWalletsStore().loaded = false
-    vi.mocked(walletsApi.findAll).mockResolvedValue({
-      content: wallets,
-      page: { size: 20, number: 0, totalElements: wallets.length, totalPages: 1 },
-    })
+    vi.mocked(walletsApi.findAll).mockResolvedValue(pagedResponse(wallets))
 
     await loadedForm()
 

@@ -77,7 +77,7 @@ const kindLabelPt = computed(() =>
       </b-field>
     </b-field>
 
-    <div v-if="form.walletsOfKind.length === 0" class="form-notice">
+    <div v-if="form.walletsOfKind.length === 0" data-testid="form-notice" class="form-notice">
       <b-icon icon="information-outline" />
       <span
         >Nenhuma carteira de <b>{{ kindLabelPt }}</b> ainda.</span
@@ -93,7 +93,7 @@ const kindLabelPt = computed(() =>
     </div>
 
     <div v-else class="fixed-grid has-6-cols">
-      <div class="grid is-gap-2">
+      <div class="grid is-gap-2" data-testid="investment-grid">
         <b-field :label-for="`${fieldId}-carteira`" label="Carteira" :class="THIRD">
           <b-select
             :id="`${fieldId}-carteira`"

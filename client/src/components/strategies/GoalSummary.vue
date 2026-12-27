@@ -121,6 +121,7 @@ const messages = computed<GoalMessage[]>(() => {
 
   <div
     v-if="cards.length"
+    data-testid="goal-cards"
     class="fixed-grid has-1-cols-mobile mb-0"
     :class="cards.length === 4 ? 'has-2-cols-tablet has-4-cols-desktop' : 'has-3-cols'"
   >

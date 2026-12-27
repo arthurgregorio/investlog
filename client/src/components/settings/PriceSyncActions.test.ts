@@ -24,6 +24,13 @@ function mountActions(disabled = false) {
   return activeWrapper
 }
 
+function syncButton(wrapper: VueWrapper, subject: string) {
+  return wrapper
+    .findAll('[data-testid="settings-action"]')
+    .find((action) => action.text().includes(subject))!
+    .get('button')
+}
+
 describe('PriceSyncActions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -38,7 +45,9 @@ describe('PriceSyncActions', () => {
     const wrapper = mountActions()
 
     expect(
-      wrapper.findAll('.set-action-item').map((item) => item.text().replace(/\s+/g, ' ')),
+      wrapper
+        .findAll('[data-testid="settings-action"]')
+        .map((item) => item.text().replace(/\s+/g, ' ')),
     ).toEqual([
       'Clique para atualizar as cotações das ações agora',
       'Clique para atualizar as cotações das criptomoedas agora',
@@ -49,7 +58,7 @@ describe('PriceSyncActions', () => {
     vi.mocked(cryptoPriceSyncApi.forceSync).mockResolvedValue(undefined)
     const wrapper = mountActions()
 
-    await wrapper.findAll('button')[1].trigger('click')
+    await syncButton(wrapper, 'das criptomoedas').trigger('click')
     await flushPromises()
 
     expect(cryptoPriceSyncApi.forceSync).toHaveBeenCalledTimes(1)
@@ -65,15 +74,15 @@ describe('PriceSyncActions', () => {
     )
     const wrapper = mountActions()
 
-    await wrapper.findAll('button')[0].trigger('click')
+    await syncButton(wrapper, 'das ações').trigger('click')
 
-    expect(wrapper.findAll('button')[0].classes()).toContain('is-loading')
-    expect(wrapper.findAll('button')[1].classes()).not.toContain('is-loading')
+    expect(syncButton(wrapper, 'das ações').classes()).toContain('is-loading')
+    expect(syncButton(wrapper, 'das criptomoedas').classes()).not.toContain('is-loading')
 
     finish()
     await flushPromises()
 
-    expect(wrapper.findAll('button')[0].classes()).not.toContain('is-loading')
+    expect(syncButton(wrapper, 'das ações').classes()).not.toContain('is-loading')
   })
 
   it('disables every sync when asked to', () => {

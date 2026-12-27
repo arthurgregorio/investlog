@@ -58,7 +58,7 @@ describe('NumberInput', () => {
   it('renders the prefix before the input and the suffix after it', () => {
     const { wrapper } = mountInput({ prefix: 'R$', suffix: '%' })
 
-    const children = Array.from(wrapper.get('.field.has-addons').element.children)
+    const children = Array.from(wrapper.get('[data-testid="number-addons"]').element.children)
     expect(children.map((child) => child.textContent)).toEqual(['R$', '', '%'])
     expect(children[1].querySelector('input')).not.toBeNull()
   })
@@ -66,7 +66,7 @@ describe('NumberInput', () => {
   it('renders no addon without a prefix or suffix', () => {
     const { wrapper } = mountInput()
 
-    expect(wrapper.find('.button.is-static').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="number-addon"]').exists()).toBe(false)
   })
 
   it.each([[{}], [{ prefix: 'R$' }]])(

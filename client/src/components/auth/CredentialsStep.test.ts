@@ -94,7 +94,7 @@ describe('CredentialsStep', () => {
   it('separates the Google button from the form with the "ou" divider', () => {
     const wrapper = mountStep({ googleAuthEnabled: true })
 
-    expect(wrapper.find('.auth-divider').text()).toBe('ou')
+    expect(wrapper.find('[data-testid="auth-divider"]').text()).toBe('ou')
   })
 
   it('links to the password recovery beside the password label only when it is enabled', () => {
@@ -110,6 +110,6 @@ describe('CredentialsStep', () => {
     const wrapper = mountStep()
 
     expect(wrapper.find('[data-testid="google-login"]').exists()).toBe(false)
-    expect(wrapper.find('.auth-divider').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="auth-divider"]').exists()).toBe(false)
   })
 })

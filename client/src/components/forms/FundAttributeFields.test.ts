@@ -47,7 +47,10 @@ describe('FundAttributeFields', () => {
 
     const wrapper = await mountFields()
 
-    const target = document.getElementById(wrapper.get('label.label').attributes('for') ?? '')
+    const issuerLabel = wrapper
+      .findAll('label')
+      .find((label) => label.text().startsWith('Emissor (opcional)'))!
+    const target = document.getElementById(issuerLabel.attributes('for') ?? '')
     expect(target?.tagName).toBe('INPUT')
     expect(suggestionsOf(wrapper)).toEqual([])
   })

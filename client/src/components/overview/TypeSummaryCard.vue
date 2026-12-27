@@ -22,20 +22,24 @@ const hasWallet = computed(() => props.row.walletCount > 0)
           <b-icon :icon="row.icon" />
         </span>
         <div>
-          <div class="type-name">{{ row.label }}</div>
+          <div data-testid="type-name" class="type-name">{{ row.label }}</div>
           <div class="is-size-7 has-text-muted" data-testid="type-meta">
             {{ row.walletCount }} {{ row.walletCount === 1 ? 'carteira' : 'carteiras' }} ·
             {{ row.holdings }} {{ row.holdings === 1 ? 'ativo' : 'ativos' }}
           </div>
         </div>
-        <div class="type-value ml-auto" :class="{ 'has-text-muted': !hasWallet }">
+        <div
+          data-testid="type-value"
+          class="type-value ml-auto"
+          :class="{ 'has-text-muted': !hasWallet }"
+        >
           {{ hasWallet ? fmt.money(row.currentValue, currency, { compact: true }) : '—' }}
         </div>
       </div>
       <div class="mt-auto pt-3">
         <div v-if="hasWallet" class="result-row is-align-items-flex-end">
           <div class="result-item">
-            <div class="result-label">Resultado</div>
+            <div data-testid="result-label" class="result-label">Resultado</div>
             <GainChip :value="row.gain" :pct="row.gainPct" :cur="currency" compact />
           </div>
           <b-button

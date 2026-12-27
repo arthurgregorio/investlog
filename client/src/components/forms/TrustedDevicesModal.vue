@@ -49,6 +49,7 @@ function confirmRevoke(id: string, label: string) {
         v-for="device in trustedDevicesStore.devices"
         :key="device.id"
         class="trusted-device-row"
+        data-testid="trusted-device"
       >
         <div>
           <div class="trusted-device-label">{{ device.label }}</div>

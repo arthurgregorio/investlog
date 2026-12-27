@@ -20,6 +20,7 @@ import AddPositionModal from '@/components/investments/AddPositionModal.vue'
 import EditHoldingModal from '@/components/investments/EditHoldingModal.vue'
 import WithdrawCashModal from '@/components/wallets/WithdrawCashModal.vue'
 import UsersView from '@/views/UsersView.vue'
+import { pagedResponse } from '@/test/pagedResponseFixture'
 
 function answerWith(status: number, data: unknown): AxiosAdapter {
   return (config) =>
@@ -107,7 +108,7 @@ describe('a failure its screen reports', () => {
         config.method === 'put'
           ? adapter(config)
           : Promise.resolve({
-              data: config.url === '/strategies' ? [] : { content: [] },
+              data: config.url === '/strategies' ? [] : pagedResponse([]),
               status: 200,
               statusText: '',
               headers: {},

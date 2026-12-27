@@ -77,7 +77,7 @@ async function updateRate(currencyCode: string, rate: number) {
       :loading="ratesStore.loading"
     >
       <template #aside>
-        <span class="base-chip">
+        <span data-testid="base-currency-chip" class="base-chip">
           <b-icon icon="repeat" size="is-small" />Base <b>{{ BASE_CURRENCY }}</b>
         </span>
       </template>

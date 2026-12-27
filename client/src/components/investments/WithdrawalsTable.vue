@@ -63,7 +63,11 @@ function details(withdrawal: ResultRow) {
 
 <template>
   <div class="table-scroll">
-    <table class="inv-table withdrawals-table" :class="{ 'phone-table': isPhone }">
+    <table
+      data-testid="data-table"
+      class="inv-table withdrawals-table"
+      :class="{ 'phone-table': isPhone }"
+    >
       <thead v-if="!isPhone">
         <tr>
           <th>Data</th>
@@ -86,7 +90,9 @@ function details(withdrawal: ResultRow) {
           >
             <template v-if="isPhone">
               <td>
-                <div class="has-text-weight-bold">{{ assetLabel(withdrawal) }}</div>
+                <div data-testid="withdrawal-asset" class="has-text-weight-bold">
+                  {{ assetLabel(withdrawal) }}
+                </div>
                 <div class="is-size-7 has-text-muted">{{ assetDetail(withdrawal) }}</div>
                 <div class="t-name c-num">{{ fmt.date(withdrawal.resultDate) }}</div>
               </td>
@@ -118,7 +124,9 @@ function details(withdrawal: ResultRow) {
             <template v-else>
               <td>{{ fmt.date(withdrawal.resultDate) }}</td>
               <td>
-                <div class="has-text-weight-bold">{{ assetLabel(withdrawal) }}</div>
+                <div data-testid="withdrawal-asset" class="has-text-weight-bold">
+                  {{ assetLabel(withdrawal) }}
+                </div>
                 <div class="is-size-7 has-text-muted">{{ assetDetail(withdrawal) }}</div>
               </td>
               <td class="c-num has-text-right" data-testid="withdrawal-quantity">

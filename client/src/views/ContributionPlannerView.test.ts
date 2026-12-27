@@ -65,6 +65,10 @@ function rowsText(wrapper: VueWrapper) {
     .map((row) => row.text())
 }
 
+function classRow(wrapper: VueWrapper, name: string) {
+  return wrapper.findAll('[data-testid="plan-class-row"]').find((row) => row.text().includes(name))!
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   vi.mocked(strategiesApi.findAllocation).mockResolvedValue(strategyAllocation())
@@ -84,7 +88,7 @@ describe('ContributionPlannerView', () => {
     expect(strategiesApi.findAllocation).toHaveBeenCalledWith('strategy-long', {
       inlineErrorStatuses: 'any',
     })
-    expect(wrapper.find('.page-desc').text()).toBe('Longo prazo')
+    expect(wrapper.find('[data-testid="page-description"]').text()).toBe('Longo prazo')
     expect(
       wrapper
         .find('select[data-testid="plan-strategy"]')
@@ -105,7 +109,7 @@ describe('ContributionPlannerView', () => {
     await typeAmount(wrapper, '300,00')
 
     expect(strategiesApi.planContribution).toHaveBeenCalledWith('strategy-long', 300)
-    expect(wrapper.find('.page-desc').text()).toBe(
+    expect(wrapper.find('[data-testid="page-description"]').text()).toBe(
       'Longo prazo · sugestão para um aporte de R$ 300,00',
     )
     const summary = wrapper.find('[data-testid="plan-summary"]').text()
@@ -113,19 +117,21 @@ describe('ContributionPlannerView', () => {
     expect(summary).toContain('1 de 2')
     expect(summary).toContain('1 de 4')
 
-    const classRows = wrapper.findAll('[data-testid="plan-class-row"]')
-    expect(classRows[0].text()).toContain('61,54%')
-    expect(classRows[0].text()).toContain('R$ 300,00')
-    expect(classRows[1].text()).toContain('acima da meta')
-    expect(classRows[1].text()).toContain('38,46%')
+    const brazil = classRow(wrapper, 'Ações Brasil')
+    expect(brazil.text()).toContain('61,54%')
+    expect(brazil.text()).toContain('R$ 300,00')
+    const abroad = classRow(wrapper, 'Exterior')
+    expect(abroad.text()).toContain('acima da meta')
+    expect(abroad.text()).toContain('38,46%')
     expect(wrapper.find('[data-testid="plan-total-row"]').text()).toContain('R$ 300,00')
 
     expect(rowsText(wrapper)).toHaveLength(1)
-    expect(rowsText(wrapper)[0]).toContain('VALE3')
-    expect(rowsText(wrapper)[0]).toContain('do restante')
+    const suggested = rowsText(wrapper).find((text) => text.includes('VALE3'))
+    expect(suggested).toContain('VALE3')
+    expect(suggested).toContain('do restante')
 
     const ignoredTab = wrapper
-      .findAll('.tabs li a')
+      .findAll('[role="tab"]')
       .find((link) => link.text().includes('Ignorados'))
     await ignoredTab!.trigger('click')
     const ignored = rowsText(wrapper)
@@ -165,9 +171,7 @@ describe('ContributionPlannerView', () => {
 
     await typeAmount(wrapper, '300,00')
 
-    expect(wrapper.findAll('[data-testid="plan-class-row"]')[1].text()).toContain(
-      'nenhum investimento recebe',
-    )
+    expect(classRow(wrapper, 'Exterior').text()).toContain('nenhum investimento recebe')
   })
 
   it('switches strategy through the route and goes back to Estratégias', async () => {
@@ -200,7 +204,7 @@ describe('ContributionPlannerView', () => {
     vi.mocked(strategiesApi.planContribution).mockRejectedValueOnce(new Error('offline'))
     const wrapper = await mountPlanner('strategy-unknown')
 
-    expect(wrapper.find('.page-desc').text()).toBe('Antiga')
+    expect(wrapper.find('[data-testid="page-description"]').text()).toBe('Antiga')
     await typeAmount(wrapper, '100,00')
     expect(wrapper.find('[data-testid="plan-error"]').text()).toContain(
       'Não foi possível calcular a sugestão.',

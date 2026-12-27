@@ -11,8 +11,8 @@ describe('StrategyRail', () => {
       props: { strategies: [strategy(), defaultStrategy()], selectedId: 'strategy-long' },
     })
 
-    const options = wrapper.findAll('.rail-option')
-    expect(options.map((option) => option.find('.rail-label > .is-block').text())).toEqual([
+    const options = wrapper.findAll('[data-testid="rail-option"]')
+    expect(options.map((option) => option.find('[data-testid="rail-name"]').text())).toEqual([
       'Longo prazo',
       'Sem estratégia',
     ])
@@ -21,8 +21,12 @@ describe('StrategyRail', () => {
       '2 investimentos',
     ])
     expect(wrapper.find('progress').exists()).toBe(false)
-    expect(options[0].classes()).toContain('is-selected')
-    expect(options[1].find('.rail-dot').attributes('style')).toContain('var(--text-muted)')
+    const railOption = (name: string) =>
+      options.find((option) => option.get('[data-testid="rail-name"]').text() === name)!
+    expect(railOption('Longo prazo').classes()).toContain('is-selected')
+    expect(
+      railOption('Sem estratégia').find('[data-testid="rail-dot"]').attributes('style'),
+    ).toContain('var(--text-muted)')
 
     await wrapper.find('[data-testid="strategy-strategy-default"]').trigger('change')
     expect(wrapper.emitted('select')).toEqual([['strategy-default']])
@@ -66,7 +70,9 @@ describe('StrategyRail on a phone', () => {
     expect(selected.text()).toContain('4')
     expect(selected.classes()).toContain('has-text-weight-bold')
     const other = wrapper.get('[data-testid="strategy-option-strategy-default"]')
-    expect(other.find('.rail-dot').attributes('style')).toContain('var(--text-muted)')
+    expect(other.find('[data-testid="rail-dot"]').attributes('style')).toContain(
+      'var(--text-muted)',
+    )
 
     await other.trigger('click')
 

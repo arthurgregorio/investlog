@@ -6,11 +6,11 @@ defineProps<{ label: string; value: string; valueClass?: string; valueTestId?: s
 </script>
 
 <template>
-  <Card class="kpi-card">
+  <Card data-testid="kpi-card" class="kpi-card">
     <CardBody>
-      <div class="kpi-label">{{ label }}</div>
+      <div data-testid="kpi-label" class="kpi-label">{{ label }}</div>
       <div class="kpi-value" :class="valueClass" :data-testid="valueTestId">{{ value }}</div>
-      <div class="kpi-foot">
+      <div data-testid="kpi-foot" class="kpi-foot">
         <slot name="foot" />
       </div>
     </CardBody>

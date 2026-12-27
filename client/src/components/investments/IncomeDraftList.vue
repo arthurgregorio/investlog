@@ -31,7 +31,7 @@ function net(draft: IncomeDraft): string {
     </div>
     <div v-else class="table-wrap">
       <div class="table-scroll">
-        <table class="inv-table income-drafts">
+        <table data-testid="data-table" class="inv-table income-drafts">
           <thead>
             <tr>
               <th>Ativo</th>
@@ -58,7 +58,7 @@ function net(draft: IncomeDraft): string {
                     :color="badgeColor(draft.holding.ticker, 'STOCKS')"
                   />
                   <div class="name-meta">
-                    <div class="t-ticker">
+                    <div data-testid="draft-ticker" class="t-ticker">
                       {{ draft.holding.ticker }}
                       <span v-if="draft.holding.status === 'COMPLETED'" class="type-tag ml-2"
                         >Vendida</span

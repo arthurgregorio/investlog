@@ -36,7 +36,8 @@ describe('SegmentedBase', () => {
   it('marks the selected option through the requested selection attribute', () => {
     const { wrapper } = mountBase({ modelValue: 'second', selectionAttribute: 'aria-selected' })
 
-    const [first, second] = wrapper.findAll('button')
+    const first = wrapper.get('[data-testid="option-first"]')
+    const second = wrapper.get('[data-testid="option-second"]')
     expect(first.attributes('aria-selected')).toBe('false')
     expect(second.attributes('aria-selected')).toBe('true')
     expect(second.attributes('aria-pressed')).toBeUndefined()

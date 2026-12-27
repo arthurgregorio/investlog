@@ -6,5 +6,5 @@ withDefaults(defineProps<{ initials?: string; color?: string }>(), {
 </script>
 
 <template>
-  <div class="avatar" :style="{ background: color }">{{ initials }}</div>
+  <div data-testid="avatar" class="avatar" :style="{ background: color }">{{ initials }}</div>
 </template>
