@@ -77,21 +77,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `lists stock holdings for the wallet`() {
-        val listedWalletId = createWallet("Listed Stocks Wallet")
-        createHolding("PETR4", listedWalletId)
-
-        restTestClient.get()
-            .uri("/private/v1/wallets/$listedWalletId/stock-holdings")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(1)
-            .jsonPath("$.content[0].ticker").isEqualTo("PETR4")
-            .jsonPath("$.content[0].movementCount").isEqualTo(1)
-    }
-
-    @Test
     fun `adds a lot to an existing holding`() {
         val h = createHolding("VALE3")
         restTestClient.post()
@@ -127,10 +112,9 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .expectStatus().isNoContent()
 
         restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
+            .uri("/private/v1/wallets/$walletId/stock-holdings/${h.id}")
             .exchange()
-            .expectBody()
-            .jsonPath("$.content[?(@.ticker == 'ITUB4')]").isEmpty()
+            .expectStatus().isNotFound()
     }
 
     @Test
@@ -154,10 +138,13 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
 
     @Test
     fun `returns 404 for unknown wallet`() {
+        val unknownWalletId = UUID.randomUUID()
+
         restTestClient.get()
-            .uri("/private/v1/wallets/${UUID.randomUUID()}/stock-holdings")
+            .uri("/private/v1/wallets/$unknownWalletId/stock-holdings/${UUID.randomUUID()}")
             .exchange()
             .expectStatus().isNotFound()
+            .expectDetail("Carteira $unknownWalletId não encontrada")
     }
 
     @Test

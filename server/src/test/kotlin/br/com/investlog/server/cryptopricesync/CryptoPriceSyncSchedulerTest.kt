@@ -109,7 +109,7 @@ class CryptoPriceSyncSchedulerTest : BaseIntegrationTest() {
     }
 
     private fun currentPrice(): BigDecimal = restTestClient.get()
-        .uri("/private/v1/wallets/$walletId/crypto-holdings")
+        .uri("/private/v1/holdings?walletId=$walletId")
         .exchange()
         .expectStatus().isOk()
         .returnResult<Map<String, Any?>>()

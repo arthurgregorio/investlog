@@ -75,7 +75,7 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
             .responseBody
 
         assertEquals("intruder@example.com", session?.get("email"))
-        exchange(GET, "/private/v1/wallets/${intruder.stocks.walletId}", cookie = intruderCookie)
+        exchange(GET, "/private/v1/wallets/${intruder.stocks.walletId}/detail", cookie = intruderCookie)
             .expectStatus().isOk()
     }
 
@@ -171,12 +171,7 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
         listing("holdings", { "/holdings" }) { intruder.stocks.holdingId.toString() },
         listing("results", { "/results" }) { intruder.stocks.walletId.toString() },
         listing("reinvestments", { "/reinvestments" }) { intruder.stocks.holdingId.toString() },
-        listing("my wallet moves", { "/wallets/${intruder.stocks.walletId}/moves" }),
-    ) + Kind.entries.map { kind ->
-        listing("my ${kind.path}", { "/wallets/${intruder.of(kind).walletId}/${kind.path}" }) {
-            intruder.of(kind).holdingId.toString()
-        }
-    }
+    )
 
     private fun lists(): List<Listing> = listOf(
         *pagedLists().toTypedArray(),
@@ -203,17 +198,14 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
             strategyRequests()
 
     private fun walletRequests() = listOf(
-        attack("read a wallet") { Request(GET, "/wallets/${owner.stocks.walletId}") },
         attack("rename a wallet") { Request(PATCH, "/wallets/${owner.stocks.walletId}", """{"name":"Taken"}""") },
         attack("delete a wallet") { Request(DELETE, "/wallets/${owner.spare}") },
         attack("read a wallet detail") { Request(GET, "/wallets/${owner.stocks.walletId}/detail") },
         attack("read a wallet ledger") { Request(GET, "/wallets/${owner.stocks.walletId}/ledger") },
-        attack("read a wallet's moves") { Request(GET, "/wallets/${owner.stocks.walletId}/moves") },
     )
 
     private fun holdingRequests(): List<Attack> = Kind.entries.flatMap { kind ->
         val walletRequests = listOf(
-            attack("list the $kind of a wallet") { Request(GET, "/wallets/${owner.of(kind).walletId}/${kind.path}") },
             attack("create ${kind.path} in a wallet") {
                 Request(POST, "/wallets/${owner.of(kind).walletId}/${kind.path}", creation(kind, intruder))
             },

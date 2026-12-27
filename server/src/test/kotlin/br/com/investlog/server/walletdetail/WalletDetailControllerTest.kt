@@ -8,7 +8,7 @@ import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAP
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.shared.security.MutableClock
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
+import br.com.investlog.server.wallet
 import br.com.investlog.server.walletsnapshots.services.WalletSnapshotService
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
@@ -102,12 +102,7 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
 
     @Test
     fun `header figures match what the wallets endpoint reports for the same wallet`() {
-        val wallet = restTestClient.get()
-            .uri("/private/v1/wallets/$walletId")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<WalletResponse>()
-            .responseBody!!
+        val wallet = wallet(walletId)
 
         restTestClient.get()
             .uri("/private/v1/wallets/$walletId/detail")

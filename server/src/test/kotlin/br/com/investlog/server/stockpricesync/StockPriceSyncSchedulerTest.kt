@@ -106,7 +106,7 @@ class StockPriceSyncSchedulerTest : BaseIntegrationTest() {
     }
 
     private fun currentPrice(): Any? = restTestClient.get()
-        .uri("/private/v1/wallets/$walletId/stock-holdings")
+        .uri("/private/v1/holdings?walletId=$walletId")
         .exchange()
         .expectStatus().isOk()
         .returnResult<Map<String, Any?>>()

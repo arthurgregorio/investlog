@@ -209,7 +209,7 @@ class CashGuardControllerTest : BaseIntegrationTest() {
         val detail = refused(HttpMethod.DELETE, "/private/v1/wallets/$originId")
 
         assertEquals(refusalFor("Guarda Financiada", "03/03/2024"), detail)
-        assertEquals(200, status(HttpMethod.GET, "/private/v1/wallets/$originId"))
+        assertEquals(200, status(HttpMethod.GET, "/private/v1/wallets/$originId/detail"))
         assertAmount("0", cashOf(destinationId))
     }
 

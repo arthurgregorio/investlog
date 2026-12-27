@@ -18,8 +18,6 @@ import br.com.investlog.server.strategies.services.StrategyClassService
 import br.com.investlog.server.typelists.services.HoldingTypeService
 import br.com.investlog.server.typelists.services.SegmentService
 import br.com.investlog.server.wallets.services.WalletService
-import org.springframework.data.domain.Pageable
-import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -35,11 +33,6 @@ class CryptoHoldingService(
     private val holdingRepo: CryptoHoldingRepository,
     private val lotRepo: CryptoLotRepository,
 ) {
-
-    fun findAll(walletExternalId: UUID, pageable: Pageable): PagedModel<CryptoHoldingResponse> {
-        val walletId = walletService.resolveId(walletExternalId)
-        return holdingRepo.findAll(walletId, pageable)
-    }
 
     fun findById(walletExternalId: UUID, holdingExternalId: UUID): CryptoHoldingResponse {
         val walletId = walletService.resolveId(walletExternalId)

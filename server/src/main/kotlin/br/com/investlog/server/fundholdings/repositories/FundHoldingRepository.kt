@@ -14,12 +14,9 @@ import br.com.investlog.server.jooq.finances.tables.references.SEGMENTS
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGIES
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_CLASSES
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
-import br.com.investlog.server.shared.utils.pagedModelOf
 import br.com.investlog.server.walletsnapshots.repositories.deleteHoldingSnapshots
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
-import org.springframework.data.domain.Pageable
-import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -31,88 +28,6 @@ class FundHoldingRepository(
     private val dsl: DSLContext,
     private val maturityCalendar: MaturityCalendar,
 ) {
-
-    fun findAll(walletInternalId: Long, pageable: Pageable): PagedModel<FundHoldingResponse> {
-        val wallets = WALLETS.`as`("wallets")
-        val holdingTypes = HOLDING_TYPES.`as`("holding_types")
-        val segments = SEGMENTS.`as`("segments")
-        val fundHoldings = FUND_HOLDINGS.`as`("fund_holdings")
-        val strategyClasses = STRATEGY_CLASSES.`as`("strategy_classes")
-        val strategies = STRATEGIES.`as`("strategies")
-
-        val figures = HoldingFigureFields(WalletKind.FUNDS, fundHoldings.ID)
-
-        val content = dsl.select(
-            fundHoldings.EXTERNAL_ID,
-            wallets.EXTERNAL_ID,
-            holdingTypes.EXTERNAL_ID,
-            holdingTypes.NAME,
-            segments.EXTERNAL_ID,
-            segments.NAME,
-            fundHoldings.NAME,
-            fundHoldings.CURRENT_VALUE,
-            fundHoldings.ADMINISTRATION_FEE_RATE,
-            fundHoldings.PERFORMANCE_FEE_RATE,
-            fundHoldings.MATURITY_DATE,
-            fundHoldings.ISSUER,
-            fundHoldings.LIQUIDITY,
-            fundHoldings.FGC_COVERAGE,
-            fundHoldings.CURRENT_VALUE_UPDATED_ON,
-            fundHoldings.FROZEN,
-            strategies.EXTERNAL_ID,
-            strategies.NAME,
-            strategyClasses.EXTERNAL_ID,
-            strategyClasses.NAME,
-            figures.movementCount,
-            figures.firstPurchaseDate,
-            figures.realizedProfit
-        )
-            .from(fundHoldings)
-            .join(wallets).on(wallets.ID.eq(fundHoldings.WALLET_ID))
-            .join(holdingTypes).on(holdingTypes.ID.eq(fundHoldings.HOLDING_TYPE_ID))
-            .leftJoin(segments).on(segments.ID.eq(fundHoldings.SEGMENT_ID))
-            .join(strategyClasses).on(strategyClasses.ID.eq(fundHoldings.STRATEGY_CLASS_ID))
-            .join(strategies).on(strategies.ID.eq(strategyClasses.STRATEGY_ID))
-            .where(fundHoldings.WALLET_ID.eq(walletInternalId))
-            .orderBy(fundHoldings.CREATED_AT.desc())
-            .limit(pageable.pageSize)
-            .offset(pageable.offset.toInt())
-            .fetch { rec ->
-                FundHoldingResponse(
-                    id = rec.get(fundHoldings.EXTERNAL_ID)!!,
-                    walletId = rec.get(wallets.EXTERNAL_ID)!!,
-                    typeId = rec.get(holdingTypes.EXTERNAL_ID)!!,
-                    typeName = rec.get(holdingTypes.NAME)!!,
-                    segmentId = rec.get(segments.EXTERNAL_ID),
-                    segmentName = rec.get(segments.NAME),
-                    name = rec.get(fundHoldings.NAME)!!,
-                    currentValue = rec.get(fundHoldings.CURRENT_VALUE),
-                    administrationFeeRate = rec.get(fundHoldings.ADMINISTRATION_FEE_RATE),
-                    performanceFeeRate = rec.get(fundHoldings.PERFORMANCE_FEE_RATE),
-                    maturityDate = rec.get(fundHoldings.MATURITY_DATE),
-                    daysToMaturity = maturityCalendar.daysTo(rec.get(fundHoldings.MATURITY_DATE)),
-                    issuer = rec.get(fundHoldings.ISSUER),
-                    liquidity = FundLiquidity.of(rec.get(fundHoldings.LIQUIDITY)),
-                    fgcCoverage = FgcCoverage.of(rec.get(fundHoldings.FGC_COVERAGE)),
-                    valueUpdatedOn = rec.get(fundHoldings.CURRENT_VALUE_UPDATED_ON)!!,
-                    daysSinceValueUpdate = maturityCalendar.daysSince(rec.get(fundHoldings.CURRENT_VALUE_UPDATED_ON)!!),
-                    frozen = rec.get(fundHoldings.FROZEN)!!,
-                    strategyId = rec.get(strategies.EXTERNAL_ID)!!,
-                    strategyName = rec.get(strategies.NAME)!!,
-                    strategyClassId = rec.get(strategyClasses.EXTERNAL_ID)!!,
-                    strategyClassName = rec.get(strategyClasses.NAME)!!,
-                    movementCount = rec.get(figures.movementCount)!!,
-                    firstPurchaseDate = rec.get(figures.firstPurchaseDate),
-                    realizedProfit = rec.get(figures.realizedProfit),
-                )
-            }
-
-        val total = dsl.fetchCount(
-            dsl.selectFrom(FUND_HOLDINGS).where(FUND_HOLDINGS.WALLET_ID.eq(walletInternalId))
-        )
-
-        return pagedModelOf(content, pageable, total.toLong())
-    }
 
     fun create(
         walletInternalId: Long,
