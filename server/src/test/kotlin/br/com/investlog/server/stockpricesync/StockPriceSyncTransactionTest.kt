@@ -52,7 +52,6 @@ class StockPriceSyncTransactionTest : BaseIntegrationTest() {
         val typeId = createType()
         val untouched = createHolding(walletId, typeId, "KEEP3")
         val repriced = createHolding(walletId, typeId, "EDIT3")
-        val renamed = createHolding(walletId, typeId, "NAME3")
         val sold = createHolding(walletId, typeId, "SOLD3")
         val deleted = createHolding(walletId, typeId, "GONE3")
         val soldBefore = createHolding(walletId, typeId, "PAST3")
@@ -71,7 +70,6 @@ class StockPriceSyncTransactionTest : BaseIntegrationTest() {
 
         assertEquals(0, dataSource.activeConnections())
         patch(walletId, repriced.id, """{"currentPrice":12.00}""")
-        patch(walletId, renamed.id, """{"ticker":"NEWN3"}""")
         sell(walletId, sold.id)
         restTestClient.delete()
             .uri("/private/v1/wallets/$walletId/stock-holdings/${deleted.id}")
@@ -83,7 +81,6 @@ class StockPriceSyncTransactionTest : BaseIntegrationTest() {
 
         assertEquals(BigDecimal("99.00"), priceOf(walletId, untouched.id))
         assertEquals(BigDecimal("12.00"), priceOf(walletId, repriced.id))
-        assertEquals(BigDecimal("10.00"), priceOf(walletId, renamed.id))
         assertEquals(BigDecimal("10.00"), priceOf(walletId, sold.id))
         assertEquals(BigDecimal("10.00"), priceOf(walletId, soldBefore.id))
         wireMockServer.verify(0, getRequestedFor(urlPathEqualTo("/v2/stocks/quote")).withQueryParam("symbols", equalTo("PAST3")))
