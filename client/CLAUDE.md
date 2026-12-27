@@ -70,7 +70,7 @@ Coverage is measured with `npm run test:coverage` (v8 provider, report in `clien
 **enforced**: `coverage.thresholds` in `vite.config.ts` sets a floor for statements, lines,
 functions and branches, and CI's client `Test` step runs `npm run test:coverage`, so a PR that
 drops any of the four below its floor fails the build. The floor today is **98% statements, 99%
-lines, 97% functions and 97% branches** (the suite reaches 98.44 / 99.14 / 97.37 / 97.53), and every
+lines, 98% functions and 97% branches** (the suite reaches 98.72 / 99.28 / 98.13 / 97.38), and every
 file under `src/views/` is above 80% statements.
 
 **The ratchet:** a PR may raise these numbers but never lower them. A PR that adds tests sets each
