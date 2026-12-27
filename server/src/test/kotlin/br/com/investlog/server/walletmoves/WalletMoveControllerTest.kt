@@ -755,6 +755,43 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
         assertEquals(3, positions(destination, name).size)
     }
 
+    @Test
+    @Order(26)
+    fun `a fund merges into a same-named fund only when both share the issuer or have none`() {
+        val name = "CDB Emissor"
+        val destination = createWallet("Destino Emissor", "funds")
+        setIssuer(destination, createFundHolding(destination, name, "1000", "1000"), "Banco Aurora")
+
+        fun moveFund(contribution: String, issuer: String?) {
+            val origin = createWallet("Origem Emissor $contribution", "funds")
+            val holdingId = createFundHolding(origin, name, contribution, contribution)
+            setIssuer(origin, holdingId, issuer)
+            move(origin, """{"destinationWalletId":"$destination","items":[{"holdingId":"$holdingId"}]}""")
+                .expectStatus().isCreated()
+        }
+
+        moveFund("200", "Banco Serrano")
+        moveFund("30", null)
+        moveFund("500", "Banco Aurora")
+        moveFund("7", null)
+
+        val overview = HOLDINGS_OVERVIEW.`as`("overview")
+        val costByIssuer = dsl.select(overview.ISSUER, overview.COST_BASIS)
+            .from(overview)
+            .where(overview.WALLET_EXTERNAL_ID.eq(destination))
+            .and(overview.STATUS.eq(HoldingStatus.ACTIVE))
+            .fetch()
+            .associate { record -> record.get(overview.ISSUER) to record.get(overview.COST_BASIS)!!.setScale(2).toPlainString() }
+
+        assertEquals(mapOf("Banco Aurora" to "1500.00", "Banco Serrano" to "200.00", null to "37.00"), costByIssuer)
+        assertEquals(3, positions(destination, name).size)
+    }
+
+    private fun setIssuer(walletId: UUID, holdingId: UUID, issuer: String?) {
+        restTestClient.updateDetails(walletId, "fund", holdingId, "issuer" to issuer)
+            .expectStatus().isOk()
+    }
+
     private fun activeCostByMaturity(walletId: UUID, name: String): Map<String?, String> {
         val overview = HOLDINGS_OVERVIEW.`as`("overview")
 

@@ -16,6 +16,7 @@ data class MovableHolding(
     val typeId: Long?,
     val segmentId: Long?,
     val maturityDate: LocalDate?,
+    val issuer: String?,
     val currentPrice: BigDecimal?,
     val currentValue: BigDecimal?,
     val quantity: BigDecimal?,

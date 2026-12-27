@@ -35,6 +35,7 @@ class InvestmentReportServiceTest {
         currentValue: String? = "120",
         frozen: Boolean = false,
         maturityDate: LocalDate? = null,
+        issuer: String? = null,
     ) = HoldingRowResponse(
         id = UUID.randomUUID(),
         kind = kind.text,
@@ -54,6 +55,7 @@ class InvestmentReportServiceTest {
         gainPct = null,
         maturityDate = maturityDate,
         daysToMaturity = null,
+        issuer = issuer,
     )
 
     private fun consolidate(
@@ -142,6 +144,23 @@ class InvestmentReportServiceTest {
         val positions = report.sections.single().typeGroups.single().positions
 
         assertEquals(listOf("2027-05-18", "2029-05-18", null), positions.map { position -> position.maturityDate?.toString() })
+        assertEquals(listOf("700", "20", "6"), positions.map { position -> position.costBasis.stripTrailingZeros().toPlainString() })
+    }
+
+    @Test
+    fun `merges same-named funds only when their issuer matches and lists the ones without one last`() {
+        fun fund(issuer: String?, costBasis: String) = row(
+            kind = WalletKind.FUNDS, ticker = null, name = "CDB 118% CDI", typeLabel = "CDB", quantity = null, currentPrice = null,
+            costBasis = costBasis, issuer = issuer,
+        )
+
+        val report = consolidate(
+            listOf(fund(null, "1"), fund("Banco Serrano", "20"), fund("Banco Aurora", "300"), fund("Banco Aurora", "400"), fund(null, "5"))
+        )
+
+        val positions = report.sections.single().typeGroups.single().positions
+
+        assertEquals(listOf("Banco Aurora", "Banco Serrano", null), positions.map { position -> position.issuer })
         assertEquals(listOf("700", "20", "6"), positions.map { position -> position.costBasis.stripTrailingZeros().toPlainString() })
     }
 
