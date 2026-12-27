@@ -1,23 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-
-import OverviewView from '@/views/OverviewView.vue'
-import ResultsDashboardView from '@/views/ResultsDashboardView.vue'
-import IncomeEntryView from '@/views/IncomeEntryView.vue'
-import WalletsView from '@/views/WalletsView.vue'
-import WalletDetailView from '@/views/WalletDetailView.vue'
-import CashReconciliationView from '@/views/CashReconciliationView.vue'
-import InvestmentsView from '@/views/InvestmentsView.vue'
-import StrategiesView from '@/views/StrategiesView.vue'
-import ContributionPlannerView from '@/views/ContributionPlannerView.vue'
-import NotificationsView from '@/views/NotificationsView.vue'
-import PriceCurrenciesView from '@/views/PriceCurrenciesView.vue'
-import TypesView from '@/views/TypesView.vue'
-import UsersView from '@/views/UsersView.vue'
-import EmailSettingsView from '@/views/EmailSettingsView.vue'
-import LoginView from '@/views/LoginView.vue'
-import ForgotPasswordView from '@/views/ForgotPasswordView.vue'
-import RecoverPasswordView from '@/views/RecoverPasswordView.vue'
-import PendingApprovalView from '@/views/PendingApprovalView.vue'
 import { useAuthStore } from '@/stores/auth'
 import { isPublicRoute } from '@/router/publicRoutes'
 import { consumePostLoginRedirect, rememberPostLoginRedirect } from '@/router/postLoginRedirect'
@@ -26,38 +7,86 @@ export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', redirect: { name: 'overview' } },
-    { path: '/login', name: 'login', component: LoginView },
-    { path: '/forgot-password', name: 'forgot-password', component: ForgotPasswordView },
-    { path: '/recover-password', name: 'recover-password', component: RecoverPasswordView },
-    { path: '/pending-approval', name: 'pending-approval', component: PendingApprovalView },
-    { path: '/overview', name: 'overview', component: OverviewView },
-    { path: '/overview/resultados', name: 'overview-results', component: ResultsDashboardView },
-    { path: '/overview/resultados/proventos', name: 'income-entry', component: IncomeEntryView },
-    { path: '/wallets', name: 'wallets', component: WalletsView },
+    { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
+    {
+      path: '/forgot-password',
+      name: 'forgot-password',
+      component: () => import('@/views/ForgotPasswordView.vue'),
+    },
+    {
+      path: '/recover-password',
+      name: 'recover-password',
+      component: () => import('@/views/RecoverPasswordView.vue'),
+    },
+    {
+      path: '/pending-approval',
+      name: 'pending-approval',
+      component: () => import('@/views/PendingApprovalView.vue'),
+    },
+    { path: '/overview', name: 'overview', component: () => import('@/views/OverviewView.vue') },
+    {
+      path: '/overview/resultados',
+      name: 'overview-results',
+      component: () => import('@/views/ResultsDashboardView.vue'),
+    },
+    {
+      path: '/overview/resultados/proventos',
+      name: 'income-entry',
+      component: () => import('@/views/IncomeEntryView.vue'),
+    },
+    { path: '/wallets', name: 'wallets', component: () => import('@/views/WalletsView.vue') },
     {
       path: '/wallets/conciliar',
       name: 'cash-reconciliation',
-      component: CashReconciliationView,
+      component: () => import('@/views/CashReconciliationView.vue'),
     },
-    { path: '/wallets/:id', name: 'wallet-detail', component: WalletDetailView },
-    { path: '/investments', name: 'investments', component: InvestmentsView },
-    { path: '/strategies', name: 'strategies', component: StrategiesView },
+    {
+      path: '/wallets/:id',
+      name: 'wallet-detail',
+      component: () => import('@/views/WalletDetailView.vue'),
+    },
+    {
+      path: '/investments',
+      name: 'investments',
+      component: () => import('@/views/InvestmentsView.vue'),
+    },
+    {
+      path: '/strategies',
+      name: 'strategies',
+      component: () => import('@/views/StrategiesView.vue'),
+    },
     {
       path: '/strategies/:id/plan',
       name: 'strategy-plan',
-      component: ContributionPlannerView,
+      component: () => import('@/views/ContributionPlannerView.vue'),
       props: true,
     },
-    { path: '/notifications', name: 'notifications', component: NotificationsView },
+    {
+      path: '/notifications',
+      name: 'notifications',
+      component: () => import('@/views/NotificationsView.vue'),
+    },
     { path: '/settings', redirect: { name: 'settings-price-currencies' } },
     {
       path: '/settings/price-currencies',
       name: 'settings-price-currencies',
-      component: PriceCurrenciesView,
+      component: () => import('@/views/PriceCurrenciesView.vue'),
     },
-    { path: '/settings/types', name: 'settings-types', component: TypesView },
-    { path: '/settings/users', name: 'settings-users', component: UsersView },
-    { path: '/settings/email', name: 'settings-email', component: EmailSettingsView },
+    {
+      path: '/settings/types',
+      name: 'settings-types',
+      component: () => import('@/views/TypesView.vue'),
+    },
+    {
+      path: '/settings/users',
+      name: 'settings-users',
+      component: () => import('@/views/UsersView.vue'),
+    },
+    {
+      path: '/settings/email',
+      name: 'settings-email',
+      component: () => import('@/views/EmailSettingsView.vue'),
+    },
   ],
   scrollBehavior() {
     return { top: 0 }

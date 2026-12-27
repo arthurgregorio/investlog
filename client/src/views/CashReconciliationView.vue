@@ -17,25 +17,40 @@ const router = useRouter()
 const walletsStore = useWalletsStore()
 const ratesStore = useRatesStore()
 
+const registered = ref<string[]>([])
+const interruptedWallets = new Set<string>()
+const walletsAwaitingReload = ref(new Set<string>())
+
 const {
   data: reconciliations,
   loading,
   error,
   refresh: loadReconciliations,
 } = useLazyResource<CashReconciliation[]>(
-  () => cashApi.findReconciliation(),
+  () => cashApi.findReconciliation().then(keepingInterrupted),
   () => [],
 )
 const initialCount = ref(0)
-const registered = ref<string[]>([])
 const ready = ref(false)
 
 const reconciledCount = computed(() => initialCount.value - reconciliations.value.length)
 
 const loadFailure = computed(() => error.value ?? walletsStore.error ?? ratesStore.error)
 
+function keepingInterrupted(latest: CashReconciliation[]): CashReconciliation[] {
+  const emptied = reconciliations.value
+    .filter(
+      (current) =>
+        interruptedWallets.has(current.walletId) &&
+        latest.every((reconciliation) => reconciliation.walletId !== current.walletId),
+    )
+    .map((current) => ({ ...current, cash: 0, sources: [], suggestion: null }))
+  return [...latest, ...emptied]
+}
+
 async function loadScreen() {
   await Promise.all([loadReconciliations(), walletsStore.load(), ratesStore.load()])
+  if (!error.value) walletsAwaitingReload.value.clear()
   initialCount.value ||= reconciliations.value.length
   ready.value ||= !loadFailure.value
 }
@@ -45,11 +60,34 @@ reloadWhenPortfolioChanges(loadScreen)
 onMounted(loadScreen)
 
 function onRegistered(walletId: string, descriptions: string[]) {
+  interruptedWallets.delete(walletId)
   reconciliations.value = reconciliations.value.filter(
     (reconciliation) => reconciliation.walletId !== walletId,
   )
   registered.value.push(...descriptions)
   invalidatePortfolio()
+}
+
+function deductRegistered(walletId: string, registeredAmount: number) {
+  if (registeredAmount === 0) return
+  reconciliations.value = reconciliations.value.map((current) => {
+    if (current.walletId !== walletId) return current
+    const cash = Number((current.cash - registeredAmount).toFixed(2))
+    return { ...current, cash, suggestion: null }
+  })
+}
+
+function onInterrupted(
+  walletId: string,
+  descriptions: string[],
+  registeredAmount: number,
+  unconfirmed: boolean,
+) {
+  interruptedWallets.add(walletId)
+  registered.value.push(...descriptions)
+  deductRegistered(walletId, registeredAmount)
+  if (unconfirmed) walletsAwaitingReload.value.add(walletId)
+  if (unconfirmed || registeredAmount > 0) invalidatePortfolio()
 }
 </script>
 
@@ -93,7 +131,12 @@ function onRegistered(walletId: string, descriptions: string[]) {
         v-for="reconciliation in reconciliations"
         :key="reconciliation.walletId"
         :reconciliation="reconciliation"
+        :awaiting-reload="walletsAwaitingReload.has(reconciliation.walletId)"
         @registered="onRegistered(reconciliation.walletId, $event)"
+        @interrupted="
+          (descriptions, registeredAmount, unconfirmed) =>
+            onInterrupted(reconciliation.walletId, descriptions, registeredAmount, unconfirmed)
+        "
       />
 
       <b-message

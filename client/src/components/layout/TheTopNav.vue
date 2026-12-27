@@ -5,12 +5,13 @@ import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useOverviewStore } from '@/stores/overview'
 import { fmt } from '@/composables/useFormat'
 import { useAuthStore } from '@/stores/auth'
+import type { MdiIconName } from '@/components/ui/mdiIcons'
 
 interface NavItem {
   name?: string
   activeFor?: string[]
   label: string
-  icon: string
+  icon: MdiIconName
   children?: NavItem[]
 }
 

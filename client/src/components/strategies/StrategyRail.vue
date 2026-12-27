@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { fmt } from '@/composables/useFormat'
+import StrategyGoalLine from '@/components/strategies/StrategyGoalLine.vue'
 import { useIsPhone } from '@/composables/useIsPhone'
-import { goalBarClass, goalBarValue, goalTypeLabel } from '@/utils/goalList'
 import { holdingCountLabel } from '@/utils/allocationLabels'
 import { strategyColor } from '@/utils/strategyColor'
 import type { GoalListEntry, Strategy } from '@/types'
@@ -30,37 +29,43 @@ const selectedOption = computed(() =>
 </script>
 
 <template>
-  <b-dropdown v-if="isPhone" aria-role="list" expanded class="phone-dropdown">
-    <template #trigger>
-      <b-button
-        expanded
-        class="strategy-select touch-target"
-        icon-right="menu-down"
-        :aria-label="`Estratégia: ${selectedOption?.strategy.name ?? ''}`"
-        data-testid="strategy-select"
-      >
-        <span v-if="selectedOption" class="is-flex is-align-items-center is-gap-1">
-          <span class="rail-dot" :style="{ background: selectedOption.color }" />
-          <span class="strategy-select-name">{{ selectedOption.strategy.name }}</span>
-        </span>
-      </b-button>
-    </template>
+  <div v-if="isPhone">
+    <b-dropdown aria-role="list" expanded class="phone-dropdown">
+      <template #trigger>
+        <b-button
+          expanded
+          class="strategy-select touch-target"
+          icon-right="menu-down"
+          :aria-label="`Estratégia: ${selectedOption?.strategy.name ?? ''}`"
+          data-testid="strategy-select"
+        >
+          <span v-if="selectedOption" class="is-flex is-align-items-center is-gap-1">
+            <span class="rail-dot" :style="{ background: selectedOption.color }" />
+            <span class="strategy-select-name">{{ selectedOption.strategy.name }}</span>
+          </span>
+        </b-button>
+      </template>
 
-    <b-dropdown-item
-      v-for="{ strategy, color } in options"
-      :key="strategy.id"
-      aria-role="listitem"
-      :class="{ 'has-text-weight-bold has-text-primary': strategy.id === selectedId }"
-      :data-testid="`strategy-option-${strategy.id}`"
-      @click="emit('select', strategy.id)"
-    >
-      <span class="is-flex is-align-items-center is-gap-1">
-        <span class="rail-dot" :style="{ background: color }" />
-        {{ strategy.name }}
-        <span class="is-size-7 has-text-muted">{{ strategy.holdingCount }}</span>
-      </span>
-    </b-dropdown-item>
-  </b-dropdown>
+      <b-dropdown-item
+        v-for="{ strategy, color, goal } in options"
+        :key="strategy.id"
+        aria-role="listitem"
+        :class="{ 'has-text-weight-bold has-text-primary': strategy.id === selectedId }"
+        :data-testid="`strategy-option-${strategy.id}`"
+        @click="emit('select', strategy.id)"
+      >
+        <span class="is-flex is-align-items-center is-gap-1">
+          <span class="rail-dot" :style="{ background: color }" />
+          {{ strategy.name }}
+          <span class="is-size-7 has-text-muted">{{ strategy.holdingCount }}</span>
+        </span>
+        <StrategyGoalLine v-if="goal" :goal="goal" />
+      </b-dropdown-item>
+    </b-dropdown>
+    <div v-if="selectedOption?.goal" class="px-1" data-testid="selected-goal">
+      <StrategyGoalLine :goal="selectedOption.goal" />
+    </div>
+  </div>
 
   <aside v-else class="card filter-rail mb-0">
     <div class="is-flex is-justify-content-space-between is-align-items-center px-4 py-3">
@@ -90,21 +95,7 @@ const selectedOption = computed(() =>
           <span class="is-block is-size-7 has-text-muted" data-testid="rail-holdings">{{
             holdingCountLabel(strategy.holdingCount)
           }}</span>
-          <template v-if="goal">
-            <span
-              class="is-flex is-justify-content-space-between is-gap-2 is-size-7 mt-2 mb-1"
-              data-testid="rail-goal"
-            >
-              <span>{{ goalTypeLabel(goal.type) }}</span>
-              <span class="has-text-weight-semibold">{{ fmt.qty(goal.percentage) }}%</span>
-            </span>
-            <progress
-              class="progress rail-progress mb-1"
-              :class="goalBarClass(goal.status)"
-              max="100"
-              :value="goalBarValue(goal.percentage)"
-            />
-          </template>
+          <StrategyGoalLine v-if="goal" :goal="goal" />
         </span>
       </label>
     </fieldset>

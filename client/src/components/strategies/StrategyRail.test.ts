@@ -73,6 +73,25 @@ describe('StrategyRail on a phone', () => {
     expect(wrapper.emitted('select')).toEqual([['strategy-default']])
   })
 
+  it('keeps the goal under the button and on its option', () => {
+    setPhoneViewport(true)
+    const wrapper = mount(StrategyRail, {
+      props: {
+        strategies: [strategy(), defaultStrategy()],
+        selectedId: 'strategy-long',
+        goals: [goalListEntry({ status: 'BEHIND', percentage: 40 })],
+      },
+    })
+
+    const selected = wrapper.get('[data-testid="selected-goal"]')
+    expect(selected.text()).toBe('Patrimônio40%')
+    expect(selected.get('progress').classes()).toContain('is-warning')
+    const option = wrapper.get('[data-testid="strategy-option-strategy-long"]')
+    expect(option.get('[data-testid="rail-goal"]').text()).toBe('Patrimônio40%')
+    const other = wrapper.get('[data-testid="strategy-option-strategy-default"]')
+    expect(other.find('[data-testid="rail-goal"]').exists()).toBe(false)
+  })
+
   it('has an empty button until a strategy is selected', () => {
     setPhoneViewport(true)
     const wrapper = mount(StrategyRail, { props: { strategies: [], selectedId: null } })

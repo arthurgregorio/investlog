@@ -11,10 +11,11 @@ import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { useWalletLedgerStore } from '@/stores/walletLedger'
 import type { WalletLedgerEntry, WalletLedgerEventType } from '@/types'
 import LoadError from '@/components/ui/LoadError.vue'
+import type { MdiIconName } from '@/components/ui/mdiIcons'
 
 interface EventTypeMeta {
   label: string
-  icon: string
+  icon: MdiIconName
   tone: 'is-in' | 'is-out'
 }
 
