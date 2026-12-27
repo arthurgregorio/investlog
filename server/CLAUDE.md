@@ -126,6 +126,7 @@ Each package's detail lives in the `CLAUDE.md` named in its row, under `src/main
 | `notifications` | Notification preferences, the periodic and month-end reports, the frozen-holding alert and the fund maturity reminder → `notifications/CLAUDE.md` |
 | `stockpricesync`, `cryptopricesync`, `usdpricesync` | Scheduled price refresh → the `CLAUDE.md` in each |
 | `ipcasync` | The daily IPCA series sync, `finances.ipca_index` → `ipcasync/CLAUDE.md` |
+| `strategygoals` | Each strategy's nightly value and return index → `strategygoals/CLAUDE.md` |
 | `typelists`, `currencyrates`, `configurations` | Reference data and runtime feature toggles → the `CLAUDE.md` in each |
 
 ## Rules every feature follows
