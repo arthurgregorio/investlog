@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, useId } from 'vue'
 import { useToast } from 'buefy'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { useStrategiesStore } from '@/stores/strategies'
@@ -12,6 +12,8 @@ import {
   type PercentageDraft,
 } from '@/utils/strategyTargets'
 import type { Strategy } from '@/types'
+
+const fieldId = useId()
 
 interface ClassDraft {
   key: string
@@ -127,8 +129,17 @@ async function save() {
       class="card-body is-flex is-flex-wrap-wrap is-align-items-flex-end is-justify-content-space-between is-gap-3"
     >
       <div class="is-flex is-flex-wrap-wrap is-align-items-flex-end is-gap-3">
-        <b-field label="Nome da estratégia" class="mb-0">
-          <b-input v-model="name" data-testid="strategy-name" />
+        <b-field
+          :label-for="`${fieldId}-nome-da-estrategia`"
+          label="Nome da estratégia"
+          class="mb-0"
+        >
+          <b-input
+            :id="`${fieldId}-nome-da-estrategia`"
+            v-model="name"
+            :compat-fallthrough="false"
+            data-testid="strategy-name"
+          />
         </b-field>
         <b-button
           type="is-danger"
@@ -223,7 +234,7 @@ async function save() {
                 {{ strategyClass.id ? (savedClasses.get(strategyClass.id)?.holdingCount ?? 0) : 0 }}
               </td>
               <td>
-                <span class="is-size-7 has-text-grey">{{
+                <span class="is-size-7 has-text-muted">{{
                   strategyClass.id && savedClasses.get(strategyClass.id)
                     ? classTargetSummary(savedClasses.get(strategyClass.id)!)
                     : 'Salve para adicionar investimentos'

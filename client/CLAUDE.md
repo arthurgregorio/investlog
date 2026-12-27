@@ -91,7 +91,7 @@ and composable locals. Examples:
 
 ## Styling
 
-**Prefer Bulma classes and helpers; add custom CSS to `styles.css` only for what Bulma cannot express, and keep it minimal.** Reach for the Bulma 1.x helpers first: flex and alignment (`is-flex`, `is-justify-content-center`, `is-align-items-center`), colour (`has-text-info`, `has-text-grey`, `has-background-info-light`, and `has-text-info-on-scheme` for text that must stay readable on the page background in both themes), typography, size and spacing, plus the Buefy props that map onto them (`b-icon`'s `type="is-info"` and `size`). Colour custom rules with Bulma's CSS variables (`--bulma-info-on-scheme`, `--bulma-border`) rather than new hard-coded hex values, so they follow the theme without a dark-mode override.
+**Prefer Bulma classes and helpers; add custom CSS to `styles.css` only for what Bulma cannot express, and keep it minimal.** Reach for the Bulma 1.x helpers first: flex and alignment (`is-flex`, `is-justify-content-center`, `is-align-items-center`), colour (`has-text-info`, `has-text-muted` (the app's own muted text, never `has-text-grey`, which does not follow the theme), `has-background-info-light`, and `has-text-info-on-scheme` for text that must stay readable on the page background in both themes), typography, size and spacing, plus the Buefy props that map onto them (`b-icon`'s `type="is-info"` and `size`). Colour custom rules with Bulma's CSS variables (`--bulma-info-on-scheme`, `--bulma-border`) rather than new hard-coded hex values, so they follow the theme without a dark-mode override.
 
 **No inline `style` for static values.** A `style="…"` attribute or a `:style` binding whose value never changes belongs in a class: a Bulma helper first (`is-flex`, `is-gap-1`, `m-0`, `is-relative`, `has-text-weight-bold`), otherwise a modifier class in `styles.css` (`.modal-card.is-wide`). Modal forms lay out with Bulma's Smart Grid: `fixed-grid has-2-cols` around a `grid is-gap-2`, with `cell is-col-span-2` on full-width fields and `cell is-col-span-2-mobile` on half-width ones so they stack on phones. The fixed grid's own `-mobile` column counts are container queries, so they would always fire inside a modal. A `:style` binding is only for values computed at runtime: accent colours from data and chart dimensions from props.
 
@@ -187,6 +187,8 @@ UX for a legitimate user; it does nothing against a client that calls the API di
 about client-side gating as if it were access control.
 
 ## Buefy/Bulma gotchas
+
+- **Every `b-field` label is paired with its input**: `:label-for` on the field and the same id on the control, built from one `const fieldId = useId()` per component. Buefy puts `id` on the wrapper of `b-input` and `b-select`, so those also need `:compat-fallthrough="false"`; `NumberInput` handles that itself and `DateInput` takes `input-id`. A radio or checkbox group has no single input, so it takes `role` and `aria-label` instead. An icon-only button and a checkbox without visible text need a name (`aria-label`, or an `is-sr-only` span inside the checkbox).
 
 - **Never write a global `.button { }` rule in `styles.css`.** Bulma 1.x button types
   (`is-success`, `is-danger`, etc.) set `--bulma-button-h/s/l` HSL variables that modifiers like

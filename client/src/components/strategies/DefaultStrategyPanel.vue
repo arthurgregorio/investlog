@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, watch, useId } from 'vue'
 import ClassHoldingIdentity from '@/components/strategies/ClassHoldingIdentity.vue'
 import { strategiesApi } from '@/api/strategies'
 import { useLazyResource } from '@/composables/useLazyResource'
 import { holdingCountLabel } from '@/utils/allocationLabels'
 import type { ClassHolding, Strategy } from '@/types'
 import LoadError from '@/components/ui/LoadError.vue'
+
+const fieldId = useId()
 
 const props = defineProps<{ strategy: Strategy }>()
 const emit = defineEmits<{ distribute: [classId: string] }>()
@@ -36,8 +38,13 @@ watch(
 <template>
   <div>
     <div class="card-body is-flex is-flex-wrap-wrap is-align-items-flex-end is-gap-3">
-      <b-field label="Nome da estratégia" class="mb-0">
-        <b-input :model-value="strategy.name" disabled />
+      <b-field :label-for="`${fieldId}-nome-da-estrategia`" label="Nome da estratégia" class="mb-0">
+        <b-input
+          :id="`${fieldId}-nome-da-estrategia`"
+          :compat-fallthrough="false"
+          :model-value="strategy.name"
+          disabled
+        />
       </b-field>
     </div>
     <div
@@ -68,7 +75,7 @@ watch(
       <LoadError v-if="error" @retry="refresh" />
       <p
         v-else-if="!loading && holdings.length === 0"
-        class="card-body has-text-grey"
+        class="card-body has-text-muted"
         data-testid="undefined-empty"
       >
         Todos os investimentos já estão em uma estratégia.

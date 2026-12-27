@@ -185,7 +185,7 @@ onBeforeRouteLeave(() => {
           </b-message>
         </div>
 
-        <Card class="mb-0 is-relative">
+        <Card class="is-relative">
           <b-loading :is-full-page="false" :model-value="loading" />
           <LoadError v-if="loadFailure" @retry="loadHoldings" />
           <CardBody v-if="!loadFailure || holdings.length > 0">
