@@ -38,7 +38,7 @@ function openInvestments() {
 
     <PageHeader title="Renda fixa" description="Quem deve o seu dinheiro e quando ele volta" />
 
-    <LoadError v-if="fixedIncomeStore.error && !summary" @retry="fixedIncomeStore.revalidate()" />
+    <LoadError v-if="fixedIncomeStore.error" @retry="fixedIncomeStore.revalidate()" />
 
     <template v-else-if="summary">
       <FixedIncomeKpis v-if="hasIssuers || hasMaturities" :summary="summary" />

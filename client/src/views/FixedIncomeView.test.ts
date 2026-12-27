@@ -269,6 +269,16 @@ describe('FixedIncomeView', () => {
     expect(fixedIncomeApi.find).toHaveBeenCalledTimes(2)
   })
 
+  it('says so when a reload fails over a summary already on screen', async () => {
+    const wrapper = await mountView()
+    vi.mocked(fixedIncomeApi.find).mockRejectedValue(new Error('offline'))
+
+    invalidateConvertedAmounts()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+  })
+
   it('offers to try again when the load fails', async () => {
     vi.mocked(fixedIncomeApi.find).mockRejectedValue(new Error('offline'))
     await router.push('/')
