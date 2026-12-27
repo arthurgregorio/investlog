@@ -33,7 +33,7 @@ class WalletController(
 
     @PostMapping
     fun create(@Valid @RequestBody request: WalletCreateRequest): ResponseEntity<WalletResponse> =
-        ResponseEntity.status(HttpStatus.CREATED).body(walletService.create(request.name, request.kind, request.currency))
+        ResponseEntity.status(HttpStatus.CREATED).body(walletService.create(request.name, request.kind, request.currency.text))
 
     @GetMapping("/{id}")
     fun findById(@PathVariable id: UUID): ResponseEntity<WalletResponse> =

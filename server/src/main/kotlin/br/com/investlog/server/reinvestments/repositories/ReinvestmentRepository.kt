@@ -54,6 +54,7 @@ class ReinvestmentRepository(private val dsl: DSLContext) {
             overview.CURRENT_PRICE,
             overview.CURRENT_VALUE,
             overview.FROZEN,
+            wallets.ID,
             wallets.CURRENCY,
         )
             .from(overview)
@@ -72,6 +73,7 @@ class ReinvestmentRepository(private val dsl: DSLContext) {
                         currentValue = record.get(overview.CURRENT_VALUE),
                     ),
                     name = record.get(overview.NAME)!!,
+                    walletId = record.get(wallets.ID)!!,
                     walletCurrency = record.get(wallets.CURRENCY)!!,
                     currentPrice = record.get(overview.CURRENT_PRICE),
                     frozen = record.get(overview.FROZEN)!!,

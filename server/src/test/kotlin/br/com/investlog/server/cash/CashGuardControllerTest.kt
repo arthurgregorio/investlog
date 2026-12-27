@@ -1,0 +1,452 @@
+package br.com.investlog.server.cash
+
+import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
+import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.jooq.finances.tables.references.CASH_WITHDRAWALS
+import br.com.investlog.server.jooq.finances.tables.references.WALLETS
+import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
+import br.com.investlog.server.typelists.rest.payloads.TypeResponse
+import br.com.investlog.server.wallets.rest.payloads.WalletResponse
+import org.jooq.DSLContext
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.TestInstance
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.client.RestTestClient
+import org.springframework.test.web.servlet.client.returnResult
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class CashGuardControllerTest : BaseIntegrationTest() {
+
+    @Autowired
+    lateinit var restTestClient: RestTestClient
+
+    @Autowired
+    lateinit var dsl: DSLContext
+
+    lateinit var stockTypeId: UUID
+    lateinit var cryptoTypeId: UUID
+    lateinit var fundTypeId: UUID
+
+    @BeforeAll
+    fun setup() {
+        stockTypeId = createHoldingType("Guarda Ação", "STOCKS")
+        cryptoTypeId = createHoldingType("Guarda Cripto", "CRYPTO")
+        fundTypeId = createHoldingType("Guarda Fundo", "FUNDS")
+    }
+
+    @Test
+    fun `a stock purchase dated before cash was sent on is refused`() {
+        val walletId = createWallet("Guarda Compra")
+        val holdingId = createStockHolding(walletId, "PETR4", "2024-01-10", "10", "8")
+        spendSaleMoney(walletId, "stock-holdings", holdingId)
+
+        val detail = refused(
+            HttpMethod.POST,
+            "/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots",
+            """{"lotDate":"2024-03-01","quantity":5,"price":10}""",
+        )
+
+        assertEquals(refusalFor("Guarda Compra", "02/03/2024"), detail)
+        refused(
+            HttpMethod.POST,
+            "/private/v1/wallets/$walletId/stock-holdings",
+            stockBody("VALE3", "2024-03-01", "5", "10"),
+        )
+        assertEquals(1, holdingCount(walletId))
+        assertEquals(1, ledger(walletId).count { row -> row["type"] == "PURCHASE" })
+        assertAmount("0", cashOf(walletId))
+    }
+
+    @Test
+    fun `raising a purchase or moving it before cash was sent on is refused`() {
+        val walletId = createWallet("Guarda Edição")
+        val holdingId = createStockHolding(walletId, "ITUB4", "2024-01-10", "10", "8")
+        spendSaleMoney(walletId, "stock-holdings", holdingId)
+        val lotId = addLot(walletId, "stock-holdings", holdingId, "2024-04-01", "5", "10")
+
+        refused(
+            HttpMethod.PATCH,
+            "/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots/$lotId",
+            """{"lotDate":"2024-03-01"}""",
+        )
+
+        assertEquals("2024-04-01", ledger(walletId).single { row -> row["id"] == lotId.toString() }["date"])
+    }
+
+    @Test
+    fun `raising the amount of a purchase that cash already sent on paid for is refused`() {
+        val walletId = createWallet("Guarda Valor")
+        val holdingId = createStockHolding(walletId, "BBDC4", "2024-01-10", "10", "8")
+        sell(walletId, "stock-holdings", holdingId)
+        val lotId = addLot(walletId, "stock-holdings", holdingId, "2024-03-01", "1", "10")
+        assertEquals(201, withdrawToBank(walletId, "2024-03-02", "70"))
+
+        val detail = refused(
+            HttpMethod.PATCH,
+            "/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots/$lotId",
+            """{"lotDate":"2024-03-01","quantity":2}""",
+        )
+
+        assertEquals(refusalFor("Guarda Valor", "02/03/2024"), detail)
+        assertAmount("1", BigDecimal(ledger(walletId).single { row -> row["id"] == lotId.toString() }["quantity"].toString()))
+        assertAmount("0", cashOf(walletId))
+    }
+
+    @Test
+    fun `raising the amount of a contribution that cash already sent on paid for is refused`() {
+        val walletId = createWallet("Guarda Aporte", "funds")
+        val holdingId = createFundHolding(walletId, "Fundo Aporte", "2024-01-10", "100")
+        assertEquals(
+            201,
+            status(
+                HttpMethod.POST,
+                "/private/v1/wallets/$walletId/fund-holdings/$holdingId/withdrawals",
+                """{"resultDate":"2024-03-01","amount":80}""",
+            ),
+        )
+        val contributionId = addContribution(walletId, holdingId, "2024-03-01", "10")
+        assertEquals(201, withdrawToBank(walletId, "2024-03-02", "70"))
+
+        val detail = refused(
+            HttpMethod.PATCH,
+            "/private/v1/wallets/$walletId/fund-holdings/$holdingId/contributions/$contributionId",
+            """{"contributionDate":"2024-03-01","amount":20}""",
+        )
+
+        assertEquals(refusalFor("Guarda Aporte", "02/03/2024"), detail)
+        assertAmount("10", BigDecimal(ledger(walletId).single { row -> row["id"] == contributionId.toString() }["amount"].toString()))
+        assertAmount("0", cashOf(walletId))
+    }
+
+    @Test
+    fun `crypto purchases dated before cash was sent on are refused`() {
+        val walletId = createWallet("Guarda Cripto", "crypto")
+        val holdingId = createCryptoHolding(walletId, "BTC", "2024-01-10", "10", "8")
+        spendSaleMoney(walletId, "crypto-holdings", holdingId)
+        val lotId = addLot(walletId, "crypto-holdings", holdingId, "2024-04-01", "1", "10")
+
+        refused(
+            HttpMethod.POST,
+            "/private/v1/wallets/$walletId/crypto-holdings/$holdingId/lots",
+            """{"lotDate":"2024-03-01","quantity":5,"price":10}""",
+        )
+        refused(
+            HttpMethod.PATCH,
+            "/private/v1/wallets/$walletId/crypto-holdings/$holdingId/lots/$lotId",
+            """{"lotDate":"2024-03-01"}""",
+        )
+        refused(HttpMethod.POST, "/private/v1/wallets/$walletId/crypto-holdings", cryptoBody("ETH", "2024-03-01", "5", "10"))
+        refused(HttpMethod.DELETE, "/private/v1/wallets/$walletId/crypto-holdings/$holdingId")
+
+        assertAmount("0", cashOf(walletId))
+        assertEquals(1, holdingCount(walletId))
+    }
+
+    @Test
+    fun `fund contributions dated before cash was sent on are refused`() {
+        val walletId = createWallet("Guarda Fundo", "funds")
+        val holdingId = createFundHolding(walletId, "Fundo Guardado", "2024-01-10", "100")
+        assertEquals(
+            201,
+            status(
+                HttpMethod.POST,
+                "/private/v1/wallets/$walletId/fund-holdings/$holdingId/withdrawals",
+                """{"resultDate":"2024-03-01","amount":80}""",
+            ),
+        )
+        assertEquals(201, withdrawToBank(walletId, "2024-03-02", "80"))
+        val contributionId = addContribution(walletId, holdingId, "2024-04-01", "10")
+
+        refused(
+            HttpMethod.POST,
+            "/private/v1/wallets/$walletId/fund-holdings/$holdingId/contributions",
+            """{"contributionDate":"2024-03-01","amount":50}""",
+        )
+        refused(
+            HttpMethod.PATCH,
+            "/private/v1/wallets/$walletId/fund-holdings/$holdingId/contributions/$contributionId",
+            """{"contributionDate":"2024-03-01"}""",
+        )
+        refused(HttpMethod.POST, "/private/v1/wallets/$walletId/fund-holdings", fundBody("Outro", "2024-03-01", "50"))
+        refused(HttpMethod.DELETE, "/private/v1/wallets/$walletId/fund-holdings/$holdingId")
+
+        assertAmount("0", cashOf(walletId))
+        assertEquals(1, holdingCount(walletId))
+    }
+
+    @Test
+    fun `deleting a holding whose sale money was sent on is refused`() {
+        val walletId = createWallet("Guarda Exclusão")
+        val holdingId = createStockHolding(walletId, "WEGE3", "2024-01-10", "10", "8")
+        spendSaleMoney(walletId, "stock-holdings", holdingId)
+
+        val detail = refused(HttpMethod.DELETE, "/private/v1/wallets/$walletId/stock-holdings/$holdingId")
+
+        assertEquals(refusalFor("Guarda Exclusão", "02/03/2024"), detail)
+        assertEquals(1, holdingCount(walletId))
+        assertAmount("0", cashOf(walletId))
+    }
+
+    @Test
+    fun `deleting a wallet that funded another one is refused`() {
+        val originId = createWallet("Guarda Financiadora")
+        val destinationId = createWallet("Guarda Financiada")
+        val holdingId = createStockHolding(originId, "SUZB3", "2024-01-10", "10", "8")
+        sell(originId, "stock-holdings", holdingId)
+        transfer(originId, destinationId, "2024-03-02", "80")
+        assertEquals(201, withdrawToBank(destinationId, "2024-03-03", "80"))
+
+        val detail = refused(HttpMethod.DELETE, "/private/v1/wallets/$originId")
+
+        assertEquals(refusalFor("Guarda Financiada", "03/03/2024"), detail)
+        assertEquals(200, status(HttpMethod.GET, "/private/v1/wallets/$originId"))
+        assertAmount("0", cashOf(destinationId))
+    }
+
+    @Test
+    fun `moving a whole holding whose purchases would spend cash already sent on is refused`() {
+        val originId = createWallet("Guarda Mudança Origem")
+        val destinationId = createWallet("Guarda Mudança Destino")
+        val funding = createStockHolding(destinationId, "BBAS3", "2024-01-10", "10", "8")
+        sell(destinationId, "stock-holdings", funding)
+        assertEquals(201, withdrawToBank(destinationId, "2024-03-10", "80"))
+        val movedId = createStockHolding(originId, "B3SA3", "2024-03-05", "5", "10")
+
+        val detail = refused(HttpMethod.POST, "/private/v1/wallets/$originId/moves", moveBody(destinationId, movedId))
+
+        assertEquals(refusalFor("Guarda Mudança Destino", "10/03/2024"), detail)
+        assertEquals(1, holdingCount(originId))
+        assertAmount("0", cashOf(destinationId))
+    }
+
+    @Test
+    fun `a wallet that is already short still accepts writes that do not worsen it`() {
+        val walletId = createWallet("Guarda Negativa")
+        val otherWalletId = createWallet("Guarda Negativa Destino")
+        val holdingId = createStockHolding(walletId, "ABEV3", "2024-01-10", "10", "8")
+        sell(walletId, "stock-holdings", holdingId, quantity = "5")
+        overdraw(walletId, "100")
+        assertAmount("-60", cashOf(walletId))
+
+        val lotId = addLot(walletId, "stock-holdings", holdingId, "2024-04-01", "5", "10")
+        assertEquals(
+            200,
+            status(
+                HttpMethod.PATCH,
+                "/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots/$lotId",
+                """{"lotDate":"2024-05-01","quantity":6}""",
+            ),
+        )
+        val plainId = createStockHolding(walletId, "RADL3", "2024-02-01", "1", "10")
+        assertEquals(201, status(HttpMethod.POST, "/private/v1/wallets/$walletId/moves", moveBody(otherWalletId, plainId)))
+        assertEquals(204, status(HttpMethod.DELETE, "/private/v1/wallets/$otherWalletId/stock-holdings/$plainId"))
+        assertEquals(
+            201,
+            status(
+                HttpMethod.POST,
+                "/private/v1/wallets/$walletId/stock-holdings/$holdingId/income",
+                """{"incomeDate":"2024-03-01","type":"DIVIDEND","grossAmount":10}""",
+            ),
+        )
+        val incomeId = ledger(walletId).single { row -> row["type"] == "INCOME" }["id"]
+        assertEquals(
+            204,
+            status(
+                HttpMethod.PUT,
+                "/private/v1/wallets/$walletId/stock-holdings/$holdingId/income/$incomeId",
+                """{"incomeDate":"2024-03-01","type":"DIVIDEND","grossAmount":30}""",
+            ),
+        )
+
+        assertAmount("-30", cashOf(walletId))
+        refused(HttpMethod.DELETE, "/private/v1/wallets/$walletId/stock-holdings/$holdingId")
+    }
+
+    private fun refusalFor(walletName: String, date: String) =
+        "Essa operação deixaria o caixa da carteira $walletName insuficiente em $date. " +
+            "Exclua antes a transferência ou o saque dessa data."
+
+    private fun refused(method: HttpMethod, uri: String, body: String? = null): String {
+        val problem = exchange(method, uri, body)
+            .expectStatus().isEqualTo(409)
+            .returnResult<Map<String, Any?>>()
+            .responseBody!!
+
+        return problem["detail"] as String
+    }
+
+    private fun status(method: HttpMethod, uri: String, body: String? = null): Int =
+        exchange(method, uri, body).returnResult<String>().status.value()
+
+    private fun exchange(method: HttpMethod, uri: String, body: String?): RestTestClient.ResponseSpec {
+        val request = restTestClient.method(method).uri(uri)
+
+        return if (body == null) {
+            request.exchange()
+        } else {
+            request.contentType(MediaType.APPLICATION_JSON).body(body).exchange()
+        }
+    }
+
+    private fun spendSaleMoney(walletId: UUID, holdingPath: String, holdingId: UUID) {
+        sell(walletId, holdingPath, holdingId)
+        assertEquals(201, withdrawToBank(walletId, "2024-03-02", "80"))
+    }
+
+    private fun sell(walletId: UUID, holdingPath: String, holdingId: UUID, quantity: String = "10") {
+        assertEquals(
+            201,
+            status(
+                HttpMethod.POST,
+                "/private/v1/wallets/$walletId/$holdingPath/$holdingId/withdrawals",
+                """{"resultDate":"2024-03-01","quantity":$quantity,"unitPrice":8}""",
+            ),
+        )
+    }
+
+    private fun overdraw(walletId: UUID, amount: String) {
+        dsl.insertInto(CASH_WITHDRAWALS)
+            .set(
+                CASH_WITHDRAWALS.WALLET_ID,
+                dsl.select(WALLETS.ID).from(WALLETS).where(WALLETS.EXTERNAL_ID.eq(walletId)).fetchSingle(WALLETS.ID),
+            )
+            .set(CASH_WITHDRAWALS.WITHDRAWAL_DATE, LocalDate.parse("2024-03-02"))
+            .set(CASH_WITHDRAWALS.AMOUNT, BigDecimal(amount))
+            .execute()
+    }
+
+    private fun transfer(originId: UUID, destinationId: UUID, date: String, amount: String) {
+        assertEquals(
+            201,
+            status(
+                HttpMethod.POST,
+                "/private/v1/wallets/$originId/cash-transfers",
+                """{"destinationWalletId":"$destinationId","transferDate":"$date","amount":$amount}""",
+            ),
+        )
+    }
+
+    private fun withdrawToBank(walletId: UUID, date: String, amount: String): Int = status(
+        HttpMethod.POST,
+        "/private/v1/wallets/$walletId/cash-withdrawals",
+        """{"withdrawalDate":"$date","amount":$amount}""",
+    )
+
+    private fun moveBody(destinationId: UUID, holdingId: UUID) =
+        """{"destinationWalletId":"$destinationId","items":[{"holdingId":"$holdingId"}]}"""
+
+    private fun createHoldingType(name: String, kind: String): UUID = restTestClient.post()
+        .uri("/private/v1/holding-types")
+        .contentType(MediaType.APPLICATION_JSON)
+        .body("""{"name":"$name","kinds":["$kind"]}""")
+        .exchange()
+        .returnResult<TypeResponse>()
+        .responseBody!!
+        .id
+
+    private fun createWallet(name: String, kind: String = "stocks"): UUID = restTestClient.post()
+        .uri("/private/v1/wallets")
+        .contentType(MediaType.APPLICATION_JSON)
+        .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
+        .exchange()
+        .returnResult<WalletResponse>()
+        .responseBody!!
+        .id
+
+    private fun stockBody(ticker: String, lotDate: String, quantity: String, price: String) =
+        """{"typeId":"$stockTypeId","ticker":"$ticker","currentPrice":10,"lot":{"lotDate":"$lotDate","quantity":$quantity,"price":$price}}"""
+
+    private fun cryptoBody(ticker: String, lotDate: String, quantity: String, price: String) =
+        """{"typeId":"$cryptoTypeId","ticker":"$ticker","currentPrice":10,"lot":{"lotDate":"$lotDate","quantity":$quantity,"price":$price}}"""
+
+    private fun fundBody(name: String, date: String, amount: String) =
+        """{"typeId":"$fundTypeId","name":"$name","currentValue":$amount,"contribution":{"contributionDate":"$date","amount":$amount}}"""
+
+    private fun createStockHolding(walletId: UUID, ticker: String, lotDate: String, quantity: String, price: String): UUID =
+        exchange(HttpMethod.POST, "/private/v1/wallets/$walletId/stock-holdings", stockBody(ticker, lotDate, quantity, price))
+            .expectStatus().isCreated()
+            .returnResult<StockHoldingResponse>()
+            .responseBody!!
+            .id
+
+    private fun createCryptoHolding(walletId: UUID, ticker: String, lotDate: String, quantity: String, price: String): UUID =
+        exchange(HttpMethod.POST, "/private/v1/wallets/$walletId/crypto-holdings", cryptoBody(ticker, lotDate, quantity, price))
+            .expectStatus().isCreated()
+            .returnResult<CryptoHoldingResponse>()
+            .responseBody!!
+            .id
+
+    private fun createFundHolding(walletId: UUID, name: String, date: String, amount: String): UUID =
+        exchange(HttpMethod.POST, "/private/v1/wallets/$walletId/fund-holdings", fundBody(name, date, amount))
+            .expectStatus().isCreated()
+            .returnResult<FundHoldingResponse>()
+            .responseBody!!
+            .id
+
+    private fun addLot(
+        walletId: UUID,
+        holdingPath: String,
+        holdingId: UUID,
+        lotDate: String,
+        quantity: String,
+        price: String,
+    ): UUID = childIdOf(
+        "/private/v1/wallets/$walletId/$holdingPath/$holdingId/lots",
+        """{"lotDate":"$lotDate","quantity":$quantity,"price":$price}""",
+    )
+
+    private fun addContribution(walletId: UUID, holdingId: UUID, date: String, amount: String): UUID = childIdOf(
+        "/private/v1/wallets/$walletId/fund-holdings/$holdingId/contributions",
+        """{"contributionDate":"$date","amount":$amount}""",
+    )
+
+    private fun childIdOf(uri: String, body: String): UUID {
+        val created = exchange(HttpMethod.POST, uri, body)
+            .expectStatus().isCreated()
+            .returnResult<Map<String, Any?>>()
+            .responseBody!!
+
+        return UUID.fromString(created["id"] as String)
+    }
+
+    private fun wallet(walletId: UUID): WalletResponse = restTestClient.get()
+        .uri("/private/v1/wallets/$walletId")
+        .exchange()
+        .expectStatus().isOk()
+        .returnResult<WalletResponse>()
+        .responseBody!!
+
+    private fun cashOf(walletId: UUID): BigDecimal = wallet(walletId).cash
+
+    private fun holdingCount(walletId: UUID): Int = dsl.fetchCount(
+        dsl.selectFrom(br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW)
+            .where(
+                br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW.WALLET_ID.eq(
+                    dsl.select(WALLETS.ID).from(WALLETS).where(WALLETS.EXTERNAL_ID.eq(walletId)).fetchSingle(WALLETS.ID)
+                )
+            )
+    )
+
+    private fun ledger(walletId: UUID): List<Map<*, *>> {
+        val body = restTestClient.get()
+            .uri("/private/v1/wallets/$walletId/ledger?size=100")
+            .exchange()
+            .expectStatus().isOk()
+            .returnResult<Map<String, Any?>>()
+            .responseBody!!
+
+        return (body["content"] as List<*>).map { row -> row as Map<*, *> }
+    }
+
+    private fun assertAmount(expected: String, actual: BigDecimal) {
+        assertEquals(0, BigDecimal(expected).compareTo(actual), "expected $expected but was $actual")
+    }
+}

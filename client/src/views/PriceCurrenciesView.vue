@@ -4,6 +4,7 @@ import { useToast } from 'buefy'
 import CurrencyRateRow from '@/components/settings/CurrencyRateRow.vue'
 import PriceSyncActions from '@/components/settings/PriceSyncActions.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
+import SnapshotRetentionField from '@/components/settings/SnapshotRetentionField.vue'
 import DemoModeNotice from '@/components/ui/DemoModeNotice.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { invalidateConvertedAmounts } from '@/stores/invalidatePortfolio'
@@ -104,6 +105,7 @@ async function updateRate(currencyCode: string, rate: number) {
         >
           {{ toggle.label }}
         </b-switch>
+        <SnapshotRetentionField :disabled="demoModeEnabled" />
       </template>
     </SettingsSection>
 
