@@ -23,7 +23,7 @@ const deltas = computed(() => [
   { label: '30 dias', value: props.detail.monthChange },
 ])
 
-function fmtY(value: number) {
+function formatAxisValue(value: number) {
   return fmt.money(value, props.detail.currency, { compact: true })
 }
 
@@ -53,7 +53,7 @@ function formatFullValue(value: number) {
             class="is-flex is-align-items-center is-gap-2"
           >
             <span class="is-size-7 has-text-muted">{{ delta.label }}</span>
-            <GainChip :value="delta.value" :cur="detail.currency" compact />
+            <GainChip :value="delta.value" :currency="detail.currency" compact />
           </div>
         </div>
       </div>
@@ -64,7 +64,7 @@ function formatFullValue(value: number) {
           :dates="chartSeries.dates"
           color="var(--primary)"
           :height="200"
-          :fmt-y="fmtY"
+          :format-axis-value="formatAxisValue"
           :format-full-value="formatFullValue"
         />
       </div>

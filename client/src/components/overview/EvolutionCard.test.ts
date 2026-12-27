@@ -5,7 +5,7 @@ import PatrimonyChart from '@/components/charts/PatrimonyChart.vue'
 import type { SeriesPoint } from '@/types'
 
 const PatrimonyChartStub = {
-  props: ['ownMoney', 'result', 'labels', 'markerIndex', 'markerLabel', 'fmtY'],
+  props: ['ownMoney', 'result', 'labels', 'markerIndex', 'markerLabel', 'formatAxisValue'],
   template: '<div class="patrimony-chart-stub" />',
 }
 
@@ -18,7 +18,6 @@ function pointOf(
   return {
     month,
     ownMoney,
-    reinvestedProfit: 0,
     totalInvested: ownMoney,
     result,
     marketValued,
@@ -108,7 +107,7 @@ describe('EvolutionCard', () => {
   it('formats the axis ticks in thousands above one thousand, also below zero', () => {
     const wrapper = mountCard([pointOf('2026-11', 3000, 0)], 'USD')
 
-    const formatAxis = wrapper.findComponent(PatrimonyChart).props('fmtY') as (
+    const formatAxis = wrapper.findComponent(PatrimonyChart).props('formatAxisValue') as (
       value: number,
     ) => string
 

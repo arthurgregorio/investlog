@@ -390,7 +390,6 @@ describe('App', () => {
           currentValue: 110,
           gain: 10,
           gainPct: 10,
-          createdAt: '2026-01-01',
         }),
       ]
       wallets.loaded = true

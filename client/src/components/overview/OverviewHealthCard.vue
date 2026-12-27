@@ -32,14 +32,14 @@ const legendEntries = computed(() => [
     label: 'Capital próprio',
     hint: 'Dinheiro novo que você colocou nas carteiras, menos o que sacou para o banco.',
     color: 'var(--primary)',
-    share: fmt.pct(shareOf(splitBase.value)),
+    share: fmt.percentage(shareOf(splitBase.value)),
     value: props.summary.ownMoney,
   },
   {
     key: 'lifetime-result',
     label: lifetimeIsUp.value ? 'Resultado total' : 'Perda total',
     color: lifetimeIsUp.value ? 'var(--up)' : 'var(--down)',
-    share: fmt.pct(shareOf(splitResult.value)),
+    share: fmt.percentage(shareOf(splitResult.value)),
     value: props.summary.lifetimeResult,
   },
 ])
@@ -108,7 +108,7 @@ function signClass(isUp: boolean): string {
             </div>
             <div class="kpi-foot">
               <span class="is-size-7" :class="signClass(lifetimeIsUp)">
-                {{ fmt.pctSigned(summary.lifetimeResultPct ?? 0) }}
+                {{ fmt.percentageSigned(summary.lifetimeResultPct ?? 0) }}
               </span>
               <span class="kpi-sub">
                 sobre {{ fmt.money(summary.ownMoney, currency, { compact: true }) }} de capital
@@ -163,7 +163,7 @@ function signClass(isUp: boolean): string {
             </div>
             <div class="kpi-foot">
               <span class="is-size-7" :class="signClass(currentIsUp)">
-                {{ fmt.pctSigned(summary.totalGainPct ?? 0) }}
+                {{ fmt.percentageSigned(summary.totalGainPct ?? 0) }}
               </span>
               <span class="kpi-sub">
                 sobre {{ fmt.money(summary.totalCostBasis, currency, { compact: true }) }} pagos nas

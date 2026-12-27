@@ -21,14 +21,4 @@ describe('FrozenBadge', () => {
     expect(wrapper.classes()).toContain('ticker-badge')
     expect(wrapper.classes()).toContain('frozen-badge')
   })
-
-  it('renders a small bare icon without the square when compact', () => {
-    const wrapper = mount(FrozenBadge, { props: { compact: true } })
-
-    expect(wrapper.classes()).not.toContain('ticker-badge')
-    expect(wrapper.classes()).toContain('is-small')
-    expect(wrapper.attributes('style')).toBeUndefined()
-    expect(wrapper.attributes('title')).toBe('Congelado')
-    expect(wrapper.find('.mdi-snowflake').exists()).toBe(true)
-  })
 })

@@ -21,7 +21,7 @@ const emit = defineEmits<{ updated: []; close: [] }>()
 const toast = useToast()
 const isFund = computed(() => props.kind === 'FUNDS')
 const isStock = computed(() => props.kind === 'STOCKS')
-const sym = computed(() => fmt.sym(props.walletCurrency))
+const sym = computed(() => fmt.symbol(props.walletCurrency))
 
 const priceId = useId()
 const priceInput = ref<number | ''>(props.initialValue ?? '')

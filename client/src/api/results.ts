@@ -2,7 +2,7 @@ import { apiClient } from './client'
 import type { PagedResponse, ResultRow, ResultSummary, ResultType } from '@/types'
 import { FAILURE_SHOWN_ON_SCREEN } from './errorDisplay'
 
-export interface HoldingWithdrawalPayload {
+interface HoldingWithdrawalPayload {
   resultDate: string
   quantity: number
   unitPrice: number
@@ -10,7 +10,7 @@ export interface HoldingWithdrawalPayload {
   taxes: number
 }
 
-export interface FundWithdrawalPayload {
+interface FundWithdrawalPayload {
   resultDate: string
   amount: number
   fees: number
@@ -25,13 +25,13 @@ export const resultsApi = {
   ): Promise<PagedResponse<ResultRow>> {
     return apiClient
       .get<PagedResponse<ResultRow>>('/results', { params, ...FAILURE_SHOWN_ON_SCREEN })
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   getSummary(): Promise<ResultSummary> {
     return apiClient
       .get<ResultSummary>('/results/summary', FAILURE_SHOWN_ON_SCREEN)
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   withdrawFromStockHolding(

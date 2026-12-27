@@ -138,7 +138,7 @@ async function submit() {
           <NumberInput
             :id="`${fieldId}-valor-bruto`"
             v-model="grossAmount"
-            :prefix="fmt.sym(currency)"
+            :prefix="fmt.symbol(currency)"
             placeholder="0,00"
             data-testid="income-gross"
           />
@@ -153,7 +153,7 @@ async function submit() {
           <NumberInput
             :id="`${fieldId}-impostos`"
             v-model="tax"
-            :prefix="fmt.sym(currency)"
+            :prefix="fmt.symbol(currency)"
             placeholder="0,00"
             data-testid="income-tax"
           />

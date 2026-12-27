@@ -86,7 +86,6 @@ describe('DistributeHoldingsModal', () => {
     expect(store.assignHoldings).toHaveBeenCalledWith('class-abroad', [
       { kind: 'STOCKS', id: 'holding-petr4' },
     ])
-    expect(wrapper.emitted('moved')).toHaveLength(1)
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 

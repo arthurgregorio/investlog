@@ -17,7 +17,6 @@ export function usePagedResource<Row, Filters>(
   const page = ref(0)
   const pageSize = ref(options.pageSize)
   const totalElements = ref(0)
-  const totalPages = ref(0)
   let shownQuery = ''
 
   function lastQuery(): PagedQuery<Filters> {
@@ -38,7 +37,6 @@ export function usePagedResource<Row, Filters>(
     page.value = servedPage
     rows.value = result.content
     totalElements.value = result.page.totalElements
-    totalPages.value = result.page.totalPages
     shownQuery = JSON.stringify(lastQuery())
   }
 
@@ -77,7 +75,6 @@ export function usePagedResource<Row, Filters>(
     page.value = 0
     pageSize.value = options.pageSize
     totalElements.value = 0
-    totalPages.value = 0
   }
 
   return {
@@ -86,7 +83,6 @@ export function usePagedResource<Row, Filters>(
     page,
     pageSize,
     totalElements,
-    totalPages,
     loaded: request.loaded,
     loading: request.loading,
     error: request.error,

@@ -104,7 +104,7 @@ function detail(entry: WalletLedgerEntry): string {
 }
 
 function quantity(entry: WalletLedgerEntry): string | null {
-  if (entry.quantity != null) return fmt.qty(entry.quantity)
+  if (entry.quantity != null) return fmt.quantity(entry.quantity)
   return isMove(entry) ? 'Tudo' : null
 }
 
@@ -186,7 +186,7 @@ async function onPageChange(page: number) {
                   data-testid="ledger-amount"
                 >
                   <div>{{ amount(entry) }}</div>
-                  <GainChip v-if="hasProfit(entry)" :value="entry.profit" :cur="currency" />
+                  <GainChip v-if="hasProfit(entry)" :value="entry.profit" :currency="currency" />
                   <div class="t-name c-num" data-testid="ledger-cash-balance">
                     Saldo {{ fmt.money(entry.cashBalance, currency) }}
                   </div>
@@ -227,7 +227,7 @@ async function onPageChange(page: number) {
                 </td>
                 <td class="c-num has-text-right" data-testid="ledger-amount">
                   <div>{{ amount(entry) }}</div>
-                  <GainChip v-if="hasProfit(entry)" :value="entry.profit" :cur="currency" />
+                  <GainChip v-if="hasProfit(entry)" :value="entry.profit" :currency="currency" />
                 </td>
                 <td
                   class="c-num has-text-right has-text-weight-semibold"

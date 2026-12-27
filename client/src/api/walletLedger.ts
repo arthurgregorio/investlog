@@ -12,6 +12,6 @@ export const walletLedgerApi = {
         params,
         ...FAILURE_SHOWN_ON_SCREEN,
       })
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 }

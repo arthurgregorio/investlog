@@ -27,7 +27,7 @@ const emit = defineEmits<{ withdrawn: [completed: boolean]; close: [] }>()
 
 const toast = useToast()
 const isFund = computed(() => props.kind === 'FUNDS')
-const symbol = computed(() => fmt.sym(props.walletCurrency))
+const symbol = computed(() => fmt.symbol(props.walletCurrency))
 
 const date = ref<Date | null>(new Date())
 const quantity = ref<number | ''>('')

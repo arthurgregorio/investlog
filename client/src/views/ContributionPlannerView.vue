@@ -226,7 +226,7 @@ function goBack() {
             <NumberInput
               :id="`${fieldId}-valor-do-aporte`"
               v-model="amount"
-              :prefix="fmt.sym(currency)"
+              :prefix="fmt.symbol(currency)"
               placeholder="0,00"
               data-testid="plan-amount"
             />
@@ -310,13 +310,13 @@ function goBack() {
                       {{ targetLabel(strategyClass.targetPercentage) }}
                     </td>
                     <td class="c-num has-text-right">
-                      {{ fmt.pct(strategyClass.actualPercentage) }}
+                      {{ fmt.percentage(strategyClass.actualPercentage) }}
                     </td>
                     <td class="c-num has-text-right has-text-weight-semibold">
                       {{
                         strategyClass.percentageAfter == null
                           ? '—'
-                          : fmt.pct(strategyClass.percentageAfter)
+                          : fmt.percentage(strategyClass.percentageAfter)
                       }}
                     </td>
                     <td class="c-num has-text-right">

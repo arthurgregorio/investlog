@@ -1,7 +1,4 @@
 <script setup lang="ts">
-/* Smooth area + line chart, rendered via Chart.js. Canvas sizes to real backing-store
-   pixels (no SVG viewBox stretch), so axis-label glyphs are never non-uniformly scaled —
-   that distortion is what made "US$" render as "JS$" in the previous SVG implementation. */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { ChartOptions, Plugin, ScriptableContext } from 'chart.js'
 import {
@@ -28,21 +25,15 @@ const props = withDefaults(
   defineProps<{
     data: number[]
     dates: string[]
-    stackedData?: number[]
     color?: string
-    stackedColor?: string
     height?: number
-    showGrid?: boolean
-    fmtY?: (v: number) => string
+    formatAxisValue?: (value: number) => string
     formatFullValue?: (value: number) => string
   }>(),
   {
-    stackedData: undefined,
     color: 'var(--primary)',
-    stackedColor: 'var(--chart-6)',
     height: 240,
-    showGrid: true,
-    fmtY: (v: number) => String(v),
+    formatAxisValue: (value: number) => String(value),
     formatFullValue: undefined,
   },
 )
@@ -51,14 +42,12 @@ const canvasElement = ref<HTMLCanvasElement | null>(null)
 let chart: Chart<'line'> | null = null
 
 let lineColor = resolveColor(props.color)
-let stackedLineColor = resolveColor(props.stackedColor)
 let gridColor = resolveColor('var(--chart-grid)')
 let textMutedColor = resolveColor('var(--text-muted)')
 let surfaceColor = resolveColor('var(--surface)')
 
 function refreshResolvedColors() {
   lineColor = resolveColor(props.color)
-  stackedLineColor = resolveColor(props.stackedColor)
   gridColor = resolveColor('var(--chart-grid)')
   textMutedColor = resolveColor('var(--text-muted)')
   surfaceColor = resolveColor('var(--surface)')
@@ -68,18 +57,20 @@ function computeYRange(data: number[]) {
   const min = Math.min(...data)
   const max = Math.max(...data)
   const spread = max - min
-  const pad =
+  const padding =
     spread < SMALLEST_SPREAD ? Math.max(Math.abs(max) * FLAT_PADDING_SHARE, 1) : spread * 0.15
-  const lo = min >= 0 ? Math.max(0, min - pad) : min - pad
-  const hi = max + pad
-  return { lo, hi }
+  const low = min >= 0 ? Math.max(0, min - padding) : min - padding
+  const high = max + padding
+  return { low, high }
 }
 
-function chooseValueFormat(lo: number, hi: number) {
-  const step = (hi - lo) / (Y_TICK_COUNT - 1)
-  const labels = Array.from({ length: Y_TICK_COUNT }, (_, index) => props.fmtY(lo + step * index))
+function chooseValueFormat(low: number, high: number) {
+  const step = (high - low) / (Y_TICK_COUNT - 1)
+  const labels = Array.from({ length: Y_TICK_COUNT }, (_, index) =>
+    props.formatAxisValue(low + step * index),
+  )
   const repeats = new Set(labels).size < labels.length
-  return repeats && props.formatFullValue ? props.formatFullValue : props.fmtY
+  return repeats && props.formatFullValue ? props.formatFullValue : props.formatAxisValue
 }
 
 function formatDay(dayNumber: number) {
@@ -100,32 +91,26 @@ function labelledDays(days: number[]) {
 const dashedYGridPlugin: Plugin<'line'> = {
   id: 'dashedYGrid',
   beforeDraw(chartInstance) {
-    if (!props.showGrid) return
     const yScale = chartInstance.scales.y
     if (!yScale) return
-    const { ctx, chartArea } = chartInstance
-    ctx.save()
-    ctx.strokeStyle = gridColor
-    ctx.lineWidth = 1
-    ctx.setLineDash([2, 4])
+    const { ctx: canvasContext, chartArea } = chartInstance
+    canvasContext.save()
+    canvasContext.strokeStyle = gridColor
+    canvasContext.lineWidth = 1
+    canvasContext.setLineDash([2, 4])
     for (const tick of yScale.ticks) {
       const y = yScale.getPixelForValue(tick.value)
-      ctx.beginPath()
-      ctx.moveTo(chartArea.left, y)
-      ctx.lineTo(chartArea.right, y)
-      ctx.stroke()
+      canvasContext.beginPath()
+      canvasContext.moveTo(chartArea.left, y)
+      canvasContext.lineTo(chartArea.right, y)
+      canvasContext.stroke()
     }
-    ctx.restore()
+    canvasContext.restore()
   },
 }
 
-function buildOptions(
-  days: number[],
-  lo: number,
-  hi: number,
-  stacked: boolean,
-): ChartOptions<'line'> {
-  const formatValue = chooseValueFormat(lo, hi)
+function buildOptions(days: number[], low: number, high: number): ChartOptions<'line'> {
+  const formatValue = chooseValueFormat(low, high)
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -143,10 +128,8 @@ function buildOptions(
     scales: {
       y: {
         type: 'linear',
-        stacked,
-        display: props.showGrid,
-        min: lo,
-        max: hi,
+        min: low,
+        max: high,
         grid: { display: false },
         border: { display: false },
         ticks: {
@@ -177,7 +160,7 @@ function buildOptions(
   }
 }
 
-function datasetOf(data: number[], color: () => string, fill: boolean | string) {
+function datasetOf(data: number[], color: () => string, fill: boolean) {
   return {
     data,
     borderColor: color(),
@@ -187,9 +170,9 @@ function datasetOf(data: number[], color: () => string, fill: boolean | string) 
     fill,
     cubicInterpolationMode: 'monotone' as const,
     backgroundColor: (context: ScriptableContext<'line'>) => {
-      const { ctx, chartArea } = context.chart
+      const { ctx: canvasContext, chartArea } = context.chart
       if (!chartArea) return undefined
-      const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom)
+      const gradient = canvasContext.createLinearGradient(0, chartArea.top, 0, chartArea.bottom)
       gradient.addColorStop(0, hexToRgba(color(), 0.22))
       gradient.addColorStop(1, hexToRgba(color(), 0))
       return gradient
@@ -204,24 +187,15 @@ function datasetOf(data: number[], color: () => string, fill: boolean | string) 
 
 function createChart() {
   if (!canvasElement.value) return
-  const stackedData = props.stackedData
-  const totals = stackedData
-    ? props.data.map((value, index) => value + (stackedData[index] ?? 0))
-    : props.data
-  const { lo, hi } = computeYRange(stackedData ? [...props.data, ...totals] : props.data)
-  const datasets = stackedData
-    ? [
-        datasetOf(props.data, () => lineColor, 'origin'),
-        datasetOf(stackedData, () => stackedLineColor, '-1'),
-      ]
-    : [datasetOf(props.data, () => lineColor, true)]
+  const { low, high } = computeYRange(props.data)
+  const datasets = [datasetOf(props.data, () => lineColor, true)]
 
   const days = props.dates.map(toDayNumber)
 
   chart = new Chart(canvasElement.value, {
     type: 'line',
     data: { labels: days, datasets },
-    options: buildOptions(days, lo, hi, !!stackedData),
+    options: buildOptions(days, low, high),
     plugins: [dashedYGridPlugin],
   })
 }
@@ -231,13 +205,10 @@ onMounted(createChart)
 watch(
   [
     () => props.data,
-    () => props.stackedData,
     () => props.dates,
     () => props.color,
-    () => props.stackedColor,
-    () => props.fmtY,
+    () => props.formatAxisValue,
     () => props.formatFullValue,
-    () => props.showGrid,
   ],
   () => {
     refreshResolvedColors()

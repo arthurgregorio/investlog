@@ -1,7 +1,7 @@
 export type NumberInputMode = 'cents' | 'decimal'
 export type NumberInputValue = number | ''
 
-export interface NumberEdit {
+interface NumberEdit {
   previous: string
   typed: string
   editStart: number

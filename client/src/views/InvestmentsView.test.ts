@@ -120,7 +120,6 @@ const stockDetail: StockHoldingDetail = {
   id: 'holding-1',
   walletId: 'wallet-1',
   typeId: 'type-1',
-  typeName: 'Ação PN',
   segmentId: null,
   segmentName: null,
   ticker: 'PETR4',
@@ -180,7 +179,6 @@ interface MountOptions {
   rows?: HoldingRow[]
   loaded?: boolean
   loading?: boolean
-  totalPages?: number
   totalElements?: number
   page?: number
   pageSize?: number
@@ -219,7 +217,6 @@ async function mountView(options: MountOptions = {}) {
   holdingsListStore.rows = options.rows ?? [stockRow, cryptoRow, fundRow]
   holdingsListStore.loaded = options.loaded ?? true
   holdingsListStore.loading = options.loading ?? false
-  holdingsListStore.totalPages = options.totalPages ?? 1
   holdingsListStore.totalElements = options.totalElements ?? holdingsListStore.rows.length
   holdingsListStore.page = options.page ?? 0
   holdingsListStore.pageSize = options.pageSize ?? 20
@@ -1132,7 +1129,7 @@ describe('InvestmentsView', () => {
 
   describe('pagination', () => {
     it('shows no pager when everything fits on one page', async () => {
-      const { wrapper } = await mountView({ totalPages: 1 })
+      const { wrapper } = await mountView()
 
       expect(wrapper.find('[data-testid="table-foot"]').exists()).toBe(false)
       expect(wrapper.find('[aria-label="Próxima página"]').exists()).toBe(false)
@@ -1140,7 +1137,6 @@ describe('InvestmentsView', () => {
 
     it('shows a pager when the store reports more than one page', async () => {
       const { wrapper } = await mountView({
-        totalPages: 3,
         totalElements: 45,
         page: 1,
         pageSize: 20,
@@ -1154,7 +1150,6 @@ describe('InvestmentsView', () => {
     it('loads the next page, keeping the filters, when the pager moves forward', async () => {
       const { wrapper, holdingsListStore } = await mountView({
         query: '?filter=STOCKS&search=petr&sort=gain,asc',
-        totalPages: 3,
         totalElements: 45,
         page: 0,
         pageSize: 20,
@@ -1173,7 +1168,6 @@ describe('InvestmentsView', () => {
 
     it('writes the one-based page into the URL', async () => {
       const { wrapper, router } = await mountView({
-        totalPages: 3,
         totalElements: 45,
         page: 0,
         pageSize: 20,
@@ -1188,7 +1182,6 @@ describe('InvestmentsView', () => {
     it('loads the previous page when the pager moves back', async () => {
       const { wrapper, holdingsListStore } = await mountView({
         query: '?page=3',
-        totalPages: 3,
         totalElements: 45,
         page: 2,
         pageSize: 20,
@@ -1204,7 +1197,6 @@ describe('InvestmentsView', () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       const { wrapper } = await mountView({
         rows: [stockRow],
-        totalPages: 2,
         totalElements: 25,
         page: 0,
         pageSize: 20,
@@ -1313,7 +1305,6 @@ describe('InvestmentsView', () => {
         id: 'holding-2',
         walletId: 'wallet-2',
         typeId: null,
-        typeName: null,
         segmentId: null,
         segmentName: null,
         ticker: 'BTC',

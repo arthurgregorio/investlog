@@ -35,7 +35,6 @@ export const useResultsStore = defineStore('results', () => {
     page: withdrawals.page,
     pageSize: withdrawals.pageSize,
     totalElements: withdrawals.totalElements,
-    totalPages: withdrawals.totalPages,
     loading: withdrawals.loading,
     loaded: withdrawals.loaded,
     error: withdrawals.error,

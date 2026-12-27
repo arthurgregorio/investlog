@@ -164,7 +164,7 @@ const stats = computed<DrawerStat[]>(() => {
     {
       testId: 'stat-quantity',
       label: 'Quantidade',
-      value: quantity == null ? '—' : fmt.qty(quantity),
+      value: quantity == null ? '—' : fmt.quantity(quantity),
     },
     {
       testId: 'stat-average-price',
@@ -206,7 +206,7 @@ function fundAttributeStats({ liquidity, issuer, fgcCoverage }: FundHoldingDetai
 }
 
 function feeRate(rate: number | null): string {
-  return rate == null ? '—' : fmt.pct(rate)
+  return rate == null ? '—' : fmt.percentage(rate)
 }
 
 function closeOnBackdrop(event: MouseEvent) {
@@ -351,8 +351,8 @@ onMounted(() => {
             </div>
             <GainChip
               :value="gain?.amount ?? null"
-              :pct="row.gainPct"
-              :cur="gain?.currency"
+              :percentage="row.gainPct"
+              :currency="gain?.currency"
               data-testid="drawer-gain"
             />
             <p
@@ -431,7 +431,7 @@ onMounted(() => {
               <GainChip
                 v-if="stat.signedAmount !== undefined"
                 :value="stat.signedAmount"
-                :cur="stat.currency"
+                :currency="stat.currency"
               />
               <template v-else>{{ stat.value }}</template>
             </dd>

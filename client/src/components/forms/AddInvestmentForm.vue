@@ -27,7 +27,7 @@ const walletCurrency = computed(() => {
   const wallet = props.form.walletsOfKind.find((wallet) => wallet.id === props.form.walletId)
   return wallet?.currency ?? 'BRL'
 })
-const sym = computed(() => fmt.sym(walletCurrency.value))
+const sym = computed(() => fmt.symbol(walletCurrency.value))
 
 const ticker = computed({
   get: () => props.form.ticker,

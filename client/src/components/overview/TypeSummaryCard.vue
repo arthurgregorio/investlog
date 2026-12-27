@@ -40,7 +40,7 @@ const hasWallet = computed(() => props.row.walletCount > 0)
         <div v-if="hasWallet" class="result-row is-align-items-flex-end">
           <div class="result-item">
             <div data-testid="result-label" class="result-label">Resultado</div>
-            <GainChip :value="row.gain" :pct="row.gainPct" :cur="currency" compact />
+            <GainChip :value="row.gain" :percentage="row.gainPct" :currency="currency" compact />
           </div>
           <b-button
             type="is-ghost"

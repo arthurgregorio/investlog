@@ -17,7 +17,6 @@ describe('useCurrencyStore', () => {
     vi.mocked(profileApi.getProfile).mockResolvedValue({
       name: 'Arthur',
       email: 'arthur@example.com',
-      avatarUrl: null,
       accentColor: 'teal',
       preferredCurrency: 'USD',
     })
@@ -70,7 +69,6 @@ describe('useCurrencyStore', () => {
     vi.mocked(profileApi.updateProfile).mockResolvedValue({
       name: 'Arthur',
       email: 'arthur@example.com',
-      avatarUrl: null,
       accentColor: 'teal',
       preferredCurrency: 'USD',
     })
@@ -84,7 +82,6 @@ describe('useCurrencyStore', () => {
     vi.mocked(profileApi.getProfile).mockResolvedValue({
       name: 'Arthur',
       email: 'arthur@example.com',
-      avatarUrl: null,
       accentColor: 'teal',
       preferredCurrency: 'USD',
     })
@@ -98,7 +95,6 @@ describe('useCurrencyStore', () => {
     vi.mocked(profileApi.getProfile).mockResolvedValue({
       name: 'Arthur',
       email: 'arthur@example.com',
-      avatarUrl: null,
       accentColor: 'teal',
       preferredCurrency: 'USD',
     })

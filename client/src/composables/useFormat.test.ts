@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { fmt } from './useFormat'
 
-describe('fmt.sym', () => {
+describe('fmt.symbol', () => {
   it('maps known currencies to their symbol', () => {
-    expect(fmt.sym('BRL')).toBe('R$')
-    expect(fmt.sym('USD')).toBe('US$')
-    expect(fmt.sym('EUR')).toBe('€')
+    expect(fmt.symbol('BRL')).toBe('R$')
+    expect(fmt.symbol('USD')).toBe('US$')
+    expect(fmt.symbol('EUR')).toBe('€')
   })
 
   it('defaults to BRL and falls back to the code for an unknown currency', () => {
-    expect(fmt.sym()).toBe('R$')
-    expect(fmt.sym('JPY')).toBe('JPY ')
+    expect(fmt.symbol()).toBe('R$')
+    expect(fmt.symbol('JPY')).toBe('JPY ')
   })
 })
 
@@ -42,32 +42,32 @@ describe('fmt.moneySigned', () => {
   })
 })
 
-describe('fmt.pct and fmt.pctSigned', () => {
+describe('fmt.percentage and fmt.percentageSigned', () => {
   it('formats the magnitude with two decimals', () => {
-    expect(fmt.pct(12.345)).toBe('12,35%')
-    expect(fmt.pct(-12.3)).toBe('12,30%')
-    expect(fmt.pct(0)).toBe('0,00%')
+    expect(fmt.percentage(12.345)).toBe('12,35%')
+    expect(fmt.percentage(-12.3)).toBe('12,30%')
+    expect(fmt.percentage(0)).toBe('0,00%')
     expect(fmt.decimal(-7.857)).toBe('7,86')
   })
 
   it('signs positive, negative and zero values', () => {
-    expect(fmt.pctSigned(5)).toBe('+5,00%')
-    expect(fmt.pctSigned(-5)).toBe('−5,00%')
-    expect(fmt.pctSigned(0)).toBe('+0,00%')
+    expect(fmt.percentageSigned(5)).toBe('+5,00%')
+    expect(fmt.percentageSigned(-5)).toBe('−5,00%')
+    expect(fmt.percentageSigned(0)).toBe('+0,00%')
   })
 })
 
-describe('fmt.qty', () => {
+describe('fmt.quantity', () => {
   it('prints integers without decimals', () => {
-    expect(fmt.qty(100)).toBe('100')
-    expect(fmt.qty(0)).toBe('0')
-    expect(fmt.qty(-3)).toBe('-3')
+    expect(fmt.quantity(100)).toBe('100')
+    expect(fmt.quantity(0)).toBe('0')
+    expect(fmt.quantity(-3)).toBe('-3')
   })
 
   it('prints fractions with up to eight decimals in pt-BR', () => {
-    expect(fmt.qty(0.5)).toBe('0,5')
-    expect(fmt.qty(0.123456789)).toBe('0,12345679')
-    expect(fmt.qty(-1.25)).toBe('-1,25')
+    expect(fmt.quantity(0.5)).toBe('0,5')
+    expect(fmt.quantity(0.123456789)).toBe('0,12345679')
+    expect(fmt.quantity(-1.25)).toBe('-1,25')
   })
 })
 

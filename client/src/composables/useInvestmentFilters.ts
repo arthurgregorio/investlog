@@ -25,7 +25,7 @@ export interface InvestmentsLoadRequest {
   hideFrozen?: boolean
 }
 
-export interface InvestmentFiltersOptions {
+interface InvestmentFiltersOptions {
   onReload: (request: InvestmentsLoadRequest) => void
   onFiltersChange?: () => void
 }

@@ -11,7 +11,6 @@ const mockWallet = walletResponse({
   name: 'Test Wallet',
   holdingCount: 3,
   totalInvested: 1500,
-  createdAt: '2024-01-01T00:00:00Z',
 })
 
 describe('useWalletsStore', () => {

@@ -101,7 +101,7 @@ async function submit() {
               :id="`${fieldId}-valor-sacado`"
               v-model="amount"
               v-model:all="wholeCash"
-              :prefix="fmt.sym(currency)"
+              :prefix="fmt.symbol(currency)"
               placeholder="0,00"
               data-testid="withdraw-cash-amount"
               all-test-id="withdraw-cash-whole"

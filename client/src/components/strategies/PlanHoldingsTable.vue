@@ -40,14 +40,16 @@ defineProps<{ rows: PlanHoldingRow[]; currency: string; emptyText: string }>()
             </td>
             <td class="c-num has-text-right">
               <template v-if="row.holding.typed">{{
-                fmt.pct(row.holding.targetPercentage)
+                fmt.percentage(row.holding.targetPercentage)
               }}</template>
               <template v-else>
-                <span class="has-text-muted">{{ fmt.pct(row.holding.targetPercentage) }}</span>
+                <span class="has-text-muted">{{
+                  fmt.percentage(row.holding.targetPercentage)
+                }}</span>
                 <div class="is-size-7 has-text-muted">do restante</div>
               </template>
             </td>
-            <td class="c-num has-text-right">{{ fmt.pct(row.holding.actualPercentage) }}</td>
+            <td class="c-num has-text-right">{{ fmt.percentage(row.holding.actualPercentage) }}</td>
             <td class="c-num has-text-right">
               <span v-if="row.reason" class="tag" :class="LEFT_OUT_REASONS[row.reason].type">
                 {{ LEFT_OUT_REASONS[row.reason].label }}

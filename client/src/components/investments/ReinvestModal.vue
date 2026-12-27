@@ -56,7 +56,7 @@ const {
 
 function availableLabel(holding: HoldingRow): string {
   return holding.quantity != null
-    ? `${fmt.qty(holding.quantity)} disponíveis`
+    ? `${fmt.quantity(holding.quantity)} disponíveis`
     : fmt.money(holding.currentValue ?? holding.costBasis, holding.walletCurrency)
 }
 
@@ -124,7 +124,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
           :id="`${fieldId}-valor-reinvestido`"
           v-model="amount"
           v-model:all="wholePosition"
-          :prefix="fmt.sym(currency)"
+          :prefix="fmt.symbol(currency)"
           placeholder="0,00"
           data-testid="reinvest-amount"
           :all-disabled="availableAmount == null"
@@ -146,7 +146,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
               v-model="quantity"
               v-model:all="wholePosition"
               mode="decimal"
-              :placeholder="`Até ${fmt.qty(source.quantity ?? 0)}`"
+              :placeholder="`Até ${fmt.quantity(source.quantity ?? 0)}`"
               data-testid="reinvest-quantity"
               :all-disabled="availableAmount == null"
               all-test-id="reinvest-whole-position"
@@ -160,7 +160,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
               :id="`${fieldId}-preco-unitario-de-venda`"
               v-model="unitPrice"
               :mode="source.kind === 'CRYPTO' ? 'decimal' : 'cents'"
-              :prefix="fmt.sym(currency)"
+              :prefix="fmt.symbol(currency)"
               placeholder="0,00"
               data-testid="reinvest-unit-price"
             />
@@ -174,7 +174,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
             <NumberInput
               :id="`${fieldId}-taxas`"
               v-model="fees"
-              :prefix="fmt.sym(currency)"
+              :prefix="fmt.symbol(currency)"
               placeholder="0,00"
             />
           </b-field>
@@ -182,7 +182,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
             <NumberInput
               :id="`${fieldId}-impostos`"
               v-model="taxes"
-              :prefix="fmt.sym(currency)"
+              :prefix="fmt.symbol(currency)"
               placeholder="0,00"
             />
           </b-field>
@@ -201,7 +201,8 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
           }}</strong>
         </div>
         <p v-if="destination && destinationQuantity != null" class="mt-2">
-          Compra de ≈ {{ fmt.qty(destinationQuantity) }} {{ holdingDisplayName(destination) }} a
+          Compra de ≈ {{ fmt.quantity(destinationQuantity) }}
+          {{ holdingDisplayName(destination) }} a
           {{ fmt.money(Number(destination.currentPrice), currency) }}
         </p>
         <p v-if="costsExceedGross" class="has-text-danger-on-scheme mt-2">

@@ -21,7 +21,7 @@ const holdingSelect = ref<{ focus: () => void } | null>(null)
 const dateInput = ref<InstanceType<typeof DateInput> | null>(null)
 
 const selected = computed(() => props.holdings.find((holding) => holding.id === holdingId.value))
-const sym = computed(() => fmt.sym(selected.value?.walletCurrency))
+const sym = computed(() => fmt.symbol(selected.value?.walletCurrency))
 
 const groups = computed(() => {
   const byWallet = new Map<string, { key: string; label: string; holdings: IncomeHolding[] }>()

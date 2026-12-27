@@ -100,7 +100,7 @@ const legendEntries = computed(() =>
     name: entry.name,
     nameIsMaturity: entry.nameIsMaturity,
     color: entry.color,
-    share: fmt.pct(entry.share),
+    share: fmt.percentage(entry.share),
     value: entry.value,
     relativeShare: entry.relativeShare,
   })),
@@ -115,7 +115,7 @@ const concentrationNote = computed(() => {
   const topThreeShare = allocation.value.topThreeShare
   if (topThreeShare != null) {
     notes.push(
-      `As ${TOP_POSITIONS_COUNT} maiores posições concentram ${fmt.pct(topThreeShare)} do total.`,
+      `As ${TOP_POSITIONS_COUNT} maiores posições concentram ${fmt.percentage(topThreeShare)} do total.`,
     )
   }
   if (allocation.value.entries.some((entry) => entry.isOthers)) {

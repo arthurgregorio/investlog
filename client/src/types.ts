@@ -28,14 +28,13 @@ export interface WalletResponse {
   gainPct: number | null
   cash: number
   cashReconciled: boolean
-  createdAt: string
 }
 
 export type FundLiquidity = 'DAILY' | 'AT_MATURITY'
 
 export type FgcCoverage = 'COVERED' | 'NOT_COVERED' | 'TREASURY'
 
-export interface FundAttributes {
+interface FundAttributes {
   issuer?: string | null
   liquidity?: FundLiquidity | null
   fgcCoverage?: FgcCoverage | null
@@ -65,7 +64,6 @@ export interface HoldingRow extends FundAttributes {
   strategyId?: string | null
   strategyName?: string | null
   strategyClassId?: string | null
-  strategyClassName?: string | null
 }
 
 export interface KindSummary {
@@ -98,7 +96,6 @@ export interface PortfolioSummary {
 export interface SeriesPoint {
   month: string // "YYYY-MM"
   ownMoney: number
-  reinvestedProfit: number
   totalInvested: number
   result: number
   marketValued: boolean
@@ -174,7 +171,7 @@ export interface Slice<T> {
   last: boolean
 }
 
-export interface HoldingHistorySummary {
+interface HoldingHistorySummary {
   movementCount: number
   firstPurchaseDate: string | null
   realizedProfit: number | null
@@ -184,7 +181,6 @@ export interface StockHoldingDetail extends Partial<HoldingStrategyTags>, Holdin
   id: string
   walletId: string
   typeId: string
-  typeName: string
   segmentId: string | null
   segmentName: string | null
   ticker: string
@@ -199,7 +195,6 @@ export interface CryptoHoldingDetail extends Partial<HoldingStrategyTags>, Holdi
   id: string
   walletId: string
   typeId: string | null
-  typeName: string | null
   segmentId: string | null
   segmentName: string | null
   ticker: string
@@ -213,7 +208,6 @@ export interface FundHoldingDetail
   id: string
   walletId: string
   typeId: string
-  typeName: string
   segmentId: string | null
   segmentName: string | null
   name: string
@@ -285,7 +279,7 @@ export interface ReinvestmentRow {
 }
 
 /** One end-of-day point of a wallet's value history. */
-export interface WalletSnapshotPoint {
+interface WalletSnapshotPoint {
   snapshotDate: string
   currentValue: number
   totalInvested: number
@@ -303,10 +297,7 @@ export interface WalletPerformer {
   gainPct: number
 }
 
-export interface WalletActivity {
-  lastTransactionDate: string | null
-  lastTransactionName: string | null
-  lastTransactionAmount: number | null
+interface WalletActivity {
   transactionCount: number
   walletAgeInDays: number | null
   investmentCount: number
@@ -370,7 +361,6 @@ export interface MailSettingsResponse {
   fromAddress: string | null
   fromName: string | null
   publicUrl: string | null
-  updatedAt: string
 }
 
 export interface MailSettingsRequest {
@@ -421,7 +411,6 @@ export type LoginOutcome =
 export interface ProfileResponse {
   name: string
   email: string
-  avatarUrl: string | null
   accentColor: string
   preferredCurrency: string
 }
@@ -490,7 +479,6 @@ export type NotificationPreferencesRequest = Omit<
 export interface ConfigurationResponse {
   key: string
   value: string
-  updatedAt: string
 }
 
 export type WalletLedgerEventType =
@@ -559,11 +547,10 @@ export interface CashReconciliation {
   suggestion: CashSuggestion | null
 }
 
-export interface HoldingStrategyTags {
+interface HoldingStrategyTags {
   strategyId: string
   strategyName: string
   strategyClassId: string
-  strategyClassName: string
 }
 
 export interface StrategyClass {
@@ -599,7 +586,6 @@ export interface ClassHolding {
   maturityDate: string | null
   daysToMaturity: number | null
   targetPercentage: number | null
-  effectiveTargetPercentage: number
 }
 
 export interface HoldingAllocation {
@@ -622,11 +608,10 @@ export interface HoldingAllocation {
   value: number
 }
 
-export interface SegmentAllocation {
+interface SegmentAllocation {
   label: string
   value: number
   classPercentage: number
-  strategyPercentage: number
 }
 
 export interface ClassAllocation {
@@ -653,7 +638,7 @@ export interface StrategyAllocation {
 
 export type LeftOutReason = 'FROZEN' | 'ABOVE_TARGET_IN_CLASS' | 'CLASS_ABOVE_TARGET'
 
-export interface HoldingContribution {
+interface HoldingContribution {
   kind: WalletKind
   id: string
   walletId: string
@@ -665,17 +650,16 @@ export interface HoldingContribution {
   amount: number
 }
 
-export interface ClassContribution {
+interface ClassContribution {
   id: string
   name: string
   targetPercentage: number
-  percentageBefore: number
   percentageAfter: number
   amount: number
   holdings: HoldingContribution[]
 }
 
-export interface LeftOutHolding {
+interface LeftOutHolding {
   kind: WalletKind
   id: string
   walletId: string
@@ -692,7 +676,6 @@ export interface ContributionPlan {
   strategyId: string
   displayCurrency: string
   amount: number
-  totalValueBefore: number
   totalValueAfter: number
   classes: ClassContribution[]
   leftOut: LeftOutHolding[]
@@ -700,7 +683,7 @@ export interface ContributionPlan {
 
 // --- Stock income: dividends, JCP and FII distributions ---
 
-export type IncomeHoldingStatus = 'ACTIVE' | 'COMPLETED'
+type IncomeHoldingStatus = 'ACTIVE' | 'COMPLETED'
 
 export interface IncomeValues {
   incomeDate: string
@@ -777,7 +760,7 @@ export interface GoalPoint {
   nominal: number | null
 }
 
-export interface GoalProgress {
+interface GoalProgress {
   currentValue: number
   percentage: number
   status: GoalStatus

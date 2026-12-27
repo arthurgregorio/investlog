@@ -25,7 +25,7 @@ export function moneyToTarget(driftValue: number, currency: string): string {
 }
 
 export function targetLabel(percentage: number): string {
-  return Number.isInteger(percentage) ? `${percentage}%` : fmt.pct(percentage)
+  return Number.isInteger(percentage) ? `${percentage}%` : fmt.percentage(percentage)
 }
 
 export function holdingCountLabel(count: number, noun = 'investimento'): string {

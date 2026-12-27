@@ -12,7 +12,7 @@ import type { ClassHolding } from '@/types'
 const fieldId = useId()
 
 const props = defineProps<{ initialClassId?: string }>()
-const emit = defineEmits<{ moved: []; close: [] }>()
+const emit = defineEmits<{ close: [] }>()
 
 const toast = useToast()
 const strategiesStore = useStrategiesStore()
@@ -107,7 +107,6 @@ async function submit() {
       chosen.value.map((holding) => ({ kind: holding.kind, id: holding.id })),
     )
     toast.open({ message: 'Investimentos distribuídos.', type: 'is-success' })
-    emit('moved')
     emit('close')
   } finally {
     submitting.value = false

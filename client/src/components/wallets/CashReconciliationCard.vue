@@ -376,7 +376,7 @@ async function submit() {
           <NumberInput
             :id="`${fieldId}-valor-${index}`"
             v-model="line.amount"
-            :prefix="fmt.sym(reconciliation.currency)"
+            :prefix="fmt.symbol(reconciliation.currency)"
             placeholder="0,00"
             data-testid="reconciliation-amount"
           />
@@ -391,7 +391,7 @@ async function submit() {
             :id="`${fieldId}-cambio-${index}`"
             :model-value="isCrossCurrency(line) ? line.rate : 1"
             mode="decimal"
-            :prefix="`1 ${reconciliation.currency} = ${fmt.sym(targetCurrencyOf(line))}`"
+            :prefix="`1 ${reconciliation.currency} = ${fmt.symbol(targetCurrencyOf(line))}`"
             :disabled="!isCrossCurrency(line)"
             placeholder="0,00"
             data-testid="reconciliation-rate"

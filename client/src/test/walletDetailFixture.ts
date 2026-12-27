@@ -20,9 +20,6 @@ export function walletDetailOf(overrides: Partial<WalletDetail> = {}): WalletDet
     largestHoldingName: null,
     largestHoldingShare: null,
     activity: {
-      lastTransactionDate: null,
-      lastTransactionName: null,
-      lastTransactionAmount: null,
       transactionCount: 0,
       walletAgeInDays: null,
       investmentCount: 2,

@@ -29,7 +29,6 @@ describe('usePagedResource', () => {
     expect(fetchPage).toHaveBeenLastCalledWith({ filters: 'funds', page: 1, size: 5 })
     expect(resource.rows.value).toEqual(['funds-1'])
     expect(resource.totalElements.value).toBe(1)
-    expect(resource.totalPages.value).toBe(1)
   })
 
   it('sends one request for two identical simultaneous queries', async () => {

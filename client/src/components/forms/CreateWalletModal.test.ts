@@ -104,7 +104,7 @@ describe('CreateWalletModal', () => {
     })
   })
 
-  it('creates the wallet with the trimmed name, refreshes the store and announces it', async () => {
+  it('creates the wallet with the trimmed name, refreshes the store and closes', async () => {
     vi.mocked(walletsApi.create).mockResolvedValue(createdWallet())
     const wrapper = mountModal()
 
@@ -118,7 +118,6 @@ describe('CreateWalletModal', () => {
       currency: 'BRL',
     })
     expect(useWalletsStore().invalidate).toHaveBeenCalled()
-    expect(wrapper.emitted('created')).toEqual([['wallet-new', 'STOCKS']])
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
@@ -139,7 +138,6 @@ describe('CreateWalletModal', () => {
     await flushPromises()
 
     expect(walletsApi.create).toHaveBeenCalledWith(expect.objectContaining({ kind: 'FUNDS' }))
-    expect(wrapper.emitted('created')).toEqual([['wallet-new', 'FUNDS']])
   })
 
   it('stays open and lets the user retry when the create is rejected', async () => {

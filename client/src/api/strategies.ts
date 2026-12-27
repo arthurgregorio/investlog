@@ -27,15 +27,17 @@ export interface HoldingReferencePayload {
 
 export const strategiesApi = {
   findAll(): Promise<Strategy[]> {
-    return apiClient.get<Strategy[]>('/strategies').then((r) => r.data)
+    return apiClient.get<Strategy[]>('/strategies').then((response) => response.data)
   },
 
   create(name: string): Promise<Strategy> {
-    return apiClient.post<Strategy>('/strategies', { name }).then((r) => r.data)
+    return apiClient.post<Strategy>('/strategies', { name }).then((response) => response.data)
   },
 
   rename(id: string, name: string): Promise<Strategy> {
-    return apiClient.patch<Strategy>(`/strategies/${id}`, { name }).then((r) => r.data)
+    return apiClient
+      .patch<Strategy>(`/strategies/${id}`, { name })
+      .then((response) => response.data)
   },
 
   remove(id: string): Promise<void> {
@@ -43,13 +45,15 @@ export const strategiesApi = {
   },
 
   replaceClasses(id: string, classes: StrategyClassPayload[]): Promise<Strategy> {
-    return apiClient.put<Strategy>(`/strategies/${id}/classes`, { classes }).then((r) => r.data)
+    return apiClient
+      .put<Strategy>(`/strategies/${id}/classes`, { classes })
+      .then((response) => response.data)
   },
 
   findClassHoldings(classId: string, display?: ErrorDisplay): Promise<ClassHolding[]> {
     return apiClient
       .get<ClassHolding[]>(`/strategy-classes/${classId}/holdings`, display)
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   assignHoldings(classId: string, holdings: HoldingReferencePayload[]): Promise<void> {
@@ -61,13 +65,13 @@ export const strategiesApi = {
   updateTargets(classId: string, targets: HoldingTargetPayload[]): Promise<ClassHolding[]> {
     return apiClient
       .put<ClassHolding[]>(`/strategy-classes/${classId}/targets`, { targets })
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   findAllocation(id: string, display?: ErrorDisplay): Promise<StrategyAllocation> {
     return apiClient
       .get<StrategyAllocation>(`/strategies/${id}/allocation`, display)
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   planContribution(id: string, amount: number): Promise<ContributionPlan> {
@@ -76,6 +80,6 @@ export const strategiesApi = {
         params: { amount },
         inlineErrorStatuses: 'any',
       })
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 }
