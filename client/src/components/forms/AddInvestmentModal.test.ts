@@ -6,6 +6,7 @@ import { holdingsApi } from '@/api/holdings'
 import { useWalletsStore } from '@/stores/wallets'
 import { useTypesListStore } from '@/stores/typesList'
 import { useHoldingsListStore } from '@/stores/holdingsList'
+import { useTypeLabelsStore } from '@/stores/typeLabels'
 import type { WalletKind, WalletResponse } from '@/types'
 
 vi.mock('@/api/holdings', () => ({
@@ -115,6 +116,7 @@ describe('AddInvestmentModal', () => {
       }),
     )
     expect(useHoldingsListStore().refresh).toHaveBeenCalled()
+    expect(useTypeLabelsStore().invalidate).toHaveBeenCalled()
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 

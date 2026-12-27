@@ -6,7 +6,7 @@ Split domain stores — each loads lazily. Their load state comes from `useLazyR
 |-------|------------|---------|
 | `wallets` | `GET /wallets` | `wallets[]`, `walletById(id)`, `refresh()` |
 | `holdingsList` | `GET /holdings` | `rows[]`, `page`, `totalElements`, `loadKind(kind, page, { size })` — `size` defaults to 20 and `refresh()` keeps it |
-| `overview` | `GET /overview` + `/overview/series` + `/overview/month` | `summary`, `series`, `month`, `refresh()` |
+| `overview` | `GET /overview` + `/overview/series` + `/overview/month` | `summary`, `series`, `month`; `loadSummary()`/`revalidateSummary()` ask for the summary alone, which is all the top menu and `/investments` show |
 | `walletDetail` | `GET /wallets/{id}/detail` | `detail`, `load(walletId)`, `refresh()`, `reset()` |
 | `walletMoves` | `POST /wallets/{id}/moves` | `move(originWalletId, payload)` only, with no state of its own |
 | `walletLedger` | `GET /wallets/{id}/ledger` | `rows[]` for one wallet, `totalElements`, `load(walletId, page)`, `refresh()`, `reset()` |
@@ -21,7 +21,9 @@ Split domain stores — each loads lazily. Their load state comes from `useLazyR
 | `usersAdmin` | `GET/PATCH/DELETE /users/*` | `users[]`, `approve/block/unblock/changeRole/resetTotp/remove` |
 | `configurations` | `GET/PATCH /configurations` | runtime feature toggles (price-sync switches) |
 | `mailSettings` | `GET/PUT /mail-settings`, `PATCH /mail-settings/enabled` | `settings`, `loading`, `load()`, `save(request)`, `setEnabled(enabled)` |
-| `currency` | `GET /currency-rates` | the display-currency selector's state |
+| `currency` | the profile store | the display-currency selector's state |
+| `profile` | `GET /profile` | `profile`, the one copy of it that the navbar and `currency` read |
+| `typeLabels` | `GET /holdings/report` | `labelsOf(kind, hideFrozen)` for `/investments`' type filter, loaded once per filter; `invalidate()` after a holding is added, removed, retagged or (un)frozen |
 | `trustedDevices` | `GET/DELETE /auth/trusted-devices` | `devices[]`, `load()`, `revoke(id)` |
 | `notificationPreferences` | `GET/PUT /profile/notifications` | `preferences` (null until loaded), `loading`, `load()` (refetches every time), `save(request)` (the whole preferences, kept from the response) |
 

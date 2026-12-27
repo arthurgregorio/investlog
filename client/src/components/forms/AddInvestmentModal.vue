@@ -7,6 +7,7 @@ import { useWalletsStore } from '@/stores/wallets'
 import { useTypesListStore } from '@/stores/typesList'
 import { useStrategiesStore } from '@/stores/strategies'
 import { useHoldingsListStore } from '@/stores/holdingsList'
+import { useTypeLabelsStore } from '@/stores/typeLabels'
 import type { WalletKind } from '@/types'
 
 const props = defineProps<{ initialKind?: WalletKind; initialWalletId?: string }>()
@@ -16,6 +17,7 @@ const walletsStore = useWalletsStore()
 const typesListStore = useTypesListStore()
 const strategiesStore = useStrategiesStore()
 const holdingsListStore = useHoldingsListStore()
+const typeLabelsStore = useTypeLabelsStore()
 
 onMounted(() => {
   Promise.all([walletsStore.load(), typesListStore.load(), strategiesStore.load()])
@@ -25,6 +27,7 @@ const { form, submit } = useAddInvestmentForm(
   props.initialKind ?? 'STOCKS',
   props.initialWalletId,
   () => {
+    typeLabelsStore.invalidate()
     holdingsListStore.refresh()
     emit('close')
   },

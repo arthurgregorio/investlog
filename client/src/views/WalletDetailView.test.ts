@@ -657,7 +657,7 @@ describe('WalletDetailView', () => {
 
     const source = control(wrapper, 'reinvest-source')
     expect((source.element as HTMLSelectElement).value).toBe('')
-    expect(holdingsApi.findAll).toHaveBeenCalledWith({ walletId: 'wallet-1', size: 500 })
+    expect(holdingsApi.findAll).toHaveBeenCalledWith({ size: 500 })
   })
 
   it('reloads the wallet after a reinvestment so a fully reinvested holding drops out', async () => {

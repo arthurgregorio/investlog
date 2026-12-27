@@ -153,10 +153,10 @@ describe('OverviewView', () => {
     vi.clearAllMocks()
   })
 
-  it('refreshes the overview and loads the wallets when mounted', async () => {
+  it('revalidates the overview and loads the wallets when mounted', async () => {
     const { overviewStore } = await mountView({ summary: null })
 
-    expect(overviewStore.refresh).toHaveBeenCalledTimes(1)
+    expect(overviewStore.revalidate).toHaveBeenCalledTimes(1)
     expect(useWalletsStore().load).toHaveBeenCalledTimes(1)
   })
 

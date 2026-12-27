@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { assetTypesApi } from '@/api/assetTypes'
 import { useCombinedResources } from '@/composables/useCombinedResources'
 import { useLazyResource } from '@/composables/useLazyResource'
+import { useTypeLabelsStore } from '@/stores/typeLabels'
 import type { AssetType, HoldingType, WalletKind } from '@/types'
 
 export const useTypesListStore = defineStore('typesList', () => {
@@ -36,6 +37,7 @@ export const useTypesListStore = defineStore('typesList', () => {
     kinds: WalletKind[],
   ): Promise<HoldingType> {
     const updated = await assetTypesApi.updateHoldingType(id, name, kinds)
+    useTypeLabelsStore().invalidate()
     holdingTypes.value = holdingTypes.value.map((holdingType) =>
       holdingType.id === id ? updated : holdingType,
     )
@@ -44,6 +46,7 @@ export const useTypesListStore = defineStore('typesList', () => {
 
   async function removeHoldingType(id: string): Promise<void> {
     await assetTypesApi.removeHoldingType(id)
+    useTypeLabelsStore().invalidate()
     holdingTypes.value = holdingTypes.value.filter((holdingType) => holdingType.id !== id)
   }
 

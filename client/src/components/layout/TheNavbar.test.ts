@@ -80,7 +80,10 @@ describe('TheNavbar', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(profileApi.getProfile).mockResolvedValue(profile)
-    pinia = createTestingPinia({ initialState: { appearance: { dark: false, accent: 'blue' } } })
+    pinia = createTestingPinia({
+      initialState: { appearance: { dark: false, accent: 'blue' } },
+      stubActions: (_actionName, store) => store.$id !== 'profile',
+    })
     useAuthStore().session = sessionWith()
   })
 
