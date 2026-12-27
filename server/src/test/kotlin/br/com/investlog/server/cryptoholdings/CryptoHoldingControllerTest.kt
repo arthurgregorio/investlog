@@ -397,7 +397,7 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
             .expectStatus().isBadRequest()
             .expectBody()
             .jsonPath("$.detail")
-            .isEqualTo("A quantidade das compras não pode ficar abaixo da quantidade já vendida ou resgatada")
+            .isEqualTo("A quantidade das compras não pode ficar abaixo da quantidade já vendida ou resgatada. Desfaça o resgate antes.")
 
         assertEquals(0, lotsOf(holding.id).single().quantity.compareTo(BigDecimal("0.5")))
 
