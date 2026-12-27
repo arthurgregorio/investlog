@@ -10,5 +10,8 @@ import java.util.UUID
 data class HoldingTargetRequest(
     val kind: WalletKind,
     val holdingId: UUID,
-    @field:DecimalMin("0") @field:DecimalMax("100") @field:BoundedAmount val targetPercentage: BigDecimal? = null,
+    @field:DecimalMin(value = "0", message = "A meta deve estar entre 0 e 100")
+    @field:DecimalMax(value = "100", message = "A meta deve estar entre 0 e 100")
+    @field:BoundedAmount
+    val targetPercentage: BigDecimal? = null,
 )

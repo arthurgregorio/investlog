@@ -284,7 +284,9 @@ class StrategyAllocationControllerTest : BaseIntegrationTest() {
                 .uri("/private/v1/strategies/${UUID.randomUUID()}/contribution-plan?amount=$amount")
                 .exchange()
                 .expectStatus().isBadRequest()
-                .expectDetail("Validation failure")
+                .expectBody()
+                .jsonPath("$.detail").isEqualTo("Falha na validação dos dados enviados")
+                .jsonPath("$.errors").isEqualTo(listOf("O valor do aporte está fora da faixa permitida"))
             val elapsedMillis = (System.nanoTime() - startedAt) / 1_000_000
             assertTrue(elapsedMillis < 3_000, "rejection of $amount took ${elapsedMillis}ms, so it was scale-aligned before validation")
         }
