@@ -1,7 +1,13 @@
 package br.com.investlog.server.cash
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
+import br.com.investlog.server.cents
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
+import br.com.investlog.server.get
+import br.com.investlog.server.post
+import br.com.investlog.server.postCryptoHolding
+import br.com.investlog.server.wallet
 import br.com.investlog.server.jooq.finances.tables.references.CAPITAL_TIMELINE
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_LOTS
@@ -9,16 +15,15 @@ import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_CASH
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -74,56 +79,16 @@ class CashWholeCentsTest : BaseIntegrationTest() {
         )
     }
 
-    private fun createWallet(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
+    private fun createBitcoin(walletId: UUID, lotDate: String, quantity: String, price: String): UUID =
+        postCryptoHolding(walletId, "BTC", lotDate, quantity, price, price, name = "Bitcoin").id
 
-    private fun createBitcoin(walletId: UUID, lotDate: String, quantity: String, price: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/crypto-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {
-              "ticker":"BTC",
-              "name":"Bitcoin",
-              "currentPrice":$price,
-              "lot":{"lotDate":"$lotDate","quantity":$quantity,"price":$price}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<CryptoHoldingResponse>()
-        .responseBody!!
-        .id
+    private fun transfer(originId: UUID, destinationId: UUID, transferDate: String, amount: String) = exchange(
+        HttpMethod.POST,
+        "/private/v1/wallets/$originId/cash-transfers",
+        """{"destinationWalletId":"$destinationId","transferDate":"$transferDate","amount":$amount}""",
+    )
 
-    private fun post(uri: String, body: String) {
-        restTestClient.post()
-            .uri(uri)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
-            .expectStatus().isCreated()
-    }
-
-    private fun transfer(originId: UUID, destinationId: UUID, transferDate: String, amount: String) = restTestClient.post()
-        .uri("/private/v1/wallets/$originId/cash-transfers")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"destinationWalletId":"$destinationId","transferDate":"$transferDate","amount":$amount}""")
-        .exchange()
-
-    private fun walletCash(walletId: UUID): BigDecimal = restTestClient.get()
-        .uri("/private/v1/wallets/$walletId")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .cash
+    private fun walletCash(walletId: UUID): BigDecimal = wallet(walletId).cash
 
     private fun internalId(walletId: UUID): Long =
         dsl.select(WALLETS.ID)
@@ -146,15 +111,11 @@ class CashWholeCentsTest : BaseIntegrationTest() {
             .limit(1)
             .fetchSingle(CRYPTO_LOTS.PURCHASE_AMOUNT)!!
 
-    private fun reconciliationWalletIds(): List<String> = restTestClient.get()
-        .uri("/private/v1/cash-reconciliation")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<List<Map<String, Any?>>>()
-        .responseBody!!
-        .map { entry -> entry["walletId"].toString() }
+    private fun reconciliationWalletIds(): List<String> =
+        get<List<Map<String, Any?>>>("/private/v1/cash-reconciliation")
+            .map { entry -> entry["walletId"].toString() }
 
-    private fun isWholeCents(value: BigDecimal): Boolean = value.compareTo(value.setScale(2, RoundingMode.HALF_UP)) == 0
+    private fun isWholeCents(value: BigDecimal): Boolean = value.compareTo(cents(value)) == 0
 
     private fun assertZero(value: BigDecimal) = assertEquals(0, value.compareTo(BigDecimal.ZERO), "expected zero, got $value")
 

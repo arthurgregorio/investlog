@@ -9,6 +9,7 @@ import { useWalletsStore } from '@/stores/wallets'
 import { useRatesStore } from '@/stores/rates'
 import type { WalletKind } from '@/types'
 import { BASE_CURRENCY } from '@/utils/baseCurrency'
+import type { MdiIconName } from '@/components/ui/mdiIcons'
 
 const fieldId = useId()
 
@@ -25,14 +26,14 @@ const currency = ref<string>(BASE_CURRENCY)
 const submitting = ref(false)
 const valid = computed(() => name.value.trim().length > 0)
 
-const KIND_OPTS: { value: WalletKind; label: string; icon: string }[] = [
+const KIND_OPTS: { value: WalletKind; label: string; icon: MdiIconName }[] = [
   { value: 'STOCKS', label: 'Ações', icon: 'trending-up' },
   { value: 'CRYPTO', label: 'Cripto', icon: 'bitcoin' },
   { value: 'FUNDS', label: 'Fundos', icon: 'office-building-outline' },
 ]
 
 const currencyOptions = computed(() =>
-  ratesStore.currencyCodes.length > 0 ? ratesStore.currencyCodes : ['BRL', 'USD', 'EUR'],
+  ratesStore.currencyCodes.length > 0 ? ratesStore.currencyCodes : ['BRL', 'USD'],
 )
 
 async function submit() {

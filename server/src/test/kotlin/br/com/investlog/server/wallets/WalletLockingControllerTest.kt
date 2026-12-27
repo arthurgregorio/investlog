@@ -1,20 +1,22 @@
 package br.com.investlog.server.wallets
 
+import br.com.investlog.server.cashOf
+import br.com.investlog.server.quantityOf
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.assertAmount
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
-import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
+import br.com.investlog.server.ledger
+import br.com.investlog.server.postFundHolding
+import br.com.investlog.server.postStockHolding
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.MediaType
-import org.springframework.test.web.servlet.client.RestTestClient
+import org.springframework.http.HttpMethod
 import org.springframework.test.web.servlet.client.returnResult
-import java.math.BigDecimal
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -24,9 +26,6 @@ import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class WalletLockingControllerTest : BaseIntegrationTest() {
-
-    @Autowired
-    lateinit var restTestClient: RestTestClient
 
     @Autowired
     lateinit var dsl: DSLContext
@@ -169,28 +168,12 @@ class WalletLockingControllerTest : BaseIntegrationTest() {
         }
     }
 
-    private fun post(uri: String, body: String): Int = restTestClient.post()
-        .uri(uri)
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
-        .returnResult<String>()
-        .status
-        .value()
+    private fun post(uri: String, body: String): Int =
+        exchange(HttpMethod.POST, uri, body).returnResult<String>().status.value()
 
-    private fun get(uri: String): Int = restTestClient.get()
-        .uri(uri)
-        .exchange()
-        .returnResult<String>()
-        .status
-        .value()
+    private fun get(uri: String): Int = exchange(HttpMethod.GET, uri).returnResult<String>().status.value()
 
-    private fun delete(uri: String): Int = restTestClient.delete()
-        .uri(uri)
-        .exchange()
-        .returnResult<String>()
-        .status
-        .value()
+    private fun delete(uri: String): Int = exchange(HttpMethod.DELETE, uri).returnResult<String>().status.value()
 
     private fun transfer(originId: UUID, destinationId: UUID, amount: String): Int = post(
         "/private/v1/wallets/$originId/cash-transfers",
@@ -208,91 +191,11 @@ class WalletLockingControllerTest : BaseIntegrationTest() {
         )
     }
 
-    private fun createHoldingType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
-
-    private fun createWallet(name: String, kind: String = "stocks"): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
     private fun createStockHolding(walletId: UUID, ticker: String, quantity: String, price: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$stockTypeId",
-                  "ticker":"$ticker",
-                  "currentPrice":10,
-                  "lot":{"lotDate":"2024-01-10","quantity":$quantity,"price":$price}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-            .id
+        postStockHolding(walletId, stockTypeId, ticker, "2024-01-10", quantity, price, "10").id
 
-    private fun createFundHolding(walletId: UUID, name: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/fund-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {
-              "typeId":"$fundTypeId",
-              "name":"$name",
-              "currentValue":100,
-              "contribution":{"contributionDate":"2024-01-10","amount":100}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<FundHoldingResponse>()
-        .responseBody!!
-        .id
-
-    private fun quantityOf(holdingId: UUID): BigDecimal =
-        dsl.select(HOLDINGS_OVERVIEW.QUANTITY)
-            .from(HOLDINGS_OVERVIEW)
-            .where(HOLDINGS_OVERVIEW.EXTERNAL_ID.eq(holdingId))
-            .fetchSingle(HOLDINGS_OVERVIEW.QUANTITY)!!
-
-    private fun cashOf(walletId: UUID): BigDecimal = restTestClient.get()
-        .uri("/private/v1/wallets/$walletId")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .cash
-
-    private fun ledger(walletId: UUID): List<Map<*, *>> {
-        val body = restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/ledger?size=100")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<Map<String, Any?>>()
-            .responseBody!!
-
-        return (body["content"] as List<*>).map { row -> row as Map<*, *> }
-    }
-
-    private fun assertAmount(expected: String, actual: BigDecimal) {
-        assertEquals(0, BigDecimal(expected).compareTo(actual), "expected $expected but was $actual")
-    }
+    private fun createFundHolding(walletId: UUID, name: String): UUID =
+        postFundHolding(walletId, fundTypeId, name, "2024-01-10", "100", "100").id
 
     private companion object {
         private const val PARALLEL_REQUESTS = 6

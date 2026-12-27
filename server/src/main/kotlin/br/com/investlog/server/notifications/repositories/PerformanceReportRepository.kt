@@ -1,8 +1,6 @@
 package br.com.investlog.server.notifications.repositories
 
-import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
-import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
-import br.com.investlog.server.jooq.finances.tables.references.RESULTS
+import br.com.investlog.server.jooq.finances.tables.references.HOLDING_RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
@@ -110,24 +108,17 @@ class PerformanceReportRepository(private val dsl: DSLContext) {
                 )
             }
 
-    private fun findExitProfits(userId: Long, startDate: LocalDate, endDate: LocalDate): List<RealizedProfit> {
-        val walletId = DSL.coalesce(STOCK_HOLDINGS.WALLET_ID, CRYPTO_HOLDINGS.WALLET_ID, FUND_HOLDINGS.WALLET_ID)
-
-        return dsl.select(walletId, RESULTS.RESULT_DATE, RESULTS.PROFIT)
-            .from(RESULTS)
-            .leftJoin(STOCK_HOLDINGS).on(STOCK_HOLDINGS.ID.eq(RESULTS.STOCK_HOLDING_ID))
-            .leftJoin(CRYPTO_HOLDINGS).on(CRYPTO_HOLDINGS.ID.eq(RESULTS.CRYPTO_HOLDING_ID))
-            .leftJoin(FUND_HOLDINGS).on(FUND_HOLDINGS.ID.eq(RESULTS.FUND_HOLDING_ID))
-            .join(WALLETS).on(WALLETS.ID.eq(walletId))
-            .where(WALLETS.USER_ID.eq(userId))
-            .and(RESULTS.RESULT_DATE.gt(startDate))
-            .and(RESULTS.RESULT_DATE.le(endDate))
+    private fun findExitProfits(userId: Long, startDate: LocalDate, endDate: LocalDate): List<RealizedProfit> =
+        dsl.select(HOLDING_RESULTS.WALLET_ID, HOLDING_RESULTS.RESULT_DATE, HOLDING_RESULTS.PROFIT)
+            .from(HOLDING_RESULTS)
+            .where(HOLDING_RESULTS.USER_ID.eq(userId))
+            .and(HOLDING_RESULTS.RESULT_DATE.gt(startDate))
+            .and(HOLDING_RESULTS.RESULT_DATE.le(endDate))
             .fetch { record ->
                 RealizedProfit(
-                    walletId = record.get(walletId)!!,
-                    resultDate = record.get(RESULTS.RESULT_DATE)!!,
-                    profit = record.get(RESULTS.PROFIT) ?: BigDecimal.ZERO,
+                    walletId = record.get(HOLDING_RESULTS.WALLET_ID)!!,
+                    resultDate = record.get(HOLDING_RESULTS.RESULT_DATE)!!,
+                    profit = record.get(HOLDING_RESULTS.PROFIT) ?: BigDecimal.ZERO,
                 )
             }
-    }
 }

@@ -1,6 +1,6 @@
 # Test setup and coverage
 
-`src/test/setup.ts` runs before every file (`test.setupFiles`) and does the bootstrapping no test should repeat: it installs Buefy into `@vue/test-utils`' global config, and clears `document.body` after each test because Buefy's `append-to-body` components teleport outside the wrapper.
+`src/test/setup.ts` runs before every file (`test.setupFiles`) and does the bootstrapping no test should repeat: it installs Buefy into `@vue/test-utils`' global config, and clears `document.body` after each test because Buefy's `append-to-body` components teleport outside the wrapper. It also installs a `window.matchMedia` stub (jsdom has none) that starts on a wide screen before every test; `setPhoneViewport(true)` from `test/viewport.ts` switches to the phone layout.
 
 ## Coverage ratchet
 

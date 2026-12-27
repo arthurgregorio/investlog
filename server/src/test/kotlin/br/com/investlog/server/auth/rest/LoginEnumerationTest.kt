@@ -15,6 +15,7 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import kotlin.test.assertContains
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -111,9 +112,14 @@ class LoginEnumerationTest : BaseIntegrationTest() {
 
         clearInvocations(passwordEncoder)
 
-        assertEquals(400, login(oversized, PASSWORD).status)
-        assertEquals(400, post("totp/enroll", """{"email":"$oversized","password":"$PASSWORD"}""").status)
-        assertEquals(400, post("totp/verify", """{"email":"$oversized","password":"$PASSWORD","code":"000000"}""").status)
+        listOf(
+            login(oversized, PASSWORD),
+            post("totp/enroll", """{"email":"$oversized","password":"$PASSWORD"}"""),
+            post("totp/verify", """{"email":"$oversized","password":"$PASSWORD","code":"000000"}"""),
+        ).forEach { answer ->
+            assertEquals(400, answer.status)
+            assertContains(answer.body, """"errors":["email deve ter no máximo 254 caracteres"]""")
+        }
         assertEquals(emptyList(), mockingDetails(passwordEncoder).invocations.toList())
     }
 

@@ -42,6 +42,12 @@ class UserRepository(private val dsl: DSLContext) {
             .orderBy(USERS.NAME)
             .fetch { it.toCurrentUser() }
 
+    fun findCredentialsByEmail(email: String): UserCredentials? =
+        dsl.selectFrom(USERS)
+            .where(hasEmail(email))
+            .fetchOne()
+            ?.let { record -> UserCredentials(record.toCurrentUser(), record.passwordHash) }
+
     fun findPasswordHashByEmail(email: String): String? {
         return dsl.select(USERS.PASSWORD_HASH)
             .from(USERS)

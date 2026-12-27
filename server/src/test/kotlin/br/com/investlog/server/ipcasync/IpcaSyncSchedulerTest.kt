@@ -3,6 +3,7 @@ package br.com.investlog.server.ipcasync
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.ipcasync.scheduler.IpcaSyncScheduler
 import br.com.investlog.server.jooq.finances.tables.references.IPCA_INDEX
+import br.com.investlog.server.setConfiguration
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor
@@ -22,7 +23,6 @@ import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.context.annotation.Primary
-import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -147,12 +147,7 @@ class IpcaSyncSchedulerTest : BaseIntegrationTest() {
     }
 
     private fun setSyncEnabled(enabled: Boolean) {
-        restTestClient.patch()
-            .uri("/private/v1/configurations/ipca_sync_enabled")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"value":"$enabled"}""")
-            .exchange()
-            .expectStatus().isOk()
+        setConfiguration("ipca_sync_enabled", "$enabled")
     }
 
     private fun store(vararg months: Pair<String, String>) {

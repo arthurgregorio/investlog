@@ -1,13 +1,14 @@
 package br.com.investlog.server.typelists
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.create
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.expectErrors
+import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.typelists.rest.payloads.HoldingTypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
-import dev.samstevens.totp.code.DefaultCodeGenerator
-import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.Nested
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -23,45 +24,46 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     @Autowired
     lateinit var restTestClient: RestTestClient
 
-    @Test
-    @Order(1)
-    fun `lists the stock and fund types carried over plus the seeded crypto type`() {
-        restTestClient.get()
-            .uri("/private/v1/holding-types")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(7)
-            .jsonPath("$.page.size").isEqualTo(20)
+    @Nested
+    inner class OnTheSeededTypes {
 
-        restTestClient.get()
-            .uri("/private/v1/holding-types?kind=CRYPTO")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(1)
-            .jsonPath("$.content[0].name").isEqualTo("Cripto")
-            .jsonPath("$.content[0].kinds[0]").isEqualTo("CRYPTO")
+        @Test
+        fun `lists the stock and fund types carried over plus the seeded crypto type`() {
+            restTestClient.get()
+                .uri("/private/v1/holding-types")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.page.totalElements").isEqualTo(7)
+                .jsonPath("$.page.size").isEqualTo(20)
+
+            restTestClient.get()
+                .uri("/private/v1/holding-types?kind=CRYPTO")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.page.totalElements").isEqualTo(1)
+                .jsonPath("$.content[0].name").isEqualTo("Cripto")
+                .jsonPath("$.content[0].kinds[0]").isEqualTo("CRYPTO")
+        }
+
+        @Test
+        fun `filters by kind`() {
+            val funds = listContent("/private/v1/holding-types?kind=FUNDS&size=200")
+
+            assertEquals(3, funds.size)
+            assertTrue(funds.all { holdingType -> holdingType["kinds"] == listOf("FUNDS") })
+        }
     }
 
     @Test
-    @Order(2)
-    fun `filters by kind`() {
-        val funds = listContent("/private/v1/holding-types?kind=FUNDS&size=200")
-
-        assertEquals(3, funds.size)
-        assertTrue(funds.all { holdingType -> holdingType["kinds"] == listOf("FUNDS") })
-    }
-
-    @Test
-    @Order(3)
     fun `creates a type for several kinds and returns them in kind order`() {
         val response = createHoldingType("Ações Globais", """["FUNDS","STOCKS"]""")
 
         assertEquals("Ações Globais", response.name)
         assertEquals(listOf(WalletKind.STOCKS, WalletKind.FUNDS), response.kinds)
         assertEquals(0, response.usageCount)
-        multiKindTypeId = response.id
+        val multiKindTypeId = response.id
 
         val stocks = listContent("/private/v1/holding-types?kind=STOCKS&size=200")
         val funds = listContent("/private/v1/holding-types?kind=FUNDS&size=200")
@@ -72,14 +74,16 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `rejects a type without kinds with 400`() {
+        val target = createHoldingType("Tipo Sem Espécies", """["STOCKS"]""")
+
         restTestClient.post()
             .uri("/private/v1/holding-types")
             .contentType(MediaType.APPLICATION_JSON)
             .body("""{"name":"Sem Tipos","kinds":[]}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("kinds deve ter ao menos um tipo de carteira")
 
         restTestClient.post()
             .uri("/private/v1/holding-types")
@@ -87,17 +91,18 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
             .body("""{"name":"Sem Tipos"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("kinds deve ter ao menos um tipo de carteira")
 
         restTestClient.put()
-            .uri("/private/v1/holding-types/$multiKindTypeId")
+            .uri("/private/v1/holding-types/${target.id}")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Ações Globais","kinds":[]}""")
+            .body("""{"name":"Tipo Sem Espécies","kinds":[]}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("kinds deve ter ao menos um tipo de carteira")
     }
 
     @Test
-    @Order(5)
     fun `rejects a blank name with 400`() {
         restTestClient.post()
             .uri("/private/v1/holding-types")
@@ -105,21 +110,22 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
             .body("""{"name":"","kinds":["STOCKS"]}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("name não pode estar em branco")
     }
 
     @Test
-    @Order(6)
     fun `rejects a duplicate name with 409`() {
+        createHoldingType("Tipo Duplicado", """["FUNDS","STOCKS"]""")
+
         restTestClient.post()
             .uri("/private/v1/holding-types")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Ações Globais","kinds":["CRYPTO"]}""")
+            .body("""{"name":"Tipo Duplicado","kinds":["CRYPTO"]}""")
             .exchange()
             .expectStatus().isEqualTo(HttpStatus.CONFLICT)
     }
 
     @Test
-    @Order(7)
     fun `renames a type and changes its kinds`() {
         val original = createHoldingType("Tipo Para Renomear", """["STOCKS"]""")
 
@@ -138,7 +144,6 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `returns 404 when renaming or deleting an unknown id`() {
         restTestClient.put()
             .uri("/private/v1/holding-types/${UUID.randomUUID()}")
@@ -154,8 +159,8 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `removing a kind still used by a holding is rejected with 409 while an unused kind can go`() {
+        val multiKindTypeId = createHoldingType("Tipo Em Uso Parcial", """["FUNDS","STOCKS"]""").id
         val walletId = createWallet("Wallet Tipo Multi", "stocks")
         createStockHolding(walletId, multiKindTypeId, "MULT3")
 
@@ -166,14 +171,14 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
         restTestClient.put()
             .uri("/private/v1/holding-types/$multiKindTypeId")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Ações Globais","kinds":["FUNDS"]}""")
+            .body("""{"name":"Tipo Em Uso Parcial","kinds":["FUNDS"]}""")
             .exchange()
             .expectStatus().isEqualTo(HttpStatus.CONFLICT)
 
         val narrowed = restTestClient.put()
             .uri("/private/v1/holding-types/$multiKindTypeId")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Ações Globais","kinds":["STOCKS"]}""")
+            .body("""{"name":"Tipo Em Uso Parcial","kinds":["STOCKS"]}""")
             .exchange()
             .expectStatus().isOk()
             .returnResult<HoldingTypeResponse>()
@@ -184,16 +189,17 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `rejects deleting a type that is in use`() {
+        val usedTypeId = createHoldingType("Tipo Em Uso", """["STOCKS"]""").id
+        createStockHolding(createWallet("Wallet Tipo Em Uso", "stocks"), usedTypeId, "USED3")
+
         restTestClient.delete()
-            .uri("/private/v1/holding-types/$multiKindTypeId")
+            .uri("/private/v1/holding-types/$usedTypeId")
             .exchange()
             .expectStatus().isEqualTo(HttpStatus.CONFLICT)
     }
 
     @Test
-    @Order(11)
     fun `deletes an unused type`() {
         val unused = createHoldingType("Tipo Descartável", """["CRYPTO"]""")
 
@@ -206,8 +212,8 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `a non-admin reads the global list but is forbidden from writing it`() {
+        val protectedTypeId = createHoldingType("Tipo Protegido", """["STOCKS"]""").id
         val cookie = registerApproveAndLogin("holding-types-reader@example.com", "Senha123")
 
         restTestClient.get()
@@ -225,7 +231,7 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
             .expectStatus().isEqualTo(403)
 
         restTestClient.put()
-            .uri("/private/v1/holding-types/$multiKindTypeId")
+            .uri("/private/v1/holding-types/$protectedTypeId")
             .header("Cookie", cookie)
             .contentType(MediaType.APPLICATION_JSON)
             .body("""{"name":"Tentativa Não Admin","kinds":["STOCKS"]}""")
@@ -233,49 +239,17 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
             .expectStatus().isEqualTo(403)
 
         restTestClient.delete()
-            .uri("/private/v1/holding-types/$multiKindTypeId")
+            .uri("/private/v1/holding-types/$protectedTypeId")
             .header("Cookie", cookie)
             .exchange()
             .expectStatus().isEqualTo(403)
     }
 
     private fun createHoldingType(name: String, kinds: String): HoldingTypeResponse =
-        restTestClient.post()
-            .uri("/private/v1/holding-types")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kinds":$kinds}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<HoldingTypeResponse>()
-            .responseBody!!
-
-    private fun createWallet(name: String, kind: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
+        create("/private/v1/holding-types", """{"name":"$name","kinds":$kinds}""")
 
     private fun createStockHolding(walletId: UUID, typeId: UUID, ticker: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$typeId",
-                  "ticker":"$ticker",
-                  "currentPrice":10.00,
-                  "lot":{"lotDate":"2024-01-15","quantity":10,"price":10.00}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
+        postStockHolding(walletId, typeId, ticker, "2024-01-15", "10", "10.00", currentPrice = "10.00")
     }
 
     private fun listContent(uri: String): List<Map<String, Any?>> {
@@ -288,60 +262,5 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
 
         @Suppress("UNCHECKED_CAST")
         return listResponse?.get("content") as List<Map<String, Any?>>
-    }
-
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { it as Map<*, *> }
-            .single { it["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
-    }
-
-    companion object {
-        private lateinit var multiKindTypeId: UUID
     }
 }

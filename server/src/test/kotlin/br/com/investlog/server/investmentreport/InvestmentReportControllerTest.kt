@@ -1,14 +1,14 @@
 package br.com.investlog.server.investmentreport
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.investmentreport.services.InvestmentReportService
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders
@@ -43,9 +43,9 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isOk()
 
-        val commaTypeId = createType(commaTypeLabel, "STOCKS")
-        val otherTypeId = createType(otherTypeLabel, "STOCKS")
-        val fundTypeId = createType("Pdf Renda Fixa", "FUNDS")
+        val commaTypeId = createHoldingType(commaTypeLabel, "STOCKS")
+        val otherTypeId = createHoldingType(otherTypeLabel, "STOCKS")
+        val fundTypeId = createHoldingType("Pdf Renda Fixa", "FUNDS")
 
         stockWalletId = createWallet("Pdf Stocks", "STOCKS", "BRL")
         val brlCryptoWalletId = createWallet("Pdf Crypto BRL", "CRYPTO", "BRL")
@@ -77,37 +77,8 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
             .expectStatus().isCreated()
     }
 
-    private fun createType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
-
-    private fun createWallet(name: String, kind: String, currency: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"$currency"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
     private fun createStockHolding(typeId: UUID, ticker: String, quantity: String, price: String, currentPrice: String): StockHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$stockWalletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$typeId","ticker":"$ticker","name":"Empresa ${ticker.first()}","currentPrice":$currentPrice,
-                   "lot":{"lotDate":"2025-01-15","quantity":$quantity,"price":$price}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
+        postStockHolding(stockWalletId, typeId, ticker, "2025-01-15", quantity, price, currentPrice = currentPrice, name = "Empresa ${ticker.first()}")
 
     private fun createCryptoHolding(walletId: UUID, quantity: String, price: String, currentPrice: String) {
         restTestClient.post()
@@ -136,7 +107,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     private fun occurrences(text: String, token: String): Int = Regex("\\b${Regex.escape(token)}\\b").findAll(text).count()
 
     @Test
-    @Order(1)
     fun `GET report pdf downloads an A4 landscape attachment named after the generation date`() {
         val today = LocalDate.now(InvestmentReportService.REPORT_ZONE)
 
@@ -168,7 +138,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `GET report pdf merges a ticker held in a BRL and a USD wallet into one converted row`() {
         val text = pdfText("/private/v1/holdings/report/pdf")
 
@@ -179,7 +148,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `GET report pdf groups positions by type with type totals`() {
         val text = pdfText("/private/v1/holdings/report/pdf")
 
@@ -190,7 +158,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `GET report pdf honours the kind filter`() {
         val text = pdfText("/private/v1/holdings/report/pdf?kind=FUNDS")
 
@@ -201,7 +168,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `GET report pdf honours a typeLabel that contains a comma, alone or repeated`() {
         val single = pdfText("/private/v1/holdings/report/pdf?typeLabel={typeLabel}", commaTypeLabel)
 
@@ -216,7 +182,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `GET report pdf honours the walletId filter`() {
         val text = pdfText("/private/v1/holdings/report/pdf?walletId={walletId}", usdCryptoWalletId)
 
@@ -225,7 +190,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `GET report pdf honours the search filter`() {
         val text = pdfText("/private/v1/holdings/report/pdf?search={search}", "pdfb3")
 
@@ -235,7 +199,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `GET report pdf drops frozen positions only when hideFrozen is set`() {
         assertEquals(1, occurrences(pdfText("/private/v1/holdings/report/pdf"), "PDFFRZ3"))
 
@@ -246,7 +209,6 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `GET report pdf answers 204 when the filters select nothing`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report/pdf?search={search}", "nothing-matches-this")

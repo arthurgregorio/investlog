@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import ClassAllocationTable from './ClassAllocationTable.vue'
 import { strategyAllocation } from '@/test/strategyFixtures'
+import { setPhoneViewport } from '@/test/viewport'
 
 function mountTable(allocation = strategyAllocation(), expandedClassId: string | null = null) {
   const wrapper = mount(ClassAllocationTable, {
@@ -70,5 +71,32 @@ describe('ClassAllocationTable', () => {
     expect(wrapper.findAll('[data-testid="allocation-class-row"]')[0].text()).toContain(
       '3 ativos · 3 congelados',
     )
+  })
+})
+
+describe('ClassAllocationTable on a phone', () => {
+  it('stacks each class against its target and totals them without a header', async () => {
+    setPhoneViewport(true)
+    const wrapper = mountTable()
+
+    expect(wrapper.find('thead').exists()).toBe(false)
+    const row = wrapper.findAll('[data-testid="allocation-class-row"]')[0]
+    expect(row.findAll('td')).toHaveLength(3)
+    expect(row.text()).toContain('3 ativos · 1 congelado')
+    expect(row.text()).toContain('Meta 60% · Atual 50,00%')
+    expect(row.text()).toContain('Para a meta: R$ 100,00 abaixo')
+    expect(row.text()).toContain('R$ 500,00')
+    expect(row.get('.tag').text()).toBe('−10,0 pp')
+    const total = wrapper.get('[data-testid="allocation-total-row"]')
+    expect(total.text()).toContain('Meta 100% · Atual 100%')
+    expect(total.text()).toContain('R$ 1.000,00')
+    expect(total.findAll('td')[1].attributes('colspan')).toBe('2')
+
+    const chevron = row.get('[data-testid="expand-allocation-class"]')
+    expect(chevron.attributes('aria-expanded')).toBe('false')
+    await chevron.trigger('click')
+
+    expect(chevron.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.emitted('update:expandedClassId')).toEqual([['class-brazil']])
   })
 })

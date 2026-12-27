@@ -5,15 +5,24 @@ import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.create
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
+import br.com.investlog.server.post
+import br.com.investlog.server.postHoldingType
+import br.com.investlog.server.postSegment
+import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.stockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.LotResponse
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.HoldingTypeResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
@@ -55,28 +64,10 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .id
     }
 
-    private fun createHolding(ticker: String = "PETR4"): StockHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$stockTypeId",
-                  "ticker":"$ticker",
-                  "name":"Petrobras",
-                  "currentPrice":38.50,
-                  "lot":{"lotDate":"2024-01-15","quantity":100,"price":35.00}
-                }
-            """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
+    private fun createHolding(ticker: String = "PETR4", targetWalletId: UUID = walletId): StockHoldingResponse =
+        postStockHolding(targetWalletId, stockTypeId, ticker, "2024-01-15", "100", "35.00", "38.50", name = "Petrobras")
 
     @Test
-    @Order(1)
     fun `creates a stock holding with initial lot`() {
         val h = createHolding("PETR4")
         assertNotNull(h.id)
@@ -86,10 +77,12 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `lists stock holdings for the wallet`() {
+        val listedWalletId = createWallet("Listed Stocks Wallet")
+        createHolding("PETR4", listedWalletId)
+
         restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
+            .uri("/private/v1/wallets/$listedWalletId/stock-holdings")
             .exchange()
             .expectStatus().isOk()
             .expectBody()
@@ -99,7 +92,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `adds a lot to an existing holding`() {
         val h = createHolding("VALE3")
         restTestClient.post()
@@ -114,7 +106,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `updates current price`() {
         val h = createHolding("BBAS3")
         restTestClient.patch()
@@ -128,7 +119,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `deletes a holding`() {
         val h = createHolding("ITUB4")
         restTestClient.delete()
@@ -144,7 +134,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `deletes a lot`() {
         val h = createHolding("MGLU3")
         val lot = restTestClient.post()
@@ -159,10 +148,11 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/wallets/$walletId/stock-holdings/${h.id}/lots/${lot.id}")
             .exchange()
             .expectStatus().isNoContent()
+
+        assertEquals(1, stockHolding(walletId, h.id).movementCount)
     }
 
     @Test
-    @Order(7)
     fun `returns 404 for unknown wallet`() {
         restTestClient.get()
             .uri("/private/v1/wallets/${UUID.randomUUID()}/stock-holdings")
@@ -171,7 +161,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `updates a lot's date`() {
         val h = createHolding("RENT3")
         val lot = restTestClient.post()
@@ -193,7 +182,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `returns 404 when updating an unknown lot's date`() {
         val h = createHolding("CSAN3")
         restTestClient.patch()
@@ -205,7 +193,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `rejects a ticker with symbols or spaces on create`() {
         restTestClient.post()
             .uri("/private/v1/wallets/$walletId/stock-holdings")
@@ -221,10 +208,10 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             )
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("ticker deve conter apenas letras e números")
     }
 
     @Test
-    @Order(12)
     fun `returns 404 with the holding id when fetching an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -237,7 +224,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `returns 404 with the type id when creating a holding with an unknown stock type`() {
         val unknownTypeId = UUID.randomUUID()
 
@@ -260,7 +246,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `returns 404 with the type id when updating a holding to an unknown stock type`() {
         val holding = createHolding("ABEV3")
         val unknownTypeId = UUID.randomUUID()
@@ -272,7 +257,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(15)
     fun `returns 404 with the holding id when updating an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -287,7 +271,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(16)
     fun `returns 404 with the holding id when deleting an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -300,7 +283,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(17)
     fun `returns 404 with the holding id when adding a lot to an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -315,7 +297,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(18)
     fun `returns 404 with the holding id when deleting a lot of an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -328,7 +309,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(19)
     fun `returns 404 with the lot id when deleting an unknown lot`() {
         val holding = createHolding("EQTL3")
         val unknownLotId = UUID.randomUUID()
@@ -342,7 +322,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(20)
     fun `returns 404 with the holding id when updating the lot date of an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -357,7 +336,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(21)
     fun `creates a holding without a segment by default`() {
         val holding = createHolding("SEGM3")
 
@@ -366,9 +344,8 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(22)
     fun `creates a holding with a segment`() {
-        val segment = createSegment("Energia")
+        val segment = postSegment("Energia")
 
         val holding = restTestClient.post()
             .uri("/private/v1/wallets/$walletId/stock-holdings")
@@ -393,7 +370,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(23)
     fun `returns 404 with the segment id when creating a holding with an unknown segment`() {
         val unknownSegmentId = UUID.randomUUID()
 
@@ -417,11 +393,10 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(24)
     fun `sets, changes and clears the segment of a holding`() {
         val holding = createHolding("WEGE3")
-        val industry = createSegment("Indústria")
-        val technology = createSegment("Tecnologia")
+        val industry = postSegment("Indústria")
+        val technology = postSegment("Tecnologia")
 
         val withIndustry = updateSegment(holding.id, industry.id)
         assertEquals(industry.id, withIndustry.segmentId)
@@ -445,7 +420,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(25)
     fun `returns 404 with the segment id when setting an unknown segment`() {
         val holding = createHolding("ITSA4")
         val unknownSegmentId = UUID.randomUUID()
@@ -457,7 +431,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(26)
     fun `returns 404 with the holding id when setting the segment of an unknown holding`() {
         val unknownHoldingId = UUID.randomUUID()
 
@@ -468,7 +441,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(27)
     fun `updates a lot's quantity and price and the holding's average price follows`() {
         val holding = createHolding("EDTA3")
         val firstLot = lotsOf(holding.id).single()
@@ -492,7 +464,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(28)
     fun `a date-only body changes only the lot's date`() {
         val holding = createHolding("EDTB3")
         val lot = lotsOf(holding.id).single()
@@ -506,7 +477,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(29)
     fun `null quantity or price keeps the stored value`() {
         val holding = createHolding("EDTC3")
         val lot = lotsOf(holding.id).single()
@@ -525,16 +495,17 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(30)
     fun `rejects a zero quantity or a negative price`() {
         val holding = createHolding("EDTD3")
         val lot = lotsOf(holding.id).single()
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-15","quantity":0}""")
             .expectStatus().isBadRequest()
+            .expectErrors("must be greater than 0")
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-15","price":-1}""")
             .expectStatus().isBadRequest()
+            .expectErrors("must be greater than or equal to 0")
 
         val storedLot = lotsOf(holding.id).single()
         assertEquals(0, storedLot.quantity.compareTo(BigDecimal("100")))
@@ -542,7 +513,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(31)
     fun `rejects lowering a lot below the quantity already sold`() {
         val holding = createHolding("EDTE3")
         val lot = lotsOf(holding.id).single()
@@ -563,7 +533,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(32)
     fun `edits a lot of a frozen holding`() {
         val holding = createHolding("EDTF3")
         val lot = lotsOf(holding.id).single()
@@ -582,7 +551,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(33)
     fun `returns 404 with the lot id when editing the quantity of an unknown lot`() {
         val holding = createHolding("EDTG3")
         val unknownLotId = UUID.randomUUID()
@@ -594,7 +562,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(34)
     fun `editing a lot keeps the cost basis and profit of an existing sale`() {
         val holding = createHolding("EDTH3")
         val lot = lotsOf(holding.id).single()
@@ -618,13 +585,12 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(35)
     fun `exposes the type name and changes the type through the details request`() {
         val holding = createHolding("TYPE3")
         assertEquals(stockTypeId, holding.typeId)
         assertEquals("Ação ON", holding.typeName)
 
-        val preferred = createHoldingType("Ação PN", "STOCKS")
+        val preferred = postHoldingType("Ação PN", "STOCKS")
         val patched = restTestClient.updateDetails(walletId, "stock", holding.id, "typeId" to preferred.id)
             .expectStatus().isOk()
             .returnResult<StockHoldingResponse>()
@@ -635,9 +601,8 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(36)
     fun `rejects a type that does not apply to stocks with 400`() {
-        val fundOnly = createHoldingType("Só Fundos", "FUNDS")
+        val fundOnly = postHoldingType("Só Fundos", "FUNDS")
 
         restTestClient.post()
             .uri("/private/v1/wallets/$walletId/stock-holdings")
@@ -659,12 +624,12 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
         val holding = createHolding("KEEP3")
         restTestClient.updateDetails(walletId, "stock", holding.id, "typeId" to fundOnly.id)
             .expectStatus().isBadRequest()
+            .expectDetail("Tipo não se aplica a este tipo de carteira")
 
         assertEquals(stockTypeId, findHolding(holding.id).typeId)
     }
 
     @Test
-    @Order(37)
     fun `returns 404 with the type id when creating a holding with an unknown type`() {
         val unknownTypeId = UUID.randomUUID()
 
@@ -686,59 +651,17 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .jsonPath("$.detail").isEqualTo("Tipo não encontrado: $unknownTypeId")
     }
 
-    private fun createHoldingType(name: String, kind: String): HoldingTypeResponse =
-        restTestClient.post()
-            .uri("/private/v1/holding-types")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kinds":["$kind"]}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<HoldingTypeResponse>()
-            .responseBody!!
-
     private fun addLot(holdingId: UUID, body: String): LotResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<LotResponse>()
-            .responseBody!!
+        create("/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots", body)
 
     private fun patchLot(holdingId: UUID, lotId: UUID, body: String) =
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots/$lotId")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
+        exchange(HttpMethod.PATCH, "/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots/$lotId", body)
 
     private fun withdraw(holdingId: UUID, body: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
-            .expectStatus().isCreated()
+        post("/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals", body)
     }
 
-    private fun findHolding(holdingId: UUID): StockHoldingResponse =
-        restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-
-    private fun createSegment(name: String): TypeResponse =
-        restTestClient.post()
-            .uri("/private/v1/segments")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name"}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<TypeResponse>()
-            .responseBody!!
+    private fun findHolding(holdingId: UUID): StockHoldingResponse = stockHolding(walletId, holdingId)
 
     private fun updateSegment(holdingId: UUID, segmentId: UUID?): StockHoldingResponse =
         restTestClient.updateDetails(walletId, "stock", holdingId, "segmentId" to segmentId)

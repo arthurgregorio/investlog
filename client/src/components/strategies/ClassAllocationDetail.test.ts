@@ -4,6 +4,7 @@ import ClassAllocationDetail from './ClassAllocationDetail.vue'
 import AllocationLegend from '@/components/charts/AllocationLegend.vue'
 import DonutChart from '@/components/charts/DonutChart.vue'
 import { classAllocation } from '@/test/strategyFixtures'
+import { setPhoneViewport } from '@/test/viewport'
 
 const DonutChartStub = {
   props: ['segments', 'size', 'thickness', 'spacing'],
@@ -95,5 +96,23 @@ describe('ClassAllocationDetail', () => {
     expect(wrapper.find('[data-testid="class-segments"]').text()).toContain(
       'Nenhum investimento nesta classe ainda.',
     )
+  })
+})
+
+describe('ClassAllocationDetail on a phone', () => {
+  it('stacks each holding with its wallet, target, current share and value', () => {
+    setPhoneViewport(true)
+    const wrapper = mountDetail()
+
+    expect(wrapper.find('thead').exists()).toBe(false)
+    const [typed, blank] = wrapper.findAll('[data-testid="allocation-holding-row"]')
+    expect(typed.findAll('td')).toHaveLength(2)
+    expect(typed.text()).toContain('Meta 30,00%')
+    expect(typed.text()).not.toContain('do restante')
+    expect(typed.text()).toContain('R$ 150,00 acima')
+    expect(typed.get('.tag').text()).toBe('+30,0 pp')
+    expect(typed.get('.phone-kind .type-tag').text()).toBe('Energia')
+    expect(blank.text()).toContain('do restante')
+    expect(blank.text()).toContain('Atual 20,00%')
   })
 })

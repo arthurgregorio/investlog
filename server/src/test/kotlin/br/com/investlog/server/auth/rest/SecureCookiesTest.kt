@@ -1,7 +1,7 @@
 package br.com.investlog.server.auth.rest
 
 import br.com.investlog.server.BaseIntegrationTest
-import dev.samstevens.totp.code.DefaultCodeGenerator
+import br.com.investlog.server.currentTotpCode
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.test.context.TestPropertySource
 import java.net.URI
@@ -45,9 +45,6 @@ class SecureCookiesTest : BaseIntegrationTest() {
         assertEquals(200, verification.statusCode())
         return secret
     }
-
-    private fun currentTotpCode(secret: String): String =
-        DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
 
     @Test
     fun `session and trusted device cookies are Secure only when the proxy reports https`() {

@@ -1,5 +1,6 @@
 import { apiClient } from './client'
 import type { PagedResponse, ResultRow, ResultSummary, ResultType } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN } from './errorDisplay'
 
 export interface HoldingWithdrawalPayload {
   resultDate: string
@@ -16,15 +17,21 @@ export interface FundWithdrawalPayload {
   taxes: number
 }
 
+const FAILURE_SHOWN_IN_FORM = { inlineErrorStatuses: 'any' } as const
+
 export const resultsApi = {
   findAll(
     params: { page?: number; size?: number; resultType?: ResultType } = {},
   ): Promise<PagedResponse<ResultRow>> {
-    return apiClient.get<PagedResponse<ResultRow>>('/results', { params }).then((r) => r.data)
+    return apiClient
+      .get<PagedResponse<ResultRow>>('/results', { params, ...FAILURE_SHOWN_ON_SCREEN })
+      .then((r) => r.data)
   },
 
   getSummary(): Promise<ResultSummary> {
-    return apiClient.get<ResultSummary>('/results/summary').then((r) => r.data)
+    return apiClient
+      .get<ResultSummary>('/results/summary', FAILURE_SHOWN_ON_SCREEN)
+      .then((r) => r.data)
   },
 
   withdrawFromStockHolding(
@@ -33,7 +40,11 @@ export const resultsApi = {
     payload: HoldingWithdrawalPayload,
   ): Promise<void> {
     return apiClient
-      .post(`/wallets/${walletId}/stock-holdings/${holdingId}/withdrawals`, payload)
+      .post(
+        `/wallets/${walletId}/stock-holdings/${holdingId}/withdrawals`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then(() => undefined)
   },
 
@@ -43,7 +54,11 @@ export const resultsApi = {
     payload: HoldingWithdrawalPayload,
   ): Promise<void> {
     return apiClient
-      .post(`/wallets/${walletId}/crypto-holdings/${holdingId}/withdrawals`, payload)
+      .post(
+        `/wallets/${walletId}/crypto-holdings/${holdingId}/withdrawals`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then(() => undefined)
   },
 
@@ -53,7 +68,11 @@ export const resultsApi = {
     payload: FundWithdrawalPayload,
   ): Promise<void> {
     return apiClient
-      .post(`/wallets/${walletId}/fund-holdings/${holdingId}/withdrawals`, payload)
+      .post(
+        `/wallets/${walletId}/fund-holdings/${holdingId}/withdrawals`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then(() => undefined)
   },
 

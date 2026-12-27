@@ -1,6 +1,6 @@
 package br.com.investlog.server.notifications
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.jooq.system.tables.references.NOTIFICATION_PREFERENCES
 import br.com.investlog.server.jooq.system.tables.references.USERS
 import br.com.investlog.server.notifications.repositories.NotificationDeliveryKind
@@ -12,7 +12,6 @@ import br.com.investlog.server.notifications.rest.payloads.PeriodicReportFrequen
 import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.UserRepository
 import org.jooq.DSLContext
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -22,7 +21,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
+class NotificationRecipientAndDeliveryRepositoryTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var dsl: DSLContext
@@ -40,7 +39,6 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
     lateinit var notificationDeliveryRepository: NotificationDeliveryRepository
 
     @Test
-    @Order(1)
     fun `only approved users are recipients, each with their saved preferences or the defaults`() {
 
         val approved = createUser("aprovado@example.com", CurrentUser.Status.APPROVED)
@@ -74,7 +72,6 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `claim succeeds once per user, kind and period end`() {
 
         val userId = userRepository.findByEmail(ADMIN_EMAIL)!!.id
@@ -87,12 +84,11 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
         assertTrue(notificationDeliveryRepository.claim(userId, NotificationDeliveryKind.BIWEEKLY_REPORT, periodEnd))
         assertTrue(notificationDeliveryRepository.claim(userId, NotificationDeliveryKind.MONTH_END_REPORT, periodEnd.minusMonths(1)))
 
-        val otherUserId = userRepository.findByEmail("aprovado@example.com")!!.id
+        val otherUserId = createUser("aprovado@example.com", CurrentUser.Status.APPROVED)
         assertTrue(notificationDeliveryRepository.claim(otherUserId, NotificationDeliveryKind.MONTH_END_REPORT, periodEnd))
     }
 
     @Test
-    @Order(3)
     fun `a released claim can be claimed again`() {
 
         val userId = userRepository.findByEmail(ADMIN_EMAIL)!!.id
@@ -106,10 +102,9 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `every delivery kind can be claimed`() {
 
-        val userId = userRepository.findByEmail("aprovado@example.com")!!.id
+        val userId = createUser("aprovado@example.com", CurrentUser.Status.APPROVED)
         val periodEnd = LocalDate.of(2026, 11, 8)
 
         NotificationDeliveryKind.entries.forEach { kind ->
@@ -118,7 +113,6 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `preferences saved before the maturity reminder existed have it on, 30 days ahead`() {
 
         val userId = createUser("antigo@example.com", CurrentUser.Status.APPROVED)

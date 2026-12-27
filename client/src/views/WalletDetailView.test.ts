@@ -7,6 +7,7 @@ import HoldingsTable from '@/components/investments/HoldingsTable.vue'
 import TransferCashModal from '@/components/wallets/TransferCashModal.vue'
 import MoveHoldingsModal from '@/components/investments/MoveHoldingsModal.vue'
 import WithdrawCashModal from '@/components/wallets/WithdrawCashModal.vue'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { useWalletDetailStore } from '@/stores/walletDetail'
 import { useHoldingsListStore } from '@/stores/holdingsList'
 import { useAuthStore } from '@/stores/auth'
@@ -16,6 +17,7 @@ import { useReinvestmentsStore } from '@/stores/reinvestments'
 import { holdingsApi } from '@/api/holdings'
 import type { HoldingRow, WalletDetail, WalletLedgerEntry, WalletResponse } from '@/types'
 import { expectDialogShowsLiterally } from '@/test/expectDialogShowsLiterally'
+import { setPhoneViewport } from '@/test/viewport'
 
 vi.mock('@/api/walletMoves', () => ({ walletMovesApi: { move: vi.fn() } }))
 vi.mock('@/api/walletLedger', () => ({ walletLedgerApi: { findAll: vi.fn() } }))
@@ -160,7 +162,10 @@ describe('WalletDetailView', () => {
     await mountView(detailOf())
 
     expect(holdingsApi.findAllForReport).toHaveBeenCalledTimes(1)
-    expect(holdingsApi.findAllForReport).toHaveBeenCalledWith({ walletId: 'wallet-1' })
+    expect(holdingsApi.findAllForReport).toHaveBeenCalledWith(
+      { walletId: 'wallet-1' },
+      { inlineErrorStatuses: 'any' },
+    )
   })
 
   it('renders the allocation legend from the report rows and toggles without another request', async () => {
@@ -605,6 +610,37 @@ describe('WalletDetailView', () => {
     expect(wrapper.find('table.inv-table').exists()).toBe(false)
   })
 
+  it('says the wallet was not found, leads back to the wallets and requests nothing else', async () => {
+    const { wrapper, router, walletDetailStore, walletLedgerStore } = await mountView(null)
+    vi.mocked(walletLedgerStore.load).mockClear()
+    vi.mocked(holdingsApi.findAllForReport).mockClear()
+
+    walletDetailStore.loaded = true
+    await router.push('/wallets/wallet-2')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Carteira não encontrada')
+    expect(walletLedgerStore.load).not.toHaveBeenCalled()
+    expect(holdingsApi.findAllForReport).not.toHaveBeenCalled()
+
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('wallets')
+  })
+
+  it('reloads only the wallet itself while it is unknown', async () => {
+    const { walletDetailStore, holdingsListStore } = await mountView(null)
+    walletDetailStore.loaded = true
+    vi.mocked(holdingsApi.findAllForReport).mockClear()
+
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(walletDetailStore.loadIfStale).toHaveBeenCalled()
+    expect(holdingsListStore.loadIfStale).not.toHaveBeenCalled()
+    expect(holdingsApi.findAllForReport).not.toHaveBeenCalled()
+  })
+
   it('goes back to the wallets list', async () => {
     const { wrapper, router } = await mountView(detailOf())
 
@@ -891,7 +927,10 @@ describe('WalletDetailView', () => {
     expect(holdingsListStore.reset).toHaveBeenCalled()
     expect(walletLedgerStore.reset).toHaveBeenCalled()
     expect(walletDetailStore.load).toHaveBeenLastCalledWith('wallet-2')
-    expect(holdingsApi.findAllForReport).toHaveBeenCalledExactlyOnceWith({ walletId: 'wallet-2' })
+    expect(holdingsApi.findAllForReport).toHaveBeenCalledExactlyOnceWith(
+      { walletId: 'wallet-2' },
+      { inlineErrorStatuses: 'any' },
+    )
     expect(holdingsListStore.loadKind).toHaveBeenCalledExactlyOnceWith(
       'all',
       0,
@@ -970,7 +1009,27 @@ describe('WalletDetailView load failure', () => {
     const card = wrapper.get('[data-testid="allocation-card"]')
     await card.get('[data-testid="load-error"] button').trigger('click')
 
-    expect(holdingsApi.findAllForReport).toHaveBeenCalledExactlyOnceWith({ walletId: 'wallet-1' })
+    expect(holdingsApi.findAllForReport).toHaveBeenCalledExactlyOnceWith(
+      { walletId: 'wallet-1' },
+      { inlineErrorStatuses: 'any' },
+    )
     vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([])
+  })
+})
+
+describe('WalletDetailView on a phone', () => {
+  it('sorts from the menu, without the wallet key, and reverses the active one', async () => {
+    setPhoneViewport(true)
+    const { wrapper, holdingsListStore } = await mountView(detailOf())
+    vi.mocked(holdingsListStore.loadKind).mockClear()
+
+    expect(wrapper.find('[data-testid="sort-wallet"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="sort-gainPct"]').trigger('click')
+
+    expect(holdingsListStore.loadKind).toHaveBeenCalledExactlyOnceWith('all', 0, {
+      walletId: 'wallet-1',
+      size: 10,
+      sort: 'gainPct,asc',
+    })
   })
 })

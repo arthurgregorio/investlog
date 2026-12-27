@@ -7,6 +7,7 @@ import br.com.investlog.server.cryptopricesync.repositories.CryptoPriceSyncRepos
 import br.com.investlog.server.cryptopricesync.scheduler.CryptoPriceSyncScheduler
 import br.com.investlog.server.cryptopricesync.services.CoinGeckoSymbolResolver
 import br.com.investlog.server.cryptopricesync.services.CryptoPriceSyncService
+import br.com.investlog.server.setConfiguration
 import br.com.investlog.server.shared.http.coingecko.CoinGeckoClient
 import br.com.investlog.server.shared.http.coingecko.CoinGeckoMarketEntry
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
@@ -104,12 +105,7 @@ class CryptoPriceSyncSchedulerTest : BaseIntegrationTest() {
     }
 
     private fun setSyncEnabled(enabled: Boolean) {
-        restTestClient.patch()
-            .uri("/private/v1/configurations/crypto_price_sync_enabled")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"value":"$enabled"}""")
-            .exchange()
-            .expectStatus().isOk()
+        setConfiguration("crypto_price_sync_enabled", "$enabled")
     }
 
     private fun currentPrice(): BigDecimal = restTestClient.get()

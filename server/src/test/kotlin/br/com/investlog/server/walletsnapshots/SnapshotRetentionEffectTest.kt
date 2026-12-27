@@ -1,8 +1,11 @@
 package br.com.investlog.server.walletsnapshots
 
+import br.com.investlog.server.month
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.config.testConfigurations
 import br.com.investlog.server.configurations.services.ConfigurationService
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.HOLDING_DAILY_SNAPSHOTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
@@ -13,12 +16,9 @@ import br.com.investlog.server.notifications.services.PerformanceReport
 import br.com.investlog.server.notifications.services.PerformanceReportKind
 import br.com.investlog.server.notifications.services.PerformanceReportService
 import br.com.investlog.server.notifications.services.ReportPeriod
-import br.com.investlog.server.overview.rest.payloads.MonthSummaryResponse
-import br.com.investlog.server.overview.rest.payloads.SeriesPointResponse
+import br.com.investlog.server.overviewSeries
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.shared.security.DemoModeGuard
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import br.com.investlog.server.walletsnapshots.scheduler.SnapshotRetentionScheduler
 import br.com.investlog.server.walletsnapshots.services.WalletSnapshotService
 import org.jooq.DSLContext
@@ -27,7 +27,6 @@ import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.LocalDate
@@ -93,7 +92,7 @@ class SnapshotRetentionEffectTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isOk()
         val runInstant = currentMonth.atDay(1).atTime(3, 0).atZone(zone).toInstant()
-        val seriesBefore = series()
+        val seriesBefore = overviewSeries()
         val monthBefore = month()
         val reportBefore = assertNotNull(monthEndReport())
         val snapshotCountBefore = dsl.fetchCount(WALLET_DAILY_SNAPSHOTS)
@@ -108,7 +107,7 @@ class SnapshotRetentionEffectTest : BaseIntegrationTest() {
         assertNotNull(monthBefore.currentResultChange)
         assertNotNull(monthBefore.bestMover)
         assertNotNull(reportBefore.month?.bestMover)
-        assertEquals(seriesBefore, series())
+        assertEquals(seriesBefore, overviewSeries())
         assertEquals(monthBefore, month())
         assertEquals(reportBefore, monthEndReport())
     }
@@ -119,49 +118,13 @@ class SnapshotRetentionEffectTest : BaseIntegrationTest() {
         return performanceReportService.build(notificationRecipientRepository.findAll().single(), period)
     }
 
-    private fun month(): MonthSummaryResponse = restTestClient.get()
-        .uri("/private/v1/overview/month")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<MonthSummaryResponse>()
-        .responseBody!!
-
-    private fun series(): List<SeriesPointResponse> = restTestClient.get()
-        .uri("/private/v1/overview/series")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<List<SeriesPointResponse>>()
-        .responseBody!!
-
-    private fun createWallet(): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"Effect Stocks","kind":"stocks","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
+    private fun createWallet(): UUID = createWallet("Effect Stocks")
 
     private fun createStock(walletExternalId: UUID, ticker: String, currentPrice: String): UUID {
-        val typeId = restTestClient.post()
-            .uri("/private/v1/holding-types")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Effect $ticker","kinds":["STOCKS"]}""")
-            .exchange()
-            .returnResult<TypeResponse>()
-            .responseBody!!
-            .id
+        val typeId = createHoldingType("Effect $ticker", "STOCKS")
         val lotDate = currentMonth.minusMonths(6).atDay(2)
 
-        return restTestClient.post()
-            .uri("/private/v1/wallets/$walletExternalId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"typeId":"$typeId","ticker":"$ticker","currentPrice":$currentPrice,"lot":{"lotDate":"$lotDate","quantity":10,"price":10}}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-            .id
+        return postStockHolding(walletExternalId, typeId, ticker, "$lotDate", "10", "10", currentPrice).id
     }
 
     private fun recordWalletSnapshot(walletId: Long, date: LocalDate, gain: BigDecimal) {

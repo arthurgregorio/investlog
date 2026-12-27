@@ -4,15 +4,16 @@ import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.config.testConfigurations
 import br.com.investlog.server.configurations.SnapshotRetention
 import br.com.investlog.server.configurations.services.ConfigurationService
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.HOLDING_DAILY_SNAPSHOTS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAPSHOTS
 import br.com.investlog.server.jooq.system.tables.references.CONFIGURATIONS
+import br.com.investlog.server.setConfiguration
 import br.com.investlog.server.shared.security.DemoModeGuard
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import br.com.investlog.server.walletsnapshots.repositories.WalletSnapshotRepository
 import br.com.investlog.server.walletsnapshots.scheduler.SnapshotRetentionScheduler
 import br.com.investlog.server.walletsnapshots.services.WalletSnapshotService
@@ -214,23 +215,11 @@ class SnapshotRetentionSchedulerTest : BaseIntegrationTest() {
     ) = SnapshotRetentionScheduler(service, configurationService, demoModeGuard, Clock.fixed(instant, ZoneOffset.UTC))
 
     private fun choose(retention: SnapshotRetention) {
-        restTestClient.patch()
-            .uri("/private/v1/configurations/snapshot_retention")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"value":"${retention.name}"}""")
-            .exchange()
-            .expectStatus().isOk()
+        setConfiguration("snapshot_retention", retention.name)
     }
 
     private fun createWallet(name: String): Long {
-        val externalId = restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"stocks","currency":"BRL"}""")
-            .exchange()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
+        val externalId = createWallet(name, "stocks")
 
         return dsl.select(WALLETS.ID).from(WALLETS).where(WALLETS.EXTERNAL_ID.eq(externalId)).fetchSingle().value1()!!
     }

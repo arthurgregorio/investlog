@@ -1,15 +1,14 @@
 package br.com.investlog.server.notifications
 
-import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.IsolatedIntegrationTest
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.get
 import br.com.investlog.server.mail.repositories.MailServerUpdate
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
 import br.com.investlog.server.mail.rest.payloads.MailSecurity
 import br.com.investlog.server.notifications.rest.payloads.NotificationPreferencesResponse
 import br.com.investlog.server.notifications.rest.payloads.PeriodicReportFrequency
-import dev.samstevens.totp.code.DefaultCodeGenerator
-import org.junit.jupiter.api.Order
+import br.com.investlog.server.registerApproveAndLogin
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -20,7 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class NotificationPreferencesControllerTest : BaseIntegrationTest() {
+class NotificationPreferencesControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -29,7 +28,6 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     lateinit var mailSettingsRepository: MailSettingsRepository
 
     @Test
-    @Order(1)
     fun `a user without saved preferences reads the defaults`() {
 
         val response = findPreferences()
@@ -44,7 +42,6 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `saving the preferences returns and persists them`() {
 
         val saved = savePreferences(
@@ -61,8 +58,11 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `saving again replaces the previous preferences`() {
+
+        savePreferences(
+            """{"periodicReportFrequency":"WEEKLY","monthEndReportEnabled":false,"frozenAlertEnabled":false,"frozenAlertMinimumGainPercentage":5,"maturityAlertEnabled":false,"maturityAlertDaysBefore":15}"""
+        )
 
         savePreferences(
             """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":0,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}"""
@@ -79,7 +79,6 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `the minimum gain accepts both ends of the range with two decimals`() {
 
         val highest = savePreferences(
@@ -96,37 +95,33 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `a minimum gain below zero is rejected`() {
         rejectMinimumGain("-0.01", "frozenAlertMinimumGainPercentage deve estar entre 0 e 100")
     }
 
     @Test
-    @Order(6)
     fun `a minimum gain above one hundred is rejected`() {
         rejectMinimumGain("100.01", "frozenAlertMinimumGainPercentage deve estar entre 0 e 100")
     }
 
     @Test
-    @Order(7)
     fun `a minimum gain with three decimals is rejected`() {
         rejectMinimumGain("1.234", "frozenAlertMinimumGainPercentage deve ter no máximo duas casas decimais")
     }
 
     @Test
-    @Order(8)
     fun `an unknown frequency is rejected`() {
-        restTestClient.put()
-            .uri(PREFERENCES_URI)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"periodicReportFrequency":"HOURLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}""")
-            .exchange()
-            .expectStatus().isBadRequest()
+        rejectUnknownFrequency()
     }
 
     @Test
-    @Order(9)
     fun `a rejected request leaves the saved preferences untouched`() {
+
+        saveBiweeklyPreferences()
+        rejectMinimumGain("-0.01", "frozenAlertMinimumGainPercentage deve estar entre 0 e 100")
+        rejectMinimumGain("100.01", "frozenAlertMinimumGainPercentage deve estar entre 0 e 100")
+        rejectMinimumGain("1.234", "frozenAlertMinimumGainPercentage deve ter no máximo duas casas decimais")
+        rejectUnknownFrequency()
 
         val response = findPreferences()
 
@@ -135,8 +130,9 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `a non-admin user reads and saves their own preferences without touching anyone else's`() {
+
+        saveBiweeklyPreferences()
 
         val cookie = registerApproveAndLogin("notificacoes@example.com", "Senha123")
 
@@ -167,7 +163,6 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `emailConfigured follows the mail settings`() {
 
         mailSettingsRepository.updateServer(
@@ -195,15 +190,15 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `the maturity reminder accepts both ends of the range`() {
         assertEquals(1, savePreferences(preferencesWithDaysBefore("1")).maturityAlertDaysBefore)
         assertEquals(365, savePreferences(preferencesWithDaysBefore("365")).maturityAlertDaysBefore)
     }
 
     @Test
-    @Order(13)
     fun `a maturity reminder outside 1 to 365 days is rejected and keeps the saved value`() {
+
+        savePreferences(preferencesWithDaysBefore("365"))
 
         for (daysBefore in listOf("-1", "0", "366")) {
             reject(preferencesWithDaysBefore(daysBefore), "maturityAlertDaysBefore deve estar entre 1 e 365")
@@ -212,16 +207,26 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
         assertEquals(365, findPreferences().maturityAlertDaysBefore)
     }
 
+    private fun saveBiweeklyPreferences() {
+        savePreferences(
+            """{"periodicReportFrequency":"BIWEEKLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":2.35,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}"""
+        )
+    }
+
+    private fun rejectUnknownFrequency() {
+        restTestClient.put()
+            .uri(PREFERENCES_URI)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"periodicReportFrequency":"HOURLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}""")
+            .exchange()
+            .expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
+    }
+
     private fun preferencesWithDaysBefore(daysBefore: String): String =
         """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1,"maturityAlertEnabled":true,"maturityAlertDaysBefore":$daysBefore}"""
 
-    private fun findPreferences(): NotificationPreferencesResponse =
-        restTestClient.get()
-            .uri(PREFERENCES_URI)
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<NotificationPreferencesResponse>()
-            .responseBody!!
+    private fun findPreferences(): NotificationPreferencesResponse = get(PREFERENCES_URI)
 
     private fun savePreferences(body: String): NotificationPreferencesResponse =
         restTestClient.put()
@@ -251,57 +256,6 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
         @Suppress("UNCHECKED_CAST")
         val errors = response?.get("errors") as List<String>
         assertTrue(errors.any { error -> error.contains(message) })
-    }
-
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { user -> user as Map<*, *> }
-            .single { user -> user["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
     }
 
     companion object {

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { profileApi } from '@/api/profile'
 import { useLazyResource } from '@/composables/useLazyResource'
 import type { NotificationPreferencesRequest, NotificationPreferencesResponse } from '@/types'
+import type { ErrorDisplay } from '@/api/errorDisplay'
 
 export const useNotificationPreferencesStore = defineStore('notificationPreferences', () => {
   const {
@@ -16,8 +17,8 @@ export const useNotificationPreferencesStore = defineStore('notificationPreferen
     () => null,
   )
 
-  async function save(request: NotificationPreferencesRequest) {
-    set(await profileApi.updateNotificationPreferences(request))
+  async function save(request: NotificationPreferencesRequest, display?: ErrorDisplay) {
+    set(await profileApi.updateNotificationPreferences(request, display))
   }
 
   return { preferences, loading, error, load, save, reset }

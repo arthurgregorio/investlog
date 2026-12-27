@@ -19,11 +19,13 @@ class StrategySnapshotMigrationTest : BaseIntegrationTest() {
 
     @Test
     fun `rolls back the history tables and applies them again`() {
-        dataSource.rollbackFrom("26-1610-create-strategy-snapshots.xml")
+        try {
+            dataSource.rollbackFrom("26-1610-create-strategy-snapshots.xml")
 
-        assertEquals(0, historyTableCount())
-
-        dataSource.migrate()
+            assertEquals(0, historyTableCount())
+        } finally {
+            dataSource.migrate()
+        }
 
         assertEquals(2, historyTableCount())
     }

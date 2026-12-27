@@ -1,11 +1,9 @@
 package br.com.investlog.server.currencyrates
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import br.com.investlog.server.currencyrates.rest.payloads.CurrencyRateResponse
-import dev.samstevens.totp.code.DefaultCodeGenerator
-import org.junit.jupiter.api.Order
+import br.com.investlog.server.expectErrors
+import br.com.investlog.server.registerApproveAndLogin
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -22,7 +20,6 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
     lateinit var restTestClient: RestTestClient
 
     @Test
-    @Order(1)
     fun `returns the seeded currency rates ordered by currency code`() {
         restTestClient.get()
             .uri("/private/v1/currency-rates")
@@ -35,7 +32,6 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `updates an existing rate`() {
 
         val response = restTestClient.put()
@@ -51,7 +47,6 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `refuses a rate for the base currency with 400 and keeps it at 1`() {
         restTestClient.put()
             .uri("/private/v1/currency-rates/BRL")
@@ -75,7 +70,6 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `rejects a non-positive rate with 400`() {
         restTestClient.put()
             .uri("/private/v1/currency-rates/USD")
@@ -83,10 +77,10 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
             .body("""{"rate":0}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("rate deve ser maior que 0")
     }
 
     @Test
-    @Order(6)
     fun `a non-admin approved user can read the shared currency rates`() {
         val cookie = registerApproveAndLogin("currency-rates-reader@example.com", "Senha123")
 
@@ -104,7 +98,6 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `a non-admin is forbidden from updating a currency rate`() {
         val cookie = registerApproveAndLogin("currency-rates-writer@example.com", "Senha123")
 
@@ -115,56 +108,5 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
             .body("""{"rate":1}""")
             .exchange()
             .expectStatus().isEqualTo(403)
-    }
-
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { it as Map<*, *> }
-            .single { it["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
     }
 }

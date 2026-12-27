@@ -1,11 +1,14 @@
 package br.com.investlog.server.stockpricesync
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.post
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.shared.activeConnections
+import br.com.investlog.server.stockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.stockpricesync.services.StockPriceSyncService
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
@@ -21,7 +24,6 @@ import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
 import java.util.UUID
 import kotlin.concurrent.thread
@@ -94,35 +96,12 @@ class StockPriceSyncTransactionTest : BaseIntegrationTest() {
         }
     }
 
-    private fun createWallet(): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"Slow Quotes","kind":"stocks","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
+    private fun createWallet(): UUID = createWallet("Slow Quotes")
 
-    private fun createType(): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"Slow Quotes Type","kinds":["STOCKS"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
+    private fun createType(): UUID = createHoldingType("Slow Quotes Type", "STOCKS")
 
-    private fun createHolding(walletId: UUID, typeId: UUID, ticker: String): StockHoldingResponse = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/stock-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """{"typeId":"$typeId","ticker":"$ticker","name":"$ticker","currentPrice":10.00,
-               "lot":{"lotDate":"2024-01-15","quantity":100,"price":10.00}}""",
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<StockHoldingResponse>()
-        .responseBody!!
+    private fun createHolding(walletId: UUID, typeId: UUID, ticker: String): StockHoldingResponse =
+        postStockHolding(walletId, typeId, ticker, "2024-01-15", "100", "10.00", currentPrice = "10.00", name = ticker)
 
     private fun patch(walletId: UUID, holdingId: UUID, body: String) {
         restTestClient.patch()
@@ -134,20 +113,13 @@ class StockPriceSyncTransactionTest : BaseIntegrationTest() {
     }
 
     private fun sell(walletId: UUID, holdingId: UUID) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"resultDate":"2024-06-01","quantity":100,"unitPrice":11.00}""")
-            .exchange()
-            .expectStatus().isCreated()
+        post(
+            "/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals",
+            """{"resultDate":"2024-06-01","quantity":100,"unitPrice":11.00}""",
+        )
     }
 
-    private fun priceOf(walletId: UUID, holdingId: UUID): BigDecimal? = restTestClient.get()
-        .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId")
-        .exchange()
-        .returnResult<StockHoldingResponse>()
-        .responseBody!!
-        .currentPrice
+    private fun priceOf(walletId: UUID, holdingId: UUID): BigDecimal? = stockHolding(walletId, holdingId).currentPrice
 
     companion object {
         private const val DELAY_MILLISECONDS = 1500

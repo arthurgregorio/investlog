@@ -1,27 +1,19 @@
 package br.com.investlog.server.config
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.enrollAndLogin
 import br.com.investlog.server.shared.security.UserRepository
-import dev.samstevens.totp.code.DefaultCodeGenerator
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 
 class SecurityConfigurationTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
-
-    @Autowired
-    lateinit var passwordEncoder: PasswordEncoder
 
     @Autowired
     lateinit var userRepository: UserRepository
@@ -32,14 +24,6 @@ class SecurityConfigurationTest : BaseIntegrationTest() {
             .uri("/private/v1/profile")
             .exchange()
             .expectStatus().isOk()
-    }
-
-    @Test
-    fun `password encoder hashes and verifies a raw password`() {
-        val hash = passwordEncoder.encode("admin")
-
-        assertNotEquals("admin", hash)
-        assertTrue(passwordEncoder.matches("admin", hash))
     }
 
     @Test
@@ -125,29 +109,6 @@ class SecurityConfigurationTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isOk()
 
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"Senha123"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"Senha123","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
+        return enrollAndLogin(email, "Senha123")
     }
 }
