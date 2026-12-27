@@ -36,7 +36,7 @@ class WithdrawalService(
         kind: WalletKind,
         request: HoldingWithdrawalRequest,
     ) {
-        walletRepository.lockByExternalId(userId, walletId)
+        val walletInternalId = lockWallet(userId, walletId)
         val position = activePosition(userId, walletId, holdingId, kind)
 
         val quantity = request.quantity!!
@@ -48,15 +48,17 @@ class WithdrawalService(
             )
         }
 
-        positionExitService.exitHolding(
-            position = position,
-            resultType = ResultType.WITHDRAWAL,
-            resultDate = request.resultDate!!,
-            quantity = quantity,
-            unitPrice = request.unitPrice!!,
-            fees = request.fees ?: BigDecimal.ZERO,
-            taxes = request.taxes ?: BigDecimal.ZERO,
-        )
+        keepingSaleChargesCovered(walletInternalId) {
+            positionExitService.exitHolding(
+                position = position,
+                resultType = ResultType.WITHDRAWAL,
+                resultDate = request.resultDate!!,
+                quantity = quantity,
+                unitPrice = request.unitPrice!!,
+                fees = request.fees ?: BigDecimal.ZERO,
+                taxes = request.taxes ?: BigDecimal.ZERO,
+            )
+        }
     }
 
     @Transactional
@@ -66,7 +68,7 @@ class WithdrawalService(
         holdingId: UUID,
         request: FundWithdrawalRequest,
     ) {
-        walletRepository.lockByExternalId(userId, walletId)
+        val walletInternalId = lockWallet(userId, walletId)
         val position = activePosition(userId, walletId, holdingId, WalletKind.FUNDS)
 
         val amount = request.amount!!
@@ -78,14 +80,16 @@ class WithdrawalService(
             )
         }
 
-        positionExitService.exitFund(
-            position = position,
-            resultType = ResultType.WITHDRAWAL,
-            resultDate = request.resultDate!!,
-            amount = amount,
-            fees = request.fees ?: BigDecimal.ZERO,
-            taxes = request.taxes ?: BigDecimal.ZERO,
-        )
+        keepingSaleChargesCovered(walletInternalId) {
+            positionExitService.exitFund(
+                position = position,
+                resultType = ResultType.WITHDRAWAL,
+                resultDate = request.resultDate!!,
+                amount = amount,
+                fees = request.fees ?: BigDecimal.ZERO,
+                taxes = request.taxes ?: BigDecimal.ZERO,
+            )
+        }
     }
 
     @Transactional
@@ -96,8 +100,7 @@ class WithdrawalService(
         kind: WalletKind,
         resultId: UUID,
     ) {
-        val walletInternalId = walletRepository.lockByExternalId(userId, walletId)
-            ?: throw NotFoundException("Investimento não encontrado")
+        val walletInternalId = lockWallet(userId, walletId)
         val position = resultRepository.findPosition(userId, walletId, holdingId)
             ?: throw NotFoundException("Investimento não encontrado")
 
@@ -120,7 +123,7 @@ class WithdrawalService(
         val alreadySpent = { shortfall: CashShortfall ->
             CashNotCoveredException(
                 "O caixa deste resgate já saiu da carteira em ${shortfall.formattedDate}. " +
-                    "Exclua a transferência ou o saque antes de desfazer o resgate."
+                    "Exclua ${shortfall.operationName} antes de desfazer o resgate."
             )
         }
 
@@ -135,6 +138,15 @@ class WithdrawalService(
                 resultRepository.increaseFundCurrentValue(position.holdingId, result.grossAmount)
             }
         }
+    }
+
+    private fun lockWallet(userId: Long, walletId: UUID): Long =
+        walletRepository.lockByExternalId(userId, walletId) ?: throw NotFoundException("Investimento não encontrado")
+
+    private fun keepingSaleChargesCovered(walletId: Long, write: () -> Unit) {
+        val chargesNotCovered = { _: CashShortfall -> CashNotCoveredException(SALE_CHARGES_NOT_COVERED) }
+
+        cashService.keepingCashCovered(listOf(walletId), chargesNotCovered, write)
     }
 
     private fun activePosition(
@@ -155,5 +167,10 @@ class WithdrawalService(
         }
 
         return position
+    }
+
+    companion object {
+        private const val SALE_CHARGES_NOT_COVERED =
+            "As taxas e os impostos deste resgate são maiores que o valor recebido, e o caixa da carteira não cobre a diferença."
     }
 }

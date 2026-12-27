@@ -8,11 +8,14 @@ import br.com.investlog.server.create
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
+import br.com.investlog.server.expectDetail
 import br.com.investlog.server.ledger
 import br.com.investlog.server.wallet
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.jooq.finances.tables.references.CASH_WITHDRAWALS
+import br.com.investlog.server.jooq.finances.tables.references.RESULTS
+import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import org.jooq.DSLContext
@@ -272,6 +275,74 @@ class CashGuardControllerTest : BaseIntegrationTest() {
         refused(HttpMethod.DELETE, "/private/v1/wallets/$walletId/stock-holdings/$holdingId")
     }
 
+    @Test
+    fun `a purchase that would spend the cash a sale's charges need is refused`() {
+        val walletId = createWallet("Guarda Taxas")
+        val holdingId = createStockHolding(walletId, "EMBR3", "2024-01-10", "10", "8")
+        sell(walletId, "stock-holdings", holdingId, quantity = "5")
+        chargedSale(walletId, holdingId, "2024-04-01", "30")
+
+        val detail = refused(
+            HttpMethod.POST,
+            "/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots",
+            """{"lotDate":"2024-03-15","quantity":2,"price":10}""",
+        )
+
+        assertEquals(
+            "Essa operação deixaria o caixa da carteira Guarda Taxas insuficiente em 01/04/2024. " +
+                "Exclua antes o resgate dessa data.",
+            detail,
+        )
+        assertAmount("18", cashOf(walletId))
+    }
+
+    @Test
+    fun `a wallet with an old uncovered sale that has since recovered can still transfer and withdraw`() {
+        val walletId = createWallet("Guarda Recuperada")
+        val destinationId = createWallet("Guarda Recuperada Destino")
+        val holdingId = createStockHolding(walletId, "LREN3", "2024-01-10", "20", "8")
+        sell(walletId, "stock-holdings", holdingId, quantity = "1")
+        chargedSale(walletId, holdingId, "2024-04-01", "8")
+        makeSaleUncovered(holdingId, "2024-04-01", "48")
+        sell(walletId, "stock-holdings", holdingId, quantity = "10", date = "2024-05-01")
+        assertAmount("48", cashOf(walletId))
+
+        transfer(walletId, destinationId, "2024-06-01", "20")
+        assertEquals(201, withdrawToBank(walletId, "2024-06-02", "20"))
+
+        val detail = exchange(
+            HttpMethod.POST,
+            "/private/v1/wallets/$walletId/cash-withdrawals",
+            """{"withdrawalDate":"2024-03-10","amount":5}""",
+        ).expectStatus().isBadRequest()
+        detail.expectDetail("Maior que o caixa disponível em 01/04/2024 (R$ 3,00)")
+        assertAmount("8", cashOf(walletId))
+    }
+
+    private fun chargedSale(walletId: UUID, holdingId: UUID, date: String, fees: String) {
+        assertEquals(
+            201,
+            status(
+                HttpMethod.POST,
+                "/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals",
+                """{"resultDate":"$date","quantity":1,"unitPrice":8,"fees":$fees}""",
+            ),
+        )
+    }
+
+    private fun makeSaleUncovered(holdingId: UUID, date: String, fees: String) {
+        dsl.update(RESULTS)
+            .set(RESULTS.FEES, BigDecimal(fees))
+            .where(
+                RESULTS.STOCK_HOLDING_ID.eq(
+                    dsl.select(STOCK_HOLDINGS.ID).from(STOCK_HOLDINGS).where(STOCK_HOLDINGS.EXTERNAL_ID.eq(holdingId))
+                        .fetchSingle(STOCK_HOLDINGS.ID)
+                )
+            )
+            .and(RESULTS.RESULT_DATE.eq(LocalDate.parse(date)))
+            .execute()
+    }
+
     private fun refusalFor(walletName: String, date: String) =
         "Essa operação deixaria o caixa da carteira $walletName insuficiente em $date. " +
             "Exclua antes a transferência ou o saque dessa data."
@@ -290,13 +361,19 @@ class CashGuardControllerTest : BaseIntegrationTest() {
         assertEquals(201, withdrawToBank(walletId, "2024-03-02", "80"))
     }
 
-    private fun sell(walletId: UUID, holdingPath: String, holdingId: UUID, quantity: String = "10") {
+    private fun sell(
+        walletId: UUID,
+        holdingPath: String,
+        holdingId: UUID,
+        quantity: String = "10",
+        date: String = "2024-03-01",
+    ) {
         assertEquals(
             201,
             status(
                 HttpMethod.POST,
                 "/private/v1/wallets/$walletId/$holdingPath/$holdingId/withdrawals",
-                """{"resultDate":"2024-03-01","quantity":$quantity,"unitPrice":8}""",
+                """{"resultDate":"$date","quantity":$quantity,"unitPrice":8}""",
             ),
         )
     }

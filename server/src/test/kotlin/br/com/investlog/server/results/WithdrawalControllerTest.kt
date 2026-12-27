@@ -1,6 +1,7 @@
 package br.com.investlog.server.results
 
 import br.com.investlog.server.assertAmount
+import br.com.investlog.server.cashOf
 import br.com.investlog.server.createFundHolding
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
@@ -638,6 +639,99 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `a sale whose charges the cash cannot cover is refused for stocks, crypto and funds`() {
+        val cryptoWalletId = createWallet("Crypto Wallet", "crypto")
+        val cryptoId = createCryptoHolding(cryptoWalletId, "BTC", "10", "10.00")
+        val fundId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Sem Caixa", "1000.00", "1000.00")
+
+        withdrawFromStock(petrobrasHoldingId, """{"resultDate":"2024-03-01","quantity":1,"unitPrice":10,"fees":50}""")
+            .expectStatus().isEqualTo(409)
+            .expectDetail(CHARGES_NOT_COVERED)
+        withdrawFromCrypto(cryptoWalletId, cryptoId, """{"resultDate":"2024-03-01","quantity":1,"unitPrice":10,"taxes":50}""")
+            .expectStatus().isEqualTo(409)
+            .expectDetail(CHARGES_NOT_COVERED)
+        withdrawFromFund(fundId, """{"resultDate":"2024-03-01","amount":10,"fees":30,"taxes":20}""")
+            .expectStatus().isEqualTo(409)
+            .expectDetail(CHARGES_NOT_COVERED)
+
+        assertEquals(0, countResults())
+        assertAmount("100", quantityOf(stocksWalletId, "PETR4"))
+        assertAmount("10", quantityOf(cryptoWalletId, "BTC"))
+        restTestClient.get()
+            .uri("/private/v1/wallets/$fundsWalletId/fund-holdings/$fundId")
+            .exchange()
+            .expectBody()
+            .jsonPath("$.currentValue").isEqualTo(1000.0)
+        listOf(stocksWalletId, cryptoWalletId, fundsWalletId).forEach { walletId -> assertAmount("0", cashOf(walletId)) }
+    }
+
+    @Test
+    fun `a sale with a negative net amount is saved when the wallet's cash covers it`() {
+        withdrawFromStock(petrobrasHoldingId, """{"resultDate":"2024-03-01","quantity":10,"unitPrice":10}""")
+            .expectStatus().isCreated()
+
+        withdrawFromStock(petrobrasHoldingId, """{"resultDate":"2024-03-02","quantity":1,"unitPrice":10,"fees":50}""")
+            .expectStatus().isCreated()
+
+        assertEquals(2, countResults())
+        assertAmount("60", cashOf(stocksWalletId))
+    }
+
+    @Test
+    fun `a backdated sale that would leave a later bank withdrawal without cash is refused`() {
+        withdrawFromStock(petrobrasHoldingId, """{"resultDate":"2024-03-01","quantity":8,"unitPrice":10}""")
+            .expectStatus().isCreated()
+        exchange(
+            HttpMethod.POST,
+            "/private/v1/wallets/$stocksWalletId/cash-withdrawals",
+            """{"withdrawalDate":"2024-03-10","amount":80}""",
+        ).expectStatus().isCreated()
+
+        withdrawFromStock(petrobrasHoldingId, """{"resultDate":"2024-03-05","quantity":1,"unitPrice":10,"fees":50}""")
+            .expectStatus().isEqualTo(409)
+            .expectDetail(CHARGES_NOT_COVERED)
+
+        assertEquals(1, countResults())
+        assertAmount("92", quantityOf(stocksWalletId, "PETR4"))
+    }
+
+    @Test
+    fun `a backdated sale that would leave a later transfer without cash is refused`() {
+        val destinationId = createWallet("Destination Wallet", "stocks")
+        withdrawFromStock(petrobrasHoldingId, """{"resultDate":"2024-03-01","quantity":8,"unitPrice":10}""")
+            .expectStatus().isCreated()
+        exchange(
+            HttpMethod.POST,
+            "/private/v1/wallets/$stocksWalletId/cash-transfers",
+            """{"destinationWalletId":"$destinationId","transferDate":"2024-03-10","amount":80}""",
+        ).expectStatus().isCreated()
+
+        withdrawFromStock(petrobrasHoldingId, """{"resultDate":"2024-03-05","quantity":1,"unitPrice":10,"fees":50}""")
+            .expectStatus().isEqualTo(409)
+            .expectDetail(CHARGES_NOT_COVERED)
+
+        assertEquals(1, countResults())
+        assertAmount("80", cashOf(destinationId))
+    }
+
+    @Test
+    fun `a wallet already short accepts a sale with a positive net amount but not another charge`() {
+        withdrawFromStock(petrobrasHoldingId, """{"resultDate":"2024-03-01","quantity":1,"unitPrice":10}""")
+            .expectStatus().isCreated()
+        dsl.update(RESULTS).set(RESULTS.FEES, BigDecimal("50")).execute()
+        assertAmount("-40", cashOf(stocksWalletId))
+
+        withdrawFromStock(petrobrasHoldingId, """{"resultDate":"2024-03-02","quantity":1,"unitPrice":10}""")
+            .expectStatus().isCreated()
+        withdrawFromStock(petrobrasHoldingId, """{"resultDate":"2024-03-03","quantity":1,"unitPrice":10,"fees":11}""")
+            .expectStatus().isEqualTo(409)
+            .expectDetail(CHARGES_NOT_COVERED)
+
+        assertEquals(2, countResults())
+        assertAmount("-30", cashOf(stocksWalletId))
+    }
+
+    @Test
     fun `a holding of another kind is not found through the wrong kind's withdrawal routes`() {
 
         val stockHoldingId = createStockHolding("CMIG4", "10", "10.00", "11.00")
@@ -659,5 +753,21 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
         deleteFundWithdrawal(stockHoldingId, resultId).expectStatus().isNotFound()
         withdrawFromCrypto(cryptoWalletId, stockHoldingId, """{"resultDate":"2026-09-19","quantity":1,"unitPrice":10.00}""")
             .expectStatus().isNotFound()
+    }
+
+    private fun quantityOf(walletId: UUID, ticker: String): BigDecimal {
+        val page = restTestClient.get()
+            .uri("/private/v1/holdings?walletId=$walletId&search=$ticker")
+            .exchange()
+            .returnResult<Map<String, Any?>>()
+            .responseBody!!
+        val holding = (page["content"] as List<*>).single() as Map<*, *>
+
+        return BigDecimal(holding["quantity"].toString())
+    }
+
+    companion object {
+        private const val CHARGES_NOT_COVERED =
+            "As taxas e os impostos deste resgate são maiores que o valor recebido, e o caixa da carteira não cobre a diferença."
     }
 }

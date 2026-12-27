@@ -46,6 +46,7 @@ class CashService(
 
         walletRepository.lockWallets(listOf(origin.id, destination.id))
 
+        val replayBefore = cashRepository.replay(origin.id)
         val transfer = cashRepository.insertTransfer(
             originWalletId = origin.id,
             destinationWalletId = destination.id,
@@ -54,7 +55,7 @@ class CashService(
             rate = rateFor(origin, destination, request.rate),
         )
 
-        shortfallOf(origin.id)?.let { shortfall -> throw InvalidCashOperationException(messageOf(shortfall)) }
+        worsenedShortfall(origin.id, replayBefore)?.let { shortfall -> throw InvalidCashOperationException(messageOf(shortfall)) }
 
         return transfer.toResponse(origin.externalId, destination.externalId)
     }
@@ -79,6 +80,7 @@ class CashService(
     @Transactional
     fun withdrawToBank(userId: Long, walletId: UUID, request: CashWithdrawalRequest): CashWithdrawalResponse {
         val wallet = lockWallet(userId, walletId)
+        val replayBefore = cashRepository.replay(wallet.id)
         val withdrawal = cashRepository.insertWithdrawal(
             walletId = wallet.id,
             withdrawalDate = request.withdrawalDate!!,
@@ -86,7 +88,7 @@ class CashService(
             bankName = request.bankName?.trim()?.takeIf { name -> name.isNotEmpty() },
         )
 
-        shortfallOf(wallet.id)?.let { shortfall -> throw InvalidCashOperationException(messageOf(shortfall)) }
+        worsenedShortfall(wallet.id, replayBefore)?.let { shortfall -> throw InvalidCashOperationException(messageOf(shortfall)) }
 
         return CashWithdrawalResponse(
             id = withdrawal.externalId,
@@ -158,11 +160,6 @@ class CashService(
 
     fun findTransferRecipients(walletId: Long): List<Long> = cashRepository.findTransferRecipients(walletId)
 
-    fun shortfallOf(walletId: Long): CashShortfall? =
-        cashRepository.replay(walletId)
-            .firstOrNull { event -> event.isOverdrawn }
-            ?.let { overdrawn -> shortfallAt(walletId, overdrawn) }
-
     fun messageOf(shortfall: CashShortfall): String =
         "Maior que o caixa disponível em ${shortfall.formattedDate} (${moneyOf(shortfall.available, shortfall.currency)})"
 
@@ -185,15 +182,16 @@ class CashService(
 
         return CashShortfall(
             walletName = wallet.name,
+            eventType = overdrawn.eventType,
             date = overdrawn.eventDate,
-            available = overdrawn.balance + overdrawn.amount,
+            available = overdrawn.balanceBefore,
             currency = wallet.currency,
         )
     }
 
     private fun notCovered(shortfall: CashShortfall) = CashNotCoveredException(
         "Essa operação deixaria o caixa da carteira ${shortfall.walletName} insuficiente em ${shortfall.formattedDate}. " +
-            "Exclua antes a transferência ou o saque dessa data."
+            "Exclua antes ${shortfall.operationName} dessa data."
     )
 
     private fun suggestionFor(
