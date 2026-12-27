@@ -276,6 +276,7 @@ onMounted(() => {
                 type="is-ghost"
                 size="is-small"
                 icon-left="pencil"
+                class="touch-target"
                 aria-label="Editar investimento"
                 :disabled="!detail"
                 data-testid="drawer-edit"
@@ -317,6 +318,7 @@ onMounted(() => {
                 type="is-ghost"
                 size="is-small"
                 icon-left="currency-usd"
+                class="touch-target"
                 aria-label="Atualizar valor atual"
                 data-testid="drawer-update-price"
                 @click="activeModal = 'updatePrice'"
@@ -341,6 +343,7 @@ onMounted(() => {
                 type="is-ghost"
                 size="is-small"
                 icon-left="currency-usd"
+                class="touch-target"
                 aria-label="Atualizar preço"
                 data-testid="drawer-update-price"
                 @click="activeModal = 'updatePrice'"
@@ -537,12 +540,6 @@ onMounted(() => {
   line-height: 1.2;
 }
 
-.drawer-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
 .drawer-value {
   font-size: 28px;
   font-weight: 800;
@@ -574,26 +571,5 @@ onMounted(() => {
 .drawer-actions :deep(.dropdown),
 .drawer-actions :deep(.dropdown-trigger) {
   width: 100%;
-}
-
-.drawer-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-}
-
-.drawer-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 12px 14px;
-  border: 1px solid var(--border-2);
-  border-radius: 8px;
-  background: var(--surface-2);
-}
-
-.drawer-stat dd {
-  margin: 0;
 }
 </style>

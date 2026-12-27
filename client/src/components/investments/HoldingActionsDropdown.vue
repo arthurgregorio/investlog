@@ -64,14 +64,3 @@ const emit = defineEmits<{
     </template>
   </b-dropdown>
 </template>
-
-<style scoped>
-.actions-group-label {
-  padding: 6px 16px 2px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-</style>

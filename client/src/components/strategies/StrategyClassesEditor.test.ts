@@ -7,6 +7,7 @@ import { strategiesApi } from '@/api/strategies'
 import { useStrategiesStore } from '@/stores/strategies'
 import { strategy } from '@/test/strategyFixtures'
 import type { Strategy } from '@/types'
+import { setPhoneViewport } from '@/test/viewport'
 
 vi.mock('@/api/strategies', () => ({
   strategiesApi: {
@@ -276,5 +277,32 @@ describe('StrategyClassesEditor', () => {
     expect(store.saveClasses).toHaveBeenCalledWith('strategy-long', [
       { id: undefined, name: 'Renda fixa', targetPercentage: 100 },
     ])
+  })
+})
+
+describe('StrategyClassesEditor on a phone', () => {
+  it('drops the header, names the count and keeps every control', async () => {
+    setPhoneViewport(true)
+    const wrapper = mountEditor()
+
+    expect(wrapper.find('thead').exists()).toBe(false)
+    expect(wrapper.get('table').classes()).toContain('classes-grid')
+    const counts = wrapper.findAll('[data-testid="class-holding-count"]')
+    expect(counts.map((count) => count.text())).toEqual(['3 investimentos', '1 investimento'])
+    expect(targetInputs(wrapper)).toHaveLength(2)
+
+    await wrapper.findAll('[data-testid="expand-class"]')[0].trigger('click')
+
+    expect(wrapper.emitted('update:expandedClassId')).toEqual([['class-brazil']])
+  })
+
+  it('counts no investments for a class not yet saved', async () => {
+    setPhoneViewport(true)
+    const wrapper = mountEditor()
+
+    await wrapper.get('[data-testid="add-class"]').trigger('click')
+
+    const counts = wrapper.findAll('[data-testid="class-holding-count"]')
+    expect(counts[counts.length - 1].text()).toBe('0 investimentos')
   })
 })

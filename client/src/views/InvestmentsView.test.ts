@@ -19,6 +19,7 @@ import type {
   StockHoldingDetail,
   WalletResponse,
 } from '@/types'
+import { setPhoneViewport } from '@/test/viewport'
 
 vi.mock('@/api/holdings', () => ({
   holdingsApi: {
@@ -1737,5 +1738,93 @@ describe('InvestmentsView load failure', () => {
     await wrapper.get('[data-testid="load-error"] button').trigger('click')
 
     expect(holdingsListStore.loadIfStale).toHaveBeenCalledOnce()
+  })
+})
+
+describe('InvestmentsView on a phone', () => {
+  afterEach(() => {
+    activeWrapper?.unmount()
+    activeWrapper = undefined
+  })
+
+  it('sorts from the menu and shows the current key on its button', async () => {
+    setPhoneViewport(true)
+    const { wrapper, holdingsListStore } = await mountView()
+    const trigger = wrapper.get('[data-testid="sort-menu-trigger"]')
+    expect(trigger.attributes('aria-label')).toBe('Ordenar por Resultado')
+
+    await wrapper.get('[data-testid="sort-wallet"]').trigger('click')
+    await flushPromises()
+
+    expect(trigger.attributes('aria-label')).toBe('Ordenar por Carteira · tipo')
+    expect(holdingsListStore.loadKind).toHaveBeenCalledWith(
+      'all',
+      0,
+      expect.objectContaining({ sort: 'wallet,asc' }),
+    )
+  })
+
+  it('has no sort menu on a wide screen', async () => {
+    const { wrapper } = await mountView()
+
+    expect(wrapper.find('[data-testid="sort-menu-trigger"]').exists()).toBe(false)
+  })
+})
+
+describe('InvestmentsView filters on a phone', () => {
+  afterEach(() => {
+    activeWrapper?.unmount()
+    activeWrapper = undefined
+  })
+
+  function inPanel<T extends HTMLElement = HTMLElement>(selector: string) {
+    return document.body.querySelector<T>(`[data-testid="filter-panel"] ${selector}`)
+  }
+
+  async function openPanel(wrapper: VueWrapper) {
+    await wrapper.get('[data-testid="open-filters"]').trigger('click')
+    await flushPromises()
+  }
+
+  it('replaces the rail with a button that counts the active filters', async () => {
+    setPhoneViewport(true)
+    const { wrapper } = await mountView({ query: '?filter=STOCKS&hideFrozen=true' })
+
+    expect(wrapper.find('.filter-rail').exists()).toBe(false)
+    const button = wrapper.get('[data-testid="open-filters"]')
+    expect(button.attributes('aria-label')).toBe('Filtros, 2 ativos')
+    expect(button.get('.rail-count').text()).toBe('2')
+  })
+
+  it('applies filters while the panel stays open and returns focus when it closes', async () => {
+    setPhoneViewport(true)
+    const { wrapper, holdingsListStore } = await mountView()
+    await openPanel(wrapper)
+
+    inPanel('[data-testid="hide-frozen"]')!.click()
+    await flushPromises()
+
+    expect(holdingsListStore.loadKind).toHaveBeenCalled()
+    expect(inPanel('[data-testid="hide-frozen"]')).not.toBeNull()
+
+    inPanel('[aria-label="Fechar filtros"]')!.click()
+    await flushPromises()
+
+    expect(document.body.querySelector('[data-testid="filter-panel"]')).toBeNull()
+    expect(document.activeElement).toBe(wrapper.get('[data-testid="open-filters"]').element)
+  })
+
+  it('stays open with no results and closes when the screen gets wide', async () => {
+    setPhoneViewport(true)
+    const { wrapper } = await mountView({ rows: [] })
+    await openPanel(wrapper)
+
+    expect(inPanel('[data-testid="clear-filters"]')).not.toBeNull()
+
+    setPhoneViewport(false)
+    await flushPromises()
+
+    expect(document.body.querySelector('[data-testid="filter-panel"]')).toBeNull()
+    expect(wrapper.find('.filter-rail').exists()).toBe(true)
   })
 })

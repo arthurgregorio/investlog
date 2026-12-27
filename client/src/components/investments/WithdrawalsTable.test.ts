@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount, type DOMWrapper } from '@vue/test-utils'
 import WithdrawalsTable from './WithdrawalsTable.vue'
+import { setPhoneViewport } from '@/test/viewport'
 import type { ResultRow } from '@/types'
 
 const stockWithdrawal: ResultRow = {
@@ -166,5 +167,76 @@ describe('WithdrawalsTable', () => {
         .findAll('[data-testid="withdrawal-row"]')
         .map((row) => row.get('.has-text-weight-bold').text()),
     ).toEqual(['PETR4', 'Tesouro Selic', 'BTC'])
+  })
+})
+
+describe('WithdrawalsTable on a phone', () => {
+  function mountPhone(rows: ResultRow[]) {
+    setPhoneViewport(true)
+    return mount(WithdrawalsTable, { props: { rows } })
+  }
+
+  const detail = (wrapper: ReturnType<typeof mountPhone>, testId: string) =>
+    wrapper.get(`[data-testid="${testId}"]`).text()
+
+  it('shows the asset, date, net amount and result, keeping the rest closed', () => {
+    const wrapper = mountPhone([stockWithdrawal])
+
+    expect(wrapper.find('thead').exists()).toBe(false)
+    const row = wrapper.get('[data-testid="withdrawal-row"]')
+    expect(row.findAll('td')).toHaveLength(3)
+    expect(row.text()).toContain('PETR4')
+    expect(row.text()).toContain('Petrobras · Ações')
+    expect(row.text()).toContain('19/09/2026')
+    expect(row.text()).toContain('R$ 1.900,00')
+    expect(row.text()).toContain('+R$ 500,00')
+    expect(wrapper.find('[data-testid="withdrawal-details"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="withdrawal-toggle"]').attributes('aria-expanded')).toBe(
+      'false',
+    )
+  })
+
+  it('opens one withdrawal at a time from the button or the row', async () => {
+    const wrapper = mountPhone([stockWithdrawal, fundWithdrawal])
+    const [stockRow, fundRow] = wrapper.findAll('[data-testid="withdrawal-row"]')
+
+    await stockRow.get('[data-testid="withdrawal-toggle"]').trigger('click')
+
+    expect(stockRow.classes()).toContain('phone-open')
+    expect(detail(wrapper, 'withdrawal-quantity')).toBe('40')
+    expect(detail(wrapper, 'withdrawal-unit-price')).toBe('R$ 50,00')
+    expect(detail(wrapper, 'withdrawal-gross')).toBe('R$ 2.000,00')
+    expect(detail(wrapper, 'withdrawal-costs')).toBe('R$ 100,00')
+    expect(detail(wrapper, 'withdrawal-cost-basis')).toBe('R$ 1.400,00')
+    expect(wrapper.text()).toContain('Taxas e impostos')
+    expect(wrapper.text()).toContain('Custo da posição')
+
+    await fundRow.trigger('click')
+
+    expect(wrapper.findAll('[data-testid="withdrawal-details"]')).toHaveLength(1)
+    expect(detail(wrapper, 'withdrawal-quantity')).toBe('—')
+    expect(detail(wrapper, 'withdrawal-unit-price')).toBe('—')
+
+    await fundRow.trigger('click')
+
+    expect(wrapper.find('[data-testid="withdrawal-details"]').exists()).toBe(false)
+  })
+
+  it('closes the open withdrawal when the page changes', async () => {
+    const wrapper = mountPhone([stockWithdrawal])
+    await wrapper.get('[data-testid="withdrawal-toggle"]').trigger('click')
+
+    await wrapper.setProps({ rows: [fundWithdrawal] })
+    await wrapper.setProps({ rows: [stockWithdrawal] })
+
+    expect(wrapper.find('[data-testid="withdrawal-details"]').exists()).toBe(false)
+  })
+
+  it('does not expand from a row click on a wide screen', async () => {
+    const wrapper = mount(WithdrawalsTable, { props: { rows: [stockWithdrawal] } })
+
+    await wrapper.get('[data-testid="withdrawal-row"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="withdrawal-details"]').exists()).toBe(false)
   })
 })
