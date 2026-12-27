@@ -112,6 +112,10 @@ const selectedOption = computed(() =>
 </template>
 
 <style scoped>
+.strategy-select {
+  justify-content: space-between;
+}
+
 .strategy-select :deep(> span:not(.icon)) {
   min-width: 0;
 }
