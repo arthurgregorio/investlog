@@ -162,6 +162,8 @@ const kindLabelPt = computed(() =>
               v-model="form.name"
               :compat-fallthrough="false"
               :placeholder="form.kind === 'CRYPTO' ? 'Bitcoin' : 'Petrobras'"
+              maxlength="100"
+              :has-counter="false"
             />
           </b-field>
           <b-field
@@ -216,6 +218,8 @@ const kindLabelPt = computed(() =>
               v-model="form.name"
               :compat-fallthrough="false"
               placeholder="ex.: Tesouro Selic 2029"
+              maxlength="100"
+              :has-counter="false"
             />
           </b-field>
           <b-field :label-for="`${fieldId}-vencimento`" label="Vencimento (opcional)" :class="HALF">

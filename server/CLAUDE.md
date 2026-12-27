@@ -165,7 +165,7 @@ The check lives in the three holding services, in `addLot` / `addContribution` t
 
 ### Fund maturity
 
-`fund_holdings.maturity_date` (issue #675) is optional for every fund and accepts past dates. It is set through the create request and changed or cleared through `PUT /wallets/{walletId}/fund-holdings/{holdingId}/maturity-date`, because the holding `PATCH` treats `null` as "keep". `holdings_overview`, `holdings_report_rows` and `holdings_valued` expose it, null for stocks and crypto. Every payload that lists a holding carries it with `daysToMaturity`, negative once the date has passed, which `MaturityCalendar` counts from today in `America/Sao_Paulo` so the client never compares dates.
+`fund_holdings.maturity_date` (issue #675) is optional for every fund and accepts past dates. It is set through the create request and changed or cleared through `PUT /wallets/{walletId}/fund-holdings/{holdingId}/details`. `holdings_overview`, `holdings_report_rows` and `holdings_valued` expose it, null for stocks and crypto. Every payload that lists a holding carries it with `daysToMaturity`, negative once the date has passed, which `MaturityCalendar` counts from today in `America/Sao_Paulo` so the client never compares dates.
 
 **Two funds with the same name and type but different maturities are different assets, and null equals null.** Wallet moves (`findMatchingActiveHolding`), the `GROUP BY` of `holdings_report_rows` and the PDF's merge key all compare the date. Maturity changes nothing else: an overdue fund stays active and accepts every operation.
 
