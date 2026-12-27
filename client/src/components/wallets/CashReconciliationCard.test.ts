@@ -80,8 +80,8 @@ function mountCard(reconciliation = reconciliationOf()) {
     walletOf('wallet-reserve', 'Reserva', 'USD'),
   ]
   useRatesStore().rates = [
-    { currencyCode: 'BRL', rate: 1, isBase: true },
-    { currencyCode: 'USD', rate: 5.4, isBase: false },
+    { currencyCode: 'BRL', rate: 1 },
+    { currencyCode: 'USD', rate: 5.4 },
   ]
   activeWrapper = mount(CashReconciliationCard, {
     props: { reconciliation },

@@ -6,8 +6,8 @@
 #     since Liquibase already owns schema creation/migration on next boot. A data-only
 #     dump restores into an already-migrated (schema-present) database.
 #   --full: dumps schema + data, for complete disaster-recovery-style backups.
-#   Container name defaults to investlog-postgres — the name both compose.yaml and
-#   build-from-source/compose.yaml give the postgres container. Pass a different name if
+#   Container name defaults to investlog-postgres — the name build-from-source/compose.yaml
+#   gives the postgres container. Pass a different name if
 #   you're running Postgres under another container name (or without Compose at all —
 #   this only needs the container to be running, not a compose.yaml on disk).
 # Output: backups/investlog-backup-YYYYMMDD-HHMMSS.sql

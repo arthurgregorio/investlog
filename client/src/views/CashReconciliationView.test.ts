@@ -5,6 +5,7 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import CashReconciliationView from './CashReconciliationView.vue'
 import CashReconciliationCard from '@/components/wallets/CashReconciliationCard.vue'
 import { cashApi } from '@/api/cash'
+import { useOverviewStore } from '@/stores/overview'
 import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
 import type { CashReconciliation } from '@/types'
@@ -69,7 +70,7 @@ async function toBankLine(wrapper: VueWrapper, index: number, amount: string) {
 }
 
 afterEach(() => {
-  vi.clearAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('CashReconciliationView', () => {
@@ -96,7 +97,7 @@ describe('CashReconciliationView', () => {
     wrapper.findComponent(CashReconciliationCard).vm.$emit('registered', ['Ações EUA: feito'])
     await flushPromises()
 
-    expect(useWalletsStore().refresh).toHaveBeenCalled()
+    expect(useWalletsStore().invalidate).toHaveBeenCalled()
     expect(wrapper.findAllComponents(CashReconciliationCard)).toHaveLength(1)
     expect(wrapper.get('[data-testid="reconciliation-progress"]').text()).toContain(
       '1 de 2 carteiras conciliadas',
@@ -119,22 +120,25 @@ describe('CashReconciliationView', () => {
     expect(done.get('a').attributes('href')).toBe('/overview')
   })
 
-  it('reloads only the interrupted wallet, keeping what was already registered', async () => {
+  it('reloads every screen after an interruption, keeping what was already registered', async () => {
     const { wrapper } = await mountView([
       [reconciliationOf('wallet-1', 'Ações EUA'), reconciliationOf('wallet-2', 'Fundos')],
       [
         { ...reconciliationOf('wallet-1', 'Ações EUA'), cash: 200 },
-        { ...reconciliationOf('wallet-2', 'Fundos'), cash: 999 },
+        reconciliationOf('wallet-2', 'Fundos'),
       ],
       [],
     ])
 
-    wrapper.findComponent(CashReconciliationCard).vm.$emit('interrupted', ['Ações EUA: feito'])
+    wrapper
+      .findComponent(CashReconciliationCard)
+      .vm.$emit('interrupted', ['Ações EUA: feito'], 300, false)
     await flushPromises()
 
     const cashes = wrapper.findAll('[data-testid="reconciliation-cash"]').map((cash) => cash.text())
     expect(cashes).toEqual(['R$ 200,00', 'R$ 500,00'])
-    expect(useWalletsStore().refresh).toHaveBeenCalled()
+    expect(useWalletsStore().invalidate).toHaveBeenCalled()
+    expect(useOverviewStore().invalidate).toHaveBeenCalled()
 
     wrapper.findComponent(CashReconciliationCard).vm.$emit('registered', ['Ações EUA: resto'])
     await flushPromises()
@@ -147,11 +151,21 @@ describe('CashReconciliationView', () => {
   it('keeps the card of an interrupted wallet whose cash is all gone', async () => {
     const { wrapper } = await mountView([[reconciliationOf('wallet-1', 'Ações EUA')], []])
 
-    wrapper.findComponent(CashReconciliationCard).vm.$emit('interrupted', [])
+    wrapper.findComponent(CashReconciliationCard).vm.$emit('interrupted', [], 500, false)
     await flushPromises()
 
     expect(wrapper.get('[data-testid="reconciliation-cash"]').text()).toBe('R$ 0,00')
     expect(wrapper.find('[data-testid="reconciliation-done"]').exists()).toBe(false)
+  })
+
+  it('leaves the other screens alone when nothing was registered', async () => {
+    const { wrapper } = await mountView([[reconciliationOf('wallet-1', 'Ações EUA')]])
+
+    wrapper.findComponent(CashReconciliationCard).vm.$emit('interrupted', [], 0, false)
+    await flushPromises()
+
+    expect(useOverviewStore().invalidate).not.toHaveBeenCalled()
+    expect(cashApi.findReconciliation).toHaveBeenCalledTimes(1)
   })
 
   it('counts what was already registered when the reload after a failure also fails', async () => {
@@ -202,7 +216,8 @@ describe('CashReconciliationView', () => {
     expect(error()).not.toContain('Não foi possível registrar a conciliação.')
     expect(submitButton().attributes('disabled')).toBeDefined()
     await submitButton().trigger('click')
-    await wrapper.get('[data-testid="reconciliation-reload"]').trigger('click')
+    expect(useOverviewStore().invalidate).toHaveBeenCalled()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
     await flushPromises()
     expect(submitButton().attributes('disabled')).toBeDefined()
     expect(cashApi.withdrawToBank).toHaveBeenCalledTimes(2)
@@ -210,12 +225,12 @@ describe('CashReconciliationView', () => {
     vi.mocked(cashApi.findReconciliation).mockResolvedValue([
       { ...reconciliationOf('wallet-1', 'Ações EUA'), cash: 400 },
     ])
-    await wrapper.get('[data-testid="reconciliation-reload"]').trigger('click')
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
     await flushPromises()
 
     expect(submitButton().attributes('disabled')).toBeUndefined()
     expect(error()).toContain('Confira o caixa da carteira antes de tentar novamente.')
-    expect(wrapper.find('[data-testid="reconciliation-reload"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
   })
 
   it('drops the card of a registered wallet even when the reload fails', async () => {
@@ -247,5 +262,51 @@ describe('CashReconciliationView', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('wallets')
+  })
+})
+
+describe('CashReconciliationView load failure', () => {
+  it('keeps what is typed in the other cards when the reload after a registration fails', async () => {
+    vi.mocked(cashApi.findReconciliation).mockReset()
+    const { wrapper } = await mountView([
+      [reconciliationOf('wallet-1', 'Ações EUA'), reconciliationOf('wallet-2', 'Fundos')],
+    ])
+    const typedInSecondCard = () =>
+      wrapper
+        .get('[data-testid="reconciliation-card-wallet-2"]')
+        .get<HTMLInputElement>('input[inputmode="decimal"]')
+    await typedInSecondCard().setValue('123,00')
+    vi.mocked(cashApi.findReconciliation).mockRejectedValueOnce(new Error('500'))
+
+    wrapper.findComponent(CashReconciliationCard).vm.$emit('registered', ['Ações EUA: feito'])
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="reconciliation-card-wallet-1"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(typedInSecondCard().element.value).toBe('123,00')
+
+    vi.mocked(cashApi.findReconciliation).mockResolvedValueOnce([
+      reconciliationOf('wallet-2', 'Fundos'),
+    ])
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
+    expect(typedInSecondCard().element.value).toBe('123,00')
+  })
+
+  it('shows the error and loads the screen again on retry', async () => {
+    vi.mocked(cashApi.findReconciliation).mockReset()
+    vi.mocked(cashApi.findReconciliation).mockRejectedValueOnce(new Error('500'))
+    const { wrapper } = await mountView([])
+    vi.mocked(cashApi.findReconciliation).mockResolvedValue([])
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="reconciliation-done"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="reconciliation-done"]').exists()).toBe(true)
   })
 })

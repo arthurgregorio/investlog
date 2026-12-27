@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { isAxiosError } from 'axios'
 import EntityCard from '@/components/ui/EntityCard.vue'
 import DateInput from '@/components/ui/DateInput.vue'
@@ -15,6 +15,8 @@ import { toIsoDate } from '@/utils/isoDate'
 import { INCOME_TYPE_LABELS } from '@/utils/incomeLabels'
 import { WALLET_TYPES, walletOptionLabel } from '@/utils/walletTypes'
 import type { CashReconciliation, CashSource, CashSuggestion } from '@/types'
+
+const fieldId = useId()
 
 type Destination = 'wallet' | 'bank' | 'keep'
 
@@ -41,7 +43,6 @@ const props = defineProps<{ reconciliation: CashReconciliation; awaitingReload?:
 const emit = defineEmits<{
   registered: [descriptions: string[]]
   interrupted: [descriptions: string[], registeredAmount: number, unconfirmed: boolean]
-  reload: []
 }>()
 
 const walletsStore = useWalletsStore()
@@ -247,7 +248,7 @@ async function submit() {
           type="is-grey"
         />
         <span class="has-text-weight-semibold">{{ source.ticker ?? source.holdingName }}</span>
-        <span class="has-text-grey">{{ sourceLabel(source) }} · {{ fmt.date(source.date) }}</span>
+        <span class="has-text-muted">{{ sourceLabel(source) }} · {{ fmt.date(source.date) }}</span>
       </span>
       <strong>{{ fmt.money(source.amount, reconciliation.currency) }}</strong>
     </div>
@@ -286,16 +287,6 @@ async function submit() {
     <b-message v-if="error" type="is-danger" size="is-small" data-testid="reconciliation-error">
       {{ error }}
       <p v-if="registeredCount > 0">{{ registeredNotice }}</p>
-      <b-button
-        v-if="awaitingReload"
-        size="is-small"
-        icon-left="refresh"
-        class="mt-2"
-        data-testid="reconciliation-reload"
-        @click="emit('reload')"
-      >
-        Atualizar caixa
-      </b-button>
     </b-message>
 
     <div
@@ -331,22 +322,29 @@ async function submit() {
         />
       </div>
 
-      <p v-if="line.destination === 'keep'" class="is-size-7 has-text-grey">
+      <p v-if="line.destination === 'keep'" class="is-size-7 has-text-muted">
         O valor continua no caixa desta carteira, disponível para compras.
       </p>
 
       <div v-else class="columns is-variable is-2 is-multiline">
-        <b-field label="Data" class="column is-2-desktop is-6-tablet mb-0">
-          <DateInput v-model="line.date" />
+        <b-field
+          :label-for="`${fieldId}-data-${index}`"
+          label="Data"
+          class="column is-2-desktop is-6-tablet mb-0"
+        >
+          <DateInput v-model="line.date" :input-id="`${fieldId}-data-${index}`" />
         </b-field>
 
         <b-field
           v-if="line.destination === 'wallet'"
+          :label-for="`${fieldId}-carteira-de-destino-${index}`"
           label="Carteira de destino"
           class="column is-4-desktop is-6-tablet mb-0"
         >
           <b-select
+            :id="`${fieldId}-carteira-de-destino-${index}`"
             v-model="line.walletId"
+            :compat-fallthrough="false"
             placeholder="Selecione a carteira"
             expanded
             data-testid="reconciliation-destination"
@@ -357,9 +355,16 @@ async function submit() {
             </option>
           </b-select>
         </b-field>
-        <b-field v-else label="Banco (opcional)" class="column is-4-desktop is-6-tablet mb-0">
+        <b-field
+          v-else
+          :label-for="`${fieldId}-banco-${index}`"
+          label="Banco (opcional)"
+          class="column is-4-desktop is-6-tablet mb-0"
+        >
           <b-input
+            :id="`${fieldId}-banco-${index}`"
             v-model="line.bankName"
+            :compat-fallthrough="false"
             :maxlength="BANK_NAME_MAX_LENGTH"
             :has-counter="false"
             placeholder="Ex.: Itaú, Nubank"
@@ -367,8 +372,13 @@ async function submit() {
           />
         </b-field>
 
-        <b-field label="Valor" class="column is-3-desktop is-6-tablet mb-0">
+        <b-field
+          :label-for="`${fieldId}-valor-${index}`"
+          label="Valor"
+          class="column is-3-desktop is-6-tablet mb-0"
+        >
           <NumberInput
+            :id="`${fieldId}-valor-${index}`"
             v-model="line.amount"
             :prefix="fmt.sym(reconciliation.currency)"
             placeholder="0,00"
@@ -376,8 +386,13 @@ async function submit() {
           />
         </b-field>
 
-        <b-field label="Câmbio" class="column is-3-desktop is-6-tablet mb-0">
+        <b-field
+          :label-for="`${fieldId}-cambio-${index}`"
+          label="Câmbio"
+          class="column is-3-desktop is-6-tablet mb-0"
+        >
           <NumberInput
+            :id="`${fieldId}-cambio-${index}`"
             :model-value="isCrossCurrency(line) ? line.rate : 1"
             mode="decimal"
             :prefix="`1 ${reconciliation.currency} = ${fmt.sym(targetCurrencyOf(line))}`"
@@ -405,7 +420,7 @@ async function submit() {
       <div class="is-flex is-align-items-center is-gap-2">
         <span
           class="is-size-7"
-          :class="exceedsCash ? 'has-text-danger' : 'has-text-grey'"
+          :class="exceedsCash ? 'has-text-danger-on-scheme' : 'has-text-muted'"
           data-testid="reconciliation-remaining"
         >
           {{

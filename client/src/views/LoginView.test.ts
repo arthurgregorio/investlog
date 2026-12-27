@@ -83,6 +83,13 @@ describe('LoginView flow', () => {
 
     expect(enrollSpy).toHaveBeenCalledWith('admin@admin.com', 'admin')
     expect(wrapper.find('img.auth-totp-qr').attributes('src')).toBe('data:image/png;base64,abc')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Não consigo ler o código')!
+      .trigger('click')
+    expect(wrapper.find('[data-testid="totp-secret-key"]').text().replace(/\s/g, '')).toBe(
+      'JBSWY3DPEHPK3PXP',
+    )
 
     await wrapper.find('input[maxlength="6"]').setValue('123456')
     await wrapper.find('form').trigger('submit.prevent')

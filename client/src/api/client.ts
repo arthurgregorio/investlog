@@ -100,6 +100,12 @@ function isNextLedgerPageRequest(
   return HOLDING_LEDGER_ENDPOINT.test(config.url ?? '') && (config.params?.page ?? 0) > 0
 }
 
+const HOLDING_DETAILS_ENDPOINT = /^\/wallets\/[^/]+\/(stock|crypto|fund)-holdings\/[^/]+\/details$/
+
+function isHoldingDetailsSave(config: { method?: string; url?: string } = {}): boolean {
+  return config.method === 'put' && HOLDING_DETAILS_ENDPOINT.test(config.url ?? '')
+}
+
 apiClient.interceptors.response.use(
   (response) => {
     recordServerActivity()
@@ -139,6 +145,9 @@ apiClient.interceptors.response.use(
       return Promise.reject(error)
     }
     if (isMailSettingsInlineError(error)) {
+      return Promise.reject(error)
+    }
+    if (isHoldingDetailsSave(error.config)) {
       return Promise.reject(error)
     }
     if (isNextLedgerPageRequest(error.config)) {

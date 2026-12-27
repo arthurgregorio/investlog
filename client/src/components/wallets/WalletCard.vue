@@ -15,7 +15,7 @@ const { formatConverted } = useDisplayMoney()
 </script>
 
 <template>
-  <EntityCard :name="wallet.name" class="mb-0">
+  <EntityCard :name="wallet.name">
     <template #decoration>
       <div class="wallet-stripe" :style="{ background: WALLET_TYPES[wallet.kind].accent }" />
     </template>

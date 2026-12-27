@@ -367,15 +367,14 @@ describe('ResultsDashboardView', () => {
     await wrapper.get('[data-testid="income-edit"]').trigger('click')
     const modal = wrapper.findComponent(IncomeModal)
     expect(modal.props()).toMatchObject({ holdingLabel: 'BBAS3', entry: income })
-    vi.mocked(resultsStore.loadSummary).mockClear()
     modal.vm.$emit('saved', income)
     modal.vm.$emit('close')
     await flushPromises()
 
-    expect(resultsStore.loadSummary).toHaveBeenCalled()
-    expect(incomeStore.refresh).toHaveBeenCalled()
-    expect(useWalletsStore().refresh).toHaveBeenCalled()
-    expect(useOverviewStore().refresh).toHaveBeenCalled()
+    expect(resultsStore.loadSummaryIfStale).toHaveBeenCalled()
+    expect(incomeStore.invalidate).toHaveBeenCalled()
+    expect(useWalletsStore().invalidate).toHaveBeenCalled()
+    expect(useOverviewStore().invalidate).toHaveBeenCalled()
     expect(wrapper.findComponent(IncomeModal).exists()).toBe(false)
   })
 
@@ -396,7 +395,7 @@ describe('ResultsDashboardView', () => {
     await flushPromises()
 
     expect(incomeApi.remove).toHaveBeenCalledWith('wallet-1', 'holding-1', 'income-1')
-    expect(incomeStore.refresh).toHaveBeenCalled()
+    expect(incomeStore.invalidate).toHaveBeenCalled()
   })
 
   it('changes nothing when the removal is refused', async () => {
@@ -412,7 +411,7 @@ describe('ResultsDashboardView', () => {
     dialogButton('Remover').click()
     await flushPromises()
 
-    expect(incomeStore.refresh).not.toHaveBeenCalled()
+    expect(incomeStore.invalidate).not.toHaveBeenCalled()
   })
 
   it('shows the loading overlay only while the results summary is loading', async () => {
@@ -439,5 +438,50 @@ describe('ResultsDashboardView', () => {
     resultsStore.loading = false
     await flushPromises()
     expect(wrapper.find('.loading-overlay').exists()).toBe(false)
+  })
+})
+
+describe('ResultsDashboardView load failure', () => {
+  const summary: ResultSummary = {
+    displayCurrency: 'BRL',
+    exitCount: 1,
+    totalWithdrawn: 10,
+    totalNetReceived: 10,
+    totalIncome: 0,
+    totalProfit: 1,
+    totalFees: 0,
+    totalTaxes: 0,
+  }
+
+  it('shows one error for the summary and retries it', async () => {
+    const { wrapper } = await mountView({ summary, reinvestments: [] })
+    const resultsStore = useResultsStore()
+    resultsStore.summaryError = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-testid="load-error"]')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="withdrawals"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(resultsStore.loadSummaryIfStale).toHaveBeenCalled()
+  })
+
+  it('shows an error in each table that failed and retries it alone', async () => {
+    const { wrapper } = await mountView({ summary, reinvestments: [] })
+    const stores = [useIncomeStore(), useReinvestmentsStore(), useResultsStore()]
+    stores.forEach((store) => {
+      store.loaded = true
+      store.error = new Error('500')
+    })
+    await flushPromises()
+
+    const errors = wrapper.findAll('[data-testid="load-error"]')
+    expect(errors).toHaveLength(3)
+    expect(wrapper.text()).not.toContain('Nenhum resgate')
+    for (const [index, store] of stores.entries()) {
+      vi.mocked(store.loadIfStale).mockClear()
+      await errors[index].get('button').trigger('click')
+      expect(store.loadIfStale).toHaveBeenCalledOnce()
+    }
   })
 })

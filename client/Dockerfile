@@ -12,7 +12,7 @@ RUN npm run build
 
 FROM nginx:alpine AS runtime
 
-# Defaults match the `server` container name on the compose.yaml / build-from-source
+# Defaults match the `server` container name on the build-from-source/compose.yaml
 # bridge network; override BACKEND_HOST/BACKEND_PORT for deployments without that
 # network, e.g. Railway's private-networking domain for the backend service.
 ENV BACKEND_HOST=server

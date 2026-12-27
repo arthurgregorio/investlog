@@ -1,5 +1,6 @@
 package br.com.investlog.server.holdingsoverview
 
+import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
@@ -185,7 +186,7 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
             .jsonPath("$.currentPrice").isEqualTo(100.0)
             .jsonPath("$.movementCount").isEqualTo(1)
 
-        patch("/private/v1/wallets/$cryptoWalletId/crypto-holdings/${holding.id}", """{"name":"Renamed"}""")
+        restTestClient.updateDetails(cryptoWalletId, "crypto", holding.id, "name" to "Renamed")
             .expectStatus().isOk()
             .expectBody()
             .jsonPath("$.frozen").isEqualTo(true)
@@ -315,7 +316,8 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
         val uri = "/private/v1/wallets/$stocksWalletId/stock-holdings/${holding.id}"
         patch(uri, """{"frozen":true}""").expectStatus().isOk()
 
-        patch(uri, """{"name":"Edited","currentPrice":12.00}""").expectStatus().isOk()
+        restTestClient.updateDetails(stocksWalletId, "stock", holding.id, "name" to "Edited").expectStatus().isOk()
+        patch(uri, """{"currentPrice":12.00}""").expectStatus().isOk()
 
         restTestClient.delete()
             .uri("$uri/lots/${restTestClient.lotsOf(stocksWalletId, "stock", holding.id).single().id}")

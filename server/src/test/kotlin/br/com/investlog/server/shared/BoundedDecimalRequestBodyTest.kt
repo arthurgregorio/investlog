@@ -74,11 +74,11 @@ class BoundedDecimalRequestBodyTest : BaseIntegrationTest() {
         DecimalField("fund holding currentValue", HttpMethod.PATCH, "/private/v1/wallets/$walletId/fund-holdings/$holdingId") {
             """{"currentValue":$it}"""
         },
-        DecimalField("fund holding administrationFeeRate", HttpMethod.PATCH, "/private/v1/wallets/$walletId/fund-holdings/$holdingId") {
-            """{"administrationFeeRate":$it}"""
+        DecimalField("fund holding administrationFeeRate", HttpMethod.PUT, "/private/v1/wallets/$walletId/fund-holdings/$holdingId/details") {
+            """{"name":"Fundo","typeId":"$otherId","administrationFeeRate":$it}"""
         },
-        DecimalField("fund holding performanceFeeRate", HttpMethod.PATCH, "/private/v1/wallets/$walletId/fund-holdings/$holdingId") {
-            """{"performanceFeeRate":$it}"""
+        DecimalField("fund holding performanceFeeRate", HttpMethod.PUT, "/private/v1/wallets/$walletId/fund-holdings/$holdingId/details") {
+            """{"name":"Fundo","typeId":"$otherId","performanceFeeRate":$it}"""
         },
         DecimalField("fund holding create currentValue", HttpMethod.POST, "/private/v1/wallets/$walletId/fund-holdings") {
             """{"typeId":"$otherId","name":"Fundo","contribution":{"contributionDate":"2026-01-10","amount":10},"currentValue":$it}"""
@@ -154,10 +154,22 @@ class BoundedDecimalRequestBodyTest : BaseIntegrationTest() {
         DecimalField("currency rate", HttpMethod.PUT, "/private/v1/currency-rates/USD") {
             """{"rate":$it}"""
         },
+        goalField("targetAmount"),
+        goalField("monthlyIncome"),
+        goalField("incomeYield"),
+        goalField("monthlyCost"),
+        goalField("monthlyContribution"),
+        goalField("realReturn"),
+
         DecimalField("notification minimum gain", HttpMethod.PUT, "/private/v1/profile/notifications") {
             """{"periodicReportFrequency":"NONE","monthEndReportEnabled":false,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":$it}"""
         },
     )
+
+    private fun goalField(name: String) =
+        DecimalField("goal $name", HttpMethod.PUT, "/private/v1/strategies/$holdingId/goal") {
+            """{"type":"NET_WORTH","$name":$it}"""
+        }
 
     private fun reinvestmentField(name: String, fragment: (String) -> String) = DecimalField(
         "reinvestment $name",

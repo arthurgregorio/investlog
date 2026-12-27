@@ -1,6 +1,7 @@
 package br.com.investlog.server.walletmoves.services
 
 import br.com.investlog.server.cash.services.CashService
+import br.com.investlog.server.cash.services.CashShortfall
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.shared.exceptions.InvalidWalletMoveException
@@ -12,13 +13,13 @@ import br.com.investlog.server.walletmoves.repositories.MoveWallet
 import br.com.investlog.server.walletmoves.repositories.WalletMoveRepository
 import br.com.investlog.server.walletmoves.rest.payloads.WalletMoveItemRequest
 import br.com.investlog.server.walletmoves.rest.payloads.WalletMoveRequest
+import br.com.investlog.server.wallets.repositories.WalletRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 @Service
@@ -27,6 +28,7 @@ class WalletMoveService(
     private val walletMoveRepository: WalletMoveRepository,
     private val movableHoldingRepository: MovableHoldingRepository,
     private val cashService: CashService,
+    private val walletRepository: WalletRepository,
 ) {
 
     @Transactional
@@ -55,15 +57,21 @@ class WalletMoveService(
             throw InvalidWalletMoveException("Um investimento não pode ser listado mais de uma vez")
         }
 
+        walletRepository.lockWallets(listOf(origin.id, destination.id))
+
         val movedAt = LocalDate.now(MOVE_ZONE)
 
-        items.forEach { item -> moveHolding(origin, destination, item, movedAt) }
-
-        cashService.shortfallOf(origin.id)?.let { shortfall ->
-            throw InvalidWalletMoveException(
+        val alreadySpent = { shortfall: CashShortfall ->
+            InvalidWalletMoveException(
                 "O caixa dos resgates e proventos desse investimento já saiu da carteira de origem em " +
-                    "${shortfall.date.format(DATE_FORMAT)}. Exclua a transferência ou o saque antes de mover."
+                    "${shortfall.formattedDate}. Exclua a transferência ou o saque antes de mover."
             )
+        }
+
+        cashService.keepingCashCovered(listOf(destination.id)) {
+            cashService.keepingCashCovered(listOf(origin.id), alreadySpent) {
+                items.forEach { item -> moveHolding(origin, destination, item, movedAt) }
+            }
         }
     }
 
@@ -206,6 +214,5 @@ class WalletMoveService(
     companion object {
         private const val SCALE = 20
         private val MOVE_ZONE: ZoneId = ZoneId.of("America/Sao_Paulo")
-        private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     }
 }

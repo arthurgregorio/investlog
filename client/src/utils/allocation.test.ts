@@ -163,16 +163,32 @@ describe('computeAllocation', () => {
     expect(entries.map((entry) => entry.label)).toEqual(['BIGG3', OTHERS_LABEL])
   })
 
-  it('does not collapse anything when every holding is under the cutoff', () => {
-    const rows = Array.from({ length: 40 }, (_, index) =>
+  it('does not collapse anything when every holding is under the cutoff and the palette covers them', () => {
+    const rows = Array.from({ length: 10 }, (_, index) =>
       rowOf({ id: `small-${index}`, ticker: `SML${index}`, currentValue: 10 }),
     )
 
-    const { entries } = computeAllocation(rows, 'currentValue')
+    const { entries } = computeAllocation(rows, 'currentValue', 20)
 
-    expect(entries).toHaveLength(40)
+    expect(entries).toHaveLength(10)
     expect(entries.some((entry) => entry.isOthers)).toBe(false)
   })
+
+  it.each([1, 3])(
+    'never draws more palette slices than colours when the cutoff is %s percent',
+    (cutoff) => {
+      const rows = Array.from({ length: 40 }, (_, index) =>
+        rowOf({ id: `small-${index}`, ticker: `SML${index}`, currentValue: 10 }),
+      )
+
+      const { entries } = computeAllocation(rows, 'currentValue', cutoff)
+
+      expect(entries).toHaveLength(CHART_PALETTE_SIZE + 1)
+      expect(entries[CHART_PALETTE_SIZE].isOthers).toBe(true)
+      expect(entries[CHART_PALETTE_SIZE].name).toBe('30 investimentos')
+      expect(sumOfShares(entries)).toBeCloseTo(100, 9)
+    },
+  )
 
   it('treats a holding exactly at the cutoff as its own entry', () => {
     const rows = [

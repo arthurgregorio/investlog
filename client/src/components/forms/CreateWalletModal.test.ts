@@ -32,7 +32,7 @@ function createdWallet(): WalletResponse {
 }
 
 function mountModal(
-  options: { initialType?: WalletKind; rates?: { currencyCode: string; isBase: boolean }[] } = {},
+  options: { initialType?: WalletKind; rates?: { currencyCode: string }[] } = {},
 ) {
   const pinia: TestingPinia = createTestingPinia({
     initialState: {
@@ -97,25 +97,22 @@ describe('CreateWalletModal', () => {
     expect(currencies).toEqual(['BRL', 'USD', 'EUR'])
   })
 
-  it('lists the currencies from the rates store and defaults to the base currency', async () => {
+  it('lists the currencies from the rates store and defaults to BRL', async () => {
     vi.mocked(walletsApi.create).mockResolvedValue(createdWallet())
     const wrapper = mountModal({
-      rates: [
-        { currencyCode: 'BRL', isBase: false },
-        { currencyCode: 'CHF', isBase: true },
-      ],
+      rates: [{ currencyCode: 'CHF' }, { currencyCode: 'BRL' }],
     })
 
-    expect(wrapper.findAll('select option').map((option) => option.text())).toEqual(['BRL', 'CHF'])
+    expect(wrapper.findAll('select option').map((option) => option.text())).toEqual(['CHF', 'BRL'])
 
-    await nameInput(wrapper).setValue('Suíça')
+    await nameInput(wrapper).setValue('Reserva')
     await submitButton(wrapper).trigger('click')
     await flushPromises()
 
     expect(walletsApi.create).toHaveBeenCalledWith({
-      name: 'Suíça',
+      name: 'Reserva',
       kind: 'STOCKS',
-      currency: 'CHF',
+      currency: 'BRL',
     })
   })
 
@@ -132,7 +129,7 @@ describe('CreateWalletModal', () => {
       kind: 'STOCKS',
       currency: 'BRL',
     })
-    expect(useWalletsStore().refresh).toHaveBeenCalled()
+    expect(useWalletsStore().invalidate).toHaveBeenCalled()
     expect(wrapper.emitted('created')).toEqual([['wallet-new', 'STOCKS']])
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
@@ -163,7 +160,7 @@ describe('CreateWalletModal', () => {
 
     expect(wrapper.emitted('close')).toBeUndefined()
     expect(wrapper.emitted('created')).toBeUndefined()
-    expect(useWalletsStore().refresh).not.toHaveBeenCalled()
+    expect(useWalletsStore().invalidate).not.toHaveBeenCalled()
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
 
     vi.mocked(walletsApi.create).mockResolvedValueOnce(createdWallet())
@@ -190,5 +187,15 @@ describe('CreateWalletModal', () => {
 
     expect(wrapper.emitted('close')).toHaveLength(1)
     expect(walletsApi.create).not.toHaveBeenCalled()
+  })
+
+  it('ties each label to its field', () => {
+    const wrapper = mountModal()
+
+    const fields = wrapper
+      .findAll('label.label[for]')
+      .map((label) => document.getElementById(label.attributes('for')!)?.tagName)
+
+    expect(fields).toEqual(['INPUT', 'SELECT'])
   })
 })

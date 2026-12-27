@@ -54,6 +54,7 @@ const frozenValue = computed(() =>
       <b-button
         type="is-info"
         icon-left="swap-horizontal"
+        class="notice-action"
         data-testid="notice-distribute"
         @click="emit('distribute')"
       >
@@ -63,7 +64,7 @@ const frozenValue = computed(() =>
   </b-message>
 
   <div class="fixed-grid has-3-cols has-1-cols-mobile mb-0">
-    <div class="grid">
+    <div class="grid is-gap-2.5">
       <div class="cell">
         <KpiCard
           label="Valor atual da estratégia"
@@ -109,3 +110,10 @@ const frozenValue = computed(() =>
     </div>
   </div>
 </template>
+
+<style scoped>
+.notice-action {
+  height: auto;
+  white-space: normal;
+}
+</style>
