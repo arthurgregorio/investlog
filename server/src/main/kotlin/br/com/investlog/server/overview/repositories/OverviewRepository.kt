@@ -29,62 +29,35 @@ import java.time.YearMonth
 class OverviewRepository(private val dsl: DSLContext) {
 
     fun findSummary(userId: Long, displayCurrency: String): PortfolioSummaryResponse {
-        val overview = HOLDINGS_VALUED.`as`("overview")
-
-        val appliedRate = overview.RATE.div(displayCurrencyRate(displayCurrency))
-
-        val kindSummaries = dsl.select(
-            overview.KIND,
-            DSL.count().`as`("holding_count"),
-            DSL.countDistinct(overview.WALLET_ID).`as`("wallet_count"),
-            DSL.coalesce(DSL.sum(overview.COST_BASIS.mul(appliedRate)), BigDecimal.ZERO).`as`("total_cost_basis"),
-            DSL.coalesce(DSL.sum(overview.CURRENT_VALUE.mul(appliedRate)), BigDecimal.ZERO).`as`("total_current_value"),
-        )
-            .from(overview)
-            .where(overview.USER_ID.eq(userId))
-            .and(overview.STATUS.eq(HoldingStatus.ACTIVE))
-            .groupBy(overview.KIND)
-            .fetch { record ->
-                val totalCostBasis = record.get("total_cost_basis", BigDecimal::class.java) ?: BigDecimal.ZERO
-                val totalCurrentValue = record.get("total_current_value", BigDecimal::class.java) ?: BigDecimal.ZERO
-                val totalGain = totalCurrentValue - totalCostBasis
-
-                KindSummaryResponse(
-                    kind = record.get(overview.KIND)!!.literal,
-                    holdingCount = record.get("holding_count", Int::class.java) ?: 0,
-                    walletCount = record.get("wallet_count", Int::class.java) ?: 0,
-                    totalCostBasis = totalCostBasis,
-                    totalCurrentValue = totalCurrentValue,
-                    totalGain = totalGain,
-                    totalGainPct = gainPct(totalGain, totalCostBasis),
-                )
-            }
-
-        val totalCostBasis = kindSummaries.fold(BigDecimal.ZERO) { acc, kind -> acc + kind.totalCostBasis }
-        val positionsValue = kindSummaries.fold(BigDecimal.ZERO) { acc, kind -> acc + kind.totalCurrentValue }
-        val totalGain = positionsValue - totalCostBasis
-        val totalCash = findTotalCash(userId, displayCurrency)
-        val totalCurrentValue = if (totalCash.signum() == 0) positionsValue else positionsValue + totalCash
+        val positions = findPositions(userId, displayCurrency)
+        val cash = findCashTotals(userId, displayCurrency)
+        val totalCurrentValue = positions.value.plusCash(cash.total)
         val capital = findCapitalTotals(userId, displayCurrency)
         val lifetimeResult = totalCurrentValue - capital.ownMoney
 
         return PortfolioSummaryResponse(
             displayCurrency = displayCurrency,
-            totalCostBasis = totalCostBasis,
+            totalCostBasis = positions.costBasis,
             totalCurrentValue = totalCurrentValue,
-            totalCash = totalCash,
-            totalGain = totalGain,
-            totalGainPct = gainPct(totalGain, totalCostBasis),
-            positionsValue = positionsValue,
+            totalCash = cash.total,
+            totalGain = positions.gain,
+            totalGainPct = gainPct(positions.gain, positions.costBasis),
+            positionsValue = positions.value,
             ownMoney = capital.ownMoney,
             realizedProfit = capital.reinvestedProfit,
             lifetimeResult = lifetimeResult,
             lifetimeResultPct = gainPct(lifetimeResult, capital.ownMoney),
-            unpricedHoldingCount = countUnpricedHoldings(userId),
-            cashWalletCount = countWalletsWithCash(userId),
-            kindSummaries = kindSummaries,
+            unpricedHoldingCount = positions.unpricedHoldingCount,
+            cashWalletCount = cash.walletCount,
+            kindSummaries = positions.kindSummaries,
         )
     }
+
+    fun findCurrentValue(userId: Long, displayCurrency: String): BigDecimal =
+        findPositions(userId, displayCurrency).value.plusCash(findCashTotals(userId, displayCurrency).total)
+
+    fun findTotalGain(userId: Long, displayCurrency: String): BigDecimal =
+        findPositions(userId, displayCurrency).gain
 
     fun findCapitalSeries(userId: Long, displayCurrency: String): List<CapitalMonth> {
         val timeline = CAPITAL_TIMELINE.`as`("timeline")
@@ -232,35 +205,67 @@ class OverviewRepository(private val dsl: DSLContext) {
             }
     }
 
-    private fun countUnpricedHoldings(userId: Long): Int =
-        dsl.fetchCount(
-            HOLDINGS_VALUED,
-            HOLDINGS_VALUED.USER_ID.eq(userId)
-                .and(HOLDINGS_VALUED.STATUS.eq(HoldingStatus.ACTIVE))
-                .and(HOLDINGS_VALUED.CURRENT_VALUE.isNull),
-        )
+    private fun findPositions(userId: Long, displayCurrency: String): Positions {
+        val overview = HOLDINGS_VALUED.`as`("overview")
+        val appliedRate = overview.RATE.div(displayCurrencyRate(displayCurrency))
+        val unpricedCount = DSL.count().filterWhere(overview.CURRENT_VALUE.isNull).`as`("unpriced_count")
 
-    private fun countWalletsWithCash(userId: Long): Int =
-        dsl.fetchCount(
-            DSL.select(WALLET_CASH.WALLET_ID)
+        val kinds = dsl.select(
+            overview.KIND,
+            DSL.count().`as`("holding_count"),
+            DSL.countDistinct(overview.WALLET_ID).`as`("wallet_count"),
+            DSL.coalesce(DSL.sum(overview.COST_BASIS.mul(appliedRate)), BigDecimal.ZERO).`as`("total_cost_basis"),
+            DSL.coalesce(DSL.sum(overview.CURRENT_VALUE.mul(appliedRate)), BigDecimal.ZERO).`as`("total_current_value"),
+            unpricedCount,
+        )
+            .from(overview)
+            .where(overview.USER_ID.eq(userId))
+            .and(overview.STATUS.eq(HoldingStatus.ACTIVE))
+            .groupBy(overview.KIND)
+            .fetch { record ->
+                val totalCostBasis = record.get("total_cost_basis", BigDecimal::class.java) ?: BigDecimal.ZERO
+                val totalCurrentValue = record.get("total_current_value", BigDecimal::class.java) ?: BigDecimal.ZERO
+                val totalGain = totalCurrentValue - totalCostBasis
+
+                KindSummaryResponse(
+                    kind = record.get(overview.KIND)!!.literal,
+                    holdingCount = record.get("holding_count", Int::class.java) ?: 0,
+                    walletCount = record.get("wallet_count", Int::class.java) ?: 0,
+                    totalCostBasis = totalCostBasis,
+                    totalCurrentValue = totalCurrentValue,
+                    totalGain = totalGain,
+                    totalGainPct = gainPct(totalGain, totalCostBasis),
+                ) to record.get(unpricedCount)
+            }
+
+        return Positions(
+            kindSummaries = kinds.map { (summary, _) -> summary },
+            unpricedHoldingCount = kinds.sumOf { (_, unpriced) -> unpriced },
+        )
+    }
+
+    private fun findCashTotals(userId: Long, displayCurrency: String): CashTotals {
+        val cash = WALLET_CASH.CASH.`as`("cash")
+        val rate = DSL.coalesce(CURRENCY_RATES.RATE, BigDecimal.ONE).`as`("rate")
+        val balances = DSL.name("balances").asMaterialized(
+            DSL.select(cash, rate)
                 .from(WALLET_CASH)
                 .join(WALLETS).on(WALLETS.ID.eq(WALLET_CASH.WALLET_ID))
+                .leftJoin(CURRENCY_RATES).on(CURRENCY_RATES.CURRENCY_CODE.eq(WALLETS.CURRENCY))
                 .where(WALLETS.USER_ID.eq(userId))
-                .and(WALLET_CASH.CASH.gt(BigDecimal.ZERO))
         )
+        val balance = balances.field(cash)!!
+        val appliedRate = balances.field(rate)!!.div(displayCurrencyRate(displayCurrency))
+        val total = DSL.coalesce(DSL.sum(balance.mul(appliedRate)), BigDecimal.ZERO)
+        val walletCount = DSL.count().filterWhere(balance.gt(BigDecimal.ZERO))
 
-    private fun findTotalCash(userId: Long, displayCurrency: String): BigDecimal {
-        val appliedRate = DSL.coalesce(CURRENCY_RATES.RATE, BigDecimal.ONE).div(displayCurrencyRate(displayCurrency))
-
-        return dsl.select(DSL.coalesce(DSL.sum(WALLET_CASH.CASH.mul(appliedRate)), BigDecimal.ZERO))
-            .from(WALLET_CASH)
-            .join(WALLETS).on(WALLETS.ID.eq(WALLET_CASH.WALLET_ID))
-            .leftJoin(CURRENCY_RATES).on(CURRENCY_RATES.CURRENCY_CODE.eq(WALLETS.CURRENCY))
-            .where(WALLETS.USER_ID.eq(userId))
-            .fetchSingle()
-            .value1()!!
-            .withoutZeroScale()
+        return dsl.with(balances)
+            .select(total, walletCount)
+            .from(balances)
+            .fetchSingle { record -> CashTotals(record.value1()!!.withoutZeroScale(), record.value2()) }
     }
+
+    private fun BigDecimal.plusCash(cash: BigDecimal): BigDecimal = if (cash.signum() == 0) this else this + cash
 
     private fun BigDecimal.withoutZeroScale(): BigDecimal = if (signum() == 0) BigDecimal.ZERO else this
 
@@ -276,6 +281,14 @@ class OverviewRepository(private val dsl: DSLContext) {
     private fun gainPct(gain: BigDecimal, costBasis: BigDecimal): BigDecimal? =
         if (costBasis.signum() != 0) gain.divide(costBasis, 10, RoundingMode.HALF_UP).multiply(BigDecimal("100"))
         else null
+
+    private data class Positions(val kindSummaries: List<KindSummaryResponse>, val unpricedHoldingCount: Int) {
+        val costBasis = kindSummaries.fold(BigDecimal.ZERO) { total, summary -> total + summary.totalCostBasis }
+        val value = kindSummaries.fold(BigDecimal.ZERO) { total, summary -> total + summary.totalCurrentValue }
+        val gain = value - costBasis
+    }
+
+    private data class CashTotals(val total: BigDecimal, val walletCount: Int)
 
     private data class CapitalTotals(val ownMoney: BigDecimal, val reinvestedProfit: BigDecimal)
 }

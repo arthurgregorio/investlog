@@ -37,3 +37,5 @@ month (else its first in the month), and the best and worst stock or crypto hold
 since the same baseline in `finances.holding_daily_snapshots`, which `WalletSnapshotService` fills
 for every active holding alongside the wallet rows. "Today" is the `Clock` bean in
 `America/Sao_Paulo`, the snapshot scheduler's zone.
+
+Every read of `capital_timeline` or `wallet_cash` replays each of the user's wallets, so one load of the three endpoints replays a wallet five times and no more (issue #737): the summary reads both once, the series reads the timeline once (its last point is `ownMoney`) and the cash once, and the month reads only the timeline, since `totalGain` leaves cash out. `findCashTotals` reads `wallet_cash` inside a materialized CTE on purpose: inlined, each reference to `cash` would replay the wallet again.
