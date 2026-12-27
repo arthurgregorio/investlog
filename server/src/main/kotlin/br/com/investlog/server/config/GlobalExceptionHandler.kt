@@ -19,6 +19,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
+import org.springframework.web.method.annotation.HandlerMethodValidationException
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 import java.time.Instant
 
@@ -36,7 +37,22 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
 
         br.com.investlog.server.config.logger.debug(exception) { "Data validation failed" }
 
-        val errors = exception.allErrors.map(DefaultMessageSourceResolvable::getDefaultMessage)
+        return invalidDataResponse(exception.allErrors.map(DefaultMessageSourceResolvable::getDefaultMessage))
+    }
+
+    override fun handleHandlerMethodValidationException(
+        exception: HandlerMethodValidationException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+
+        br.com.investlog.server.config.logger.debug(exception) { "Parameter validation failed" }
+
+        return invalidDataResponse(exception.allErrors.map { error -> error.defaultMessage })
+    }
+
+    private fun invalidDataResponse(errors: List<String?>): ResponseEntity<Any> {
 
         val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, "Falha na validação dos dados enviados")
         problemDetail.title = "Erro de validação"

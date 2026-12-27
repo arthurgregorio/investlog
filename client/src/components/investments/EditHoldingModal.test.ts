@@ -129,7 +129,7 @@ function optionTexts(wrapper: VueWrapper, testId: string) {
 }
 
 function labelTexts(wrapper: VueWrapper) {
-  return wrapper.findAll('label.label').map((label) => label.text())
+  return wrapper.findAll('label').map((label) => label.text())
 }
 
 function submitButton(wrapper: VueWrapper) {
@@ -225,7 +225,7 @@ describe('EditHoldingModal', () => {
     const wrapper = mountModal(kind, detail)
     await flushPromises()
 
-    for (const label of wrapper.findAll('label.label')) {
+    for (const label of wrapper.findAll('label')) {
       const target = document.getElementById(label.attributes('for') ?? '')
       expect(['INPUT', 'SELECT'], label.text()).toContain(target?.tagName)
     }
@@ -368,8 +368,8 @@ describe('EditHoldingModal', () => {
     await control(wrapper, 'edit-holding-name').setValue('Engie Brasil')
     await save(wrapper)
 
-    expect(wrapper.findAll('.message')).toHaveLength(1)
-    expect(wrapper.find('.message').text()).toBe(message)
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
+    expect(wrapper.get('[role="alert"]').text()).toBe(message)
     expect(valueOf(wrapper, 'edit-holding-name')).toBe('Engie Brasil')
     expect(wrapper.emitted('updated')).toBeUndefined()
     expect(wrapper.emitted('close')).toBeUndefined()

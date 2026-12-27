@@ -6,9 +6,9 @@ describe('EmptyState', () => {
   it('renders only the title when nothing else is given', () => {
     const wrapper = mount(EmptyState, { props: { title: 'Nada por aqui' } })
 
-    expect(wrapper.get('.empty-title').text()).toBe('Nada por aqui')
-    expect(wrapper.find('.empty-icon').exists()).toBe(false)
-    expect(wrapper.find('.empty-text').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="empty-state-title"]').text()).toBe('Nada por aqui')
+    expect(wrapper.find('[data-testid="empty-state-icon"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="empty-state-text"]').exists()).toBe(false)
   })
 
   it('renders the icon and explanatory text when given', () => {
@@ -16,8 +16,8 @@ describe('EmptyState', () => {
       props: { title: 'Sem dados', icon: 'chart-line', text: 'Volte amanhã.' },
     })
 
-    expect(wrapper.find('.empty-icon .mdi-chart-line').exists()).toBe(true)
-    expect(wrapper.get('.empty-text').text()).toBe('Volte amanhã.')
+    expect(wrapper.find('[data-testid="empty-state-icon"] .mdi-chart-line').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="empty-state-text"]').text()).toBe('Volte amanhã.')
   })
 
   it('renders the action slot', () => {

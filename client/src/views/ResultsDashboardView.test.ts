@@ -192,7 +192,7 @@ describe('ResultsDashboardView', () => {
 
   it('offers pagination only when there is more than one page', async () => {
     const single = await mountView({ summary, reinvestments: [reinvestment] })
-    expect(single.wrapper.find('.pagination').exists()).toBe(false)
+    expect(single.wrapper.find('[aria-label="Próxima página"]').exists()).toBe(false)
 
     const several = await mountView({
       summary,
@@ -200,12 +200,13 @@ describe('ResultsDashboardView', () => {
       totalElements: 25,
       totalPages: 3,
     })
-    expect(several.wrapper.get('[data-testid="reinvestments"]').find('.pagination').exists()).toBe(
-      true,
-    )
-    expect(several.wrapper.get('[data-testid="withdrawals"]').find('.pagination').exists()).toBe(
-      false,
-    )
+    expect(
+      several.wrapper.find('[data-testid="reinvestments"] [aria-label="Próxima página"]').exists(),
+    ).toBe(true)
+    expect(
+      several.wrapper.find('[data-testid="withdrawals"] [aria-label="Próxima página"]').exists(),
+    ).toBe(false)
+    expect(several.wrapper.find('[data-testid="withdrawals"]').exists()).toBe(true)
   })
 
   it('loads the next page of ten when paginating forward', async () => {
@@ -217,7 +218,9 @@ describe('ResultsDashboardView', () => {
     })
     vi.mocked(resultsStore.load).mockClear()
 
-    await wrapper.get('[data-testid="reinvestments"] .pagination-next').trigger('click')
+    await wrapper
+      .get('[data-testid="reinvestments"] [aria-label="Próxima página"]')
+      .trigger('click')
     await flushPromises()
 
     expect(reinvestmentsStore.load).toHaveBeenLastCalledWith(1, 10)
@@ -227,7 +230,10 @@ describe('ResultsDashboardView', () => {
   it('renders the Resgates card below the Reinvestimentos card', async () => {
     const { wrapper } = await mountView({ summary, reinvestments: [reinvestment] })
 
-    expect(wrapper.findAll('.table-card').map((card) => card.attributes('data-testid'))).toEqual([
+    const cards = wrapper.findAll(
+      '[data-testid="income"], [data-testid="reinvestments"], [data-testid="withdrawals"]',
+    )
+    expect(cards.map((card) => card.attributes('data-testid'))).toEqual([
       'income',
       'reinvestments',
       'withdrawals',
@@ -255,7 +261,7 @@ describe('ResultsDashboardView', () => {
     })
     vi.mocked(reinvestmentsStore.load).mockClear()
 
-    await wrapper.get('[data-testid="withdrawals"] .pagination-next').trigger('click')
+    await wrapper.get('[data-testid="withdrawals"] [aria-label="Próxima página"]').trigger('click')
     await flushPromises()
 
     expect(resultsStore.load).toHaveBeenLastCalledWith(1, 10)
@@ -304,12 +310,17 @@ describe('ResultsDashboardView', () => {
       summary: { ...summary, exitCount: 0, totalIncome: 257.4 },
       reinvestments: [],
       withdrawals: [],
-      income: [income, { ...income, id: 'income-2', holdingStatus: 'COMPLETED', tax: 0 }],
+      income: [
+        income,
+        { ...income, id: 'income-2', ticker: 'FIQE3', holdingStatus: 'COMPLETED', tax: 0 },
+      ],
     })
 
     expect(wrapper.find('[data-testid="results-empty"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="kpi-exits"]').text()).toBe('0 saídas · R$ 790,00 líquidos')
-    const [active, sold] = wrapper.findAll('[data-testid="income-row"]')
+    const rows = wrapper.findAll('[data-testid="income-row"]')
+    const active = rows.find((row) => row.text().includes('BBAS3'))
+    const sold = rows.find((row) => row.text().includes('FIQE3'))
     expect(active!.text()).toContain('11/12/2026')
     expect(active!.text()).toContain('Banco do Brasil ON · Ações')
     expect(active!.text()).toContain('JCP')
@@ -339,7 +350,7 @@ describe('ResultsDashboardView', () => {
     })
     expect(incomeStore.load).toHaveBeenCalledWith(0, 10)
 
-    await wrapper.get('[data-testid="income"] .pagination-next').trigger('click')
+    await wrapper.get('[data-testid="income"] [aria-label="Próxima página"]').trigger('click')
 
     expect(incomeStore.load).toHaveBeenLastCalledWith(1, 10)
   })
@@ -468,8 +479,12 @@ describe('ResultsDashboardView load failure', () => {
 
   it('shows an error in each table that failed and retries it alone', async () => {
     const { wrapper } = await mountView({ summary, reinvestments: [] })
-    const stores = [useIncomeStore(), useReinvestmentsStore(), useResultsStore()]
-    stores.forEach((store) => {
+    const tables = [
+      { card: 'income', store: useIncomeStore() },
+      { card: 'reinvestments', store: useReinvestmentsStore() },
+      { card: 'withdrawals', store: useResultsStore() },
+    ]
+    tables.forEach(({ store }) => {
       store.loaded = true
       store.error = new Error('500')
     })
@@ -478,9 +493,11 @@ describe('ResultsDashboardView load failure', () => {
     const errors = wrapper.findAll('[data-testid="load-error"]')
     expect(errors).toHaveLength(3)
     expect(wrapper.text()).not.toContain('Nenhum resgate')
-    for (const [index, store] of stores.entries()) {
+    for (const { card, store } of tables) {
       vi.mocked(store.loadIfStale).mockClear()
-      await errors[index].get('button').trigger('click')
+      await wrapper
+        .get(`[data-testid="${card}"] [data-testid="load-error"] button`)
+        .trigger('click')
       expect(store.loadIfStale).toHaveBeenCalledOnce()
     }
   })

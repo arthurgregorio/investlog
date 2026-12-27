@@ -97,7 +97,7 @@ function modalSubmit() {
 }
 
 function tableNames(wrapper: VueWrapper) {
-  return wrapper.findAll('tbody td:first-child').map((cell) => cell.text())
+  return wrapper.findAll('tbody [data-testid="type-name"]').map((cell) => cell.text())
 }
 
 function newTypeButton(wrapper: VueWrapper) {
@@ -141,7 +141,9 @@ describe('TypesView', () => {
       'AçõesFundos',
       'CriptoFundos',
     ])
-    expect(wrapper.findAll('tbody .c-num').map((cell) => cell.text())).toEqual(['0', '3', '0'])
+    expect(
+      wrapper.findAll('tbody [data-testid="numeric-cell"]').map((cell) => cell.text()),
+    ).toEqual(['0', '3', '0'])
   })
 
   it('shows the empty state only once the store has loaded', async () => {
@@ -149,12 +151,12 @@ describe('TypesView', () => {
     typesListStore.holdingTypes = []
     await flushPromises()
 
-    expect(wrapper.find('.empty').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="empty-state"]').exists()).toBe(false)
 
     typesListStore.loaded = true
     await flushPromises()
 
-    expect(wrapper.find('.empty-title').text()).toBe('Nenhum tipo ainda')
+    expect(wrapper.find('[data-testid="empty-state-title"]').text()).toBe('Nenhum tipo ainda')
   })
 
   it('hides every management control from a non-admin user', async () => {
@@ -166,7 +168,7 @@ describe('TypesView', () => {
       'Aplica-se a',
       'Investimentos',
     ])
-    expect(wrapper.find('.c-act').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="actions-cell"]').exists()).toBe(false)
   })
 
   it('creates a type applying to two kinds from the modal, trimming the name', async () => {
@@ -182,7 +184,7 @@ describe('TypesView', () => {
 
     expect(typesListStore.addHoldingType).toHaveBeenCalledWith('Units', ['STOCKS', 'FUNDS'])
     expect(document.body.textContent).toContain('Tipo criado.')
-    expect(document.body.querySelector('.modal-card')).toBeNull()
+    expect(document.body.querySelector('[data-testid="modal-card"]')).toBeNull()
   })
 
   it('sends the kinds in display order whatever order they were ticked', async () => {
@@ -224,7 +226,7 @@ describe('TypesView', () => {
   it('edits a type in the modal, prefilled with its name and kinds', async () => {
     const { wrapper, typesListStore } = await mountView()
 
-    await wrapper.findAll('tbody tr')[1].find('button').trigger('click')
+    await wrapper.get('button[aria-label="Renomear Preferencial"]').trigger('click')
     await flushPromises()
 
     expect(modalNameInput().value).toBe('Preferencial')
@@ -249,13 +251,13 @@ describe('TypesView', () => {
     const { wrapper, typesListStore } = await mountView()
     vi.mocked(typesListStore.updateHoldingType).mockRejectedValue(new Error('em uso'))
 
-    await wrapper.findAll('tbody tr')[1].find('button').trigger('click')
+    await wrapper.get('button[aria-label="Renomear Preferencial"]').trigger('click')
     await flushPromises()
     await toggleKind('FUNDS')
     modalSubmit().click()
     await flushPromises()
 
-    expect(document.body.querySelector('.modal-card')).not.toBeNull()
+    expect(document.body.querySelector('[data-testid="modal-card"]')).not.toBeNull()
     expect(document.body.textContent).not.toContain('Tipo atualizado.')
   })
 
@@ -267,14 +269,14 @@ describe('TypesView', () => {
     bodyButton('Cancelar')?.click()
     await flushPromises()
 
-    expect(document.body.querySelector('.modal-card')).toBeNull()
+    expect(document.body.querySelector('[data-testid="modal-card"]')).toBeNull()
     expect(typesListStore.addHoldingType).not.toHaveBeenCalled()
   })
 
   it('removes an unused type after confirmation', async () => {
     const { wrapper, typesListStore } = await mountView()
 
-    await wrapper.findAll('tbody tr')[0].findAll('button')[1].trigger('click')
+    await wrapper.get('button[aria-label="Remover Ordinária"]').trigger('click')
     await confirmDialog('Remover')
 
     expect(typesListStore.removeHoldingType).toHaveBeenCalledWith('type-1')
@@ -289,7 +291,7 @@ describe('TypesView', () => {
     ]
     await flushPromises()
 
-    await wrapper.findAll('tbody tr')[0].findAll('button')[1].trigger('click')
+    await wrapper.get(`button[aria-label="Remover ${markupName}"]`).trigger('click')
     await flushPromises()
 
     expectDialogShowsLiterally(markupName)
@@ -298,7 +300,7 @@ describe('TypesView', () => {
   it('does not remove anything when the confirmation is cancelled', async () => {
     const { wrapper, typesListStore } = await mountView()
 
-    await wrapper.findAll('tbody tr')[0].findAll('button')[1].trigger('click')
+    await wrapper.get('button[aria-label="Remover Ordinária"]').trigger('click')
     await confirmDialog('Cancelar')
 
     expect(typesListStore.removeHoldingType).not.toHaveBeenCalled()
@@ -307,10 +309,14 @@ describe('TypesView', () => {
   it('disables the delete control of a type that is in use', async () => {
     const { wrapper } = await mountView()
 
-    const usedRowButtons = wrapper.findAll('tbody tr')[1].findAll('button')
+    const usedRow = wrapper
+      .findAll('tbody tr')
+      .find((row) => row.get('[data-testid="type-name"]').text() === 'Preferencial')!
 
-    expect(usedRowButtons).toHaveLength(2)
-    expect(usedRowButtons[1].attributes('disabled')).toBeDefined()
+    expect(usedRow.findAll('button')).toHaveLength(2)
+    expect(
+      usedRow.get('button[aria-label="Remover Preferencial"]').attributes('disabled'),
+    ).toBeDefined()
   })
 
   it('shows the loading overlay only while the types store is loading', async () => {
@@ -334,7 +340,10 @@ describe('TypesView', () => {
 
     async function openSegments() {
       const mounted = await mountView()
-      await mounted.wrapper.findAll('[role="tab"]')[1].trigger('click')
+      const segmentsTab = mounted.wrapper
+        .findAll('[role="tab"]')
+        .find((tab) => tab.text() === 'Segmentos')!
+      await segmentsTab.trigger('click')
       return mounted
     }
 
@@ -347,8 +356,12 @@ describe('TypesView', () => {
         'Investimentos',
         'Ações',
       ])
-      expect(wrapper.findAll('tbody .c-num').map((cell) => cell.text())).toEqual(['0', '2'])
-      expect(wrapper.find('.set-desc').text()).toContain('Setores de atuação')
+      expect(
+        wrapper.findAll('tbody [data-testid="numeric-cell"]').map((cell) => cell.text()),
+      ).toEqual(['0', '2'])
+      expect(wrapper.find('[data-testid="settings-description"]').text()).toContain(
+        'Setores de atuação',
+      )
     })
 
     it('creates, renames and removes a segment through the segment actions', async () => {
@@ -360,11 +373,11 @@ describe('TypesView', () => {
       expect(typesListStore.addHoldingType).not.toHaveBeenCalled()
       expect(document.body.textContent).toContain('Segmento criado.')
 
-      await wrapper.findAll('tbody tr')[0].find('button').trigger('click')
+      await wrapper.get('button[aria-label="Renomear Energia"]').trigger('click')
       await answerPrompt('Energia elétrica', 'Salvar')
       expect(typesListStore.updateSegment).toHaveBeenCalledWith('segment-1', 'Energia elétrica')
 
-      await wrapper.findAll('tbody tr')[0].findAll('button')[1].trigger('click')
+      await wrapper.get('button[aria-label="Remover Energia"]').trigger('click')
       await confirmDialog('Remover')
       expect(typesListStore.removeSegment).toHaveBeenCalledWith('segment-1')
       expect(document.body.textContent).toContain('Segmento removido.')
@@ -373,7 +386,7 @@ describe('TypesView', () => {
     it('blocks removing a segment in use', async () => {
       const { wrapper } = await openSegments()
 
-      const deleteButton = wrapper.findAll('tbody tr')[1].findAll('button')[1]
+      const deleteButton = wrapper.get('button[aria-label="Remover Tecnologia"]')
       expect(deleteButton.attributes('disabled')).toBeDefined()
     })
 
@@ -382,7 +395,7 @@ describe('TypesView', () => {
       typesListStore.segments = []
       await flushPromises()
 
-      expect(wrapper.find('.empty-title').text()).toBe('Nenhum segmento ainda')
+      expect(wrapper.find('[data-testid="empty-state-title"]').text()).toBe('Nenhum segmento ainda')
       expect(newSegmentButton(wrapper).exists()).toBe(true)
     })
   })

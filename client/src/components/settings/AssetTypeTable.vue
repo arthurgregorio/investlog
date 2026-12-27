@@ -20,18 +20,18 @@ const emit = defineEmits<{
   <Card class="table-card">
     <div class="table-wrap">
       <div class="table-scroll">
-        <table class="inv-table">
+        <table data-testid="data-table" class="inv-table">
           <thead>
             <tr>
               <th>Nome</th>
               <th v-if="showKinds">Aplica-se a</th>
               <th class="c-num has-text-right">Investimentos</th>
-              <th v-if="editable" class="c-act is-wide">Ações</th>
+              <th v-if="editable" data-testid="actions-cell" class="c-act is-wide">Ações</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="type in types" :key="type.id">
-              <td class="has-text-weight-bold">{{ type.name }}</td>
+              <td data-testid="type-name" class="has-text-weight-bold">{{ type.name }}</td>
               <td v-if="showKinds">
                 <div v-if="'kinds' in type" class="tags" data-testid="type-kinds">
                   <span v-for="kind in type.kinds" :key="kind" class="tag">{{
@@ -39,8 +39,8 @@ const emit = defineEmits<{
                   }}</span>
                 </div>
               </td>
-              <td class="c-num has-text-right">{{ type.usageCount }}</td>
-              <td v-if="editable" class="c-act">
+              <td data-testid="numeric-cell" class="c-num has-text-right">{{ type.usageCount }}</td>
+              <td v-if="editable" data-testid="actions-cell" class="c-act">
                 <div class="is-flex is-gap-1 is-justify-content-center">
                   <b-button
                     outlined

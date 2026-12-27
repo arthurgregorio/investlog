@@ -3,29 +3,21 @@ import { mount } from '@vue/test-utils'
 import MoveHoldingList from './MoveHoldingList.vue'
 import type { MoveQuantity } from '@/composables/useMoveHoldingsForm'
 import type { HoldingRow } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
 
 function holdingOf(overrides: Partial<HoldingRow>): HoldingRow {
-  return {
+  return holdingRow({
     id: 'holding-petr4',
-    maturityDate: null,
-    daysToMaturity: null,
-    kind: 'STOCKS',
-    name: 'Petrobras',
-    ticker: 'PETR4',
-    typeLabel: 'Ação ON',
-    segmentLabel: null,
     walletId: 'wallet-origin',
     walletName: 'Origem',
-    walletCurrency: 'BRL',
     quantity: 30,
     costBasis: 900,
     currentPrice: 35,
     currentValue: 1050,
     gain: 150,
     gainPct: 16.67,
-    frozen: false,
     ...overrides,
-  }
+  })
 }
 
 const petrobras = holdingOf({})
@@ -59,16 +51,31 @@ function mountList(
   })
 }
 
+function moveItem(wrapper: ReturnType<typeof mountList>, name: string) {
+  const item = wrapper
+    .findAll('[data-testid="move-item"]')
+    .find((candidate) => candidate.get('[data-testid="move-item-name"]').text() === name)
+  if (!item) {
+    throw new Error(`No movable holding reads "${name}"`)
+  }
+  return item
+}
+
+function selectedItems(wrapper: ReturnType<typeof mountList>) {
+  return wrapper
+    .findAll('[data-testid="move-item"]')
+    .filter((item) => item.classes().includes('is-selected'))
+}
+
 describe('MoveHoldingList', () => {
   it('lists each holding with its available quantity or cost basis', () => {
     const wrapper = mountList()
 
-    const items = wrapper.findAll('[data-testid="move-item"]')
-    expect(items).toHaveLength(2)
-    expect(items[0]!.text()).toContain('PETR4')
-    expect(items[0]!.text()).toContain('Disponível: 30')
-    expect(items[1]!.text()).toContain('Tesouro Selic')
-    expect(items[1]!.text()).toContain('R$')
+    expect(wrapper.findAll('[data-testid="move-item"]')).toHaveLength(2)
+    expect(moveItem(wrapper, 'PETR4').text()).toContain('PETR4')
+    expect(moveItem(wrapper, 'PETR4').text()).toContain('Disponível: 30')
+    expect(moveItem(wrapper, 'Tesouro Selic').text()).toContain('Tesouro Selic')
+    expect(moveItem(wrapper, 'Tesouro Selic').text()).toContain('R$')
   })
 
   it('explains an empty wallet once loading is over', () => {
@@ -83,7 +90,7 @@ describe('MoveHoldingList', () => {
   it('emits select when a holding is checked', async () => {
     const wrapper = mountList()
 
-    await wrapper.findAll('[data-testid="move-item"] input[type="checkbox"]')[0]!.setValue(true)
+    await moveItem(wrapper, 'PETR4').get('input[type="checkbox"]').setValue(true)
 
     expect(wrapper.emitted('select')).toEqual([['holding-petr4', true]])
   })
@@ -91,12 +98,12 @@ describe('MoveHoldingList', () => {
   it('shows a quantity input only for a selected stock and emits typed quantities', async () => {
     const wrapper = mountList({ selected: { 'holding-petr4': true, 'holding-fund': true } })
 
-    const quantityInputs = wrapper.findAll('input[data-testid="move-quantity"]')
-    expect(quantityInputs).toHaveLength(1)
-    expect(quantityInputs[0]!.attributes('aria-label')).toBe('Quantidade de PETR4')
-    expect(wrapper.find('.move-item.is-selected').exists()).toBe(true)
+    expect(wrapper.findAll('input[data-testid="move-quantity"]')).toHaveLength(1)
+    const quantityInput = wrapper.get('input[data-testid="move-quantity"]')
+    expect(quantityInput.attributes('aria-label')).toBe('Quantidade de PETR4')
+    expect(moveItem(wrapper, 'PETR4').classes()).toContain('is-selected')
 
-    await quantityInputs[0]!.setValue('12')
+    await quantityInput.setValue('12')
 
     expect(wrapper.emitted('update-quantity')?.slice(-1)[0]).toEqual(['holding-petr4', 12])
   })
@@ -113,7 +120,7 @@ describe('MoveHoldingList', () => {
   it('selects and locks every holding with "Mover tudo", hiding the quantity inputs', () => {
     const wrapper = mountList({ moveAll: true, selected: { 'holding-petr4': true } })
 
-    expect(wrapper.findAll('.move-item.is-selected')).toHaveLength(2)
+    expect(selectedItems(wrapper)).toHaveLength(2)
     expect(wrapper.find('[data-testid="move-quantity"]').exists()).toBe(false)
     const checkboxes = wrapper.findAll('[data-testid="move-item"] input[type="checkbox"]')
     expect(checkboxes.every((checkbox) => checkbox.attributes('disabled') !== undefined)).toBe(true)
@@ -133,7 +140,9 @@ describe('MoveHoldingList', () => {
     const dated = { ...fund, maturityDate: '2027-01-15', daysToMaturity: 25 }
     const wrapper = mountList({ holdings: [dated] })
 
-    expect(wrapper.get('.t-name').text()).toMatch(/^Vence em 15\/01\/2027 · R\$\s1\.000,00$/)
+    expect(wrapper.get('[data-testid="move-item-detail"]').text()).toMatch(
+      /^Vence em 15\/01\/2027 · R\$\s1\.000,00$/,
+    )
   })
 
   it('names each checkbox after its holding', () => {

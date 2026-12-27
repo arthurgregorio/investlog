@@ -128,15 +128,24 @@ async function submit() {
           class="cell is-col-span-2 notification is-size-7 mb-0"
           data-testid="withdraw-cash-summary"
         >
-          <div class="is-flex is-justify-content-space-between">
+          <div
+            data-testid="withdraw-cash-summary-line"
+            class="is-flex is-justify-content-space-between"
+          >
             <span>Caixa disponível em {{ walletName }}</span>
             <strong>{{ fmt.money(cash, currency) }}</strong>
           </div>
-          <div class="is-flex is-justify-content-space-between mt-1">
+          <div
+            data-testid="withdraw-cash-summary-line"
+            class="is-flex is-justify-content-space-between mt-1"
+          >
             <span>Sai do caixa</span>
             <strong>{{ exceedsCash ? '—' : fmt.money(withdrawnAmount, currency) }}</strong>
           </div>
-          <div class="is-flex is-justify-content-space-between mt-1">
+          <div
+            data-testid="withdraw-cash-summary-line"
+            class="is-flex is-justify-content-space-between mt-1"
+          >
             <span>Caixa depois do saque</span>
             <strong>{{ exceedsCash ? '—' : fmt.money(cash - withdrawnAmount, currency) }}</strong>
           </div>

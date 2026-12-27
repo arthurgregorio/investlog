@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useReinvestmentsStore } from './reinvestments'
 import { reinvestmentsApi, type ReinvestmentPayload } from '@/api/reinvestments'
 import type { ReinvestmentRow } from '@/types'
+import { pagedResponse } from '@/test/pagedResponseFixture'
 
 vi.mock('@/api/reinvestments', () => ({
   reinvestmentsApi: { findAll: vi.fn(), reinvest: vi.fn() },
@@ -49,7 +50,7 @@ const payload: ReinvestmentPayload = {
 }
 
 function pageOf(rows: ReinvestmentRow[]) {
-  return { content: rows, page: { size: 5, number: 0, totalElements: rows.length, totalPages: 1 } }
+  return pagedResponse(rows, { size: 5 })
 }
 
 describe('useReinvestmentsStore', () => {

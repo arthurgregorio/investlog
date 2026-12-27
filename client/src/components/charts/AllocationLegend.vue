@@ -28,14 +28,15 @@ withDefaults(
       :class="{ 'has-maturity': entry.nameIsMaturity }"
       data-testid="allocation-legend-entry"
     >
-      <span class="legend-dot" :style="{ background: entry.color }" />
-      <span class="legend-label">
+      <span data-testid="legend-dot" class="legend-dot" :style="{ background: entry.color }" />
+      <span data-testid="legend-label" class="legend-label">
         <b-tooltip v-if="entry.hint" :label="entry.hint" position="is-right" multilined>
           <span class="legend-hint" data-testid="allocation-legend-hint">{{ entry.label }}</span>
         </b-tooltip>
         <span v-else>{{ entry.label }}</span>
         <span
           v-if="entry.name"
+          data-testid="legend-name"
           class="is-size-7 has-text-muted"
           :class="entry.nameIsMaturity ? 'legend-maturity' : 'ml-2'"
           >{{ entry.name }}</span
@@ -48,8 +49,8 @@ withDefaults(
         :value="entry.relativeShare"
         :style="{ '--bulma-progress-value-background-color': entry.color }"
       />
-      <span class="legend-pct">{{ entry.share }}</span>
-      <span class="legend-value">{{
+      <span data-testid="legend-pct" class="legend-pct">{{ entry.share }}</span>
+      <span data-testid="legend-value" class="legend-value">{{
         fmt.money(entry.value, currency, { compact: !detailed })
       }}</span>
     </li>

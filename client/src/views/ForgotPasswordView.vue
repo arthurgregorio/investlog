@@ -55,7 +55,7 @@ async function submit() {
 
 <template>
   <AuthLayout :title="title" :subtitle="subtitle">
-    <p v-if="error" class="auth-error">{{ error }}</p>
+    <p v-if="error" data-testid="auth-error" class="auth-error">{{ error }}</p>
 
     <form v-if="state === 'form'" class="form-stack" @submit.prevent="submit">
       <b-field :label-for="`${fieldId}-e-mail`" label="E-mail">

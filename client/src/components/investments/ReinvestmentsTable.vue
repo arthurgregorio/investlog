@@ -19,7 +19,7 @@ function walletsLabel({ source, destination }: ReinvestmentRow): string {
 
 <template>
   <div class="table-scroll">
-    <table class="inv-table" :class="{ 'phone-table': isPhone }">
+    <table data-testid="data-table" class="inv-table" :class="{ 'phone-table': isPhone }">
       <thead v-if="!isPhone">
         <tr>
           <th>Data</th>
@@ -46,7 +46,10 @@ function walletsLabel({ source, destination }: ReinvestmentRow): string {
               <div class="has-text-weight-bold">
                 {{ fmt.money(reinvestment.amount, reinvestment.currency) }}
               </div>
-              <div :class="reinvestment.profit >= 0 ? 'gl-up' : 'gl-down'">
+              <div
+                data-testid="reinvestment-result"
+                :class="reinvestment.profit >= 0 ? 'gl-up' : 'gl-down'"
+              >
                 {{ fmt.moneySigned(reinvestment.profit, reinvestment.currency) }}
               </div>
             </td>

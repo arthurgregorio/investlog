@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { usePagedResource, type PagedQuery } from './usePagedResource'
 import type { PagedResponse } from '@/types'
+import { pagedResponse } from '@/test/pagedResponseFixture'
 
 function pageOf(content: string[], totalElements = content.length): PagedResponse<string> {
-  return { content, page: { size: 2, number: 0, totalElements, totalPages: 1 } }
+  return pagedResponse(content, { size: 2, totalElements })
 }
 
 function setUp(

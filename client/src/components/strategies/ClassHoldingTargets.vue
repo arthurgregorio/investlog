@@ -130,7 +130,7 @@ async function save() {
       >
         <div>
           <div class="chart-title">Metas dos investimentos · {{ strategyClass.name }}</div>
-          <div class="sub-caption">
+          <div data-testid="sub-caption" class="sub-caption">
             Meta da classe: {{ fmt.pct(classTarget) }} da estratégia<template v-if="hasHoldings">
               · {{ holdings.length - blankCount }} de {{ holdings.length }} com meta
               digitada</template
@@ -167,7 +167,7 @@ async function save() {
     <div v-if="loading || hasHoldings" class="table-wrap is-relative">
       <b-loading :is-full-page="false" :model-value="loading" />
       <div class="table-scroll">
-        <table class="inv-table" :class="{ 'phone-table': isPhone }">
+        <table data-testid="data-table" class="inv-table" :class="{ 'phone-table': isPhone }">
           <thead v-if="!isPhone">
             <tr>
               <th>Investimento</th>

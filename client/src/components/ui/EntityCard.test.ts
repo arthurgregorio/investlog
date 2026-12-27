@@ -7,10 +7,10 @@ describe('EntityCard', () => {
     const wrapper = mount(EntityCard, { props: { name: 'Carteira principal' } })
 
     expect(wrapper.classes()).toContain('entity-card')
-    expect(wrapper.get('.entity-name').text()).toBe('Carteira principal')
-    expect(wrapper.find('.entity-tags').exists()).toBe(false)
-    expect(wrapper.find('.entity-actions').exists()).toBe(false)
-    expect(wrapper.find('.entity-foot').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="entity-name"]').text()).toBe('Carteira principal')
+    expect(wrapper.find('[data-testid="entity-tags"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="entity-actions"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="entity-foot"]').exists()).toBe(false)
   })
 
   it('places every slot in its own area of the card', () => {
@@ -27,10 +27,10 @@ describe('EntityCard', () => {
     })
 
     expect(wrapper.find('.stripe').exists()).toBe(true)
-    expect(wrapper.find('.entity-head > .leading-icon').exists()).toBe(true)
-    expect(wrapper.get('.entity-tags .tag').text()).toBe('ADMIN')
-    expect(wrapper.get('.entity-actions button').text()).toBe('Detalhes')
-    expect(wrapper.get('.card-body .body-text').text()).toBe('Investido')
-    expect(wrapper.get('.entity-foot .foot-text').text()).toBe('ana@example.com')
+    expect(wrapper.find('[data-testid="entity-head"] > .leading-icon').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="entity-tags"] .tag').text()).toBe('ADMIN')
+    expect(wrapper.get('[data-testid="entity-actions"] button').text()).toBe('Detalhes')
+    expect(wrapper.get('[data-testid="card-body"] .body-text').text()).toBe('Investido')
+    expect(wrapper.get('[data-testid="entity-foot"] .foot-text').text()).toBe('ana@example.com')
   })
 })

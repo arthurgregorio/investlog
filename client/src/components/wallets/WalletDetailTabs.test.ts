@@ -24,7 +24,7 @@ describe('WalletDetailTabs', () => {
   it('labels the investments tab and the ledger tab with their counts', async () => {
     const wrapper = await mountTabs()
 
-    const tabs = wrapper.findAll('.tabs li')
+    const tabs = wrapper.findAll('[role="tab"]')
     expect(tabs).toHaveLength(2)
     expect(tabs[0].text()).toMatch(/^Investimentos\s*7$/)
     expect(tabs[1].text()).toMatch(/^Movimentações\s*3$/)
@@ -33,13 +33,15 @@ describe('WalletDetailTabs', () => {
   it('opens on the slotted investments and holds the wallet ledger in the second tab', async () => {
     const wrapper = await mountTabs()
 
-    expect(wrapper.findAll('.tabs li')[0].classes()).toContain('is-active')
+    const tab = (label: string) =>
+      wrapper.findAll('[role="tab"]').find((candidate) => candidate.text().startsWith(label))!
+    expect(tab('Investimentos').attributes('aria-selected')).toBe('true')
     expect(wrapper.get('.holdings-slot').isVisible()).toBe(true)
 
-    await wrapper.findAll('.tabs li a')[1].trigger('click')
+    await tab('Movimentações').trigger('click')
     await nextTick()
 
-    expect(wrapper.findAll('.tabs li')[1].classes()).toContain('is-active')
+    expect(tab('Movimentações').attributes('aria-selected')).toBe('true')
     expect(wrapper.get('[data-testid="wallet-ledger-empty"]').isVisible()).toBe(true)
     expect(wrapper.findComponent(WalletLedgerTable).props()).toEqual({
       walletId: 'wallet-1',

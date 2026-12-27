@@ -44,7 +44,7 @@ function classDot(filter: InvestmentKindFilter) {
 </script>
 
 <template>
-  <aside class="card filter-rail mb-0" aria-label="Filtros">
+  <aside data-testid="filter-rail" class="card filter-rail mb-0" aria-label="Filtros">
     <div class="is-flex is-justify-content-space-between is-align-items-center px-4 py-3">
       <h2 class="is-flex is-align-items-center is-gap-1 has-text-weight-bold">
         Filtros
@@ -90,8 +90,8 @@ function classDot(filter: InvestmentKindFilter) {
           @change="emit('select-class', option.value)"
         />
         <span class="rail-dot" :style="{ background: classDot(option.value) }" />
-        <span class="rail-label">{{ option.label }}</span>
-        <span v-if="classCounts[option.value] != null" class="rail-side">{{
+        <span data-testid="rail-label" class="rail-label">{{ option.label }}</span>
+        <span v-if="classCounts[option.value] != null" data-testid="rail-side" class="rail-side">{{
           classCounts[option.value]
         }}</span>
       </label>
@@ -108,8 +108,8 @@ function classDot(filter: InvestmentKindFilter) {
           @change="emit('toggle-wallet', wallet.id)"
         />
         <span class="rail-dot" :style="{ background: WALLET_TYPES[wallet.kind].accent }" />
-        <span class="rail-label">{{ wallet.name }}</span>
-        <span class="rail-side">{{ wallet.holdingCount }}</span>
+        <span data-testid="rail-label" class="rail-label">{{ wallet.name }}</span>
+        <span data-testid="rail-side" class="rail-side">{{ wallet.holdingCount }}</span>
       </label>
     </fieldset>
 
@@ -124,7 +124,7 @@ function classDot(filter: InvestmentKindFilter) {
             :data-testid="`type-${typeLabel}`"
             @change="emit('toggle-type', typeLabel)"
           />
-          <span class="rail-label">{{ typeLabel }}</span>
+          <span data-testid="rail-label" class="rail-label">{{ typeLabel }}</span>
         </label>
       </template>
       <p v-else class="rail-hint" data-testid="type-hint">{{ typeHint }}</p>

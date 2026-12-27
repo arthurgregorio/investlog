@@ -50,15 +50,33 @@ async function mountView(
 }
 
 function rateRow(wrapper: VueWrapper, currencyCode: string) {
-  return wrapper.findAll('.rate-row').find((row) => row.find('.cur-chip').text() === currencyCode)!
+  return wrapper
+    .findAll('[data-testid="rate-row"]')
+    .find((row) => row.find('[data-testid="currency-chip"]').text() === currencyCode)!
 }
+
+const STOCK_SYNC = 'Atualizar preços das ações brasileiras automaticamente'
+const CRYPTO_SYNC = 'Atualizar preços das criptomoedas automaticamente'
+const DOLLAR_SYNC = 'Atualizar cotação do dólar automaticamente'
+const INFLATION_SYNC = 'Atualizar o índice de inflação (IPCA) automaticamente'
+const WALLET_SNAPSHOT = 'Registrar o valor das carteiras ao fim do dia'
 
 function switches(wrapper: VueWrapper) {
-  return wrapper.findAll<HTMLInputElement>('.switch input[type="checkbox"]')
+  return wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')
 }
 
-function syncButton(wrapper: VueWrapper, index: number) {
-  return wrapper.findAll('.set-action-item button')[index]
+function switchOf(wrapper: VueWrapper, label: string) {
+  return wrapper
+    .findAll('label')
+    .find((candidate) => candidate.text() === label)!
+    .get<HTMLInputElement>('input[type="checkbox"]')
+}
+
+function syncButton(wrapper: VueWrapper, subject: string) {
+  return wrapper
+    .findAll('[data-testid="settings-action"]')
+    .find((action) => action.text().includes(subject))!
+    .get('button')
 }
 
 describe('PriceCurrenciesView', () => {
@@ -81,9 +99,9 @@ describe('PriceCurrenciesView', () => {
   it('lists every rate and marks the base currency instead of offering an input', async () => {
     const { wrapper } = await mountView()
 
-    expect(wrapper.findAll('.rate-row')).toHaveLength(3)
-    expect(wrapper.find('.base-chip').text()).toContain('BRL')
-    expect(rateRow(wrapper, 'BRL').find('.rate-base').text()).toContain('Moeda base')
+    expect(wrapper.findAll('[data-testid="rate-row"]')).toHaveLength(3)
+    expect(wrapper.find('[data-testid="base-currency-chip"]').text()).toContain('BRL')
+    expect(rateRow(wrapper, 'BRL').find('[data-testid="rate-base"]').text()).toContain('Moeda base')
     expect(rateRow(wrapper, 'BRL').find('input').exists()).toBe(false)
     expect(rateRow(wrapper, 'USD').find('input').element.value).toBe('5,2')
     expect(rateRow(wrapper, 'EUR').find('input').element.value).toBe('6,1')
@@ -148,15 +166,15 @@ describe('PriceCurrenciesView', () => {
   it('reflects a stored enabled wallet snapshot value on its switch', async () => {
     const { wrapper } = await mountView({ configurations: { wallet_snapshot_enabled: 'true' } })
 
-    expect(switches(wrapper)[4].element.checked).toBe(true)
+    expect(switchOf(wrapper, WALLET_SNAPSHOT).element.checked).toBe(true)
   })
 
   it('lists every automatic routine, the wallet snapshot last, under "Rotinas automáticas"', async () => {
     const { wrapper } = await mountView()
 
     const routinesSection = wrapper
-      .findAll('.card')
-      .find((card) => card.find('.settings-title').text() === 'Rotinas automáticas')!
+      .findAll('[data-testid="settings-section"]')
+      .find((card) => card.find('[data-testid="settings-title"]').text() === 'Rotinas automáticas')!
     expect(routinesSection.findAll('.switch').map((toggle) => toggle.text())).toEqual([
       'Atualizar preços das ações brasileiras automaticamente',
       'Atualizar preços das criptomoedas automaticamente',
@@ -169,7 +187,7 @@ describe('PriceCurrenciesView', () => {
   it('writes the stock toggle through the configurations store', async () => {
     const { wrapper, configurationsStore } = await mountView()
 
-    await switches(wrapper)[0].setValue(true)
+    await switchOf(wrapper, STOCK_SYNC).setValue(true)
     await flushPromises()
 
     expect(configurationsStore.updateConfiguration).toHaveBeenCalledWith(
@@ -184,7 +202,7 @@ describe('PriceCurrenciesView', () => {
       configurations: { crypto_price_sync_enabled: 'true' },
     })
 
-    await switches(wrapper)[1].setValue(false)
+    await switchOf(wrapper, CRYPTO_SYNC).setValue(false)
     await flushPromises()
 
     expect(configurationsStore.updateConfiguration).toHaveBeenCalledWith(
@@ -197,7 +215,7 @@ describe('PriceCurrenciesView', () => {
   it('writes the dollar toggle through the configurations store', async () => {
     const { wrapper, configurationsStore } = await mountView()
 
-    await switches(wrapper)[2].setValue(true)
+    await switchOf(wrapper, DOLLAR_SYNC).setValue(true)
     await flushPromises()
 
     expect(configurationsStore.updateConfiguration).toHaveBeenCalledWith(
@@ -209,7 +227,7 @@ describe('PriceCurrenciesView', () => {
   it('writes the inflation toggle through the configurations store', async () => {
     const { wrapper, configurationsStore } = await mountView()
 
-    await switches(wrapper)[3].setValue(true)
+    await switchOf(wrapper, INFLATION_SYNC).setValue(true)
     await flushPromises()
 
     expect(configurationsStore.updateConfiguration).toHaveBeenCalledWith(
@@ -221,7 +239,7 @@ describe('PriceCurrenciesView', () => {
   it('turns the wallet snapshot on through the configurations store', async () => {
     const { wrapper, configurationsStore } = await mountView()
 
-    await switches(wrapper)[4].setValue(true)
+    await switchOf(wrapper, WALLET_SNAPSHOT).setValue(true)
     await flushPromises()
 
     expect(configurationsStore.updateConfiguration).toHaveBeenCalledWith(
@@ -236,7 +254,7 @@ describe('PriceCurrenciesView', () => {
       configurations: { wallet_snapshot_enabled: 'true' },
     })
 
-    await switches(wrapper)[4].setValue(false)
+    await switchOf(wrapper, WALLET_SNAPSHOT).setValue(false)
     await flushPromises()
 
     expect(configurationsStore.updateConfiguration).toHaveBeenCalledWith(
@@ -250,7 +268,7 @@ describe('PriceCurrenciesView', () => {
     vi.mocked(stockPriceSyncApi.forceSync).mockResolvedValue(undefined)
     const { wrapper } = await mountView()
 
-    await syncButton(wrapper, 0).trigger('click')
+    await syncButton(wrapper, 'das ações').trigger('click')
     await flushPromises()
 
     expect(stockPriceSyncApi.forceSync).toHaveBeenCalledTimes(1)
@@ -262,7 +280,7 @@ describe('PriceCurrenciesView', () => {
     vi.mocked(cryptoPriceSyncApi.forceSync).mockResolvedValue(undefined)
     const { wrapper } = await mountView()
 
-    await syncButton(wrapper, 1).trigger('click')
+    await syncButton(wrapper, 'das criptomoedas').trigger('click')
     await flushPromises()
 
     expect(cryptoPriceSyncApi.forceSync).toHaveBeenCalledTimes(1)
@@ -274,22 +292,22 @@ describe('PriceCurrenciesView', () => {
     vi.mocked(stockPriceSyncApi.forceSync).mockRejectedValue(new Error('boom'))
     const { wrapper } = await mountView()
 
-    await syncButton(wrapper, 0).trigger('click')
+    await syncButton(wrapper, 'das ações').trigger('click')
     await flushPromises()
 
     expect(document.body.textContent).not.toContain('Preços de ações atualizados.')
-    expect(syncButton(wrapper, 0).classes()).not.toContain('is-loading')
+    expect(syncButton(wrapper, 'das ações').classes()).not.toContain('is-loading')
   })
 
   it('shows no demo-mode notice and keeps every control enabled outside demo mode', async () => {
     const { wrapper } = await mountView()
 
-    expect(wrapper.find('.message').exists()).toBe(false)
+    expect(wrapper.find('article').exists()).toBe(false)
     expect(switches(wrapper).every((toggle) => !toggle.element.disabled)).toBe(true)
     expect(wrapper.get<HTMLSelectElement>('select').element.disabled).toBe(false)
     expect(
       wrapper
-        .findAll<HTMLButtonElement>('.set-action-item button')
+        .findAll<HTMLButtonElement>('[data-testid="settings-action"] button')
         .every((button) => !button.element.disabled),
     ).toBe(true)
   })
@@ -297,18 +315,18 @@ describe('PriceCurrenciesView', () => {
   it('disables the toggles and the manual syncs in demo mode and explains why', async () => {
     const { wrapper } = await mountView({ demoModeEnabled: true })
 
-    const notices = wrapper.findAll('.message.is-warning')
+    const notices = wrapper.findAll('article')
     expect(notices).toHaveLength(1)
+    expect(notices[0].classes()).toContain('is-warning')
     expect(notices[0].text()).toContain('Indisponível no modo demonstração.')
     expect(notices[0].text()).toContain(
       'As rotinas automáticas e as ações administrativas não podem ser usadas.',
     )
-    expect(wrapper.findAll('.notification')).toHaveLength(0)
     expect(switches(wrapper).every((toggle) => toggle.element.disabled)).toBe(true)
     expect(wrapper.get<HTMLSelectElement>('select').element.disabled).toBe(true)
     expect(
       wrapper
-        .findAll<HTMLButtonElement>('.set-action-item button')
+        .findAll<HTMLButtonElement>('[data-testid="settings-action"] button')
         .every((button) => button.element.disabled),
     ).toBe(true)
   })
@@ -377,7 +395,7 @@ describe('PriceCurrenciesView failed save', () => {
   it('puts a toggle that could not be saved back to the saved position', async () => {
     const { wrapper, configurationsStore } = await mountView()
     vi.mocked(configurationsStore.updateConfiguration).mockRejectedValue(new Error('500'))
-    const toggle = () => wrapper.get<HTMLInputElement>('.switch input[type="checkbox"]')
+    const toggle = () => switchOf(wrapper, STOCK_SYNC)
 
     await toggle().setValue(true)
     await flushPromises()

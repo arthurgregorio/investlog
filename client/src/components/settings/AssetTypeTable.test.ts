@@ -16,11 +16,13 @@ describe('AssetTypeTable', () => {
   it('lists every type with its usage count', () => {
     const wrapper = mountTable()
 
-    expect(wrapper.findAll('tbody td:first-child').map((cell) => cell.text())).toEqual([
+    expect(wrapper.findAll('tbody [data-testid="type-name"]').map((cell) => cell.text())).toEqual([
       'Ordinária',
       'Preferencial',
     ])
-    expect(wrapper.findAll('tbody .c-num').map((cell) => cell.text())).toEqual(['0', '3'])
+    expect(
+      wrapper.findAll('tbody [data-testid="numeric-cell"]').map((cell) => cell.text()),
+    ).toEqual(['0', '3'])
   })
 
   it('has no actions column when it is not editable', () => {
@@ -35,7 +37,8 @@ describe('AssetTypeTable', () => {
 
   it('emits rename and remove with the row type', async () => {
     const wrapper = mountTable()
-    const [renameButton, removeButton] = wrapper.findAll('tbody tr')[0].findAll('button')
+    const renameButton = wrapper.get('button[aria-label="Renomear Ordinária"]')
+    const removeButton = wrapper.get('button[aria-label="Remover Ordinária"]')
 
     await renameButton.trigger('click')
     await removeButton.trigger('click')
@@ -46,7 +49,7 @@ describe('AssetTypeTable', () => {
 
   it('disables removing a type in use', async () => {
     const wrapper = mountTable()
-    const removeButton = wrapper.findAll('tbody tr')[1].findAll('button')[1]
+    const removeButton = wrapper.get('button[aria-label="Remover Preferencial"]')
 
     expect(removeButton.attributes('disabled')).toBeDefined()
 

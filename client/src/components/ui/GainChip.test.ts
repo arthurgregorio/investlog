@@ -30,15 +30,15 @@ describe('GainChip', () => {
 
     expect(wrapper.text()).toBe('—')
     expect(wrapper.classes()).toContain('gl-empty')
-    expect(wrapper.find('.gl').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="gain"]').exists()).toBe(false)
   })
 
   it('shows the signed percentage only when one is given', () => {
     const withPercentage = mount(GainChip, { props: { value: 10, pct: 5.5 } })
     const withoutPercentage = mount(GainChip, { props: { value: 10 } })
 
-    expect(withPercentage.get('.gl-pct').text()).toBe('+5,50%')
-    expect(withoutPercentage.find('.gl-pct').exists()).toBe(false)
+    expect(withPercentage.get('[data-testid="gain-percentage"]').text()).toBe('+5,50%')
+    expect(withoutPercentage.find('[data-testid="gain-percentage"]').exists()).toBe(false)
   })
 
   it('formats in the given currency and compacts large amounts on request', () => {

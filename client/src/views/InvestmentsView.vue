@@ -216,11 +216,11 @@ reloadWhenPortfolioChanges(() =>
       </b-button>
     </PageHeader>
 
-    <div class="investments-body">
+    <div data-testid="investments-body" class="investments-body">
       <InvestmentsFilterRail v-if="!isPhone" v-bind="railProps" v-on="railListeners" />
 
-      <Card class="table-card investments-main">
-        <div class="investments-main-head">
+      <Card data-testid="investments-main" class="table-card investments-main">
+        <div data-testid="investments-main-head" class="investments-main-head">
           <b-input
             class="investments-search"
             :model-value="searchQuery"
@@ -240,7 +240,10 @@ reloadWhenPortfolioChanges(() =>
               data-testid="open-filters"
               @click="filtersOpen = true"
             >
-              Filtros <span class="rail-count ml-2">{{ activeFilterCount }}</span>
+              Filtros
+              <span class="rail-count ml-2" data-testid="open-filters-count">{{
+                activeFilterCount
+              }}</span>
             </b-button>
             <SortMenu
               show-wallet

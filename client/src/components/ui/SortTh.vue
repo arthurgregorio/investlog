@@ -29,6 +29,7 @@ const ariaSort = computed(() => {
       <span class="sort-th-inner">
         <slot />
         <b-icon
+          data-testid="sort-icon"
           :icon="isActive && direction === 'asc' ? 'chevron-up' : 'chevron-down'"
           size="is-small"
           :class="isActive ? 'sort-icon-active' : 'sort-icon-idle'"

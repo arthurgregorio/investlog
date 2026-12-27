@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useResultsStore } from './results'
 import { resultsApi } from '@/api/results'
 import type { ResultRow, ResultSummary } from '@/types'
+import { pagedResponse } from '@/test/pagedResponseFixture'
 
 vi.mock('@/api/results', () => ({
   resultsApi: {
@@ -34,10 +35,7 @@ const mockResult: ResultRow = {
 }
 
 function pageOf(rows: ResultRow[], totalElements = rows.length) {
-  return {
-    content: rows,
-    page: { size: 20, number: 0, totalElements, totalPages: 1 },
-  }
+  return pagedResponse(rows, { totalElements })
 }
 
 describe('useResultsStore', () => {

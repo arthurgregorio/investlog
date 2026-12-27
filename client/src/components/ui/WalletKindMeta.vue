@@ -7,10 +7,12 @@ defineProps<{ kind: WalletKind; tagLabel: string; walletName?: string }>()
 
 <template>
   <div>
-    <span v-if="walletName" class="wallet-ref">
+    <span v-if="walletName" data-testid="wallet-ref" class="wallet-ref">
       <span class="wref-dot" :style="{ background: WALLET_TYPES[kind].accent }" />
       {{ walletName }}
     </span>
-    <span class="type-tag" :class="`tt-${kind.toLowerCase()}`">{{ tagLabel }}</span>
+    <span data-testid="type-tag" class="type-tag" :class="`tt-${kind.toLowerCase()}`">{{
+      tagLabel
+    }}</span>
   </div>
 </template>

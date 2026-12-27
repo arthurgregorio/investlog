@@ -13,6 +13,7 @@ import type {
   HoldingRow,
   StockHoldingDetail,
 } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
 
 const { dialogConfirm, toastOpen } = vi.hoisted(() => ({
   dialogConfirm: vi.fn(),
@@ -55,26 +56,17 @@ vi.mock('@/api/results', () => ({
   },
 }))
 
-const stockRow: HoldingRow = {
-  id: 'holding-1',
-  maturityDate: null,
-  daysToMaturity: null,
-  kind: 'STOCKS',
+const stockRow = holdingRow({
   name: 'Petróleo Brasileiro',
-  ticker: 'PETR4',
   typeLabel: 'Ação PN',
-  segmentLabel: null,
-  walletId: 'wallet-1',
   walletName: 'Carteira B3',
-  walletCurrency: 'BRL',
   quantity: 300,
   costBasis: 7530,
   currentPrice: 34.8,
   currentValue: 10440,
   gain: 2910,
   gainPct: 38.6,
-  frozen: false,
-}
+})
 
 const cryptoRow: HoldingRow = {
   ...stockRow,

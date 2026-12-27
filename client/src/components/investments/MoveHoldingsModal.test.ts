@@ -6,51 +6,40 @@ import { holdingsApi } from '@/api/holdings'
 import { useWalletsStore } from '@/stores/wallets'
 import { useWalletMovesStore } from '@/stores/walletMoves'
 import type { HoldingRow, WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
+import { holdingRow } from '@/test/holdingRowFixture'
+import { pagedResponse } from '@/test/pagedResponseFixture'
 
 vi.mock('@/api/holdings', () => ({ holdingsApi: { findAll: vi.fn() } }))
 vi.mock('@/api/wallets', () => ({ walletsApi: { findAll: vi.fn() } }))
 vi.mock('@/api/walletMoves', () => ({ walletMovesApi: { findAll: vi.fn(), move: vi.fn() } }))
 
 function walletOf(overrides: Partial<WalletResponse>): WalletResponse {
-  return {
+  return walletResponse({
     id: 'wallet-origin',
     name: 'Origem',
-    kind: 'STOCKS',
-    currency: 'BRL',
     holdingCount: 2,
     totalInvested: 1000,
     currentValue: 1100,
     gain: 100,
     gainPct: 10,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
     ...overrides,
-  }
+  })
 }
 
 function holdingOf(overrides: Partial<HoldingRow>): HoldingRow {
-  return {
+  return holdingRow({
     id: 'holding-petr4',
-    maturityDate: null,
-    daysToMaturity: null,
-    kind: 'STOCKS',
-    name: 'Petrobras',
-    ticker: 'PETR4',
-    typeLabel: 'Ação ON',
-    segmentLabel: null,
     walletId: 'wallet-origin',
     walletName: 'Origem',
-    walletCurrency: 'BRL',
     quantity: 30,
     costBasis: 900,
     currentPrice: 35,
     currentValue: 1050,
     gain: 150,
     gainPct: 16.67,
-    frozen: false,
     ...overrides,
-  }
+  })
 }
 
 const wallets: WalletResponse[] = [
@@ -71,10 +60,7 @@ async function mountModal(
     holdingOf({ id: 'holding-vale3', ticker: 'VALE3', name: 'Vale' }),
   ],
 ) {
-  vi.mocked(holdingsApi.findAll).mockResolvedValue({
-    content: holdings,
-    page: { size: 500, number: 0, totalElements: holdings.length, totalPages: 1 },
-  })
+  vi.mocked(holdingsApi.findAll).mockResolvedValue(pagedResponse(holdings, { size: 500 }))
   const pinia = createTestingPinia()
   const walletsStore = useWalletsStore()
   walletsStore.wallets = wallets
@@ -102,6 +88,16 @@ async function chooseDestination(wrapper: ModalWrapper, id: string) {
 async function submit(wrapper: ModalWrapper) {
   await wrapper.find('[data-testid="move-submit"]').trigger('click')
   await flushPromises()
+}
+
+function moveItem(wrapper: ModalWrapper, name: string) {
+  const item = wrapper
+    .findAll('[data-testid="move-item"]')
+    .find((candidate) => candidate.get('[data-testid="move-item-name"]').text() === name)
+  if (!item) {
+    throw new Error(`No movable holding reads "${name}"`)
+  }
+  return item
 }
 
 describe('MoveHoldingsModal', () => {
@@ -198,7 +194,7 @@ describe('MoveHoldingsModal', () => {
       ],
     )
 
-    expect(wrapper.find('.move-item.is-selected').exists()).toBe(true)
+    expect(moveItem(wrapper, 'HGLG11').classes()).toContain('is-selected')
     expect(wrapper.find('[data-testid="move-quantity"]').exists()).toBe(false)
   })
 
@@ -232,7 +228,7 @@ describe('MoveHoldingsModal', () => {
       'As carteiras devem ter a mesma moeda',
     )
     expect(wrapper.emitted('close')).toBeUndefined()
-    expect(wrapper.find('.move-item.is-selected').exists()).toBe(true)
+    expect(moveItem(wrapper, 'PETR4').classes()).toContain('is-selected')
   })
 
   it('covers the movable list while it loads and leaves once it arrives', async () => {
@@ -254,10 +250,7 @@ describe('MoveHoldingsModal', () => {
     await flushPromises()
     expect(wrapper.findAll('.loading-overlay')).toHaveLength(1)
 
-    resolveHoldings({
-      content: [holdingOf({})],
-      page: { size: 500, number: 0, totalElements: 1, totalPages: 1 },
-    })
+    resolveHoldings(pagedResponse([holdingOf({})], { size: 500 }))
     await flushPromises()
     expect(wrapper.find('.loading-overlay').exists()).toBe(false)
     expect(wrapper.findAll('[data-testid="move-item"]')).toHaveLength(1)

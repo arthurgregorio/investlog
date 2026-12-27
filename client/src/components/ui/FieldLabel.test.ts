@@ -17,7 +17,7 @@ describe('FieldLabel', () => {
     const wrapper = mount(FieldLabel, { props: { text: 'Moeda', tip: 'Ajuda' } })
     const click = new MouseEvent('click', { bubbles: true, cancelable: true })
 
-    wrapper.get('.mdi-information-outline').element.dispatchEvent(click)
+    wrapper.get('[aria-label="Ajuda"]').element.dispatchEvent(click)
 
     expect(click.defaultPrevented).toBe(true)
   })

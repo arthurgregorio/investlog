@@ -52,8 +52,14 @@ function oneClassAllocation(strategyId: string) {
   return { ...allocation, classes: allocation.classes.slice(0, 1) }
 }
 
+function tabItem(wrapper: VueWrapper, label: string) {
+  return wrapper.findAll('[role="presentation"]').find((item) => item.text().includes(label))!
+}
+
 async function openClassesTab(wrapper: VueWrapper) {
-  const tab = wrapper.findAll('.tabs li a').find((link) => link.text().includes('Classes e metas'))
+  const tab = wrapper
+    .findAll('[role="tab"]')
+    .find((link) => link.text().includes('Classes e metas'))
   await tab!.trigger('click')
   await flushPromises()
 }
@@ -76,7 +82,8 @@ describe('StrategiesView', () => {
       tab: 'goal',
     })
 
-    expect(wrapper.find('.tabs li.is-active').text()).toBe('Objetivo')
+    expect(tabItem(wrapper, 'Objetivo').text()).toBe('Objetivo')
+    expect(tabItem(wrapper, 'Objetivo').classes()).toContain('is-active')
     expect(useGoalsStore().load).toHaveBeenCalledWith('strategy-long')
     expect(wrapper.find('[data-testid="kpi-largest-drift"]').exists()).toBe(false)
 
@@ -85,7 +92,8 @@ describe('StrategiesView', () => {
     await railOption(wrapper, 'strategy-long').trigger('change')
     await flushPromises()
 
-    expect(wrapper.find('.tabs li.is-active').text()).toBe('Alocação')
+    expect(tabItem(wrapper, 'Alocação').text()).toBe('Alocação')
+    expect(tabItem(wrapper, 'Alocação').classes()).toContain('is-active')
   })
 
   it('reloads the rail goals when the holdings change, on any tab', async () => {
@@ -95,7 +103,8 @@ describe('StrategiesView', () => {
     useStrategiesStore().strategies = [strategy({ holdingCount: 9 }), defaultStrategy()]
     await flushPromises()
 
-    expect(wrapper.find('.tabs li.is-active').text()).toBe('Alocação')
+    expect(tabItem(wrapper, 'Alocação').text()).toBe('Alocação')
+    expect(tabItem(wrapper, 'Alocação').classes()).toContain('is-active')
     expect(useGoalsStore().loadList).toHaveBeenCalledTimes(2)
   })
 
@@ -105,8 +114,10 @@ describe('StrategiesView', () => {
       tab: 'goal',
     })
 
-    expect(wrapper.find('.tabs li.is-active').text()).toContain('Classes e metas')
-    expect(wrapper.find('.tabs li.is-disabled [title="Sem objetivo"]').exists()).toBe(true)
+    expect(tabItem(wrapper, 'Classes e metas').classes()).toContain('is-active')
+    const goalTab = tabItem(wrapper, 'Objetivo')
+    expect(goalTab.classes()).toContain('is-disabled')
+    expect(goalTab.find('[title="Sem objetivo"]').exists()).toBe(true)
     expect(useGoalsStore().load).not.toHaveBeenCalled()
   })
 
@@ -115,8 +126,10 @@ describe('StrategiesView', () => {
 
     expect(useStrategiesStore().revalidate).toHaveBeenCalled()
     expect(strategiesApi.findAllocation).toHaveBeenCalledWith('strategy-long')
-    expect(wrapper.find('.page-desc').text()).toBe('Longo prazo · 4 investimentos')
-    expect(wrapper.find('.tabs li.is-active').text()).toContain('Alocação')
+    expect(wrapper.find('[data-testid="page-description"]').text()).toBe(
+      'Longo prazo · 4 investimentos',
+    )
+    expect(tabItem(wrapper, 'Alocação').classes()).toContain('is-active')
     expect(wrapper.findAll('[data-testid="allocation-class-row"]')).toHaveLength(2)
     expect(wrapper.find('[data-testid="unassigned-notice"]').text()).toContain(
       '2 investimentos ainda estão em Sem estratégia · Não definida',
@@ -127,7 +140,7 @@ describe('StrategiesView', () => {
   it('opens a class detail below the tabs from the allocation table', async () => {
     const wrapper = await mountView()
 
-    await wrapper.findAll('[data-testid="expand-allocation-class"]')[0].trigger('click')
+    await wrapper.get('[aria-label="Investimentos de Ações Brasil"]').trigger('click')
 
     expect(wrapper.find('[data-testid="class-allocation-detail"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-testid="allocation-holding-row"]')).toHaveLength(3)
@@ -143,9 +156,9 @@ describe('StrategiesView', () => {
       document.querySelector<HTMLSelectElement>('select[data-testid="origin-class"]')?.value,
     ).toBe('class-undefined')
 
-    const cancel = [...document.querySelectorAll<HTMLButtonElement>('.modal button')].find(
-      (button) => button.textContent?.trim() === 'Cancelar',
-    )
+    const cancel = [
+      ...document.querySelectorAll<HTMLButtonElement>('[data-testid="modal-card"] button'),
+    ].find((button) => button.textContent?.trim() === 'Cancelar')
     cancel!.click()
     await flushPromises()
     expect(document.querySelector('select[data-testid="origin-class"]')).toBeNull()
@@ -155,7 +168,7 @@ describe('StrategiesView', () => {
     const wrapper = await mountView()
 
     await openClassesTab(wrapper)
-    await wrapper.findAll('[data-testid="expand-class"]')[0].trigger('click')
+    await wrapper.get('[aria-label="Metas dos investimentos de Ações Brasil"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="class-holding-targets"]').exists()).toBe(true)
@@ -188,7 +201,9 @@ describe('StrategiesView', () => {
       { strategy: 'strategy-retirement' },
     )
 
-    expect(wrapper.find('.page-desc').text()).toBe('Aposentadoria · 4 investimentos')
+    expect(wrapper.find('[data-testid="page-description"]').text()).toBe(
+      'Aposentadoria · 4 investimentos',
+    )
     expect(wrapper.findAll('[data-testid="allocation-class-row"]')).toHaveLength(2)
   })
 
@@ -199,8 +214,8 @@ describe('StrategiesView', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="default-strategy-notice"]').exists()).toBe(true)
-    expect(wrapper.find('.tabs li.is-disabled').text()).toContain('Alocação')
-    expect(wrapper.find('.tabs li.is-active').text()).toContain('Classes e metas')
+    expect(tabItem(wrapper, 'Alocação').classes()).toContain('is-disabled')
+    expect(tabItem(wrapper, 'Classes e metas').classes()).toContain('is-active')
     expect(wrapper.find('[data-testid="plan-contribution"]').attributes('disabled')).toBeDefined()
     expect(wrapper.findAll('[data-testid="undefined-holding"]')).toHaveLength(1)
 
@@ -283,7 +298,9 @@ describe('StrategiesView', () => {
     document.querySelector<HTMLButtonElement>('[data-testid="create-strategy"]')!.click()
     await flushPromises()
 
-    expect(wrapper.find('.page-desc').text()).toBe('Aposentadoria · 0 investimentos')
+    expect(wrapper.find('[data-testid="page-description"]').text()).toBe(
+      'Aposentadoria · 0 investimentos',
+    )
   })
 
   it('confirms before deleting a strategy and falls back to the next one', async () => {
@@ -298,20 +315,24 @@ describe('StrategiesView', () => {
     await flushPromises()
     expect(document.body.textContent).toContain('voltam para Sem estratégia · Não definida')
 
-    const confirmButton = [...document.querySelectorAll<HTMLButtonElement>('.modal button')].find(
+    const confirmButton = [...document.querySelectorAll<HTMLButtonElement>('.dialog button')].find(
       (button) => button.textContent?.trim() === 'Excluir estratégia',
     )
     confirmButton!.click()
     await flushPromises()
 
     expect(store.remove).toHaveBeenCalledWith('strategy-long')
-    expect(wrapper.find('.page-desc').text()).toBe('Sem estratégia · 2 investimentos')
+    expect(wrapper.find('[data-testid="page-description"]').text()).toBe(
+      'Sem estratégia · 2 investimentos',
+    )
   })
 
   it('names a single holding in the singular', async () => {
     const wrapper = await mountView([strategy({ holdingCount: 1 }), defaultStrategy()])
 
-    expect(wrapper.find('.page-desc').text()).toBe('Longo prazo · 1 investimento')
+    expect(wrapper.find('[data-testid="page-description"]').text()).toBe(
+      'Longo prazo · 1 investimento',
+    )
     await openClassesTab(wrapper)
     await wrapper.find('[data-testid="delete-strategy"]').trigger('click')
     await flushPromises()
@@ -321,8 +342,8 @@ describe('StrategiesView', () => {
   it('shows nothing to select before any strategy loads', async () => {
     const wrapper = await mountView([])
 
-    expect(wrapper.find('.page-desc').exists()).toBe(false)
-    expect(wrapper.find('.investments-main').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="page-description"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="investments-main"]').exists()).toBe(false)
   })
 
   it('reloads only the allocation when the strategies are still current', async () => {
@@ -355,7 +376,7 @@ describe('StrategiesView load failure', () => {
     await flushPromises()
     vi.mocked(strategiesStore.load).mockClear()
 
-    expect(wrapper.find('.investments-body').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="investments-body"]').exists()).toBe(false)
     await wrapper.get('[data-testid="load-error"] button').trigger('click')
 
     expect(strategiesStore.load).toHaveBeenCalledOnce()
@@ -364,7 +385,7 @@ describe('StrategiesView load failure', () => {
   it('keeps what is typed in the classes when a later reload of the strategies fails', async () => {
     const wrapper = await mountView()
     await openClassesTab(wrapper)
-    const name = () => wrapper.get<HTMLInputElement>('.investments-main .table-card input')
+    const name = () => wrapper.get<HTMLInputElement>('input[data-testid="strategy-name"]')
     await name().setValue('Meu nome novo')
 
     useStrategiesStore().error = new Error('500')

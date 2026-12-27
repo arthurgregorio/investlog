@@ -82,7 +82,9 @@ describe('LoginView flow', () => {
     await submitCredentials(wrapper)
 
     expect(enrollSpy).toHaveBeenCalledWith('admin@admin.com', 'admin')
-    expect(wrapper.find('img.auth-totp-qr').attributes('src')).toBe('data:image/png;base64,abc')
+    expect(wrapper.find('img[data-testid="totp-qr"]').attributes('src')).toBe(
+      'data:image/png;base64,abc',
+    )
     await wrapper
       .findAll('button')
       .find((button) => button.text() === 'Não consigo ler o código')!
@@ -108,7 +110,7 @@ describe('LoginView flow', () => {
     const wrapper = await openLogin()
     await submitCredentials(wrapper)
 
-    expect(wrapper.find('img.auth-totp-qr').exists()).toBe(false)
+    expect(wrapper.find('img[data-testid="totp-qr"]').exists()).toBe(false)
     expect(wrapper.find('input[maxlength="6"]').exists()).toBe(true)
 
     await wrapper.find('input[maxlength="6"]').setValue('654321')
@@ -156,7 +158,9 @@ describe('LoginView flow', () => {
     await wrapper.find('form').trigger('submit.prevent')
     await flushPromises()
 
-    expect(wrapper.find('.auth-error').text()).toBe('password deve ter entre 8 e 128 caracteres')
+    expect(wrapper.find('[data-testid="auth-error"]').text()).toBe(
+      'password deve ter entre 8 e 128 caracteres',
+    )
   })
 
   it('shows the error message from a failed login attempt', async () => {
@@ -166,7 +170,7 @@ describe('LoginView flow', () => {
     const wrapper = await openLogin()
     await submitCredentials(wrapper)
 
-    expect(wrapper.find('.auth-error').text()).toBe('E-mail ou senha inválidos.')
+    expect(wrapper.find('[data-testid="auth-error"]').text()).toBe('E-mail ou senha inválidos.')
   })
 
   it('shows a friendly message when redirected back with ?error=email_in_use', async () => {

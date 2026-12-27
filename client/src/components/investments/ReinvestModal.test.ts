@@ -5,6 +5,8 @@ import ReinvestModal from './ReinvestModal.vue'
 import { holdingsApi } from '@/api/holdings'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
 import type { HoldingRow } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
+import { pagedResponse } from '@/test/pagedResponseFixture'
 
 vi.mock('@/api/holdings', () => ({ holdingsApi: { findAll: vi.fn() } }))
 vi.mock('@/api/reinvestments', () => ({
@@ -12,27 +14,18 @@ vi.mock('@/api/reinvestments', () => ({
 }))
 
 function holdingOf(overrides: Partial<HoldingRow>): HoldingRow {
-  return {
+  return holdingRow({
     id: 'holding-petr4',
-    maturityDate: null,
-    daysToMaturity: null,
-    kind: 'STOCKS',
-    name: 'Petrobras',
-    ticker: 'PETR4',
-    typeLabel: 'Ação ON',
-    segmentLabel: null,
     walletId: 'wallet-stocks',
     walletName: 'Ações',
-    walletCurrency: 'BRL',
     quantity: 100,
     costBasis: 3500,
     currentPrice: 38.5,
     currentValue: 3850,
     gain: 350,
     gainPct: 10,
-    frozen: false,
     ...overrides,
-  }
+  })
 }
 
 const petrobras = holdingOf({})
@@ -80,7 +73,7 @@ async function mountModal(
 ) {
   vi.mocked(holdingsApi.findAll).mockImplementation(async (params) => {
     const content = params.walletId ? walletHoldings : candidates
-    return { content, page: { size: 500, number: 0, totalElements: content.length, totalPages: 1 } }
+    return pagedResponse(content, { size: 500 })
   })
   const pinia = createTestingPinia()
   const reinvestmentsStore = useReinvestmentsStore()
@@ -160,10 +153,7 @@ describe('ReinvestModal', () => {
 
     vi.mocked(holdingsApi.findAll).mockImplementation(async (params) => {
       const content = params.walletId ? [treasury] : allHoldings
-      return {
-        content,
-        page: { size: 500, number: 0, totalElements: content.length, totalPages: 1 },
-      }
+      return pagedResponse(content, { size: 500 })
     })
     const fundModal = mount(ReinvestModal, {
       props: { walletId: 'wallet-funds', preselectedHoldingId: 'holding-treasury' },
@@ -225,7 +215,9 @@ describe('ReinvestModal', () => {
     await control(wrapper, 'reinvest-destination').setValue('holding-btc')
     await control(wrapper, 'reinvest-quantity').setValue('10')
 
-    expect(wrapper.find('.help.is-danger').text()).toContain('BTC não tem preço atual')
+    const destinationHelp = wrapper.get('.help')
+    expect(destinationHelp.classes()).toContain('is-danger')
+    expect(destinationHelp.text()).toContain('BTC não tem preço atual')
     expect(wrapper.find('[data-testid="reinvest-submit"]').attributes('disabled')).toBeDefined()
   })
 
@@ -318,10 +310,7 @@ describe('ReinvestModal', () => {
     await flushPromises()
     expect(wrapper.findAll('.loading-overlay')).toHaveLength(1)
 
-    resolveHoldings({
-      content: walletHoldings,
-      page: { size: 500, number: 0, totalElements: walletHoldings.length, totalPages: 1 },
-    })
+    resolveHoldings(pagedResponse(walletHoldings, { size: 500 }))
     await flushPromises()
     expect(wrapper.find('.loading-overlay').exists()).toBe(false)
   })
@@ -330,10 +319,7 @@ describe('ReinvestModal', () => {
     async function mountFundModal(fund: HoldingRow) {
       vi.mocked(holdingsApi.findAll).mockImplementation(async (params) => {
         const content = params.walletId ? [fund] : [fund, ...allHoldings]
-        return {
-          content,
-          page: { size: 500, number: 0, totalElements: content.length, totalPages: 1 },
-        }
+        return pagedResponse(content, { size: 500 })
       })
       const pinia = createTestingPinia()
       const reinvestmentsStore = useReinvestmentsStore()

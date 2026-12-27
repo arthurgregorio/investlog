@@ -54,17 +54,36 @@ async function mountWithRealStore(errorHandler?: () => void) {
   return { wrapper: activeWrapper, store }
 }
 
-function inputValue(wrapper: VueWrapper, testId: string, index = 0) {
-  const input = wrapper.findAll(`input[data-testid="${testId}"]`)[index]!
-  return (input.element as HTMLInputElement).value
+function nameOf(row: ReturnType<VueWrapper['get']>) {
+  return (row.get('input[data-testid="class-name"]').element as HTMLInputElement).value
+}
+
+function classNames(wrapper: VueWrapper) {
+  return wrapper.findAll('[data-testid="class-row"]').map(nameOf)
+}
+
+function classRow(wrapper: VueWrapper, name: string) {
+  return wrapper.findAll('[data-testid="class-row"]').find((row) => nameOf(row) === name)!
+}
+
+function nameInput(wrapper: VueWrapper, name: string) {
+  return classRow(wrapper, name).get('input[data-testid="class-name"]')
+}
+
+function targetInput(wrapper: VueWrapper, name: string) {
+  return classRow(wrapper, name).get('input[data-testid="class-target"]')
+}
+
+function removeButton(wrapper: VueWrapper, name: string) {
+  return wrapper.get(`[aria-label="Remover ${name}"]`)
+}
+
+function expandButton(wrapper: VueWrapper, name: string) {
+  return wrapper.get(`[aria-label="Metas dos investimentos de ${name}"]`)
 }
 
 function saveButton(wrapper: VueWrapper) {
   return wrapper.find('[data-testid="save-classes"]')
-}
-
-function targetInputs(wrapper: VueWrapper) {
-  return wrapper.findAll('input[data-testid="class-target"]')
 }
 
 afterEach(() => {
@@ -79,9 +98,13 @@ describe('StrategyClassesEditor', () => {
 
     const rows = wrapper.findAll('[data-testid="class-row"]')
     expect(rows).toHaveLength(2)
-    expect((targetInputs(wrapper)[0].element as HTMLInputElement).value).toBe('60,00')
-    expect(rows[0].text()).toContain('1 com meta · 2 dividem 70,00% (35,00% cada)')
-    expect(rows[1].text()).toContain('Todos dividem igualmente · 100,00% cada')
+    expect((targetInput(wrapper, 'Ações Brasil').element as HTMLInputElement).value).toBe('60,00')
+    expect(classRow(wrapper, 'Ações Brasil').text()).toContain(
+      '1 com meta · 2 dividem 70,00% (35,00% cada)',
+    )
+    expect(classRow(wrapper, 'Exterior').text()).toContain(
+      'Todos dividem igualmente · 100,00% cada',
+    )
     expect(wrapper.find('[data-testid="classes-sum"]').text()).toBe('Soma das metas: 100,00%')
     expect(wrapper.find('[data-testid="classes-sum-error"]').exists()).toBe(false)
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
@@ -91,27 +114,25 @@ describe('StrategyClassesEditor', () => {
     const wrapper = mountEditor()
 
     await wrapper.find('[data-testid="add-class"]').trigger('click')
-    await wrapper.findAll('input[data-testid="class-name"]')[2].setValue('Renda fixa')
-    await targetInputs(wrapper)[0].setValue('50,00')
+    await nameInput(wrapper, '').setValue('Renda fixa')
+    await targetInput(wrapper, 'Ações Brasil').setValue('50,00')
 
     expect(wrapper.find('[data-testid="classes-sum"]').text()).toBe(
       'Soma das metas: 90,00% · faltam 10,00 pp',
     )
     expect(wrapper.find('[data-testid="classes-sum-error"]').exists()).toBe(true)
-    expect(wrapper.findAll('[data-testid="class-row"]')[2].text()).toContain(
-      'Salve para adicionar investimentos',
-    )
+    expect(classRow(wrapper, 'Renda fixa').text()).toContain('Salve para adicionar investimentos')
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
 
-    await targetInputs(wrapper)[2].setValue('10,00')
+    await targetInput(wrapper, 'Renda fixa').setValue('10,00')
     expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 
   it('blocks saving a target above 100%', async () => {
     const wrapper = mountEditor()
 
-    await wrapper.findAll('[data-testid="remove-class"]')[1].trigger('click')
-    await targetInputs(wrapper)[0].setValue('100,01')
+    await removeButton(wrapper, 'Exterior').trigger('click')
+    await targetInput(wrapper, 'Ações Brasil').setValue('100,01')
 
     expect(wrapper.find('[data-testid="classes-sum-error"]').exists()).toBe(true)
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
@@ -122,8 +143,8 @@ describe('StrategyClassesEditor', () => {
     const store = useStrategiesStore()
 
     await wrapper.find('input[data-testid="strategy-name"]').setValue('Longo prazo 2')
-    await wrapper.findAll('[data-testid="remove-class"]')[1].trigger('click')
-    await targetInputs(wrapper)[0].setValue('100,00')
+    await removeButton(wrapper, 'Exterior').trigger('click')
+    await targetInput(wrapper, 'Ações Brasil').setValue('100,00')
     await saveButton(wrapper).trigger('click')
     await flushPromises()
 
@@ -137,32 +158,32 @@ describe('StrategyClassesEditor', () => {
     const wrapper = mountEditor()
     const store = useStrategiesStore()
 
-    await targetInputs(wrapper)[0].setValue('70,00')
-    await targetInputs(wrapper)[1].setValue('30,00')
+    await targetInput(wrapper, 'Ações Brasil').setValue('70,00')
+    await targetInput(wrapper, 'Exterior').setValue('30,00')
     await saveButton(wrapper).trigger('click')
     await flushPromises()
     expect(store.rename).not.toHaveBeenCalled()
 
-    await targetInputs(wrapper)[0].setValue('10,00')
+    await targetInput(wrapper, 'Ações Brasil').setValue('10,00')
     await wrapper.find('[data-testid="discard-classes"]').trigger('click')
-    expect((targetInputs(wrapper)[0].element as HTMLInputElement).value).toBe('60,00')
+    expect((targetInput(wrapper, 'Ações Brasil').element as HTMLInputElement).value).toBe('60,00')
   })
 
   it('needs every class named before saving', async () => {
     const wrapper = mountEditor()
 
-    await wrapper.findAll('input[data-testid="class-name"]')[0].setValue(' ')
+    await nameInput(wrapper, 'Ações Brasil').setValue(' ')
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
   })
 
   it('expands and collapses a saved class and asks the parent to delete the strategy', async () => {
     const wrapper = mountEditor()
 
-    await wrapper.findAll('[data-testid="expand-class"]')[0].trigger('click')
+    await expandButton(wrapper, 'Ações Brasil').trigger('click')
     expect(wrapper.emitted('update:expandedClassId')).toEqual([['class-brazil']])
-    expect(wrapper.findAll('[data-testid="class-row"]')[0].classes()).toContain('is-current')
+    expect(classRow(wrapper, 'Ações Brasil').classes()).toContain('is-current')
 
-    await wrapper.findAll('[data-testid="expand-class"]')[0].trigger('click')
+    await expandButton(wrapper, 'Ações Brasil').trigger('click')
     expect(wrapper.emitted('update:expandedClassId')?.[1]).toEqual([null])
 
     await wrapper.find('[data-testid="delete-strategy"]').trigger('click')
@@ -172,18 +193,20 @@ describe('StrategyClassesEditor', () => {
   it('expands a saved class from anywhere on its row except its fields', async () => {
     const wrapper = mountEditor()
 
-    await wrapper.findAll('[data-testid="class-row"] td')[2].trigger('click')
+    await classRow(wrapper, 'Ações Brasil')
+      .get('[data-testid="class-holding-count"]')
+      .trigger('click')
     expect(wrapper.emitted('update:expandedClassId')).toEqual([['class-brazil']])
 
-    await wrapper.findAll('input[data-testid="class-name"]')[1].trigger('click')
-    await targetInputs(wrapper)[1].trigger('click')
-    await wrapper.findAll('[data-testid="remove-class"]')[1].trigger('click')
+    await nameInput(wrapper, 'Exterior').trigger('click')
+    await targetInput(wrapper, 'Exterior').trigger('click')
+    await removeButton(wrapper, 'Exterior').trigger('click')
     expect(wrapper.emitted('update:expandedClassId')).toHaveLength(1)
 
     await wrapper.find('[data-testid="add-class"]').trigger('click')
-    const newRow = wrapper.findAll('[data-testid="class-row"]')[1]
+    const newRow = classRow(wrapper, '')
     expect(newRow.classes()).not.toContain('is-clickable')
-    await newRow.findAll('td')[2].trigger('click')
+    await newRow.get('[data-testid="class-holding-count"]').trigger('click')
     expect(wrapper.emitted('update:expandedClassId')).toHaveLength(1)
   })
 
@@ -206,9 +229,9 @@ describe('StrategyClassesEditor', () => {
     const { wrapper } = await mountWithRealStore()
 
     await wrapper.find('input[data-testid="strategy-name"]').setValue('Longo prazo 2')
-    await wrapper.findAll('input[data-testid="class-name"]')[0].setValue('Ações do Brasil')
-    await targetInputs(wrapper)[0].setValue('70,00')
-    await targetInputs(wrapper)[1].setValue('30,00')
+    await nameInput(wrapper, 'Ações Brasil').setValue('Ações do Brasil')
+    await targetInput(wrapper, 'Ações do Brasil').setValue('70,00')
+    await targetInput(wrapper, 'Exterior').setValue('30,00')
     await saveButton(wrapper).trigger('click')
     await flushPromises()
 
@@ -225,11 +248,11 @@ describe('StrategyClassesEditor', () => {
     const { wrapper } = await mountWithRealStore(onError)
 
     await wrapper.find('input[data-testid="strategy-name"]').setValue('Longo prazo 2')
-    await wrapper.findAll('input[data-testid="class-name"]')[0].setValue('Ações do Brasil')
+    await nameInput(wrapper, 'Ações Brasil').setValue('Ações do Brasil')
     await saveButton(wrapper).trigger('click')
     await flushPromises()
 
-    expect(inputValue(wrapper, 'class-name')).toBe('Ações do Brasil')
+    expect(classNames(wrapper)).toEqual(['Ações do Brasil', 'Exterior'])
     expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
     expect(onError).toHaveBeenCalled()
   })
@@ -238,11 +261,11 @@ describe('StrategyClassesEditor', () => {
     vi.mocked(strategiesApi.updateTargets).mockResolvedValue([])
     const { wrapper, store } = await mountWithRealStore()
 
-    await wrapper.findAll('input[data-testid="class-name"]')[0].setValue('Ações do Brasil')
+    await nameInput(wrapper, 'Ações Brasil').setValue('Ações do Brasil')
     await store.saveTargets('class-brazil', [])
     await flushPromises()
 
-    expect(inputValue(wrapper, 'class-name')).toBe('Ações do Brasil')
+    expect(classNames(wrapper)).toEqual(['Ações do Brasil', 'Exterior'])
   })
 
   it('follows a refreshed strategy while nothing was edited', async () => {
@@ -253,7 +276,7 @@ describe('StrategyClassesEditor', () => {
       strategy: strategy({ classes: [{ ...first!, name: 'Ações do Brasil' }, ...others] }),
     })
 
-    expect(inputValue(wrapper, 'class-name')).toBe('Ações do Brasil')
+    expect(classNames(wrapper)).toEqual(['Ações do Brasil', 'Exterior'])
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
   })
 
@@ -268,7 +291,7 @@ describe('StrategyClassesEditor', () => {
     )
 
     await wrapper.find('input[data-testid="class-name"]').setValue('Renda fixa')
-    await targetInputs(wrapper)[0].setValue('100,00')
+    await targetInput(wrapper, 'Renda fixa').setValue('100,00')
     expect(wrapper.find('[data-testid="discard-classes"]').attributes('disabled')).toBeUndefined()
     expect(wrapper.find('[data-testid="classes-sum-error"]').exists()).toBe(false)
 
@@ -289,9 +312,9 @@ describe('StrategyClassesEditor on a phone', () => {
     expect(wrapper.get('table').classes()).toContain('classes-grid')
     const counts = wrapper.findAll('[data-testid="class-holding-count"]')
     expect(counts.map((count) => count.text())).toEqual(['3 investimentos', '1 investimento'])
-    expect(targetInputs(wrapper)).toHaveLength(2)
+    expect(wrapper.findAll('input[data-testid="class-target"]')).toHaveLength(2)
 
-    await wrapper.findAll('[data-testid="expand-class"]')[0].trigger('click')
+    await expandButton(wrapper, 'Ações Brasil').trigger('click')
 
     expect(wrapper.emitted('update:expandedClassId')).toEqual([['class-brazil']])
   })
@@ -302,7 +325,8 @@ describe('StrategyClassesEditor on a phone', () => {
 
     await wrapper.get('[data-testid="add-class"]').trigger('click')
 
-    const counts = wrapper.findAll('[data-testid="class-holding-count"]')
-    expect(counts[counts.length - 1].text()).toBe('0 investimentos')
+    expect(classRow(wrapper, '').get('[data-testid="class-holding-count"]').text()).toBe(
+      '0 investimentos',
+    )
   })
 })

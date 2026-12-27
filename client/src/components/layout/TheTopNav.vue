@@ -82,6 +82,7 @@ function isActive(item: NavItem): boolean {
           <b-dropdown v-if="item.children" aria-role="menu" append-to-body>
             <template #trigger>
               <button
+                data-testid="nav-item"
                 type="button"
                 class="nav-item"
                 :class="{ active: isActive(item) }"
@@ -102,6 +103,7 @@ function isActive(item: NavItem): boolean {
           </b-dropdown>
           <button
             v-else
+            data-testid="nav-item"
             class="nav-item"
             :class="{ active: isActive(item) }"
             :title="item.label"

@@ -8,6 +8,7 @@ import { useStrategiesStore } from '@/stores/strategies'
 import { defaultStrategy, strategy } from '@/test/strategyFixtures'
 import * as holdingsApiModule from '@/api/holdings'
 import type { HoldingType, WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 vi.mock('@/api/holdings')
 vi.mock('buefy', () => ({
@@ -17,35 +18,18 @@ vi.mock('buefy', () => ({
   },
 }))
 
-const mockWallet: WalletResponse = {
+const mockWallet = walletResponse({
   id: 'wallet-stocks-1',
   name: 'Carteira Ações',
-  kind: 'STOCKS',
-  currency: 'BRL',
-  holdingCount: 0,
-  totalInvested: 0,
-  currentValue: null,
-  gain: null,
-  gainPct: null,
-  cash: 0,
-  cashReconciled: true,
   createdAt: '2024-01-01T00:00:00Z',
-}
+})
 
-const mockFundWallet: WalletResponse = {
+const mockFundWallet = walletResponse({
   id: 'wallet-funds-1',
   name: 'Carteira Fundos',
   kind: 'FUNDS',
-  currency: 'BRL',
-  holdingCount: 0,
-  totalInvested: 0,
-  currentValue: null,
-  gain: null,
-  gainPct: null,
-  cash: 0,
-  cashReconciled: true,
   createdAt: '2024-01-01T00:00:00Z',
-}
+})
 
 const mockStockType: HoldingType = {
   id: 'type-1',

@@ -3,6 +3,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia, type TestingPinia } from '@pinia/testing'
 import PasswordResetModal from './PasswordResetModal.vue'
 import { useUsersAdminStore } from '@/stores/usersAdmin'
+import { buttonByText, fieldByLabel } from '@/test/queries'
 
 let activeWrapper: VueWrapper | undefined
 let pinia: TestingPinia
@@ -14,6 +15,13 @@ function mountModal() {
     attachTo: document.body,
   })
   return activeWrapper
+}
+
+function passwordFields(wrapper: VueWrapper) {
+  return {
+    replacement: fieldByLabel(wrapper, 'Nova senha'),
+    confirmation: fieldByLabel(wrapper, 'Confirmar nova senha'),
+  }
 }
 
 describe('PasswordResetModal', () => {
@@ -39,10 +47,10 @@ describe('PasswordResetModal', () => {
     })
 
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('SenhaValidaAgora1')
-    await passwordInputs[1].setValue('SenhaValidaAgora1')
-    await wrapper.find('.button.is-success').trigger('click')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.replacement.setValue('SenhaValidaAgora1')
+    await passwordInputs.confirmation.setValue('SenhaValidaAgora1')
+    await buttonByText(wrapper, 'Redefinir').trigger('click')
     await flushPromises()
 
     expect(document.body.textContent).toContain('newPassword deve ter entre 8 e 128 caracteres')
@@ -53,11 +61,11 @@ describe('PasswordResetModal', () => {
     const resetSpy = vi.spyOn(store, 'resetPassword')
 
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('teste')
-    await passwordInputs[1].setValue('teste')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.replacement.setValue('teste')
+    await passwordInputs.confirmation.setValue('teste')
 
-    expect(wrapper.find('.button.is-success').attributes('disabled')).toBeDefined()
+    expect(buttonByText(wrapper, 'Redefinir').attributes('disabled')).toBeDefined()
     expect(document.body.textContent).toContain('Mínimo de 8 caracteres')
     expect(document.body.textContent).toContain('Ao menos uma letra maiúscula')
     expect(document.body.textContent).toContain('Ao menos um número')
@@ -66,22 +74,22 @@ describe('PasswordResetModal', () => {
 
   it('keeps the submit button disabled until the new password meets every requirement', async () => {
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
+    const passwordInputs = passwordFields(wrapper)
 
     // Long enough, but missing an uppercase letter and a number.
-    await passwordInputs[0].setValue('senhasenha')
-    await passwordInputs[1].setValue('senhasenha')
-    expect(wrapper.find('.button.is-success').attributes('disabled')).toBeDefined()
+    await passwordInputs.replacement.setValue('senhasenha')
+    await passwordInputs.confirmation.setValue('senhasenha')
+    expect(buttonByText(wrapper, 'Redefinir').attributes('disabled')).toBeDefined()
 
     // Uppercase added, still missing a number.
-    await passwordInputs[0].setValue('Senhasenha')
-    await passwordInputs[1].setValue('Senhasenha')
-    expect(wrapper.find('.button.is-success').attributes('disabled')).toBeDefined()
+    await passwordInputs.replacement.setValue('Senhasenha')
+    await passwordInputs.confirmation.setValue('Senhasenha')
+    expect(buttonByText(wrapper, 'Redefinir').attributes('disabled')).toBeDefined()
 
     // All three requirements met.
-    await passwordInputs[0].setValue('Senha123')
-    await passwordInputs[1].setValue('Senha123')
-    expect(wrapper.find('.button.is-success').attributes('disabled')).toBeUndefined()
+    await passwordInputs.replacement.setValue('Senha123')
+    await passwordInputs.confirmation.setValue('Senha123')
+    expect(buttonByText(wrapper, 'Redefinir').attributes('disabled')).toBeUndefined()
   })
 
   it('does not show a field message for a non-validation failure, leaving the toast as the only feedback', async () => {
@@ -92,13 +100,16 @@ describe('PasswordResetModal', () => {
     })
 
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('SenhaNova123')
-    await passwordInputs[1].setValue('SenhaNova123')
-    await wrapper.find('.button.is-success').trigger('click')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.replacement.setValue('SenhaNova123')
+    await passwordInputs.confirmation.setValue('SenhaNova123')
+    await buttonByText(wrapper, 'Redefinir').trigger('click')
     await flushPromises()
 
-    expect(document.body.querySelectorAll('.help.is-danger')).toHaveLength(0)
+    const fieldErrors = Array.from(document.body.querySelectorAll('p')).filter((paragraph) =>
+      paragraph.classList.contains('is-danger'),
+    )
+    expect(fieldErrors).toHaveLength(0)
     expect(wrapper.emitted('close')).toBeFalsy()
   })
 
@@ -107,10 +118,10 @@ describe('PasswordResetModal', () => {
     const resetSpy = vi.spyOn(store, 'resetPassword').mockResolvedValue()
 
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('SenhaNova123')
-    await passwordInputs[1].setValue('SenhaNova123')
-    await wrapper.find('.button.is-success').trigger('click')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.replacement.setValue('SenhaNova123')
+    await passwordInputs.confirmation.setValue('SenhaNova123')
+    await buttonByText(wrapper, 'Redefinir').trigger('click')
     await flushPromises()
 
     expect(resetSpy).toHaveBeenCalledWith('user-1', 'SenhaNova123')
@@ -125,12 +136,12 @@ describe('PasswordResetModal', () => {
 
   it('flags a confirmation that does not match and keeps the submit button disabled', async () => {
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('SenhaNova123')
-    await passwordInputs[1].setValue('SenhaNova124')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.replacement.setValue('SenhaNova123')
+    await passwordInputs.confirmation.setValue('SenhaNova124')
 
     expect(document.body.textContent).toContain('As senhas não coincidem.')
-    expect(wrapper.find('.button.is-success').attributes('disabled')).toBeDefined()
+    expect(buttonByText(wrapper, 'Redefinir').attributes('disabled')).toBeDefined()
   })
 
   it('clears the server message as soon as the user edits the password again', async () => {
@@ -141,14 +152,14 @@ describe('PasswordResetModal', () => {
     })
 
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('SenhaNova123')
-    await passwordInputs[1].setValue('SenhaNova123')
-    await wrapper.find('.button.is-success').trigger('click')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.replacement.setValue('SenhaNova123')
+    await passwordInputs.confirmation.setValue('SenhaNova123')
+    await buttonByText(wrapper, 'Redefinir').trigger('click')
     await flushPromises()
     expect(document.body.textContent).toContain('newPassword inválida')
 
-    await passwordInputs[0].setValue('SenhaNova1234')
+    await passwordInputs.replacement.setValue('SenhaNova1234')
 
     expect(document.body.textContent).not.toContain('newPassword inválida')
   })

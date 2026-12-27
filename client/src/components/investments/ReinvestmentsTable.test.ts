@@ -60,7 +60,9 @@ describe('ReinvestmentsTable on a phone', () => {
     const wrapper = mount(ReinvestmentsTable, { props: { rows: [sameWallet, acrossWallets] } })
 
     expect(wrapper.find('thead').exists()).toBe(false)
-    const [first, second] = wrapper.findAll('[data-testid="reinvestment-row"]')
+    const rows = wrapper.findAll('[data-testid="reinvestment-row"]')
+    const first = rows.find((row) => row.text().includes('ETH'))!
+    const second = rows.find((row) => row.text().includes('Fundo RF'))!
     expect(first.findAll('td')).toHaveLength(2)
     expect(first.text()).toContain('ETH')
     expect(first.text()).toContain('BTC')
@@ -68,9 +70,13 @@ describe('ReinvestmentsTable on a phone', () => {
     expect(first.text()).not.toContain('Cripto → Cripto')
     expect(first.text()).toContain('01/12/2026')
     expect(first.text()).toContain('R$ 2.328,30')
-    expect(first.get('.gl-up').text()).toBe('+R$ 195,80')
+    const gain = first.get('[data-testid="reinvestment-result"]')
+    expect(gain.text()).toBe('+R$ 195,80')
+    expect(gain.classes()).toContain('gl-up')
     expect(second.text()).toContain('Fundo RF')
     expect(second.text()).toContain('Fundos → Ações')
-    expect(second.get('.gl-down').text()).toBe('−R$ 12,00')
+    const loss = second.get('[data-testid="reinvestment-result"]')
+    expect(loss.text()).toBe('−R$ 12,00')
+    expect(loss.classes()).toContain('gl-down')
   })
 })

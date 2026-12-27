@@ -12,7 +12,7 @@ const hasSeveralPages = computed(() => props.totalElements > props.pageSize)
 </script>
 
 <template>
-  <div v-if="hasSeveralPages" class="table-foot">
+  <div v-if="hasSeveralPages" data-testid="table-foot" class="table-foot">
     <b-pagination
       :model-value="page + 1"
       :total="totalElements"

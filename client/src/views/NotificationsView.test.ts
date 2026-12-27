@@ -10,6 +10,7 @@ import type {
   NotificationPreferencesResponse,
   PeriodicReportFrequency,
 } from '@/types'
+import { buttonByText } from '@/test/queries'
 
 const defaults: NotificationPreferencesResponse = {
   periodicReportFrequency: 'DAILY',
@@ -63,11 +64,29 @@ function badRequest(message: string) {
 }
 
 function frequencyButton(wrapper: VueWrapper, label: string) {
-  return wrapper.findAll('.segmented-option').find((option) => option.text() === label)!
+  return buttonByText(wrapper, label)
 }
 
 function activeFrequency(wrapper: VueWrapper) {
-  return wrapper.get('.segmented-option.is-active').text()
+  return wrapper.get('[data-testid="segmented"] [aria-pressed="true"]').text()
+}
+
+function fieldLabel(wrapper: VueWrapper, text: string) {
+  return wrapper.findAll('label').find((candidate) => candidate.text().startsWith(text))!
+}
+
+const EMAIL_WARNING = 'O envio de e-mails ainda não foi configurado.'
+const WEEKEND_NOTICE = 'Fins de semana não geram relatório.'
+
+function noticeReading(wrapper: VueWrapper, text: string) {
+  return wrapper.findAll('article').find((notice) => notice.text().includes(text))
+}
+
+function fieldErrors(wrapper: VueWrapper) {
+  return wrapper
+    .findAll('p')
+    .filter((paragraph) => paragraph.classes().includes('is-danger'))
+    .map((paragraph) => paragraph.text())
 }
 
 function switchInput(wrapper: VueWrapper, testId: string) {
@@ -102,11 +121,11 @@ describe('NotificationsView', () => {
   it('shows the page header and the five sections', async () => {
     const { wrapper } = await mountView()
 
-    expect(wrapper.get('.page-title').text()).toBe('Notificações')
-    expect(wrapper.get('.page-desc').text()).toBe(
+    expect(wrapper.get('[data-testid="page-title"]').text()).toBe('Notificações')
+    expect(wrapper.get('[data-testid="page-description"]').text()).toBe(
       'Escolha quais e-mails você quer receber e quando um aviso aparece.',
     )
-    expect(wrapper.findAll('.settings-title').map((title) => title.text())).toEqual([
+    expect(wrapper.findAll('[data-testid="settings-title"]').map((title) => title.text())).toEqual([
       'Relatório de desempenho',
       'Relatório de fim de mês',
       'Congelados no positivo',
@@ -118,31 +137,32 @@ describe('NotificationsView', () => {
   it('renders no controls and no warning until the preferences arrive', async () => {
     const { wrapper } = await mountView(null)
 
-    expect(wrapper.findAll('.settings-title')).toHaveLength(5)
-    expect(wrapper.find('.segmented').exists()).toBe(false)
-    expect(wrapper.find('.switch').exists()).toBe(false)
+    expect(wrapper.findAll('[data-testid="settings-title"]')).toHaveLength(5)
+    expect(wrapper.find('[data-testid="segmented"]').exists()).toBe(false)
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
     expect(wrapper.find('input[data-testid="minimum-gain"]').exists()).toBe(false)
     expect(wrapper.find('input[data-testid="days-before"]').exists()).toBe(false)
-    expect(wrapper.find('.message.is-warning').exists()).toBe(false)
+    expect(noticeReading(wrapper, EMAIL_WARNING)).toBeUndefined()
   })
 
   describe('email configuration', () => {
     it('warns above the cards when email is not configured', async () => {
       const { wrapper } = await mountView({ ...defaults, emailConfigured: false })
 
-      const warning = wrapper.get('.message.is-warning')
+      const warning = noticeReading(wrapper, EMAIL_WARNING)!
       expect(warning.classes()).toContain('is-warning')
-      expect(warning.text()).toContain('O envio de e-mails ainda não foi configurado.')
+      expect(warning.text()).toContain(EMAIL_WARNING)
       expect(
-        warning.element.compareDocumentPosition(wrapper.get('.card').element) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
+        warning.element.compareDocumentPosition(
+          wrapper.get('[data-testid="settings-section"]').element,
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy()
     })
 
     it('shows no warning when email is configured', async () => {
       const { wrapper } = await mountView()
 
-      expect(wrapper.find('.message.is-warning').exists()).toBe(false)
+      expect(noticeReading(wrapper, EMAIL_WARNING)).toBeUndefined()
     })
   })
 
@@ -150,22 +170,21 @@ describe('NotificationsView', () => {
     it('offers the four frequencies in order and marks the saved one', async () => {
       const { wrapper } = await mountView()
 
-      expect(wrapper.findAll('.segmented-option').map((option) => option.text())).toEqual([
-        'Diário',
-        'Semanal',
-        'Quinzenal',
-        'Desativado',
-      ])
+      expect(
+        wrapper.findAll('[data-testid="segmented"] button').map((option) => option.text()),
+      ).toEqual(['Diário', 'Semanal', 'Quinzenal', 'Desativado'])
       expect(activeFrequency(wrapper)).toBe('Diário')
-      expect(wrapper.get('.segmented').attributes('aria-label')).toBe('Frequência do relatório')
+      expect(wrapper.get('[data-testid="segmented"]').attributes('aria-label')).toBe(
+        'Frequência do relatório',
+      )
     })
 
     it('centres the control in its card', async () => {
       const { wrapper } = await mountView()
 
-      expect(wrapper.get('.segmented').element.parentElement?.className).toBe(
-        'is-flex is-justify-content-center',
-      )
+      const alignment = wrapper.get('[data-testid="frequency-alignment"]')
+      expect(alignment.classes()).toEqual(['is-flex', 'is-justify-content-center'])
+      expect(alignment.find('[data-testid="segmented"]').exists()).toBe(true)
     })
 
     it.each<[PeriodicReportFrequency, string]>([
@@ -184,9 +203,9 @@ describe('NotificationsView', () => {
     it('shows the weekend notice for the daily report', async () => {
       const { wrapper } = await mountView()
 
-      const notice = wrapper.get('.message.is-info')
+      const notice = noticeReading(wrapper, WEEKEND_NOTICE)!
       expect(notice.classes()).toContain('is-info')
-      expect(notice.text()).toContain('Fins de semana não geram relatório.')
+      expect(notice.text()).toContain(WEEKEND_NOTICE)
     })
 
     it.each<PeriodicReportFrequency>(['WEEKLY', 'BIWEEKLY', 'DISABLED'])(
@@ -194,7 +213,7 @@ describe('NotificationsView', () => {
       async (periodicReportFrequency) => {
         const { wrapper } = await mountView({ ...defaults, periodicReportFrequency })
 
-        expect(wrapper.find('.message.is-info').exists()).toBe(false)
+        expect(noticeReading(wrapper, WEEKEND_NOTICE)).toBeUndefined()
       },
     )
 
@@ -216,7 +235,7 @@ describe('NotificationsView', () => {
         concentrationAlertLimitPercentage: 10,
       }, undefined)
       expect(activeFrequency(wrapper)).toBe('Semanal')
-      expect(wrapper.find('.message.is-info').exists()).toBe(false)
+      expect(noticeReading(wrapper, WEEKEND_NOTICE)).toBeUndefined()
     })
 
     it('keeps the saved frequency until the server answers', async () => {
@@ -324,13 +343,13 @@ describe('NotificationsView', () => {
       const { wrapper } = await mountView()
 
       expect(minimumGainInput(wrapper).element.value).toBe('1,00')
-      expect(wrapper.get('.button.is-static').text()).toBe('%')
+      expect(wrapper.get('[data-testid="number-addon"]').text()).toBe('%')
     })
 
     it('explains the minimum gain in a tooltip on the label, not in help text', async () => {
       const { wrapper } = await mountView()
 
-      const label = wrapper.get('.label')
+      const label = fieldLabel(wrapper, 'Ganho mínimo')
       expect(label.text()).toContain('Ganho mínimo')
       expect(label.find('.mdi-information-outline').exists()).toBe(true)
       expect(label.get('.tooltip-content').text()).toBe(
@@ -413,7 +432,7 @@ describe('NotificationsView', () => {
       await input.trigger('blur')
       await flushPromises()
 
-      expect(wrapper.get('.help.is-danger').text()).toBe('O ganho mínimo não pode passar de 100%.')
+      expect(fieldErrors(wrapper)).toEqual(['O ganho mínimo não pode passar de 100%.'])
       expect(input.element.value).toBe('1,00')
       expect(store.save).not.toHaveBeenCalled()
     })
@@ -429,9 +448,9 @@ describe('NotificationsView', () => {
       await input.trigger('blur')
       await flushPromises()
 
-      expect(wrapper.get('.help.is-danger').text()).toBe(
+      expect(fieldErrors(wrapper)).toEqual([
         'frozenAlertMinimumGainPercentage deve estar entre 0 e 100',
-      )
+      ])
       expect(input.element.value).toBe('1,00')
     })
 
@@ -448,7 +467,7 @@ describe('NotificationsView', () => {
       await input.trigger('blur')
       await flushPromises()
 
-      expect(wrapper.find('.help.is-danger').exists()).toBe(false)
+      expect(fieldErrors(wrapper)).toEqual([])
       expect(input.element.value).toBe('3,00')
     })
   })
@@ -497,15 +516,14 @@ describe('NotificationsView', () => {
       const { wrapper } = await mountView()
 
       expect(daysBeforeInput(wrapper).element.value).toBe('30')
-      expect(
-        daysBeforeInput(wrapper).element.closest('.field')!.querySelector('.button.is-static'),
-      ).toBeNull()
+      const daysBeforeField = wrapper.get('[data-testid="days-before-field"]')
+      expect(daysBeforeField.find('[data-testid="number-addon"]').exists()).toBe(false)
     })
 
     it('explains the number of days in a tooltip on the label', async () => {
       const { wrapper } = await mountView()
 
-      const [, label] = wrapper.findAll('.label')
+      const label = fieldLabel(wrapper, 'Antecedência (dias)')
       expect(label.text()).toContain('Antecedência (dias)')
       expect(label.get('.tooltip-content').text()).toBe(
         'Quantos dias antes do vencimento o primeiro aviso é enviado.',
@@ -549,9 +567,9 @@ describe('NotificationsView', () => {
 
       await commitDays(wrapper, '1,5')
 
-      expect(wrapper.get('.help.is-danger').text()).toBe(
+      expect(fieldErrors(wrapper)).toEqual([
         'A antecedência deve ser um número inteiro de 1 a 365.',
-      )
+      ])
       expect(daysBeforeInput(wrapper).element.value).toBe('30')
       expect(store.save).not.toHaveBeenCalled()
     })
@@ -564,9 +582,7 @@ describe('NotificationsView', () => {
 
       await commitDays(wrapper, value)
 
-      expect(wrapper.get('.help.is-danger').text()).toBe(
-        'maturityAlertDaysBefore deve estar entre 1 e 365',
-      )
+      expect(fieldErrors(wrapper)).toEqual(['maturityAlertDaysBefore deve estar entre 1 e 365'])
       expect(daysBeforeInput(wrapper).element.value).toBe('30')
     })
   })

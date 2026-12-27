@@ -35,7 +35,8 @@ describe('SegmentedControl', () => {
   it('marks only the option matching the model value as pressed and active', () => {
     const wrapper = mountControl('costBasis')
 
-    const [current, cost] = wrapper.findAll('button')
+    const current = wrapper.get('[data-testid="metric-current"]')
+    const cost = wrapper.get('[data-testid="metric-cost"]')
     expect(current.attributes('aria-pressed')).toBe('false')
     expect(current.classes()).not.toContain('is-active')
     expect(cost.attributes('aria-pressed')).toBe('true')

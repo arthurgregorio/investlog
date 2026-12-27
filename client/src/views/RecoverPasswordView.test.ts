@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { authApi } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 import RecoverPasswordView from './RecoverPasswordView.vue'
+import { fieldByLabel } from '@/test/queries'
 
 vi.mock('@/api/auth', () => ({ authApi: { recoverPassword: vi.fn() } }))
 
@@ -25,6 +26,13 @@ function rejectionWith(status: number, data: unknown) {
     config,
     data,
   })
+}
+
+function fieldErrors(wrapper: VueWrapper) {
+  return wrapper
+    .findAll('p')
+    .filter((paragraph) => paragraph.classes().includes('is-danger'))
+    .map((paragraph) => paragraph.text())
 }
 
 describe('RecoverPasswordView', () => {
@@ -54,9 +62,8 @@ describe('RecoverPasswordView', () => {
   type Wrapper = Awaited<ReturnType<typeof openView>>['wrapper']
 
   async function fillPasswords(wrapper: Wrapper, password: string, confirmation: string) {
-    const [passwordInput, confirmationInput] = wrapper.findAll('input')
-    await passwordInput!.setValue(password)
-    await confirmationInput!.setValue(confirmation)
+    await fieldByLabel(wrapper, 'Nova senha').setValue(password)
+    await fieldByLabel(wrapper, 'Confirmar nova senha').setValue(confirmation)
   }
 
   async function savePassword(wrapper: Wrapper) {
@@ -69,7 +76,7 @@ describe('RecoverPasswordView', () => {
     const { wrapper } = await openView()
 
     expect(wrapper.find('h1').text()).toBe('Criar nova senha')
-    expect(wrapper.find('.auth-sub').text()).toBe(`Para a conta ${EMAIL}.`)
+    expect(wrapper.find('[data-testid="auth-subtitle"]').text()).toBe(`Para a conta ${EMAIL}.`)
   })
 
   it.each([
@@ -92,10 +99,10 @@ describe('RecoverPasswordView', () => {
     const { wrapper } = await openView()
 
     await fillPasswords(wrapper, 'Carteira2026', 'Carteira2025')
-    expect(wrapper.find('.help.is-danger').text()).toBe('As senhas não coincidem.')
+    expect(fieldErrors(wrapper)).toEqual(['As senhas não coincidem.'])
 
     await fillPasswords(wrapper, 'Carteira2026', 'Carteira2026')
-    expect(wrapper.find('.help.is-danger').exists()).toBe(false)
+    expect(fieldErrors(wrapper)).toEqual([])
   })
 
   it('saves the new password and goes to the login with the confirmation', async () => {
@@ -134,7 +141,9 @@ describe('RecoverPasswordView', () => {
     await router.push(recoveryLink('def456', 'joao@example.com'))
     await flushPromises()
 
-    expect(wrapper.find('.auth-sub').text()).toBe('Para a conta joao@example.com.')
+    expect(wrapper.find('[data-testid="auth-subtitle"]').text()).toBe(
+      'Para a conta joao@example.com.',
+    )
     expect(wrapper.find<HTMLInputElement>('input').element.value).toBe('')
 
     await savePassword(wrapper)
@@ -198,10 +207,10 @@ describe('RecoverPasswordView', () => {
     const { wrapper } = await openView()
 
     await savePassword(wrapper)
-    expect(wrapper.find('.help.is-danger').text()).toBe('A senha é muito longa')
+    expect(fieldErrors(wrapper)).toEqual(['A senha é muito longa'])
 
     await fillPasswords(wrapper, 'Carteira2027', 'Carteira2027')
-    expect(wrapper.find('.help.is-danger').exists()).toBe(false)
+    expect(fieldErrors(wrapper)).toEqual([])
   })
 
   it('keeps the form for any other failure, which the API client reports', async () => {

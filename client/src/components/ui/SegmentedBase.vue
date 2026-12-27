@@ -13,7 +13,7 @@ const modelValue = defineModel<Value>({ required: true })
 </script>
 
 <template>
-  <div class="segmented">
+  <div data-testid="segmented" class="segmented">
     <button
       v-for="option in options"
       :key="option.value"

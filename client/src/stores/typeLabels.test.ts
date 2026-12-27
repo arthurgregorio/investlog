@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useTypeLabelsStore } from './typeLabels'
 import { holdingsApi } from '@/api/holdings'
-import type { HoldingRow } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
 
 vi.mock('@/api/holdings', () => ({ holdingsApi: { findAllForReport: vi.fn() } }))
 
 function rowsTyped(...typeLabels: (string | null)[]) {
-  return typeLabels.map((typeLabel) => ({ typeLabel }) as HoldingRow)
+  return typeLabels.map((typeLabel) => holdingRow({ typeLabel }))
 }
 
 describe('useTypeLabelsStore', () => {

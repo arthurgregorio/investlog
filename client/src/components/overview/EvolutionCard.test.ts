@@ -48,9 +48,11 @@ describe('EvolutionCard', () => {
     expect(chart.props('labels')).toEqual(['ago/26', 'set/26', 'out/26'])
     expect(chart.props('markerIndex')).toBe(1)
     expect(chart.props('markerLabel')).toBe('início dos registros diários')
-    expect(wrapper.get('.chart-title').text()).toBe('Patrimônio mês a mês')
-    expect(wrapper.get('.sub-caption').text()).toBe('Capital próprio + resultado total · BRL')
-    expect(wrapper.get('.chart-big').text()).toBe('R$ 3,4k')
+    expect(wrapper.get('[data-testid="chart-title"]').text()).toBe('Patrimônio mês a mês')
+    expect(wrapper.get('[data-testid="sub-caption"]').text()).toBe(
+      'Capital próprio + resultado total · BRL',
+    )
+    expect(wrapper.get('[data-testid="chart-total"]').text()).toBe('R$ 3,4k')
   })
 
   it('has no marker while no month is market valued', () => {
@@ -75,8 +77,11 @@ describe('EvolutionCard', () => {
     const chart = wrapper.findComponent(PatrimonyChart)
     expect(chart.props('ownMoney')).toEqual([0, 0])
     expect(chart.props('labels')).toEqual(['', ''])
-    expect(wrapper.get('.chart-big').text()).toBe('R$ 0,00')
-    expect(wrapper.findAll('.legend-pct').map((share) => share.text())).toEqual(['0%', '0%'])
+    expect(wrapper.get('[data-testid="chart-total"]').text()).toBe('R$ 0,00')
+    expect(wrapper.findAll('[data-testid="legend-pct"]').map((share) => share.text())).toEqual([
+      '0%',
+      '0%',
+    ])
   })
 
   it('names the result layer by its sign in the legend', () => {
@@ -85,11 +90,19 @@ describe('EvolutionCard', () => {
     expect(gainRows.map((row) => row.get('[data-testid="allocation-legend-hint"]').text())).toEqual(
       ['Capital próprio', 'Resultado total'],
     )
-    expect(gainRows.map((row) => row.get('.legend-pct').text())).toEqual(['75,00%', '25,00%'])
+    expect(gainRows.map((row) => row.get('[data-testid="legend-pct"]').text())).toEqual([
+      '75,00%',
+      '25,00%',
+    ])
 
     const loss = mountCard([pointOf('2026-11', 3000, -500)])
-    expect(loss.findAll('[data-testid="allocation-legend-hint"]')[1]!.text()).toBe('Perda total')
-    expect(loss.findAll('.legend-pct').map((share) => share.text())).toEqual(['120,00%', '−20,00%'])
+    expect(
+      loss.findAll('[data-testid="allocation-legend-hint"]').map((hint) => hint.text()),
+    ).toEqual(['Capital próprio', 'Perda total'])
+    expect(loss.findAll('[data-testid="legend-pct"]').map((share) => share.text())).toEqual([
+      '120,00%',
+      '−20,00%',
+    ])
   })
 
   it('formats the axis ticks in thousands above one thousand, also below zero', () => {

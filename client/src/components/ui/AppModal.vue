@@ -23,9 +23,13 @@ const emit = defineEmits<{ close: [] }>()
     :can-cancel="dismissible ? ['escape', 'outside'] : false"
     @close="emit('close')"
   >
-    <div class="modal-card" :class="{ 'is-wide': wide, 'is-extra-wide': extraWide }">
+    <div
+      data-testid="modal-card"
+      class="modal-card"
+      :class="{ 'is-wide': wide, 'is-extra-wide': extraWide }"
+    >
       <header class="modal-card-head">
-        <p class="modal-card-title">{{ title }}</p>
+        <p data-testid="modal-title" class="modal-card-title">{{ title }}</p>
         <b-button
           icon-left="close"
           aria-label="Fechar"
@@ -33,11 +37,17 @@ const emit = defineEmits<{ close: [] }>()
           @click="emit('close')"
         />
       </header>
-      <section class="modal-card-body">
-        <p v-if="subtitle" class="subtitle is-6 mb-4">{{ subtitle }}</p>
+      <section data-testid="modal-body" class="modal-card-body">
+        <p v-if="subtitle" data-testid="modal-subtitle" class="subtitle is-6 mb-4">
+          {{ subtitle }}
+        </p>
         <slot />
       </section>
-      <footer v-if="$slots.footer" class="modal-card-foot is-justify-content-flex-end">
+      <footer
+        v-if="$slots.footer"
+        data-testid="modal-footer"
+        class="modal-card-foot is-justify-content-flex-end"
+      >
         <slot name="footer" />
       </footer>
     </div>

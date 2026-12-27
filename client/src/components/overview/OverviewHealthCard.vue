@@ -64,15 +64,17 @@ function signClass(isUp: boolean): string {
                 {{ lifetimeIsUp ? 'Acima do capital próprio' : 'Abaixo do capital próprio' }}
               </b-tag>
             </div>
-            <div class="kpi-value">
+            <div data-testid="patrimony-value" class="kpi-value">
               {{ fmt.money(summary.totalCurrentValue, currency, { compact: true }) }}
             </div>
             <div class="health-split is-flex" data-testid="health-split">
               <div
+                data-testid="split-own-money"
                 class="has-background-primary"
                 :style="{ flexBasis: `${shareOf(splitBase)}%` }"
               />
               <div
+                data-testid="split-result"
                 :class="lifetimeIsUp ? 'has-background-success' : 'has-background-danger'"
                 :style="{ flexBasis: `${shareOf(splitResult)}%` }"
               />
@@ -91,7 +93,12 @@ function signClass(isUp: boolean): string {
                 :triggers="['hover', 'focus']"
                 multilined
               >
-                <span class="health-help" tabindex="0" :aria-label="LIFETIME_HINT">
+                <span
+                  data-testid="health-help"
+                  class="health-help"
+                  tabindex="0"
+                  :aria-label="LIFETIME_HINT"
+                >
                   <b-icon icon="help-circle-outline" size="is-small" />
                 </span>
               </b-tooltip>
@@ -111,7 +118,7 @@ function signClass(isUp: boolean): string {
             <div class="result-row is-align-items-flex-end mt-3">
               <div class="result-item">
                 <div class="result-label">Lucro realizado</div>
-                <span class="gl" :class="signClass(summary.realizedProfit >= 0)">
+                <span data-testid="gain" class="gl" :class="signClass(summary.realizedProfit >= 0)">
                   {{ fmt.moneySigned(summary.realizedProfit, currency, { compact: true }) }}
                 </span>
               </div>
@@ -140,7 +147,12 @@ function signClass(isUp: boolean): string {
                   :triggers="['hover', 'focus']"
                   multilined
                 >
-                  <span class="health-help" tabindex="0" :aria-label="CURRENT_HINT">
+                  <span
+                    data-testid="health-help"
+                    class="health-help"
+                    tabindex="0"
+                    :aria-label="CURRENT_HINT"
+                  >
                     <b-icon icon="help-circle-outline" size="is-small" />
                   </span>
                 </b-tooltip>
@@ -161,7 +173,7 @@ function signClass(isUp: boolean): string {
             <div class="result-row is-align-items-flex-end mt-3">
               <div class="result-item">
                 <div class="result-label">Valor das posições</div>
-                <div class="result-value">
+                <div data-testid="result-value" class="result-value">
                   {{ fmt.money(summary.positionsValue, currency, { compact: true }) }}
                 </div>
               </div>

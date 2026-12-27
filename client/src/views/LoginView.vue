@@ -40,7 +40,7 @@ const {
       {{ notice.message }}
     </p>
 
-    <p v-if="error" class="auth-error">{{ error }}</p>
+    <p v-if="error" data-testid="auth-error" class="auth-error">{{ error }}</p>
 
     <CredentialsStep
       v-if="step === 'credentials'"

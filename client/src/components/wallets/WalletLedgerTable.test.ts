@@ -103,6 +103,10 @@ function rowsOf(wrapper: ReturnType<typeof mountTable>['wrapper']) {
   return wrapper.findAll('[data-testid="ledger-row"]')
 }
 
+function rowOfEvent(wrapper: ReturnType<typeof mountTable>['wrapper'], event: string) {
+  return rowsOf(wrapper).find((row) => row.get('[data-testid="ledger-event"]').text() === event)!
+}
+
 describe('WalletLedgerTable', () => {
   it('labels each event type with its own tone', () => {
     const { wrapper } = mountTable([
@@ -114,7 +118,7 @@ describe('WalletLedgerTable', () => {
       moveOut,
     ])
 
-    const events = rowsOf(wrapper).map((row) => row.get('.wallet-ledger-event'))
+    const events = rowsOf(wrapper).map((row) => row.get('[data-testid="ledger-event"]'))
     expect(events.map((event) => event.text())).toEqual([
       'Compra',
       'Aporte',
@@ -136,7 +140,8 @@ describe('WalletLedgerTable', () => {
   it('shows the date, the ticker or else the holding name, the quantity and the amount', () => {
     const { wrapper } = mountTable([purchase, contribution])
 
-    const [purchaseRow, contributionRow] = rowsOf(wrapper)
+    const purchaseRow = rowOfEvent(wrapper, 'Compra')
+    const contributionRow = rowOfEvent(wrapper, 'Aporte')
     expect(purchaseRow.text()).toContain('20/09/2026')
     expect(purchaseRow.text()).toContain('VALE3')
     expect(purchaseRow.get('[data-testid="ledger-quantity"]').text()).toBe('10,5')
@@ -151,7 +156,8 @@ describe('WalletLedgerTable', () => {
   it('adds the profit of a withdrawal and of a reinvestment, and names where each one went', () => {
     const { wrapper } = mountTable([withdrawal, reinvestment])
 
-    const [withdrawalRow, reinvestmentRow] = rowsOf(wrapper)
+    const withdrawalRow = rowOfEvent(wrapper, 'Resgate')
+    const reinvestmentRow = rowOfEvent(wrapper, 'Reinvestimento')
     expect(withdrawalRow.get('[data-testid="ledger-amount"]').text()).toContain('200,00')
     expect(withdrawalRow.findComponent(GainChip).props()).toMatchObject({ value: 80, cur: 'BRL' })
     expect(withdrawalRow.get('[data-testid="ledger-detail"]').text()).toBe('→ caixa')
@@ -162,7 +168,8 @@ describe('WalletLedgerTable', () => {
   it('shows a move with its counterpart wallet, a dash for the amount and Tudo for a whole move', () => {
     const { wrapper } = mountTable([moveIn, moveOut])
 
-    const [moveInRow, moveOutRow] = rowsOf(wrapper)
+    const moveInRow = rowOfEvent(wrapper, 'Entrada')
+    const moveOutRow = rowOfEvent(wrapper, 'Saída')
     expect(moveInRow.get('[data-testid="ledger-detail"]').text()).toBe('Reserva')
     expect(moveInRow.get('[data-testid="ledger-quantity"]').text()).toBe('Tudo')
     expect(moveInRow.get('[data-testid="ledger-amount"]').text()).toBe('—')
@@ -178,9 +185,9 @@ describe('WalletLedgerTable', () => {
       entryOf({ type: 'INCOME', quantity: null, amount: 257.4, incomeType, tax }),
     ])
 
-    const row = rowsOf(wrapper)[0]!
-    expect(row.get('.wallet-ledger-event').text()).toBe('Provento')
-    expect(row.get('.wallet-ledger-event').classes()).toContain('is-in')
+    const row = wrapper.get('[data-testid="ledger-row"]')
+    expect(row.get('[data-testid="ledger-event"]').text()).toBe('Provento')
+    expect(row.get('[data-testid="ledger-event"]').classes()).toContain('is-in')
     expect(row.get('[data-testid="ledger-detail"]').text()).toBe(detail)
     expect(row.get('[data-testid="ledger-quantity"]').text()).toBe('—')
     expect(row.find('button').exists()).toBe(false)
@@ -268,12 +275,16 @@ describe('WalletLedgerTable', () => {
       const { wrapper } = mountTable([transferIn, transferOut, bankWithdrawal])
 
       const rows = rowsOf(wrapper)
-      expect(rows.map((row) => row.get('.wallet-ledger-event').text())).toEqual([
+      expect(rows.map((row) => row.get('[data-testid="ledger-event"]').text())).toEqual([
         'Transferência recebida',
         'Transferência enviada',
         'Saque para o banco',
       ])
-      expect(rows.map((row) => row.get('.t-ticker').text())).toEqual(['Caixa', 'Caixa', 'Caixa'])
+      expect(rows.map((row) => row.get('[data-testid="ledger-investment"]').text())).toEqual([
+        'Caixa',
+        'Caixa',
+        'Caixa',
+      ])
       expect(rows.map((row) => row.get('[data-testid="ledger-detail"]').text())).toEqual([
         '← Ações EUA · US$ 800,00 a R$ 5,32',
         '→ Reserva',
@@ -396,9 +407,12 @@ describe('WalletLedgerTable on a phone', () => {
     ])
 
     expect(wrapper.find('thead').exists()).toBe(false)
-    const [purchaseRow, withdrawalRow, moveRow, contributionRow] = rowsOf(wrapper)
+    const purchaseRow = rowOfEvent(wrapper, 'Compra')
+    const withdrawalRow = rowOfEvent(wrapper, 'Resgate')
+    const moveRow = rowOfEvent(wrapper, 'Entrada')
+    const contributionRow = rowOfEvent(wrapper, 'Aporte')
     expect(purchaseRow.findAll('td')).toHaveLength(2)
-    expect(purchaseRow.findAll('td')[1].attributes('colspan')).toBe('2')
+    expect(purchaseRow.get('[data-testid="ledger-amount"]').attributes('colspan')).toBe('2')
     expect(purchaseRow.text()).toContain('VALE3')
     expect(purchaseRow.text()).toContain('Compra')
     expect(purchaseRow.get('[data-testid="ledger-when"]').text()).toBe('20/09/2026 · Qtd. 10,5')
@@ -416,7 +430,8 @@ describe('WalletLedgerTable on a phone', () => {
       purchase,
     ])
 
-    const [cashRow, purchaseRow] = rowsOf(wrapper)
+    const cashRow = rowOfEvent(wrapper, 'Saque para o banco')
+    const purchaseRow = rowOfEvent(wrapper, 'Compra')
     expect(cashRow.findAll('td')).toHaveLength(3)
     expect(purchaseRow.find('[data-testid="ledger-delete-cash-event"]').exists()).toBe(false)
 

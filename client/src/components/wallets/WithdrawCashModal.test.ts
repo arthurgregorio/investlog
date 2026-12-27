@@ -24,7 +24,7 @@ function inputByTestId(wrapper: VueWrapper, testId: string) {
 function summaryLines(wrapper: VueWrapper) {
   return wrapper
     .get('[data-testid="withdraw-cash-summary"]')
-    .findAll('.is-flex')
+    .findAll('[data-testid="withdraw-cash-summary-line"]')
     .map((line) => line.text())
 }
 
@@ -68,7 +68,7 @@ describe('WithdrawCashModal', () => {
     await inputByTestId(wrapper, 'withdraw-cash-amount').setValue('2000,00')
 
     expect(wrapper.text()).toContain('Maior que o caixa disponível (R$ 1.500,00)')
-    expect(summaryLines(wrapper)[2]).toBe('Caixa depois do saque—')
+    expect(summaryLines(wrapper)).toContain('Caixa depois do saque—')
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
   })
 

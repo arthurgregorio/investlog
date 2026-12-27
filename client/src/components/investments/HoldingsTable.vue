@@ -113,7 +113,7 @@ defineExpose({ closeDrawer, overlayOpen })
   <div ref="tableWrap" class="table-wrap">
     <b-loading :is-full-page="false" :model-value="loading" />
     <div class="table-scroll">
-      <table class="inv-table" :class="{ 'phone-table': isPhone }">
+      <table data-testid="data-table" class="inv-table" :class="{ 'phone-table': isPhone }">
         <thead v-if="!isPhone">
           <tr>
             <SortTh
@@ -147,7 +147,9 @@ defineExpose({ closeDrawer, overlayOpen })
               >
               <th v-else class="c-num has-text-right">{{ column.label }}</th>
             </template>
-            <th class="c-act is-wide"><span class="is-sr-only">Ações</span></th>
+            <th data-testid="actions-cell" class="c-act is-wide">
+              <span data-testid="actions-label" class="is-sr-only">Ações</span>
+            </th>
           </tr>
         </thead>
         <tbody>

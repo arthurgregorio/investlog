@@ -7,24 +7,20 @@ import { useCurrencyStore } from '@/stores/currency'
 import { useWalletsStore } from '@/stores/wallets'
 import { ModalKey } from '@/composables/useModals'
 import type { WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 vi.mock('@/api/wallets', () => ({ walletsApi: { findAll: vi.fn() } }))
 
 function walletOf(id: string, name: string): WalletResponse {
-  return {
+  return walletResponse({
     id,
     name,
-    kind: 'STOCKS',
-    currency: 'BRL',
     holdingCount: 1,
     totalInvested: 1000,
     currentValue: 1100,
     gain: 100,
     gainPct: 10,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
-  }
+  })
 }
 
 function flushPromises() {
@@ -75,7 +71,9 @@ describe('WalletsView', () => {
   it('renders one card per wallet and offers no move action', async () => {
     const { wrapper } = await mountView([walletOf('wallet-1', 'Um'), walletOf('wallet-2', 'Dois')])
 
-    expect(wrapper.findAll('.entity-card:not(.wallet-add)')).toHaveLength(2)
+    expect(
+      wrapper.findAll('[data-testid="entity-card"]:not([data-testid="wallet-add"])'),
+    ).toHaveLength(2)
     expect(wrapper.text()).toContain('Um')
     expect(wrapper.text()).toContain('Dois')
     expect(wrapper.find('[data-testid="open-move"]').exists()).toBe(false)
@@ -107,7 +105,7 @@ describe('WalletsView', () => {
   it('opens the create wallet modal from the add tile', async () => {
     const { wrapper, modals } = await mountView([walletOf('wallet-1', 'Um')])
 
-    await wrapper.find('.wallet-add').trigger('click')
+    await wrapper.find('[data-testid="wallet-add"]').trigger('click')
 
     expect(modals.openCreateWallet).toHaveBeenCalledTimes(1)
   })
@@ -115,9 +113,9 @@ describe('WalletsView', () => {
   it('offers a first wallet from the empty state when there are none', async () => {
     const { wrapper, modals } = await mountView([])
 
-    expect(wrapper.find('.entity-grid').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="entity-grid"]').exists()).toBe(false)
 
-    await wrapper.get('.empty button').trigger('click')
+    await wrapper.get('[data-testid="empty-state"] button').trigger('click')
 
     expect(modals.openCreateWallet).toHaveBeenCalledTimes(1)
   })
