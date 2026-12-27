@@ -1,16 +1,14 @@
 package br.com.investlog.server.auth.rest
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.RestClientTestConfiguration
 import br.com.investlog.server.TestcontainersConfiguration
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import br.com.investlog.server.auth.security.GoogleLinkTokenStore
-import dev.samstevens.totp.code.DefaultCodeGenerator
-import org.junit.jupiter.api.MethodOrderer
+import br.com.investlog.server.currentTotpCode
+import br.com.investlog.server.enrollAndLogin
 import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.Order
-import org.junit.jupiter.api.TestMethodOrder
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient
 import org.springframework.boot.test.context.SpringBootTest
@@ -25,7 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class AuthControllerTest : BaseIntegrationTest() {
+class AuthControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -34,7 +32,6 @@ class AuthControllerTest : BaseIntegrationTest() {
     lateinit var googleLinkTokenStore: GoogleLinkTokenStore
 
     @Test
-    @Order(1)
     fun `rejects an unknown email`() {
         restTestClient.post()
             .uri("/private/v1/auth/login")
@@ -45,7 +42,6 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `rejects the wrong password`() {
         restTestClient.post()
             .uri("/private/v1/auth/login")
@@ -56,7 +52,6 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `enroll returns a secret and a QR code data URI for the admin`() {
         val response = restTestClient.post()
             .uri("/private/v1/auth/totp/enroll")
@@ -72,7 +67,6 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `enroll rejects the wrong password`() {
         restTestClient.post()
             .uri("/private/v1/auth/totp/enroll")
@@ -83,19 +77,16 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `verify rejects an incorrect code, leaving totp disabled`() {
+        enrollTotp("admin@admin.com", "admin")
+
         restTestClient.post()
             .uri("/private/v1/auth/totp/verify")
             .contentType(MediaType.APPLICATION_JSON)
             .body("""{"email":"admin@admin.com","password":"admin","code":"000000"}""")
             .exchange()
             .expectStatus().isUnauthorized()
-    }
 
-    @Test
-    @Order(6)
-    fun `login returns needs_enrollment while totp is not yet enabled`() {
         restTestClient.post()
             .uri("/private/v1/auth/login")
             .contentType(MediaType.APPLICATION_JSON)
@@ -105,7 +96,18 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
+    fun `login returns needs_enrollment while totp is not yet enabled`() {
+        enrollTotp("admin@admin.com", "admin")
+
+        restTestClient.post()
+            .uri("/private/v1/auth/login")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"email":"admin@admin.com","password":"admin"}""")
+            .exchange()
+            .expectStatus().isEqualTo(202)
+    }
+
+    @Test
     fun `completing verification with the correct code enables totp and establishes a session`() {
         val secret = restTestClient.post()
             .uri("/private/v1/auth/totp/enroll")
@@ -117,8 +119,6 @@ class AuthControllerTest : BaseIntegrationTest() {
             .responseBody
             ?.secretKey
             ?: error("Enroll did not return a secret")
-
-        adminTotpSecret = secret
 
         val response = restTestClient.post()
             .uri("/private/v1/auth/totp/verify")
@@ -135,8 +135,9 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `enroll rejects a request once totp is already enabled`() {
+        enableAdminTotp()
+
         restTestClient.post()
             .uri("/private/v1/auth/totp/enroll")
             .contentType(MediaType.APPLICATION_JSON)
@@ -146,8 +147,9 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `login without a totp code is rejected once totp is enabled`() {
+        enableAdminTotp()
+
         restTestClient.post()
             .uri("/private/v1/auth/login")
             .contentType(MediaType.APPLICATION_JSON)
@@ -157,8 +159,9 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `login with an incorrect totp code is rejected`() {
+        enableAdminTotp()
+
         restTestClient.post()
             .uri("/private/v1/auth/login")
             .contentType(MediaType.APPLICATION_JSON)
@@ -168,8 +171,9 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `login with the correct totp code establishes a session`() {
+        val adminTotpSecret = enableAdminTotp()
+
         val response = restTestClient.post()
             .uri("/private/v1/auth/login")
             .contentType(MediaType.APPLICATION_JSON)
@@ -183,8 +187,9 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `session reflects the cookie set by login, and logout clears it`() {
+        val adminTotpSecret = enableAdminTotp()
+
         val cookie = restTestClient.post()
             .uri("/private/v1/auth/login")
             .contentType(MediaType.APPLICATION_JSON)
@@ -220,7 +225,6 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `linking a Google account via the HTTP endpoint establishes a session`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -250,7 +254,6 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `wrong password against an unknown, unapproved, or blocked account is indistinguishable`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -266,21 +269,7 @@ class AuthControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isCreated()
 
-        // By this point admin already has totp enabled (Order 7), so the shared RestTestClient's
-        // lazy auto-login as admin (AdminSessionCookieInterceptor) would fail on its first-ever
-        // attempt here, since it only knows how to handle a not-yet-enrolled admin. Authenticate
-        // as admin ourselves and pass the cookie explicitly, which short-circuits auto-injection.
-        val adminCookie = restTestClient.post()
-            .uri("/private/v1/auth/login")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"admin@admin.com","password":"admin","totpCode":"${currentTotpCode(adminTotpSecret)}"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Admin login did not set a session cookie")
+        val adminCookie = enrollAndLogin("admin@admin.com", "admin")
 
         val blockedTargetId = (
             restTestClient.get()
@@ -317,8 +306,16 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(15)
     fun `a blocked account's correct password still reveals the account is blocked`() {
+        val adminCookie = enrollAndLogin("admin@admin.com", "admin")
+        val userId = registerApprovedUser("Revelar Bloqueada", "enum-blocked@example.com", adminCookie)
+
+        restTestClient.patch()
+            .uri("/private/v1/users/$userId/block")
+            .header("Cookie", adminCookie)
+            .exchange()
+            .expectStatus().isOk()
+
         val detail = loginErrorDetail("enum-blocked@example.com", "Senha123")
 
         assertEquals("Login falhou. Entre em contato com um administrador.", detail)
@@ -335,7 +332,20 @@ class AuthControllerTest : BaseIntegrationTest() {
             .responseBody
             ?.get("detail") as String?
 
-    private fun adminSessionCookie(): String =
+    private fun enableAdminTotp(): String {
+        val secret = enrollTotp("admin@admin.com", "admin")
+
+        restTestClient.post()
+            .uri("/private/v1/auth/totp/verify")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"email":"admin@admin.com","password":"admin","code":"${currentTotpCode(secret)}"}""")
+            .exchange()
+            .expectStatus().isOk()
+
+        return secret
+    }
+
+    private fun adminSessionCookie(adminTotpSecret: String): String =
         restTestClient.post()
             .uri("/private/v1/auth/login")
             .contentType(MediaType.APPLICATION_JSON)
@@ -349,13 +359,9 @@ class AuthControllerTest : BaseIntegrationTest() {
             ?: error("Admin login did not set a session cookie")
 
     @Test
-    @Order(16)
     fun `trusting a device on login lets the next login skip the totp code`() {
-        // Established the same defensive way Order(14) already does: once admin has totp enabled
-        // (Order 7), any RestTestClient call without an explicit Cookie header risks the shared
-        // AdminSessionCookieInterceptor's lazy auto-login, which only knows how to handle a
-        // not-yet-enrolled admin. Always pass a cookie explicitly from here on.
-        val adminCookie = adminSessionCookie()
+        val adminTotpSecret = enableAdminTotp()
+        val adminCookie = adminSessionCookie(adminTotpSecret)
 
         val setCookieHeaders = restTestClient.post()
             .uri("/private/v1/auth/login")
@@ -386,9 +392,9 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(17)
     fun `revoking a trusted device requires the totp code again next time, without logging out the current session`() {
-        val adminCookie = adminSessionCookie()
+        val adminTotpSecret = enableAdminTotp()
+        val adminCookie = adminSessionCookie(adminTotpSecret)
 
         val setCookieHeaders = restTestClient.post()
             .uri("/private/v1/auth/login")
@@ -451,9 +457,9 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(18)
     fun `a blocked account's correct password and current code on totp verify returns the blocked error and no session`() {
-        val userId = registerApprovedUser("Verificar Bloqueada", "verify-blocked@example.com", adminSessionCookie())
+        val adminTotpSecret = enableAdminTotp()
+        val userId = registerApprovedUser("Verificar Bloqueada", "verify-blocked@example.com", adminSessionCookie(adminTotpSecret))
         val secret = enrollTotp("verify-blocked@example.com")
 
         restTestClient.post()
@@ -465,7 +471,7 @@ class AuthControllerTest : BaseIntegrationTest() {
 
         restTestClient.patch()
             .uri("/private/v1/users/$userId/block")
-            .header("Cookie", adminSessionCookie())
+            .header("Cookie", adminSessionCookie(adminTotpSecret))
             .exchange()
             .expectStatus().isOk()
 
@@ -482,9 +488,8 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(19)
     fun `totp verify is rejected for an account that already has totp enabled`() {
-        val adminCookie = adminSessionCookie()
+        val adminCookie = enrollAndLogin("admin@admin.com", "admin")
         registerApprovedUser("Verificar Habilitada", "verify-enabled@example.com", adminCookie)
         val secret = enrollTotp("verify-enabled@example.com")
 
@@ -508,9 +513,8 @@ class AuthControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(20)
     fun `totp enroll is rejected for a blocked account`() {
-        val adminCookie = adminSessionCookie()
+        val adminCookie = enrollAndLogin("admin@admin.com", "admin")
         val userId = registerApprovedUser("Inscrever Bloqueada", "enroll-blocked@example.com", adminCookie)
 
         restTestClient.patch()
@@ -560,11 +564,11 @@ class AuthControllerTest : BaseIntegrationTest() {
         return userId
     }
 
-    private fun enrollTotp(email: String): String =
+    private fun enrollTotp(email: String, password: String = "Senha123"): String =
         restTestClient.post()
             .uri("/private/v1/auth/totp/enroll")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"Senha123"}""")
+            .body("""{"email":"$email","password":"$password"}""")
             .exchange()
             .expectStatus().isOk()
             .returnResult<TotpEnrollResponse>()
@@ -637,14 +641,12 @@ class AuthControllerTest : BaseIntegrationTest() {
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = ["investlog.security.totp.lockout-max-attempts=2", "investlog.security.totp.lockout-base-duration=15s"],
     )
-    @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
     inner class WhenTotpAttemptsAreLimited {
 
         @Autowired
         lateinit var restTestClient: RestTestClient
 
         @Test
-        @Order(1)
         fun `locks the account after the configured number of invalid codes, then unlocks once the window elapses`() {
             restTestClient.post()
                 .uri("/private/v1/auth/register")
@@ -703,8 +705,32 @@ class AuthControllerTest : BaseIntegrationTest() {
         }
 
         @Test
-        @Order(2)
         fun `admin totp-reset clears an active lockout immediately, without waiting for the window`() {
+            restTestClient.post()
+                .uri("/private/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""{"name":"Lockout Reset","email":"totp-reset-lockout@example.com","password":"Senha123"}""")
+                .exchange()
+                .expectStatus().isCreated()
+
+            val secret = restTestClient.post()
+                .uri("/private/v1/auth/totp/enroll")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""{"email":"totp-reset-lockout@example.com","password":"Senha123"}""")
+                .exchange()
+                .expectStatus().isOk()
+                .returnResult<TotpEnrollResponse>()
+                .responseBody
+                ?.secretKey
+                ?: error("Enroll did not return a secret")
+
+            restTestClient.post()
+                .uri("/private/v1/auth/totp/verify")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""{"email":"totp-reset-lockout@example.com","password":"Senha123","code":"${currentTotpCode(secret)}"}""")
+                .exchange()
+                .expectStatus().isOk()
+
             val targetId = (
                 restTestClient.get()
                     .uri("/private/v1/users?size=200")
@@ -715,7 +741,7 @@ class AuthControllerTest : BaseIntegrationTest() {
                     ?.get("content") as List<*>
                 )
                 .map { it as Map<*, *> }
-                .single { it["email"] == "totp-lockout@example.com" }["id"] as String
+                .single { it["email"] == "totp-reset-lockout@example.com" }["id"] as String
 
             restTestClient.patch()
                 .uri("/private/v1/users/$targetId/totp-reset")
@@ -725,7 +751,7 @@ class AuthControllerTest : BaseIntegrationTest() {
             restTestClient.post()
                 .uri("/private/v1/auth/totp/enroll")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body("""{"email":"totp-lockout@example.com","password":"Senha123"}""")
+                .body("""{"email":"totp-reset-lockout@example.com","password":"Senha123"}""")
                 .exchange()
                 .expectStatus().isOk()
 
@@ -733,7 +759,7 @@ class AuthControllerTest : BaseIntegrationTest() {
                 restTestClient.post()
                     .uri("/private/v1/auth/totp/verify")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body("""{"email":"totp-lockout@example.com","password":"Senha123","code":"000000"}""")
+                    .body("""{"email":"totp-reset-lockout@example.com","password":"Senha123","code":"000000"}""")
                     .exchange()
                     .expectStatus().isUnauthorized()
             }
@@ -741,7 +767,7 @@ class AuthControllerTest : BaseIntegrationTest() {
             restTestClient.post()
                 .uri("/private/v1/auth/totp/verify")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body("""{"email":"totp-lockout@example.com","password":"Senha123","code":"000000"}""")
+                .body("""{"email":"totp-reset-lockout@example.com","password":"Senha123","code":"000000"}""")
                 .exchange()
                 .expectStatus().isEqualTo(429)
 
@@ -755,7 +781,7 @@ class AuthControllerTest : BaseIntegrationTest() {
             restTestClient.post()
                 .uri("/private/v1/auth/totp/verify")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body("""{"email":"totp-lockout@example.com","password":"Senha123","code":"000000"}""")
+                .body("""{"email":"totp-reset-lockout@example.com","password":"Senha123","code":"000000"}""")
                 .exchange()
                 .expectStatus().isUnauthorized()
         }
@@ -770,14 +796,12 @@ class AuthControllerTest : BaseIntegrationTest() {
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = ["investlog.security.login.lockout-max-attempts=2", "investlog.security.login.lockout-base-duration=3s"],
     )
-    @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
     inner class WhenLoginAttemptsAreLimited {
 
         @Autowired
         lateinit var restTestClient: RestTestClient
 
         @Test
-        @Order(1)
         fun `locks the account after the configured number of invalid passwords, then unlocks once the window elapses`() {
             restTestClient.post()
                 .uri("/private/v1/auth/register")
@@ -893,12 +917,5 @@ class AuthControllerTest : BaseIntegrationTest() {
                 .exchange()
                 .expectStatus().isUnauthorized()
         }
-    }
-
-    companion object {
-        private lateinit var adminTotpSecret: String
-
-        private fun currentTotpCode(secret: String): String =
-            DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
     }
 }

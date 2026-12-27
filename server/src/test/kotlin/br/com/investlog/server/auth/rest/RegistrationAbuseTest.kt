@@ -7,6 +7,7 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import kotlin.test.assertContains
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -44,6 +45,7 @@ class RegistrationAbuseTest : BaseIntegrationTest() {
         val response = register("a".repeat(64 * 1024), "longname@example.com", "203.0.113.50")
 
         assertEquals(400, response.statusCode())
+        assertContains(response.body(), """"errors":["name deve ter no máximo 100 caracteres"]""")
     }
 
     @Test
@@ -51,6 +53,7 @@ class RegistrationAbuseTest : BaseIntegrationTest() {
         val response = register("Nome Longo", "a".repeat(300) + "@example.com", "203.0.113.51")
 
         assertEquals(400, response.statusCode())
+        assertContains(response.body(), """"errors":["email deve ter no máximo 254 caracteres"]""")
     }
 
     @Test
@@ -58,6 +61,7 @@ class RegistrationAbuseTest : BaseIntegrationTest() {
         val response = register("Nome", "longpassword@example.com", "203.0.113.52", password = "Aa1" + "a".repeat(200))
 
         assertEquals(400, response.statusCode())
+        assertContains(response.body(), """"errors":["password deve ter entre 8 e 128 caracteres"]""")
     }
 
     @Test

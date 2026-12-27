@@ -4,10 +4,13 @@ import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.services.AuthService
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.currentTotpCode
+import br.com.investlog.server.enrollAndLogin
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.shared.security.UserRepository
 import br.com.investlog.server.usersadmin.rest.payloads.UserAdminResponse
 import dev.samstevens.totp.code.DefaultCodeGenerator
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpServletRequest
@@ -31,7 +34,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     lateinit var userRepository: UserRepository
 
     @Test
-    @Order(1)
     fun `list includes the seeded admin`() {
         val response = restTestClient.get()
             .uri("/private/v1/users?size=200")
@@ -46,40 +48,11 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
-    fun `registers two users to approve and block`() {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Para Aprovar","email":"aprovar@example.com","password":"Senha123"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Para Bloquear","email":"bloquear@example.com","password":"Senha123"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val response = restTestClient.get()
-            .uri("/private/v1/users?size=200")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<Map<String, Any?>>()
-            .responseBody
-
-        @Suppress("UNCHECKED_CAST")
-        val content = response?.get("content") as List<Map<String, Any?>>
-        approveTargetId = content.single { it["email"] == "aprovar@example.com" }["id"] as String
-        blockTargetId = content.single { it["email"] == "bloquear@example.com" }["id"] as String
-    }
-
-    @Test
-    @Order(3)
     fun `approve sets the user's status to APPROVED`() {
+        val targetId = registerUser("Para Aprovar", "aprovar@example.com")
+
         val response = restTestClient.patch()
-            .uri("/private/v1/users/$approveTargetId/approve")
+            .uri("/private/v1/users/$targetId/approve")
             .exchange()
             .expectStatus().isOk()
             .returnResult<UserAdminResponse>()
@@ -89,24 +62,21 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `block is rejected when the target isn't currently APPROVED`() {
+        val targetId = registerUser("Ainda Pendente", "ainda-pendente@example.com")
+
         restTestClient.patch()
-            .uri("/private/v1/users/$blockTargetId/block")
+            .uri("/private/v1/users/$targetId/block")
             .exchange()
             .expectStatus().isEqualTo(409)
     }
 
     @Test
-    @Order(5)
     fun `block sets the user's status to BLOCKED once approved`() {
-        restTestClient.patch()
-            .uri("/private/v1/users/$blockTargetId/approve")
-            .exchange()
-            .expectStatus().isOk()
+        val targetId = registerApprovedUser("Para Bloquear", "bloquear@example.com")
 
         val response = restTestClient.patch()
-            .uri("/private/v1/users/$blockTargetId/block")
+            .uri("/private/v1/users/$targetId/block")
             .exchange()
             .expectStatus().isOk()
             .returnResult<UserAdminResponse>()
@@ -116,19 +86,26 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `unblock is rejected when the target isn't currently BLOCKED`() {
+        val targetId = registerApprovedUser("Sem Bloqueio", "sem-bloqueio@example.com")
+
         restTestClient.patch()
-            .uri("/private/v1/users/$approveTargetId/unblock")
+            .uri("/private/v1/users/$targetId/unblock")
             .exchange()
             .expectStatus().isEqualTo(409)
     }
 
     @Test
-    @Order(7)
     fun `unblock sets the user's status back to APPROVED`() {
+        val targetId = registerApprovedUser("Para Desbloquear", "desbloquear@example.com")
+
+        restTestClient.patch()
+            .uri("/private/v1/users/$targetId/block")
+            .exchange()
+            .expectStatus().isOk()
+
         val response = restTestClient.patch()
-            .uri("/private/v1/users/$blockTargetId/unblock")
+            .uri("/private/v1/users/$targetId/unblock")
             .exchange()
             .expectStatus().isOk()
             .returnResult<UserAdminResponse>()
@@ -138,7 +115,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `a blocked user's login fails with a generic error and no session cookie`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -182,7 +158,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `approve on an unknown id returns 404`() {
         restTestClient.patch()
             .uri("/private/v1/users/00000000-0000-0000-0000-000000000000/approve")
@@ -191,32 +166,11 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
-    fun `registers a third user to manage role, totp, and deletion`() {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Para Gerenciar","email":"gerenciar@example.com","password":"Senha123"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val response = restTestClient.get()
-            .uri("/private/v1/users?size=200")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<Map<String, Any?>>()
-            .responseBody
-
-        @Suppress("UNCHECKED_CAST")
-        val content = response?.get("content") as List<Map<String, Any?>>
-        manageTargetId = content.single { it["email"] == "gerenciar@example.com" }["id"] as String
-    }
-
-    @Test
-    @Order(11)
     fun `role change promotes the target user to admin`() {
+        val targetId = registerUser("Para Promover", "promover@example.com")
+
         val response = restTestClient.patch()
-            .uri("/private/v1/users/$manageTargetId/role")
+            .uri("/private/v1/users/$targetId/role")
             .contentType(MediaType.APPLICATION_JSON)
             .body("""{"role":"ADMIN"}""")
             .exchange()
@@ -228,7 +182,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `role change rejects targeting your own account`() {
         val adminId = (
             restTestClient.get()
@@ -248,13 +201,15 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             .body("""{"role":"USER"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Esta ação não pode ser aplicada à sua própria conta")
     }
 
     @Test
-    @Order(13)
     fun `totp reset clears the enabled flag`() {
+        val targetId = registerUser("Para Redefinir", "redefinir-autenticador@example.com")
+
         val response = restTestClient.patch()
-            .uri("/private/v1/users/$manageTargetId/totp-reset")
+            .uri("/private/v1/users/$targetId/totp-reset")
             .exchange()
             .expectStatus().isOk()
             .returnResult<UserAdminResponse>()
@@ -264,7 +219,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `delete rejects targeting your own account`() {
         val adminId = (
             restTestClient.get()
@@ -282,13 +236,15 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/users/$adminId")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Esta ação não pode ser aplicada à sua própria conta")
     }
 
     @Test
-    @Order(15)
     fun `delete removes the target user`() {
+        val targetId = registerUser("Para Excluir", "excluir@example.com")
+
         restTestClient.delete()
-            .uri("/private/v1/users/$manageTargetId")
+            .uri("/private/v1/users/$targetId")
             .exchange()
             .expectStatus().isNoContent()
 
@@ -301,11 +257,10 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
 
         @Suppress("UNCHECKED_CAST")
         val content = response?.get("content") as List<Map<String, Any?>>
-        assertTrue(content.none { it["email"] == "gerenciar@example.com" })
+        assertTrue(content.none { it["email"] == "excluir@example.com" })
     }
 
     @Test
-    @Order(16)
     fun `blocking a user revokes their already-open session on the next request, without a new login`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -377,7 +332,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(17)
     fun `block rejects targeting your own account`() {
         val adminId = (
             restTestClient.get()
@@ -395,10 +349,10 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/users/$adminId/block")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Esta ação não pode ser aplicada à sua própria conta")
     }
 
     @Test
-    @Order(18)
     fun `a non-admin user is forbidden from the users-admin endpoints`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -457,7 +411,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(19)
     fun `admin password reset updates a LOCAL user's password, allowing login with the new one`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -500,7 +453,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(20)
     fun `admin password reset rejects targeting your own account`() {
         val adminId = (
             restTestClient.get()
@@ -520,10 +472,10 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             .body("""{"newPassword":"senhaNova789"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Esta ação não pode ser aplicada à sua própria conta")
     }
 
     @Test
-    @Order(21)
     fun `admin password reset rejects a Google-linked account`() {
         val servletRequest = MockHttpServletRequest()
         val servletResponse = MockHttpServletResponse()
@@ -550,10 +502,10 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             .body("""{"newPassword":"senhaNova789"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Redefinições de senha estão disponíveis apenas para contas locais")
     }
 
     @Test
-    @Order(22)
     fun `admin password reset rejects a new password shorter than 8 characters`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -585,10 +537,10 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             .body("""{"newPassword":"1234567"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("newPassword deve ter entre 8 e 128 caracteres", "newPassword deve conter ao menos uma letra maiúscula")
     }
 
     @Test
-    @Order(23)
     fun `admin password reset rejects a new password without an uppercase letter`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -630,7 +582,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(24)
     fun `admin password reset rejects a new password without a number`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -672,7 +623,6 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(25)
     fun `an admin session opened before that admin is blocked is rejected by every users-admin operation`() {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -690,7 +640,8 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
 
         val blockedAdminId = userByEmail("admin-bloqueado@example.com")["id"] as String
         val pendingUserId = userByEmail("aguardando@example.com")["id"] as String
-        val totpEnabledUserId = userByEmail("naoadmin@example.com")["id"] as String
+        val totpEnabledUserId = registerApprovedUser("Com Autenticador", "com-autenticador@example.com")
+        enrollAndVerifyTotp("com-autenticador@example.com")
 
         restTestClient.patch()
             .uri("/private/v1/users/$blockedAdminId/approve")
@@ -760,11 +711,10 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
 
         assertEquals("BLOCKED", userByEmail("admin-bloqueado@example.com")["status"])
         assertEquals("PENDING", userByEmail("aguardando@example.com")["status"])
-        assertEquals(true, userByEmail("naoadmin@example.com")["totpEnabled"])
+        assertEquals(true, userByEmail("com-autenticador@example.com")["totpEnabled"])
     }
 
     @Test
-    @Order(26)
     fun `admin totp reset revokes the account's trusted devices, so the next login asks for a code from the new authenticator`() {
         val email = "trusted-reset@example.com"
         restTestClient.post()
@@ -829,31 +779,34 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk()
     }
 
-    private fun enrollAndVerifyTotp(email: String) {
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"Senha123"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
+    private fun registerUser(name: String, email: String): String {
         restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
+            .uri("/private/v1/auth/register")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"Senha123","code":"${currentTotpCode(secret)}"}""")
+            .body("""{"name":"$name","email":"$email","password":"Senha123"}""")
+            .exchange()
+            .expectStatus().isCreated()
+
+        return userByEmail(email)["id"] as String
+    }
+
+    private fun registerApprovedUser(name: String, email: String): String {
+        val userId = registerUser(name, email)
+
+        restTestClient.patch()
+            .uri("/private/v1/users/$userId/approve")
             .exchange()
             .expectStatus().isOk()
+
+        return userId
+    }
+
+    private fun enrollAndVerifyTotp(email: String) {
+        enrollAndLogin(email, "Senha123")
     }
 
     private fun findTotpSecret(email: String): String =
         userRepository.findTotpSecretByEmail(email) ?: error("No TOTP secret stored for $email")
-
-    private fun currentTotpCode(secret: String): String =
-        DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
 
     private fun userByEmail(email: String): Map<*, *> =
         (
@@ -867,10 +820,4 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             )
             .map { it as Map<*, *> }
             .single { it["email"] == email }
-
-    companion object {
-        private lateinit var approveTargetId: String
-        private lateinit var blockTargetId: String
-        private lateinit var manageTargetId: String
-    }
 }

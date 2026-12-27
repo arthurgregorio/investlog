@@ -1,10 +1,13 @@
 package br.com.investlog.server.cryptopricesync
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
+import br.com.investlog.server.classpathResource
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.cryptoHolding
+import br.com.investlog.server.post
+import br.com.investlog.server.postPricedCryptoHolding
 import br.com.investlog.server.shared.activeConnections
-import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.cryptopricesync.services.CryptoPriceSyncService
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
@@ -15,15 +18,13 @@ import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import javax.sql.DataSource
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
 import java.util.UUID
 import kotlin.concurrent.thread
@@ -32,7 +33,7 @@ import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
+class CryptoPriceSyncServiceTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -46,8 +47,9 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
     lateinit var brlWalletId: UUID
     lateinit var usdWalletId: UUID
 
-    @BeforeAll
+    @BeforeEach
     fun setup() {
+        wireMockServer.resetAll()
         brlWalletId = createWallet("BRL Crypto Wallet", "BRL")
         usdWalletId = createWallet("USD Crypto Wallet", "USD")
 
@@ -76,43 +78,9 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
     }
 
     private fun createWallet(name: String, currency: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"crypto","currency":"$currency"}""")
-            .exchange()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
-
-    private fun createHolding(walletId: UUID, ticker: String, currentPrice: BigDecimal): CryptoHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "ticker":"$ticker",
-                  "name":"$ticker",
-                  "currentPrice":$currentPrice,
-                  "lot":{"lotDate":"2024-01-15","quantity":1,"price":$currentPrice}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
-
-    private fun fetchHolding(walletId: UUID, holdingId: UUID): CryptoHoldingResponse =
-        restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings/$holdingId")
-            .exchange()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
+        createWallet(name, "crypto", currency)
 
     @Test
-    @Order(1)
     fun `does not call CoinGecko when there are no crypto holdings to sync`() {
         cryptoPriceSyncService.syncPrices()
 
@@ -121,55 +89,51 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `resolves collision-prone tickers to the canonical coin and prices them in each wallet's currency, leaving unresolved tickers untouched`() {
-        val bitcoinBrl = createHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
-        val ethereumUsd = createHolding(usdWalletId, "ETH", BigDecimal("1500.00"))
-        val unresolved = createHolding(brlWalletId, "ZZZNOPE", BigDecimal("1.00"))
+        val bitcoinBrl = postPricedCryptoHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
+        val ethereumUsd = postPricedCryptoHolding(usdWalletId, "ETH", BigDecimal("1500.00"))
+        val unresolved = postPricedCryptoHolding(brlWalletId, "ZZZNOPE", BigDecimal("1.00"))
 
         cryptoPriceSyncService.syncPrices()
 
-        assertEquals(BigDecimal("329117"), fetchHolding(brlWalletId, bitcoinBrl.id).currentPrice)
-        assertEquals(BigDecimal("1864.45"), fetchHolding(usdWalletId, ethereumUsd.id).currentPrice)
-        assertEquals(BigDecimal("1.00"), fetchHolding(brlWalletId, unresolved.id).currentPrice)
+        assertEquals(BigDecimal("329117"), cryptoHolding(brlWalletId, bitcoinBrl.id).currentPrice)
+        assertEquals(BigDecimal("1864.45"), cryptoHolding(usdWalletId, ethereumUsd.id).currentPrice)
+        assertEquals(BigDecimal("1.00"), cryptoHolding(brlWalletId, unresolved.id).currentPrice)
     }
 
     @Test
-    @Order(3)
     fun `keeps every last-known price when CoinGecko fails to return the prices`() {
         wireMockServer.stubFor(
             get(urlPathEqualTo("/simple/price"))
                 .atPriority(1)
                 .willReturn(aResponse().withStatus(500))
         )
-        val bitcoinBefore = createHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
+        val bitcoinBefore = postPricedCryptoHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
 
         cryptoPriceSyncService.syncPrices()
 
-        assertEquals(BigDecimal("300000.00"), fetchHolding(brlWalletId, bitcoinBefore.id).currentPrice)
+        assertEquals(BigDecimal("300000.00"), cryptoHolding(brlWalletId, bitcoinBefore.id).currentPrice)
     }
 
     @Test
-    @Order(4)
     fun `keeps every last-known price when CoinGecko fails to resolve the tickers`() {
         wireMockServer.stubFor(
             get(urlPathEqualTo("/coins/markets"))
                 .atPriority(1)
                 .willReturn(aResponse().withStatus(500))
         )
-        val solana = createHolding(brlWalletId, "SOL", BigDecimal("900.00"))
+        val solana = postPricedCryptoHolding(brlWalletId, "SOL", BigDecimal("900.00"))
 
         cryptoPriceSyncService.syncPrices()
 
-        assertEquals(BigDecimal("900.00"), fetchHolding(brlWalletId, solana.id).currentPrice)
+        assertEquals(BigDecimal("900.00"), cryptoHolding(brlWalletId, solana.id).currentPrice)
     }
 
     @Test
-    @Order(5)
     fun `no transaction is open while CoinGecko answers, and what the user changes meanwhile is kept`() {
-        val untouched = createHolding(usdWalletId, "DOGE", BigDecimal("1.00"))
-        val repriced = createHolding(brlWalletId, "DOGE", BigDecimal("2.00"))
-        val soldBefore = createHolding(brlWalletId, "PAST", BigDecimal("3.00"))
+        val untouched = postPricedCryptoHolding(usdWalletId, "DOGE", BigDecimal("1.00"))
+        val repriced = postPricedCryptoHolding(brlWalletId, "DOGE", BigDecimal("2.00"))
+        val soldBefore = postPricedCryptoHolding(brlWalletId, "PAST", BigDecimal("3.00"))
         sell(brlWalletId, soldBefore.id)
         wireMockServer.resetAll()
         wireMockServer.stubFor(
@@ -196,9 +160,9 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
 
         synchronization.join()
 
-        assertEquals(BigDecimal("9"), fetchHolding(usdWalletId, untouched.id).currentPrice)
-        assertEquals(BigDecimal("4.00"), fetchHolding(brlWalletId, repriced.id).currentPrice)
-        assertEquals(BigDecimal("3.00"), fetchHolding(brlWalletId, soldBefore.id).currentPrice)
+        assertEquals(BigDecimal("9"), cryptoHolding(usdWalletId, untouched.id).currentPrice)
+        assertEquals(BigDecimal("4.00"), cryptoHolding(brlWalletId, repriced.id).currentPrice)
+        assertEquals(BigDecimal("3.00"), cryptoHolding(brlWalletId, soldBefore.id).currentPrice)
         val requestedSymbols = wireMockServer.allServeEvents
             .mapNotNull { event -> event.request.queryParameter("symbols").takeIf { it.isPresent }?.firstValue() }
         assertTrue(requestedSymbols.none { symbols -> "past" in symbols })
@@ -213,20 +177,15 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
     }
 
     private fun sell(walletId: UUID, holdingId: UUID) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings/$holdingId/withdrawals")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"resultDate":"2024-06-01","quantity":1,"unitPrice":3.00}""")
-            .exchange()
-            .expectStatus().isCreated()
+        post(
+            "/private/v1/wallets/$walletId/crypto-holdings/$holdingId/withdrawals",
+            """{"resultDate":"2024-06-01","quantity":1,"unitPrice":3.00}""",
+        )
     }
 
     companion object {
         private const val DELAY_MILLISECONDS = 1500
         private val wireMockServer = WireMockServer(wireMockConfig().dynamicPort())
-
-        private fun classpathResource(path: String): String =
-            CryptoPriceSyncServiceTest::class.java.classLoader.getResource(path)!!.readText()
 
         @JvmStatic
         @DynamicPropertySource

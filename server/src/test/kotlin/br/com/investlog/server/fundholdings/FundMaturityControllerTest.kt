@@ -3,6 +3,14 @@ package br.com.investlog.server.fundholdings
 import br.com.investlog.server.holdingdetails.putDetails
 import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.create
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.fundHolding
+import br.com.investlog.server.get
+import br.com.investlog.server.postCryptoHolding
+import br.com.investlog.server.postFundHolding
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingsoverview.rest.payloads.HoldingRowResponse
@@ -11,8 +19,6 @@ import br.com.investlog.server.strategies.rest.payloads.ClassHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.ContributionPlanResponse
 import br.com.investlog.server.strategies.rest.payloads.StrategyAllocationResponse
 import br.com.investlog.server.strategies.rest.payloads.StrategyResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
 import org.junit.jupiter.api.BeforeAll
@@ -45,7 +51,7 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
 
     @BeforeAll
     fun setup() {
-        fundTypeId = createType("CDB", "FUNDS")
+        fundTypeId = createHoldingType("CDB", "FUNDS")
     }
 
     @Test
@@ -61,7 +67,7 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
         assertEquals(Maturity(LocalDate.parse("2026-12-21"), 0), dueToday.maturity())
         assertEquals(Maturity(LocalDate.parse("2026-12-10"), -11), overdue.maturity())
         assertEquals(Maturity(null, null), undated.maturity())
-        assertEquals(overdue, findFund(walletId, overdue.id))
+        assertEquals(overdue, fundHolding(walletId, overdue.id))
     }
 
     @Test
@@ -77,10 +83,10 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
             .body("""{"currentValue":1200.00}""")
             .exchange()
             .expectStatus().isOk()
-        assertEquals(Maturity(LocalDate.parse("2026-12-31"), 10), findFund(walletId, fund.id).maturity())
+        assertEquals(Maturity(LocalDate.parse("2026-12-31"), 10), fundHolding(walletId, fund.id).maturity())
 
         assertEquals(Maturity(null, null), putMaturityDate(walletId, fund.id, null).maturity())
-        assertEquals(Maturity(null, null), findFund(walletId, fund.id).maturity())
+        assertEquals(Maturity(null, null), fundHolding(walletId, fund.id).maturity())
     }
 
     @Test
@@ -229,8 +235,9 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
 
         restTestClient.updateDetails(walletId, "fund", fund.id, "maturityDate" to "2027-02-30")
             .expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
 
-        assertNull(findFund(walletId, fund.id).maturityDate)
+        assertNull(fundHolding(walletId, fund.id).maturityDate)
     }
 
     private fun FundHoldingResponse.maturity() = Maturity(maturityDate, daysToMaturity)
@@ -244,39 +251,17 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
 
     private fun report(walletId: UUID): List<HoldingRowResponse> = get("/private/v1/holdings/report?walletId=$walletId")
 
-    private fun findFund(walletId: UUID, holdingId: UUID): FundHoldingResponse =
-        get("/private/v1/wallets/$walletId/fund-holdings/$holdingId")
-
-    private inline fun <reified T : Any> get(uri: String): T = restTestClient.get()
-        .uri(uri)
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<T>()
-        .responseBody!!
-
-    private inline fun <reified T : Any> post(uri: String, body: String): T = restTestClient.post()
-        .uri(uri)
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<T>()
-        .responseBody!!
-
     private fun putMaturityDate(walletId: UUID, holdingId: UUID, maturityDate: String?): FundHoldingResponse =
         restTestClient.updateDetails(walletId, "fund", holdingId, "maturityDate" to maturityDate)
             .expectStatus().isOk()
             .returnResult<FundHoldingResponse>()
             .responseBody!!
 
-    private fun createType(name: String, kind: String): UUID =
-        post<TypeResponse>("/private/v1/holding-types", """{"name":"$name","kinds":["$kind"]}""").id
-
     private fun createWallet(name: String, kind: String): UUID =
-        post<WalletResponse>("/private/v1/wallets", """{"name":"Vencimento $name","kind":"$kind","currency":"BRL"}""").id
+        createWallet("Vencimento $name", kind, currency = "BRL")
 
     private fun createStrategy(): StrategyResponse {
-        val strategy = post<StrategyResponse>("/private/v1/strategies", """{"name":"Vencimentos"}""")
+        val strategy = create<StrategyResponse>("/private/v1/strategies", """{"name":"Vencimentos"}""")
         return restTestClient.put()
             .uri("/private/v1/strategies/${strategy.id}/classes")
             .contentType(MediaType.APPLICATION_JSON)
@@ -287,22 +272,22 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
             .responseBody!!
     }
 
-    private fun createFund(walletId: UUID, name: String, maturityDate: String?, strategyClassId: UUID? = null): FundHoldingResponse {
-        val optionalFields = listOfNotNull(
-            maturityDate?.let { date -> """"maturityDate":"$date",""" },
-            strategyClassId?.let { classId -> """"strategyClassId":"$classId",""" },
-        ).joinToString("")
-        return post(
-            "/private/v1/wallets/$walletId/fund-holdings",
-            """{"typeId":"$fundTypeId","name":"$name",$optionalFields"currentValue":1100.00,
-               "contribution":{"contributionDate":"2025-01-10","amount":1000.00}}""",
+    private fun createFund(walletId: UUID, name: String, maturityDate: String?, strategyClassId: UUID? = null): FundHoldingResponse =
+        postFundHolding(
+            walletId,
+            fundTypeId,
+            name,
+            "2025-01-10",
+            "1000.00",
+            "1100.00",
+            maturityDate = maturityDate,
+            strategyClassId = strategyClassId,
         )
-    }
 
     private fun createStock(walletId: UUID, strategyClassId: UUID?) {
-        val typeId = createType("Ação $walletId", "STOCKS")
+        val typeId = createHoldingType("Ação $walletId", "STOCKS")
         val classField = strategyClassId?.let { classId -> """"strategyClassId":"$classId",""" }.orEmpty()
-        post<Any>(
+        create<Any>(
             "/private/v1/wallets/$walletId/stock-holdings",
             """{"typeId":"$typeId","ticker":"VENC3","name":"Empresa",$classField"currentPrice":10.00,
                "lot":{"lotDate":"2025-01-15","quantity":10,"price":9.00}}""",
@@ -310,10 +295,7 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
     }
 
     private fun createCrypto(walletId: UUID) {
-        post<Any>(
-            "/private/v1/wallets/$walletId/crypto-holdings",
-            """{"ticker":"BTC","name":"Bitcoin","currentPrice":100.00,"lot":{"lotDate":"2025-01-15","quantity":1,"price":90.00}}""",
-        )
+        postCryptoHolding(walletId, "BTC", "2025-01-15", "1", "90.00", "100.00", name = "Bitcoin")
     }
 
     @TestConfiguration

@@ -1,12 +1,14 @@
 package br.com.investlog.server.typelists
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.expectErrors
+import br.com.investlog.server.get
+import br.com.investlog.server.jooq.finances.tables.references.SEGMENTS
+import br.com.investlog.server.postSegment
+import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
-import dev.samstevens.totp.code.DefaultCodeGenerator
-import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -15,6 +17,7 @@ import org.springframework.test.web.servlet.client.returnResult
 import java.util.UUID
 import kotlin.collections.get
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -23,8 +26,12 @@ class SegmentControllerTest : BaseIntegrationTest() {
     @Autowired
     lateinit var restTestClient: RestTestClient
 
+    @BeforeEach
+    fun removeEverySegment() {
+        testDsl.truncate(SEGMENTS).cascade().execute()
+    }
+
     @Test
-    @Order(1)
     fun `returns no segments initially`() {
         restTestClient.get()
             .uri("/private/v1/segments")
@@ -37,7 +44,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `creates a segment`() {
         val response = restTestClient.post()
             .uri("/private/v1/segments")
@@ -49,12 +55,12 @@ class SegmentControllerTest : BaseIntegrationTest() {
             .responseBody
 
         assertEquals("Tecnologia", response?.name)
-        createdId = response?.id
     }
 
     @Test
-    @Order(3)
     fun `lists the created segment`() {
+        postSegment("Tecnologia")
+
         restTestClient.get()
             .uri("/private/v1/segments")
             .exchange()
@@ -65,8 +71,9 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `rejects a duplicate name with 409`() {
+        postSegment("Tecnologia")
+
         restTestClient.post()
             .uri("/private/v1/segments")
             .contentType(MediaType.APPLICATION_JSON)
@@ -76,7 +83,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `rejects a blank name with 400`() {
         restTestClient.post()
             .uri("/private/v1/segments")
@@ -84,19 +90,23 @@ class SegmentControllerTest : BaseIntegrationTest() {
             .body("""{"name":""}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("name não pode estar em branco")
     }
 
     @Test
-    @Order(6)
     fun `deletes the created segment`() {
+        val createdId = postSegment("Tecnologia").id
+
         restTestClient.delete()
-            .uri("/private/v1/segments/${createdId}")
+            .uri("/private/v1/segments/$createdId")
             .exchange()
             .expectStatus().isNoContent()
+
+        val remaining = get<Map<String, Any?>>("/private/v1/segments?size=200")["content"] as List<*>
+        assertFalse(remaining.any { segment -> (segment as Map<*, *>)["id"] == createdId.toString() })
     }
 
     @Test
-    @Order(7)
     fun `returns 404 when deleting an unknown id`() {
         restTestClient.delete()
             .uri("/private/v1/segments/${UUID.randomUUID()}")
@@ -105,18 +115,8 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `admin creates a global segment visible to any approved user`() {
-        val response = restTestClient.post()
-            .uri("/private/v1/segments")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Segmento Compartilhado"}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<TypeResponse>()
-            .responseBody
-
-        sharedSegmentId = response!!.id
+        postSegment("Segmento Compartilhado")
 
         val cookie = registerApproveAndLogin("segments-reader@example.com", "Senha123")
 
@@ -134,8 +134,8 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `a non-admin is forbidden from creating or deleting a segment`() {
+        val sharedSegmentId = postSegment("Segmento Compartilhado").id
         val cookie = registerApproveAndLogin("segments-writer@example.com", "Senha123")
 
         restTestClient.post()
@@ -154,7 +154,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `renames a segment`() {
         val original = restTestClient.post()
             .uri("/private/v1/segments")
@@ -180,7 +179,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `returns 404 when renaming an unknown id`() {
         restTestClient.put()
             .uri("/private/v1/segments/${UUID.randomUUID()}")
@@ -191,8 +189,8 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `a non-admin is forbidden from renaming a segment`() {
+        val sharedSegmentId = postSegment("Segmento Compartilhado").id
         val cookie = registerApproveAndLogin("segments-renamer@example.com", "Senha123")
 
         restTestClient.put()
@@ -205,7 +203,6 @@ class SegmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `rejects deleting a segment that is in use`() {
         val inUseSegment = restTestClient.post()
             .uri("/private/v1/segments")
@@ -298,61 +295,5 @@ class SegmentControllerTest : BaseIntegrationTest() {
         @Suppress("UNCHECKED_CAST")
         val content = listResponse?.get("content") as List<Map<String, Any?>>
         return content.first()["id"] as String
-    }
-
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { it as Map<*, *> }
-            .single { it["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
-    }
-
-    companion object {
-        private var createdId: UUID? = null
-        private lateinit var sharedSegmentId: UUID
     }
 }

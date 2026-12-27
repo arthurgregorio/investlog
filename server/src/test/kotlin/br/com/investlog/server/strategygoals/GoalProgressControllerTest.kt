@@ -1,9 +1,10 @@
 package br.com.investlog.server.strategygoals
 
-import br.com.investlog.server.jooq.finances.tables.references.CURRENCY_RATES
+import br.com.investlog.server.setUsdRate
 import br.com.investlog.server.jooq.finances.tables.references.IPCA_INDEX
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_DAILY_SNAPSHOTS
 import br.com.investlog.server.jooq.system.tables.references.USERS
+import br.com.investlog.server.setConfiguration
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
@@ -160,12 +161,7 @@ class GoalProgressControllerTest : StrategySnapshotTestSupport() {
     }
 
     private fun setRecording(enabled: Boolean) {
-        restTestClient.patch()
-            .uri("/private/v1/configurations/wallet_snapshot_enabled")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"value":"$enabled"}""")
-            .exchange()
-            .expectStatus().isOk()
+        setConfiguration("wallet_snapshot_enabled", "$enabled")
     }
 
     private fun get(uri: String) = restTestClient.get()
@@ -200,13 +196,6 @@ class GoalProgressControllerTest : StrategySnapshotTestSupport() {
             .set(STRATEGY_DAILY_SNAPSHOTS.MONEY_IN, BigDecimal.ZERO)
             .set(STRATEGY_DAILY_SNAPSHOTS.MONEY_OUT, BigDecimal.ZERO)
             .set(STRATEGY_DAILY_SNAPSHOTS.RETURN_INDEX, BigDecimal(index))
-            .execute()
-    }
-
-    private fun setUsdRate(rate: String) {
-        dsl.update(CURRENCY_RATES)
-            .set(CURRENCY_RATES.RATE, BigDecimal(rate))
-            .where(CURRENCY_RATES.CURRENCY_CODE.eq("USD"))
             .execute()
     }
 

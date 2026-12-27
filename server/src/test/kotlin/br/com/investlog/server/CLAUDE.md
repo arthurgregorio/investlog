@@ -16,6 +16,9 @@
   cookie, reloads the configuration cache, and drops Liquibase's cached history so a migration test can
   roll back and update the shared database. State kept any other way needs adding to
   `SharedStateReset`. Don't add `@DirtiesContext`.
+- A class whose tests change what its own siblings read extends `IsolatedIntegrationTest`, which runs
+  the same reset before every test; its setup then goes in `@BeforeEach`, not `@BeforeAll`. Tests must
+  not depend on running order.
 - `RestClientTestConfiguration` / `AdminSessionCookieInterceptor`
   (`src/test/.../AdminSessionCookieInterceptor.kt`, imported by `BaseIntegrationTest` alongside
   `TestcontainersConfiguration`) auto-authenticates every `RestTestClient` request as the seeded

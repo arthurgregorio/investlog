@@ -1,13 +1,11 @@
 package br.com.investlog.server.shared.security
 
+import br.com.investlog.server.profileStatus
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
-import dev.samstevens.totp.code.DefaultCodeGenerator
+import br.com.investlog.server.enrollAndLogin
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,14 +51,6 @@ class SessionAccountBindingTest : BaseIntegrationTest() {
         assertEquals(200, profileStatus(newSession))
     }
 
-    private fun profileStatus(cookie: String): Int =
-        restTestClient.get()
-            .uri("/private/v1/profile")
-            .header("Cookie", cookie)
-            .exchange()
-            .returnResult<String>()
-            .status.value()
-
     private fun registerAndApprove(email: String, name: String): UUID {
         restTestClient.post()
             .uri("/private/v1/auth/register")
@@ -81,32 +71,7 @@ class SessionAccountBindingTest : BaseIntegrationTest() {
         return OpenSession(externalId, signIn(email))
     }
 
-    private fun signIn(email: String): String {
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"Senha123"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"Senha123","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
-    }
+    private fun signIn(email: String): String = enrollAndLogin(email, "Senha123")
 
     private data class OpenSession(val externalId: UUID, val cookie: String)
 }

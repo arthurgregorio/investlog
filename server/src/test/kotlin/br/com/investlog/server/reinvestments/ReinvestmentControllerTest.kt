@@ -1,10 +1,17 @@
 package br.com.investlog.server.reinvestments
 
+import br.com.investlog.server.IsolatedIntegrationTest
+import br.com.investlog.server.assertAmountAtScale8
+import br.com.investlog.server.create
+import br.com.investlog.server.createFundHolding
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
+import br.com.investlog.server.freeze
 import br.com.investlog.server.holdingledger.rest.payloads.HoldingLedgerEntryType
 import br.com.investlog.server.holdingledger.exitsOf
-import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
-import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.expectDetail
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.enums.ResultType
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_LOTS
@@ -14,27 +21,21 @@ import br.com.investlog.server.jooq.finances.tables.references.REINVESTMENTS
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
+import br.com.investlog.server.postStockHolding
 import org.jooq.DSLContext
 import org.jooq.Table
-import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class ReinvestmentControllerTest : BaseIntegrationTest() {
+class ReinvestmentControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -51,7 +52,7 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     lateinit var fundTypeId: UUID
     lateinit var treasuryFundId: UUID
 
-    @BeforeAll
+    @BeforeEach
     fun setup() {
         stocksWalletId = createWallet("Stocks Wallet", "stocks")
         otherStocksWalletId = createWallet("Other Stocks Wallet", "stocks")
@@ -62,26 +63,8 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
         stockTypeId = createHoldingType("Ação Reinvestimento", "STOCKS")
         fundTypeId = createHoldingType("Fundo Reinvestimento", "FUNDS")
 
-        treasuryFundId = createFundHolding("Tesouro Selic", "1000", "1000")
+        treasuryFundId = createFundHolding(fundsWalletId, fundTypeId, "Tesouro Selic", "1000", "1000")
     }
-
-    private fun createHoldingType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
-
-    private fun createWallet(name: String, kind: String, currency: String = "BRL"): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"$currency"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
 
     private fun createStockHolding(
         walletId: UUID,
@@ -89,71 +72,23 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
         quantity: String,
         price: String,
         currentPrice: String?,
-    ): UUID = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/stock-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
+    ): UUID =
+        postStockHolding(walletId, stockTypeId, ticker, "2024-01-15", quantity, price, currentPrice, "Holding $ticker").id
+
+    private fun createCryptoHolding(ticker: String, quantity: String, price: String, currentPrice: String?): UUID =
+        create<CryptoHoldingResponse>(
+            "/private/v1/wallets/$cryptoWalletId/crypto-holdings",
             """
             {
-              "typeId":"$stockTypeId",
               "ticker":"$ticker",
               "name":"Holding $ticker",
               "currentPrice":$currentPrice,
               "lot":{"lotDate":"2024-01-15","quantity":$quantity,"price":$price}
             }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<StockHoldingResponse>()
-        .responseBody!!
-        .id
+            """.trimIndent(),
+        ).id
 
-    private fun createCryptoHolding(ticker: String, quantity: String, price: String, currentPrice: String?): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$cryptoWalletId/crypto-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "ticker":"$ticker",
-                  "name":"Holding $ticker",
-                  "currentPrice":$currentPrice,
-                  "lot":{"lotDate":"2024-01-15","quantity":$quantity,"price":$price}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
-            .id
-
-    private fun createFundHolding(name: String, contribution: String, currentValue: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$fundsWalletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$fundTypeId",
-                  "name":"$name",
-                  "currentValue":$currentValue,
-                  "contribution":{"contributionDate":"2024-01-10","amount":$contribution}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<FundHoldingResponse>()
-            .responseBody!!
-            .id
-
-    private fun reinvest(body: String) = restTestClient.post()
-        .uri("/private/v1/reinvestments")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
+    private fun reinvest(body: String) = exchange(HttpMethod.POST, "/private/v1/reinvestments", body)
 
     private fun stockReinvestment(
         sourceId: UUID,
@@ -184,14 +119,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     private fun latestReinvestment() =
         dsl.selectFrom(REINVESTMENTS).orderBy(REINVESTMENTS.ID.desc()).limit(1).fetchSingle()
 
-    private fun assertAmount(expected: String, actual: BigDecimal?) {
-        assertNotNull(actual)
-        assertEquals(
-            BigDecimal(expected).setScale(8, RoundingMode.HALF_UP),
-            actual.setScale(8, RoundingMode.HALF_UP),
-        )
-    }
-
     private fun assertNothingWritten(action: () -> Unit) {
         val resultsBefore = countRows(RESULTS)
         val reinvestmentsBefore = countRows(REINVESTMENTS)
@@ -209,7 +136,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(1)
     fun `reinvesting part of a stock into a fund reduces the stock and contributes the net amount`() {
 
         val petrobrasId = createStockHolding(stocksWalletId, "PETR4", "100", "35.00", "38.50")
@@ -229,28 +155,27 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
 
         val result = dsl.selectFrom(RESULTS).orderBy(RESULTS.ID.desc()).limit(1).fetchSingle()
         assertEquals(ResultType.REINVESTMENT, result.resultType)
-        assertAmount("2000", result.grossAmount)
-        assertAmount("1400", result.costBasis)
-        assertAmount("1900", result.netAmount)
+        assertAmountAtScale8("2000", result.grossAmount)
+        assertAmountAtScale8("1400", result.costBasis)
+        assertAmountAtScale8("1900", result.netAmount)
 
         val reinvestment = latestReinvestment()
         assertEquals(result.id, reinvestment.resultId)
         assertEquals(fundHoldingInternalId(treasuryFundId), reinvestment.destinationFundHoldingId)
-        assertAmount("1900", reinvestment.amount)
+        assertAmountAtScale8("1900", reinvestment.amount)
 
         val contributions = dsl.selectFrom(FUND_CONTRIBUTIONS)
             .where(FUND_CONTRIBUTIONS.FUND_HOLDING_ID.eq(fundHoldingInternalId(treasuryFundId)))
             .orderBy(FUND_CONTRIBUTIONS.ID)
             .fetch()
         assertEquals(2, contributions.size)
-        assertAmount("1900", contributions.last().amount)
+        assertAmountAtScale8("1900", contributions.last().amount)
 
         val fund = dsl.selectFrom(FUND_HOLDINGS).where(FUND_HOLDINGS.EXTERNAL_ID.eq(treasuryFundId)).fetchSingle()
-        assertAmount("2900", fund.currentValue)
+        assertAmountAtScale8("2900", fund.currentValue)
     }
 
     @Test
-    @Order(2)
     fun `reinvesting the whole remaining position completes the source and drops it from overview`() {
 
         val holdingId = createStockHolding(stocksWalletId, "WEGE3", "10", "30.00", "40.00")
@@ -271,7 +196,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `reinvesting into crypto buys at its current price and, with no fees or taxes, moves the full gross`() {
 
         val valeId = createStockHolding(stocksWalletId, "VALE3", "10", "20.00", "25.00")
@@ -280,13 +204,12 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
         stockReinvestment(valeId, "CRYPTO", bitcoinId, "10", "25.00").expectStatus().isCreated()
 
         val lot = dsl.selectFrom(CRYPTO_LOTS).orderBy(CRYPTO_LOTS.ID.desc()).limit(1).fetchSingle()
-        assertAmount("2.5", lot.quantity)
-        assertAmount("100", lot.price)
-        assertAmount("250", latestReinvestment().amount)
+        assertAmountAtScale8("2.5", lot.quantity)
+        assertAmountAtScale8("100", lot.price)
+        assertAmountAtScale8("250", latestReinvestment().amount)
     }
 
     @Test
-    @Order(4)
     fun `a stock or crypto destination without a current price is rejected and writes nothing`() {
 
         val sourceId = createStockHolding(stocksWalletId, "ABEV3", "10", "10.00", "12.00")
@@ -294,11 +217,11 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
 
         assertNothingWritten {
             stockReinvestment(sourceId, "CRYPTO", unpricedId, "5", "12.00").expectStatus().isBadRequest()
+                .expectDetail("Holding ETH não tem preço atual. Defina o preço atual do investimento de destino antes de reinvestir nele")
         }
     }
 
     @Test
-    @Order(5)
     fun `a reinvestment between wallets of different currencies is rejected and writes nothing`() {
 
         val sourceId = createStockHolding(stocksWalletId, "BBDC4", "10", "10.00", "12.00")
@@ -306,29 +229,30 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
 
         assertNothingWritten {
             stockReinvestment(sourceId, "STOCKS", dollarId, "5", "12.00").expectStatus().isBadRequest()
+                .expectDetail("Os investimentos de origem e destino devem estar em carteiras com a mesma moeda")
         }
     }
 
     @Test
-    @Order(6)
     fun `reinvesting a holding into itself is rejected`() {
 
         val holdingId = createStockHolding(stocksWalletId, "SUZB3", "10", "10.00", "12.00")
 
         assertNothingWritten {
             stockReinvestment(holdingId, "STOCKS", holdingId, "5", "12.00").expectStatus().isBadRequest()
+                .expectDetail("O investimento de destino deve ser diferente do investimento de origem")
         }
     }
 
     @Test
-    @Order(7)
     fun `reinvesting more than the remaining position is rejected`() {
 
         val holdingId = createStockHolding(stocksWalletId, "GGBR4", "10", "10.00", "12.00")
-        val fundId = createFundHolding("Fundo DI", "100", "100")
+        val fundId = createFundHolding(fundsWalletId, fundTypeId, "Fundo DI", "100", "100")
 
         assertNothingWritten {
             stockReinvestment(holdingId, "FUNDS", fundId, "11", "12.00").expectStatus().isBadRequest()
+                .expectDetail("A quantidade reinvestida não pode ser maior que a quantidade restante de 10")
             reinvest(
                 """
                 {
@@ -338,11 +262,11 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
                 }
                 """.trimIndent()
             ).expectStatus().isBadRequest()
+                .expectDetail("O valor reinvestido não pode ser maior que o valor atual do fundo, de 100")
         }
     }
 
     @Test
-    @Order(8)
     fun `fees and taxes consuming the whole gross amount are rejected`() {
 
         val holdingId = createStockHolding(stocksWalletId, "EMBR3", "10", "10.00", "12.00")
@@ -352,11 +276,11 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
                 holdingId, "FUNDS", treasuryFundId, "1", "12.00",
                 extra = ""","fees":10,"taxes":2""",
             ).expectStatus().isBadRequest()
+                .expectDetail("Taxas e impostos não podem consumir todo o valor reinvestido")
         }
     }
 
     @Test
-    @Order(9)
     fun `a stock source without a unit price is rejected`() {
 
         val holdingId = createStockHolding(stocksWalletId, "RADL3", "10", "10.00", "12.00")
@@ -371,14 +295,14 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
                 }
                 """.trimIndent()
             ).expectStatus().isBadRequest()
+                .expectDetail("Informe o preço unitário de venda")
         }
     }
 
     @Test
-    @Order(10)
     fun `a fund source reinvests an amount and reduces its current value`() {
 
-        val fundId = createFundHolding("Fundo Multimercado", "1000", "1200")
+        val fundId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Multimercado", "1000", "1200")
         val itauId = createStockHolding(stocksWalletId, "ITSA4", "10", "10.00", "10.00")
 
         reinvest(
@@ -392,16 +316,15 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
         ).expectStatus().isCreated()
 
         val fund = dsl.selectFrom(FUND_HOLDINGS).where(FUND_HOLDINGS.EXTERNAL_ID.eq(fundId)).fetchSingle()
-        assertAmount("600", fund.currentValue)
+        assertAmountAtScale8("600", fund.currentValue)
 
         val lot = dsl.selectFrom(STOCK_LOTS).orderBy(STOCK_LOTS.ID.desc()).limit(1).fetchSingle()
         assertEquals(stockHoldingInternalId(itauId), lot.stockHoldingId)
-        assertAmount("50", lot.quantity)
-        assertAmount("10", lot.price)
+        assertAmountAtScale8("50", lot.quantity)
+        assertAmountAtScale8("10", lot.price)
     }
 
     @Test
-    @Order(11)
     fun `the history lists reinvestments newest first with both sides labelled`() {
 
         val holdingId = createStockHolding(stocksWalletId, "TAEE11", "10", "30.00", "35.00")
@@ -430,7 +353,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `a reinvestment shows on the source's ledger and cannot be undone as a withdrawal`() {
 
         val holdingId = createStockHolding(stocksWalletId, "CMIG4", "10", "10.00", "12.00")
@@ -453,7 +375,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `merging a reinvestment destination into another wallet keeps the reinvestment linked`() {
 
         val sourceId = createStockHolding(stocksWalletId, "KLBN11", "10", "20.00", "20.00")
@@ -480,17 +401,7 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
         assertEquals(stockHoldingInternalId(matchId), reinvestment.destinationStockHoldingId)
     }
 
-    private fun freeze(uri: String) {
-        restTestClient.patch()
-            .uri(uri)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"frozen":true}""")
-            .exchange()
-            .expectStatus().isOk()
-    }
-
     @Test
-    @Order(14)
     fun `reinvesting into a frozen stock is rejected with 409 and writes nothing`() {
 
         val sourceId = createStockHolding(stocksWalletId, "CMIG4", "10", "10.00", "12.00")
@@ -510,11 +421,10 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(15)
     fun `reinvesting into a frozen fund is rejected with 409 and writes nothing`() {
 
         val sourceId = createStockHolding(stocksWalletId, "TAEE11", "10", "10.00", "12.00")
-        val frozenFundId = createFundHolding("Fundo Congelado", "100", "100")
+        val frozenFundId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Congelado", "100", "100")
         freeze("/private/v1/wallets/$fundsWalletId/fund-holdings/$frozenFundId")
 
         assertNothingWritten {
@@ -523,7 +433,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(16)
     fun `a frozen holding can still be the source of a reinvestment`() {
 
         val frozenSourceId = createStockHolding(stocksWalletId, "EGIE3", "10", "10.00", "12.00")
