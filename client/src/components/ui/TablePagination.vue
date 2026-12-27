@@ -19,6 +19,8 @@ const hasSeveralPages = computed(() => props.totalElements > props.pageSize)
       :per-page="pageSize"
       order="is-right"
       simple
+      aria-previous-label="Página anterior"
+      aria-next-label="Próxima página"
       @change="(pageNumber: number) => emit('page-change', pageNumber - 1)"
     />
   </div>

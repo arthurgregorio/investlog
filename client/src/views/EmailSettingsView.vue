@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, useId } from 'vue'
 import { isAxiosError } from 'axios'
 import { useToast } from 'buefy'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
@@ -11,6 +11,8 @@ import { useMailSettingsStore } from '@/stores/mailSettings'
 import { problemDetailMessage } from '@/utils/apiErrors'
 import { DEMO_CREDENTIALS } from '@/utils/demoCredentials'
 import type { MailSecurity, MailSettingsRequest, MailSettingsResponse } from '@/types'
+
+const fieldId = useId()
 
 const SECURITY_OPTIONS: { value: MailSecurity; label: string }[] = [
   { value: 'NONE', label: 'Nenhuma' },
@@ -167,37 +169,64 @@ async function sendTest() {
     >
       <div class="fixed-grid has-4-cols">
         <div class="grid is-gap-2">
-          <b-field label="Servidor" class="cell is-col-span-2 is-col-span-4-mobile">
+          <b-field
+            :label-for="`${fieldId}-servidor`"
+            label="Servidor"
+            class="cell is-col-span-2 is-col-span-4-mobile"
+          >
             <b-input
+              :id="`${fieldId}-servidor`"
               v-model="form.host"
+              :compat-fallthrough="false"
               placeholder="smtp.seudominio.com"
               :disabled="demoModeEnabled"
             />
           </b-field>
-          <b-field label="Porta" class="cell is-col-span-4-mobile">
+          <b-field :label-for="`${fieldId}-porta`" label="Porta" class="cell is-col-span-4-mobile">
             <b-input
+              :id="`${fieldId}-porta`"
               v-model="form.port"
+              :compat-fallthrough="false"
               inputmode="numeric"
               placeholder="587"
               :disabled="demoModeEnabled"
             />
           </b-field>
-          <b-field label="Segurança" class="cell is-col-span-4-mobile">
-            <b-select v-model="form.security" expanded :disabled="demoModeEnabled">
+          <b-field
+            :label-for="`${fieldId}-seguranca`"
+            label="Segurança"
+            class="cell is-col-span-4-mobile"
+          >
+            <b-select
+              :id="`${fieldId}-seguranca`"
+              v-model="form.security"
+              :compat-fallthrough="false"
+              expanded
+              :disabled="demoModeEnabled"
+            >
               <option v-for="option in SECURITY_OPTIONS" :key="option.value" :value="option.value">
                 {{ option.label }}
               </option>
             </b-select>
           </b-field>
-          <b-field label="Usuário" class="cell is-col-span-2 is-col-span-4-mobile">
+          <b-field
+            :label-for="`${fieldId}-usuario`"
+            label="Usuário"
+            class="cell is-col-span-2 is-col-span-4-mobile"
+          >
             <b-input
+              :id="`${fieldId}-usuario`"
               v-model="form.username"
+              :compat-fallthrough="false"
               autocomplete="off"
               placeholder="Opcional"
               :disabled="demoModeEnabled"
             />
           </b-field>
-          <b-field class="cell is-col-span-2 is-col-span-4-mobile">
+          <b-field
+            :label-for="`${fieldId}-password`"
+            class="cell is-col-span-2 is-col-span-4-mobile"
+          >
             <template #label>
               Senha
               <b-tooltip
@@ -207,30 +236,48 @@ async function sendTest() {
                 multilined
                 class="ml-1"
               >
-                <span tabindex="0" :aria-label="PASSWORD_HINT">
+                <span tabindex="0" :aria-label="PASSWORD_HINT" @click.prevent>
                   <b-icon icon="information-outline" size="is-small" class="has-text-muted" />
                 </span>
               </b-tooltip>
             </template>
             <b-input
+              :id="`${fieldId}-password`"
               v-model="form.password"
+              :compat-fallthrough="false"
               type="password"
               autocomplete="new-password"
               :placeholder="passwordPlaceholder"
               :disabled="demoModeEnabled"
             />
           </b-field>
-          <b-field label="E-mail do remetente" class="cell is-col-span-2 is-col-span-4-mobile">
+          <b-field
+            :label-for="`${fieldId}-e-mail-do-remetente`"
+            label="E-mail do remetente"
+            class="cell is-col-span-2 is-col-span-4-mobile"
+          >
             <b-input
+              :id="`${fieldId}-e-mail-do-remetente`"
               v-model="form.fromAddress"
+              :compat-fallthrough="false"
               placeholder="nao-responda@seudominio.com"
               :disabled="demoModeEnabled"
             />
           </b-field>
-          <b-field label="Nome do remetente" class="cell is-col-span-2 is-col-span-4-mobile">
-            <b-input v-model="form.fromName" placeholder="InvestLog" :disabled="demoModeEnabled" />
+          <b-field
+            :label-for="`${fieldId}-nome-do-remetente`"
+            label="Nome do remetente"
+            class="cell is-col-span-2 is-col-span-4-mobile"
+          >
+            <b-input
+              :id="`${fieldId}-nome-do-remetente`"
+              v-model="form.fromName"
+              :compat-fallthrough="false"
+              placeholder="InvestLog"
+              :disabled="demoModeEnabled"
+            />
           </b-field>
-          <b-field class="cell is-col-span-4">
+          <b-field :label-for="`${fieldId}-public-url`" class="cell is-col-span-4">
             <template #label>
               URL pública do InvestLog
               <b-tooltip
@@ -240,13 +287,15 @@ async function sendTest() {
                 multilined
                 class="ml-1"
               >
-                <span tabindex="0" :aria-label="PUBLIC_URL_HINT">
+                <span tabindex="0" :aria-label="PUBLIC_URL_HINT" @click.prevent>
                   <b-icon icon="information-outline" size="is-small" class="has-text-muted" />
                 </span>
               </b-tooltip>
             </template>
             <b-input
+              :id="`${fieldId}-public-url`"
               v-model="form.publicUrl"
+              :compat-fallthrough="false"
               placeholder="https://investlog.seudominio.com"
               :disabled="demoModeEnabled"
             />
@@ -271,9 +320,11 @@ async function sendTest() {
       title="Testar envio"
       description="Envia uma mensagem para o endereço informado usando as configurações salvas."
     >
-      <b-field label="Destinatário" grouped class="mb-0">
+      <b-field :label-for="`${fieldId}-destinatario`" label="Destinatário" grouped class="mb-0">
         <b-input
+          :id="`${fieldId}-destinatario`"
           v-model="recipient"
+          :compat-fallthrough="false"
           type="email"
           placeholder="voce@email.com"
           expanded

@@ -21,7 +21,7 @@ export function useWalletActions(detail: MaybeRefOrGetter<WalletDetail | null>) 
     dialog.prompt({
       title: 'Renomear carteira',
       message: 'Novo nome da carteira',
-      inputAttrs: { value: wallet.name, maxlength: 80 },
+      inputAttrs: { value: wallet.name, maxlength: 80, 'aria-label': 'Nome da carteira' },
       confirmText: 'Salvar',
       cancelText: 'Cancelar',
       trapFocus: true,

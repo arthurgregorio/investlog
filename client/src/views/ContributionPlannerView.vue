@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import Card from '@/components/ui/Card.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
@@ -12,6 +12,8 @@ import { problemDetailMessage } from '@/utils/apiErrors'
 import { chartColor } from '@/utils/allocation'
 import { holdingCountLabel, targetLabel, type PlanHoldingRow } from '@/utils/allocationLabels'
 import type { ContributionPlan, HoldingAllocation, StrategyAllocation } from '@/types'
+
+const fieldId = useId()
 
 const DEBOUNCE_MS = 300
 
@@ -180,8 +182,10 @@ function goBack() {
           <h2 class="is-flex is-align-items-center is-gap-1 has-text-weight-bold">Aporte</h2>
         </div>
         <div class="px-4 pb-4 is-flex is-flex-direction-column is-gap-1.5">
-          <b-field label="Estratégia" class="mb-0">
+          <b-field :label-for="`${fieldId}-estrategia`" label="Estratégia" class="mb-0">
             <b-select
+              :id="`${fieldId}-estrategia`"
+              :compat-fallthrough="false"
               :model-value="id"
               expanded
               data-testid="plan-strategy"
@@ -192,8 +196,9 @@ function goBack() {
               </option>
             </b-select>
           </b-field>
-          <b-field label="Valor do aporte" class="mb-0">
+          <b-field :label-for="`${fieldId}-valor-do-aporte`" label="Valor do aporte" class="mb-0">
             <NumberInput
+              :id="`${fieldId}-valor-do-aporte`"
               v-model="amount"
               :prefix="fmt.sym(currency)"
               placeholder="0,00"

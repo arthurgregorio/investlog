@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import { useTypesListStore } from '@/stores/typesList'
 import { WALLET_TYPES } from '@/utils/walletTypes'
 import type { HoldingType, WalletKind } from '@/types'
+
+const fieldId = useId()
 
 const props = defineProps<{ holdingType: HoldingType | null }>()
 const emit = defineEmits<{ close: [] }>()
@@ -46,11 +48,17 @@ async function submit() {
     subtitle="Escolha em quais tipos de carteira ele pode ser usado."
     @close="emit('close')"
   >
-    <b-field label="Nome">
-      <b-input v-model="name" placeholder="Nome do tipo" data-testid="holding-type-name" />
+    <b-field :label-for="`${fieldId}-nome`" label="Nome">
+      <b-input
+        :id="`${fieldId}-nome`"
+        v-model="name"
+        :compat-fallthrough="false"
+        placeholder="Nome do tipo"
+        data-testid="holding-type-name"
+      />
     </b-field>
     <b-field label="Aplica-se a">
-      <div class="is-flex is-flex-wrap-wrap is-gap-2">
+      <div class="is-flex is-flex-wrap-wrap is-gap-2" role="group" aria-label="Aplica-se a">
         <b-checkbox
           v-for="kind in KINDS"
           :key="kind"
