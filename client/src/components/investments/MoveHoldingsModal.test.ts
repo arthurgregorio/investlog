@@ -66,7 +66,10 @@ function flushPromises() {
 
 async function mountModal(
   props: { originWalletId?: string; preselectedHoldingId?: string } = {},
-  holdings: HoldingRow[] = [holdingOf({}), holdingOf({ id: 'holding-vale3', ticker: 'VALE3', name: 'Vale' })],
+  holdings: HoldingRow[] = [
+    holdingOf({}),
+    holdingOf({ id: 'holding-vale3', ticker: 'VALE3', name: 'Vale' }),
+  ],
 ) {
   vi.mocked(holdingsApi.findAll).mockResolvedValue({
     content: holdings,
@@ -125,11 +128,29 @@ describe('MoveHoldingsModal', () => {
     const { wrapper } = await mountModal({ originWalletId: 'wallet-origin' })
 
     const options = wrapper
-      .findAll('[data-testid="move-destination"] option')
+      .findAll('[data-testid="move-destination"] option:not([disabled])')
       .map((option) => option.text())
       .filter((text) => text.length > 0)
 
     expect(options).toEqual(['Mesma moeda · Ações · BRL'])
+  })
+
+  it('shows a placeholder while no destination is chosen', async () => {
+    const { wrapper } = await mountModal({ originWalletId: 'wallet-origin' })
+
+    expect(wrapper.get('[data-testid="move-destination"] option[disabled]').text()).toBe(
+      'Selecione a carteira',
+    )
+  })
+
+  it('says there is no destination instead of listing holdings that cannot move', async () => {
+    const { wrapper } = await mountModal({ originWalletId: 'wallet-dollar' })
+
+    expect(wrapper.get('[data-testid="move-no-destination"]').text()).toContain(
+      'Nenhuma outra carteira do mesmo tipo e moeda',
+    )
+    expect(wrapper.find('[data-testid="move-item"]').exists()).toBe(false)
+    expect(control(wrapper, 'move-destination').attributes('disabled')).toBeDefined()
   })
 
   it('submits every holding in one call with "Mover tudo"', async () => {
@@ -166,7 +187,15 @@ describe('MoveHoldingsModal', () => {
   it('shows no quantity field for a selected fund', async () => {
     const { wrapper } = await mountModal(
       { originWalletId: 'wallet-origin', preselectedHoldingId: 'holding-fund' },
-      [holdingOf({ id: 'holding-fund', kind: 'FUNDS', ticker: null, name: 'HGLG11', quantity: null })],
+      [
+        holdingOf({
+          id: 'holding-fund',
+          kind: 'FUNDS',
+          ticker: null,
+          name: 'HGLG11',
+          quantity: null,
+        }),
+      ],
     )
 
     expect(wrapper.find('.move-item.is-selected').exists()).toBe(true)

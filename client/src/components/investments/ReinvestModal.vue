@@ -74,10 +74,11 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
 
     <b-field label="Investimento de origem">
       <b-select
-        v-model="sourceId"
+        :model-value="sourceId || null"
         placeholder="Selecione o investimento"
         expanded
         data-testid="reinvest-source"
+        @update:model-value="(id: string) => (sourceId = id)"
       >
         <option v-for="holding in sources" :key="holding.id" :value="holding.id">
           {{ nameWithMaturity(holdingDisplayName(holding), holding) }} ·

@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import { useDialog, useToast } from 'buefy'
+import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import { fmt } from '@/composables/useFormat'
 import { useTrustedDevicesStore } from '@/stores/trustedDevices'
-import { escapeHtml } from '@/utils/escapeHtml'
+import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 
 const emit = defineEmits<{ close: [] }>()
 
 const toast = useToast()
-const dialog = useDialog()
+const { confirm } = useConfirmDialog()
 const trustedDevicesStore = useTrustedDevicesStore()
 
 onMounted(() => {
@@ -17,13 +17,10 @@ onMounted(() => {
 })
 
 function confirmRevoke(id: string, label: string) {
-  dialog.confirm({
+  confirm({
     title: 'Revogar dispositivo confiável',
-    message: `Revogar <strong>${escapeHtml(label)}</strong>? Será necessário confirmar o código de autenticação no próximo login nesse dispositivo.`,
-    type: 'is-danger',
-    hasIcon: true,
+    message: safeHtml`Revogar <strong>${label}</strong>? Será necessário confirmar o código de autenticação no próximo login nesse dispositivo.`,
     confirmText: 'Revogar',
-    cancelText: 'Cancelar',
     onConfirm: async () => {
       await trustedDevicesStore.revoke(id)
       toast.open({ message: 'Dispositivo revogado.', type: 'is-success' })

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
+import FieldLabel from '@/components/ui/FieldLabel.vue'
 import { walletsApi } from '@/api/wallets'
 import { useWalletsStore } from '@/stores/wallets'
 import { useRatesStore } from '@/stores/rates'
@@ -57,14 +58,21 @@ async function submit() {
   >
     <div class="fixed-grid has-2-cols">
       <div class="grid is-gap-2">
-        <b-field label="Nome da carteira" class="cell is-col-span-2">
+        <b-field label="Nome da carteira" class="cell is-col-span-2-mobile">
           <b-input v-model="name" placeholder="ex.: Carteira de Dividendos" autofocus />
         </b-field>
-        <b-field
-          label="Tipo"
-          message="Define quais investimentos a carteira aceita."
-          class="cell is-col-span-2"
-        >
+        <b-field class="cell is-col-span-2-mobile">
+          <template #label>
+            <FieldLabel text="Moeda" tip="Convertida para a moeda base na visão consolidada." />
+          </template>
+          <b-select v-model="currency" expanded>
+            <option v-for="code in currencyOptions" :key="code" :value="code">{{ code }}</option>
+          </b-select>
+        </b-field>
+        <b-field class="cell is-col-span-2">
+          <template #label>
+            <FieldLabel text="Tipo" tip="Define quais investimentos a carteira aceita." />
+          </template>
           <b-field grouped>
             <b-radio-button
               v-for="opt in KIND_OPTS"
@@ -77,15 +85,6 @@ async function submit() {
               <span>{{ opt.label }}</span>
             </b-radio-button>
           </b-field>
-        </b-field>
-        <b-field
-          label="Moeda"
-          class="cell is-col-span-2-mobile"
-          message="Convertida para a moeda base na visão consolidada."
-        >
-          <b-select v-model="currency">
-            <option v-for="code in currencyOptions" :key="code" :value="code">{{ code }}</option>
-          </b-select>
         </b-field>
       </div>
     </div>

@@ -54,6 +54,14 @@ const chosen = computed(() =>
 
 const valid = computed(() => !!destinationClassId.value && chosen.value.length > 0)
 
+function pickDestinationStrategy() {
+  const candidates = destinationStrategies.value
+  if (!candidates.some((strategy) => strategy.id === destinationStrategyId.value)) {
+    destinationStrategyId.value =
+      (candidates.find((strategy) => !strategy.default) ?? candidates[0])?.id ?? ''
+  }
+}
+
 function pickDestinationClass() {
   if (
     !destinationClasses.value.some((strategyClass) => strategyClass.id === destinationClassId.value)
@@ -66,6 +74,7 @@ async function loadOrigin() {
   selected.value = {}
   moveAll.value = false
   holdings.value = []
+  pickDestinationStrategy()
   pickDestinationClass()
   if (!originClassId.value) return
   loading.value = true
@@ -82,10 +91,6 @@ watch(destinationStrategyId, pickDestinationClass)
 onMounted(async () => {
   await strategiesStore.load()
   if (!originClassId.value) originClassId.value = originOptions.value[0]?.id ?? ''
-  destinationStrategyId.value =
-    destinationStrategies.value.find((strategy) => !strategy.default)?.id ??
-    destinationStrategies.value[0]?.id ??
-    ''
   await loadOrigin()
 })
 
@@ -131,7 +136,14 @@ async function submit() {
           </b-select>
         </b-field>
         <b-field label="Estratégia de destino" class="cell is-col-span-2-mobile">
-          <b-select v-model="destinationStrategyId" expanded data-testid="destination-strategy">
+          <b-select
+            :model-value="destinationStrategyId || null"
+            placeholder="Selecione a estratégia"
+            expanded
+            :disabled="destinationStrategies.length === 0"
+            data-testid="destination-strategy"
+            @update:model-value="(id: string) => (destinationStrategyId = id)"
+          >
             <option
               v-for="strategy in destinationStrategies"
               :key="strategy.id"
@@ -142,7 +154,14 @@ async function submit() {
           </b-select>
         </b-field>
         <b-field label="Classe de destino" class="cell is-col-span-2-mobile">
-          <b-select v-model="destinationClassId" expanded data-testid="destination-class">
+          <b-select
+            :model-value="destinationClassId || null"
+            placeholder="Selecione a classe"
+            expanded
+            :disabled="destinationClasses.length === 0"
+            data-testid="destination-class"
+            @update:model-value="(id: string) => (destinationClassId = id)"
+          >
             <option
               v-for="strategyClass in destinationClasses"
               :key="strategyClass.id"
@@ -192,7 +211,7 @@ async function submit() {
         Cancelar
       </b-button>
       <b-button
-        type="is-success"
+        type="is-primary"
         icon-left="swap-horizontal"
         :disabled="!valid"
         :loading="submitting"

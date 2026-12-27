@@ -116,14 +116,14 @@ describe('UsersView', () => {
 
     expect(wrapper.findAll('.entity-card')).toHaveLength(4)
     expect(cardOf(wrapper, 'Joao').text()).toContain('joao@example.com')
-    expect(cardOf(wrapper, 'Joao').text()).toContain('USER')
-    expect(cardOf(wrapper, 'Joao').text()).toContain('APPROVED')
+    expect(cardOf(wrapper, 'Joao').text()).toContain('Usuário')
+    expect(cardOf(wrapper, 'Joao').text()).toContain('Aprovado')
     expect(cardOf(wrapper, 'Joao').text()).toContain('2FA ativo')
-    expect(cardOf(wrapper, 'Admin').text()).toContain('ADMIN')
+    expect(cardOf(wrapper, 'Admin').text()).toContain('Administrador')
     expect(cardOf(wrapper, 'Admin').text()).not.toContain('2FA ativo')
-    expect(cardOf(wrapper, 'Ana').find('.tag.is-danger').text()).toBe('BLOCKED')
-    expect(cardOf(wrapper, 'Carlos').find('.tag.is-warning').text()).toBe('PENDING')
-    expect(cardOf(wrapper, 'Joao').find('.tag.is-success').text()).toBe('APPROVED')
+    expect(cardOf(wrapper, 'Ana').find('.tag.is-danger').text()).toBe('Bloqueado')
+    expect(cardOf(wrapper, 'Carlos').find('.tag.is-warning').text()).toBe('Pendente')
+    expect(cardOf(wrapper, 'Joao').find('.tag.is-success').text()).toBe('Aprovado')
   })
 
   it('renders no cards when there are no users', async () => {

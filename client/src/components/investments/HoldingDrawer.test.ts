@@ -1675,7 +1675,7 @@ describe('HoldingDrawer', () => {
         const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithoutWithdrawals())
 
         await chooseAction(withdrawLabel(stockRow))
-        expect(wrapper.find('.modal-card-title').text()).toBe('Resgatar')
+        expect(wrapper.find('.modal-card-title').text()).toBe('Vender / resgatar')
         const [quantityInput, priceInput] = modalNumberInputs(wrapper)
         await quantityInput.setValue('50')
         await priceInput.setValue('40,00')
@@ -1787,7 +1787,7 @@ describe('HoldingDrawer', () => {
           createdAt: '2026-01-01T00:00:00Z',
         }
         const walletsStore = useWalletsStore()
-        walletsStore.wallets = [wallet]
+        walletsStore.wallets = [wallet, { ...wallet, id: 'wallet-2', name: 'Outra' }]
         walletsStore.walletById = (id: string) => (id === wallet.id ? wallet : undefined)
 
         await chooseAction('Mover para outra carteira')

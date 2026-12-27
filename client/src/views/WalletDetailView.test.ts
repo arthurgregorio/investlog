@@ -656,7 +656,8 @@ describe('WalletDetailView', () => {
     await flushPromises()
 
     const source = control(wrapper, 'reinvest-source')
-    expect((source.element as HTMLSelectElement).value).toBe('')
+    expect(source.get('option[disabled]').text()).toBe('Selecione o investimento')
+    expect((source.element as HTMLSelectElement).selectedOptions[0].disabled).toBe(true)
     expect(holdingsApi.findAll).toHaveBeenCalledWith({ walletId: 'wallet-1', size: 500 })
   })
 
