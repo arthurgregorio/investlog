@@ -491,8 +491,8 @@ class AuthControllerTest : BaseIntegrationTest() {
     @Test
     @Order(18)
     fun `a blocked account's correct password and current code on totp verify returns the blocked error and no session`() {
-        val adminCookie = enrollAndLogin("admin@admin.com", "admin")
-        val userId = registerApprovedUser("Verificar Bloqueada", "verify-blocked@example.com", adminCookie)
+        val adminTotpSecret = enableAdminTotp()
+        val userId = registerApprovedUser("Verificar Bloqueada", "verify-blocked@example.com", adminSessionCookie(adminTotpSecret))
         val secret = enrollTotp("verify-blocked@example.com")
 
         restTestClient.post()
@@ -504,7 +504,7 @@ class AuthControllerTest : BaseIntegrationTest() {
 
         restTestClient.patch()
             .uri("/private/v1/users/$userId/block")
-            .header("Cookie", adminCookie)
+            .header("Cookie", adminSessionCookie(adminTotpSecret))
             .exchange()
             .expectStatus().isOk()
 
