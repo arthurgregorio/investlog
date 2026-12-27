@@ -55,7 +55,7 @@ class CashService(
             rate = rateFor(origin, destination, request.rate),
         )
 
-        worsenedShortfall(origin.id, replayBefore)?.let { shortfall -> throw InvalidCashOperationException(messageOf(shortfall)) }
+        refuseShortfallOfRecording(origin.id, replayBefore, transfer.externalId)
 
         return transfer.toResponse(origin.externalId, destination.externalId)
     }
@@ -88,7 +88,7 @@ class CashService(
             bankName = request.bankName?.trim()?.takeIf { name -> name.isNotEmpty() },
         )
 
-        worsenedShortfall(wallet.id, replayBefore)?.let { shortfall -> throw InvalidCashOperationException(messageOf(shortfall)) }
+        refuseShortfallOfRecording(wallet.id, replayBefore, withdrawal.externalId)
 
         return CashWithdrawalResponse(
             id = withdrawal.externalId,
@@ -163,6 +163,18 @@ class CashService(
     fun messageOf(shortfall: CashShortfall): String =
         "Maior que o caixa disponível em ${shortfall.formattedDate} (${moneyOf(shortfall.available, shortfall.currency)})"
 
+    private fun refuseShortfallOfRecording(walletId: Long, replayBefore: List<CashReplayEvent>, recordedEventId: UUID) {
+        val shortfall = worsenedShortfall(walletId, replayBefore) ?: return
+        val message = if (shortfall.eventId == recordedEventId) {
+            messageOf(shortfall)
+        } else {
+            "Essa saída deixaria sem caixa ${shortfall.operationName} de ${shortfall.formattedDate}. " +
+                "Use um valor menor ou uma data posterior."
+        }
+
+        throw InvalidCashOperationException(message)
+    }
+
     private fun worsenedShortfall(walletId: Long, replayBefore: List<CashReplayEvent>): CashShortfall? {
         val replayAfter = cashRepository.replay(walletId)
         val deficitsBefore = replayBefore.associate { event -> event.eventId to event.deficit }
@@ -182,6 +194,7 @@ class CashService(
 
         return CashShortfall(
             walletName = wallet.name,
+            eventId = overdrawn.eventId,
             eventType = overdrawn.eventType,
             date = overdrawn.eventDate,
             available = overdrawn.balanceBefore,
