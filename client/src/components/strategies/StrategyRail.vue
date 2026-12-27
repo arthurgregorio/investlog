@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { fmt } from '@/composables/useFormat'
+import { useIsPhone } from '@/composables/useIsPhone'
 import { goalBarClass, goalBarValue, goalTypeLabel } from '@/utils/goalList'
 import { holdingCountLabel } from '@/utils/allocationLabels'
 import { strategyColor } from '@/utils/strategyColor'
@@ -12,6 +13,8 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ select: [strategyId: string] }>()
 
+const isPhone = useIsPhone()
+
 const options = computed(() => {
   const goals = new Map(props.goals.map((goal) => [goal.strategyId, goal]))
   return props.strategies.map((strategy, index) => ({
@@ -20,10 +23,46 @@ const options = computed(() => {
     goal: goals.get(strategy.id),
   }))
 })
+
+const selectedOption = computed(() =>
+  options.value.find((option) => option.strategy.id === props.selectedId),
+)
 </script>
 
 <template>
-  <aside class="card filter-rail mb-0">
+  <b-dropdown v-if="isPhone" aria-role="list" expanded class="phone-dropdown">
+    <template #trigger>
+      <b-button
+        expanded
+        class="strategy-select touch-target"
+        icon-right="menu-down"
+        :aria-label="`Estratégia: ${selectedOption?.strategy.name ?? ''}`"
+        data-testid="strategy-select"
+      >
+        <span v-if="selectedOption" class="is-flex is-align-items-center is-gap-1">
+          <span class="rail-dot" :style="{ background: selectedOption.color }" />
+          <span class="strategy-select-name">{{ selectedOption.strategy.name }}</span>
+        </span>
+      </b-button>
+    </template>
+
+    <b-dropdown-item
+      v-for="{ strategy, color } in options"
+      :key="strategy.id"
+      aria-role="listitem"
+      :class="{ 'has-text-weight-bold has-text-primary': strategy.id === selectedId }"
+      :data-testid="`strategy-option-${strategy.id}`"
+      @click="emit('select', strategy.id)"
+    >
+      <span class="is-flex is-align-items-center is-gap-1">
+        <span class="rail-dot" :style="{ background: color }" />
+        {{ strategy.name }}
+        <span class="is-size-7 has-text-muted">{{ strategy.holdingCount }}</span>
+      </span>
+    </b-dropdown-item>
+  </b-dropdown>
+
+  <aside v-else class="card filter-rail mb-0">
     <div class="is-flex is-justify-content-space-between is-align-items-center px-4 py-3">
       <h2 class="is-flex is-align-items-center is-gap-1 has-text-weight-bold">Estratégias</h2>
     </div>
@@ -71,3 +110,15 @@ const options = computed(() => {
     </fieldset>
   </aside>
 </template>
+
+<style scoped>
+.strategy-select :deep(> span:not(.icon)) {
+  min-width: 0;
+}
+
+.strategy-select-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

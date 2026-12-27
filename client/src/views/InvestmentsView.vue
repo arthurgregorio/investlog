@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import Card from '@/components/ui/Card.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import HoldingsTable from '@/components/investments/HoldingsTable.vue'
 import InvestmentsFilterRail from '@/components/investments/InvestmentsFilterRail.vue'
+import InvestmentsFilterPanel from '@/components/investments/InvestmentsFilterPanel.vue'
 import ExportReportModal from '@/components/investments/ExportReportModal.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import SortMenu from '@/components/ui/SortMenu.vue'
@@ -151,6 +152,38 @@ const resultCount = computed(() =>
     : `${holdingsListStore.totalElements} investimentos`,
 )
 
+const railProps = computed(() => ({
+  activeFilter: activeFilter.value,
+  walletIds: walletIdFilter.value,
+  typeLabels: typeLabelFilter.value,
+  hideFrozen: hideFrozenFilter.value,
+  activeFilterCount: activeFilterCount.value,
+  classCounts: classCounts.value,
+  walletOptions: walletOptions.value,
+  typeOptions: typeOptions.value,
+}))
+
+const railListeners = {
+  'select-class': selectClass,
+  'toggle-wallet': filters.toggleWallet,
+  'toggle-type': filters.toggleType,
+  'change-hide-frozen': filters.changeHideFrozen,
+  clear: filters.clearFilters,
+}
+
+const filtersOpen = ref(false)
+const filtersButton = useTemplateRef<{ $el: HTMLButtonElement }>('filtersButton')
+
+watch(isPhone, (phone) => {
+  if (!phone) filtersOpen.value = false
+})
+
+async function closeFilters() {
+  filtersOpen.value = false
+  await nextTick()
+  filtersButton.value?.$el.focus()
+}
+
 function openAddInvestment() {
   const walletId = walletIdFilter.value.length === 1 ? walletIdFilter.value[0] : undefined
   const filteredWallet = walletsStore.wallets.find((wallet) => wallet.id === walletId)
@@ -184,21 +217,7 @@ reloadWhenPortfolioChanges(() =>
     </PageHeader>
 
     <div class="investments-body">
-      <InvestmentsFilterRail
-        :active-filter="activeFilter"
-        :wallet-ids="walletIdFilter"
-        :type-labels="typeLabelFilter"
-        :hide-frozen="hideFrozenFilter"
-        :active-filter-count="activeFilterCount"
-        :class-counts="classCounts"
-        :wallet-options="walletOptions"
-        :type-options="typeOptions"
-        @select-class="selectClass"
-        @toggle-wallet="filters.toggleWallet"
-        @toggle-type="filters.toggleType"
-        @change-hide-frozen="filters.changeHideFrozen"
-        @clear="filters.clearFilters"
-      />
+      <InvestmentsFilterRail v-if="!isPhone" v-bind="railProps" v-on="railListeners" />
 
       <Card class="table-card investments-main">
         <div class="investments-main-head">
@@ -211,13 +230,25 @@ reloadWhenPortfolioChanges(() =>
             aria-label="Buscar investimentos"
             @update:model-value="filters.changeSearch"
           />
-          <SortMenu
-            v-if="isPhone"
-            show-wallet
-            :active-key="sortKey"
-            :direction="sortDirection"
-            @sort="filters.toggleSort"
-          />
+          <div v-if="isPhone" class="phone-controls">
+            <b-button
+              ref="filtersButton"
+              expanded
+              class="touch-target"
+              icon-left="filter-variant"
+              :aria-label="`Filtros, ${activeFilterCount} ativos`"
+              data-testid="open-filters"
+              @click="filtersOpen = true"
+            >
+              Filtros <span class="rail-count ml-2">{{ activeFilterCount }}</span>
+            </b-button>
+            <SortMenu
+              show-wallet
+              :active-key="sortKey"
+              :direction="sortDirection"
+              @sort="filters.toggleSort"
+            />
+          </div>
           <b-taglist v-if="chips.length > 0" class="mb-0">
             <b-tag
               v-for="chip in chips"
@@ -278,6 +309,19 @@ reloadWhenPortfolioChanges(() =>
         />
       </Card>
     </div>
+
+    <InvestmentsFilterPanel
+      v-if="isPhone && filtersOpen"
+      :result-count="resultCount"
+      @close="closeFilters"
+    >
+      <InvestmentsFilterRail
+        v-bind="railProps"
+        closable
+        v-on="railListeners"
+        @close="closeFilters"
+      />
+    </InvestmentsFilterPanel>
 
     <ExportReportModal
       v-if="exportReportParams"

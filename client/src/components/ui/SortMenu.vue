@@ -22,7 +22,7 @@ const directionLabel = computed(() => (props.direction === 'asc' ? 'crescente' :
 </script>
 
 <template>
-  <b-dropdown aria-role="list" expanded class="sort-menu">
+  <b-dropdown aria-role="list" expanded class="phone-dropdown">
     <template #trigger>
       <b-button
         expanded
