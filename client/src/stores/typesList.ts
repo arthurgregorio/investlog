@@ -1,46 +1,28 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { assetTypesApi } from '@/api/assetTypes'
+import { useCombinedResources } from '@/composables/useCombinedResources'
+import { useLazyResource } from '@/composables/useLazyResource'
 import type { AssetType, HoldingType, WalletKind } from '@/types'
 
 export const useTypesListStore = defineStore('typesList', () => {
-  const holdingTypes = ref<HoldingType[]>([])
-  const segments = ref<AssetType[]>([])
-  const loaded = ref(false)
-  const loading = ref(false)
+  const holdingTypesResource = useLazyResource<HoldingType[]>(
+    () => assetTypesApi.findAllHoldingTypes(),
+    () => [],
+  )
+  const segmentsResource = useLazyResource<AssetType[]>(
+    () => assetTypesApi.findAllSegments(),
+    () => [],
+  )
+  const holdingTypes = holdingTypesResource.data
+  const segments = segmentsResource.data
+  const { loaded, loading, error, load, revalidate, refresh, invalidate, reset } =
+    useCombinedResources([holdingTypesResource, segmentsResource])
 
   const typesForKind = computed(
     () => (kind: WalletKind) =>
       holdingTypes.value.filter((holdingType) => holdingType.kinds.includes(kind)),
   )
-
-  async function load() {
-    if (loaded.value) return
-    loading.value = true
-    try {
-      const [holdingTypesData, segmentsData] = await Promise.all([
-        assetTypesApi.findAllHoldingTypes(),
-        assetTypesApi.findAllSegments(),
-      ])
-      holdingTypes.value = holdingTypesData
-      segments.value = segmentsData
-      loaded.value = true
-    } finally {
-      loading.value = false
-    }
-  }
-
-  async function refresh() {
-    loaded.value = false
-    await load()
-  }
-
-  function reset() {
-    holdingTypes.value = []
-    segments.value = []
-    loaded.value = false
-    loading.value = false
-  }
 
   async function addHoldingType(name: string, kinds: WalletKind[]): Promise<HoldingType> {
     const created = await assetTypesApi.createHoldingType(name, kinds)
@@ -88,8 +70,11 @@ export const useTypesListStore = defineStore('typesList', () => {
     typesForKind,
     loaded,
     loading,
+    error,
     load,
+    revalidate,
     refresh,
+    invalidate,
     reset,
     addHoldingType,
     updateHoldingType,

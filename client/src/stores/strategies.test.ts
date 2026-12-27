@@ -38,7 +38,9 @@ describe('strategies store', () => {
     vi.mocked(strategiesApi.findAll).mockRejectedValueOnce(new Error('offline'))
     const store = useStrategiesStore()
 
-    await expect(store.load()).rejects.toThrow('offline')
+    await store.load()
+
+    expect(store.error).toEqual(new Error('offline'))
     expect(store.loading).toBe(false)
     expect(store.loaded).toBe(false)
   })

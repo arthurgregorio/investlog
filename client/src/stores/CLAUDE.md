@@ -1,6 +1,6 @@
 # State
 
-Split domain stores — each loads lazily (call `.load()` in `onMounted`, no double-fetch):
+Split domain stores — each loads lazily. Their load state comes from `useLazyResource` or `usePagedResource` (`composables/CLAUDE.md`), so no store writes loading code of its own:
 
 | Store | Loads from | Exposes |
 |-------|------------|---------|
@@ -13,7 +13,7 @@ Split domain stores — each loads lazily (call `.load()` in `onMounted`, no dou
 | `strategies` | `GET /strategies` | `strategies[]` (the default "Sem estratégia" last), `defaultStrategy`, `strategyById(id)`, `create`/`rename`/`remove`/`saveClasses`, and `assignHoldings`/`saveTargets`, which reload the list so the counts stay right |
 | `results` | `GET /results?resultType=WITHDRAWAL`, `GET /results/summary` | `rows[]` (withdrawals only), `summary`, `load(page, size)`, `loadSummary()` |
 | `reinvestments` | `GET/POST /reinvestments` | `rows[]`, `load(page, size)` — a small `size` serves a recent list, the default the full history — and `reinvest(payload)` |
-| `income` | `GET /income` | `rows[]` (ten a page), `totalElements`, `load(page, size)`, `refresh()` (steps back a page when it comes back empty), `reset()` |
+| `income` | `GET /income` | `rows[]` (ten a page), `totalElements`, `load(page, size)`, `refresh()` (serves the last page when the current one no longer exists, as every paged store does), `reset()` |
 | `typesList` | `GET /holding-types` + `/segments` | `holdingTypes[]`, `segments[]`, `typesForKind(kind)` (the types whose `kinds` include a wallet kind), CRUD actions |
 | `rates` | `GET /currency-rates` | `rates[]`, `baseCurrency`, `upsertRate(...)` |
 | `appearance` | `localStorage` (dark, accent cache), `PATCH /profile` (accent) | `dark`, `accent`, `setAccent` (patches, reverts on failure), `syncWithAccount` (called by `TheNavbar` after the profile load; the account wins, except a one-time push of a pre-existing cached accent) |

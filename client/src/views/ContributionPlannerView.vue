@@ -7,6 +7,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import PlanHoldingsTable from '@/components/strategies/PlanHoldingsTable.vue'
 import { strategiesApi } from '@/api/strategies'
 import { fmt } from '@/composables/useFormat'
+import { useLazyResource } from '@/composables/useLazyResource'
 import { useStrategiesStore } from '@/stores/strategies'
 import { problemDetailMessage } from '@/utils/apiErrors'
 import { chartColor } from '@/utils/allocation'
@@ -21,10 +22,30 @@ const router = useRouter()
 const strategiesStore = useStrategiesStore()
 
 const amount = ref<number | ''>('')
-const allocation = ref<StrategyAllocation | null>(null)
-const plan = ref<ContributionPlan | null>(null)
-const planError = ref<string | null>(null)
-const planning = ref(false)
+const {
+  data: allocation,
+  load: fetchAllocation,
+  reset: resetAllocation,
+} = useLazyResource<StrategyAllocation | null>(
+  () => strategiesApi.findAllocation(props.id),
+  () => null,
+)
+const {
+  data: latestPlan,
+  loading: planning,
+  error: planFailure,
+  refresh: fetchPlan,
+  reset: resetPlan,
+} = useLazyResource<ContributionPlan | null>(
+  () => strategiesApi.planContribution(props.id, Number(amount.value)),
+  () => null,
+)
+const plan = computed(() => (planFailure.value ? null : latestPlan.value))
+const planError = computed(() =>
+  planFailure.value
+    ? (problemDetailMessage(planFailure.value) ?? 'Não foi possível calcular a sugestão.')
+    : null,
+)
 const activeTab = ref(0)
 let debounceTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -112,27 +133,14 @@ const headline = computed(() => {
     : strategyName.value
 })
 
-async function loadAllocation() {
-  allocation.value = null
-  allocation.value = await strategiesApi.findAllocation(props.id)
+function loadAllocation() {
+  resetAllocation()
+  return fetchAllocation()
 }
 
 async function loadPlan() {
-  const value = Number(amount.value)
-  planError.value = null
-  if (!(value > 0)) {
-    plan.value = null
-    return
-  }
-  planning.value = true
-  try {
-    plan.value = await strategiesApi.planContribution(props.id, value)
-  } catch (error) {
-    plan.value = null
-    planError.value = problemDetailMessage(error) ?? 'Não foi possível calcular a sugestão.'
-  } finally {
-    planning.value = false
-  }
+  if (Number(amount.value) > 0) await fetchPlan()
+  else resetPlan()
 }
 
 function schedulePlan() {

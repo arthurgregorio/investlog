@@ -96,7 +96,9 @@ describe('useWalletDetailStore', () => {
     vi.mocked(walletDetailApi.get).mockRejectedValue(new Error('boom'))
     const store = useWalletDetailStore()
 
-    await expect(store.load('wallet-1')).rejects.toThrow('boom')
+    await store.load('wallet-1')
+
+    expect(store.error).toEqual(new Error('boom'))
 
     expect(store.loading).toBe(false)
   })

@@ -1,33 +1,43 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
 import { walletDetailApi } from '@/api/walletDetail'
+import { useLazyResource } from '@/composables/useLazyResource'
 import type { WalletDetail } from '@/types'
 
 export const useWalletDetailStore = defineStore('walletDetail', () => {
-  const detail = ref<WalletDetail | null>(null)
-  const loading = ref(false)
-  const loaded = ref(false)
+  let requestedId: string | null = null
+  const resource = useLazyResource<WalletDetail | null>(
+    () => walletDetailApi.get(requestedId!),
+    () => null,
+  )
 
-  async function load(walletId: string) {
-    loading.value = true
-    try {
-      detail.value = await walletDetailApi.get(walletId)
-    } finally {
-      loading.value = false
-      loaded.value = true
-    }
+  function load(walletId: string) {
+    if (walletId === requestedId) return resource.revalidate()
+    requestedId = walletId
+    return resource.refresh()
+  }
+
+  async function loadIfStale() {
+    if (requestedId) await resource.load()
   }
 
   async function refresh() {
-    if (detail.value) {
-      await load(detail.value.id)
-    }
+    if (requestedId) await resource.refresh()
   }
 
   function reset() {
-    detail.value = null
-    loaded.value = false
+    requestedId = null
+    resource.reset()
   }
 
-  return { detail, loading, loaded, load, refresh, reset }
+  return {
+    detail: resource.data,
+    loading: resource.loading,
+    loaded: resource.loaded,
+    error: resource.error,
+    load,
+    loadIfStale,
+    refresh,
+    invalidate: resource.invalidate,
+    reset,
+  }
 })

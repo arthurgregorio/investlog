@@ -93,7 +93,9 @@ describe('useCurrencyStore', () => {
   it('load() clears the loading flag when the profile request fails', async () => {
     vi.mocked(profileApi.getProfile).mockRejectedValue(new Error('network'))
     const currencyStore = useCurrencyStore()
-    await expect(currencyStore.load()).rejects.toThrow('network')
+    await currencyStore.load()
+
+    expect(currencyStore.error).toEqual(new Error('network'))
     expect(currencyStore.loading).toBe(false)
     expect(currencyStore.loaded).toBe(false)
   })
