@@ -113,12 +113,12 @@ class CashService(
 
     fun findReconciliation(userId: Long): List<CashReconciliationResponse> {
         val wallets = cashRepository.findWallets(userId)
-        val replays = wallets.associate { wallet -> wallet.id to cashRepository.replay(wallet.id) }
+        val replays = cashRepository.replayOfWallets(userId)
         val rates = mutableMapOf<String, BigDecimal>()
         val rateOf = { currency: String -> rates.getOrPut(currency) { currencyRateRepository.findRateOrAnchor(currency) } }
 
         return wallets.filterNot { wallet -> wallet.cashReconciled }.mapNotNull { wallet ->
-            val events = replays.getValue(wallet.id)
+            val events = replays[wallet.id].orEmpty()
             val cash = events.lastOrNull()?.balance ?: BigDecimal.ZERO
 
             if (cash.signum() <= 0) return@mapNotNull null
@@ -210,7 +210,7 @@ class CashService(
 
         val best = wallets.filter { candidate -> candidate.id != wallet.id }
             .flatMap { candidate ->
-                replays.getValue(candidate.id)
+                replays[candidate.id].orEmpty()
                     .filter { event -> (event.newMoney ?: BigDecimal.ZERO).signum() > 0 }
                     .filter { event -> !event.eventDate.isBefore(firstSourceDate) && !event.eventDate.isAfter(lastCandidateDate) }
                     .map { event ->
