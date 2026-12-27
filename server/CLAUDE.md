@@ -127,6 +127,7 @@ Each package's detail lives in the `CLAUDE.md` named in its row, under `src/main
 | `stockpricesync`, `cryptopricesync`, `usdpricesync` | Scheduled price refresh → the `CLAUDE.md` in each |
 | `ipcasync` | The daily IPCA series sync, `finances.ipca_index` → `ipcasync/CLAUDE.md` |
 | `strategygoals` | Each strategy's nightly value and return index, and its goal → `strategygoals/CLAUDE.md` |
+| `fixedincome` | `GET /fixed-income`, exposure per issuer and the funds behind the maturity ladder → `fixedincome/CLAUDE.md` |
 | `typelists`, `currencyrates`, `configurations` | Reference data and runtime feature toggles → the `CLAUDE.md` in each |
 
 ## Rules every feature follows

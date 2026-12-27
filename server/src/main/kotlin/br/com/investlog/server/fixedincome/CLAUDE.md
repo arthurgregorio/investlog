@@ -1,0 +1,5 @@
+# Fixed income
+
+`fixedincome` serves `GET /private/v1/fixed-income` (issue #803), the payload of Dashboards › Renda fixa. It counts every `ACTIVE` fund of the current user with a `current_value`, frozen ones included, whatever its type. There is no fixed-income marker on holding types. Amounts are in the user's `preferredCurrency`, read from `finances.holdings_valued`, and `netWorth` is `totalCurrentValue` of `OverviewRepository.findSummary`, so it includes cash.
+
+Issuer rows group ignoring case and surrounding spaces and are labelled with the spelling of the largest position. Funds without an issuer are outside the rows and both warnings, even when marked covered. The FGC ceiling is the fixed R$ 250.000 per issuer, converted from BRL; the R$ 1.000.000 every 4 years rule is not calculated. The concentration warning compares only `NOT_COVERED` amounts with the user's `concentration_alert_limit_percentage` of net worth, strictly above, and both settings live in `system.notification_preferences`. Neither warning sends e-mail.
