@@ -1,8 +1,6 @@
 package br.com.investlog.server.stockholdings.repositories
 
-import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
-import br.com.investlog.server.shared.utils.resultHoldingColumnOf
 import br.com.investlog.server.stockholdings.rest.payloads.LotCreateRequest
 import br.com.investlog.server.stockholdings.rest.payloads.LotResponse
 import br.com.investlog.server.stockholdings.rest.payloads.LotUpdateRequest
@@ -24,7 +22,7 @@ abstract class LotRepository<R : Record>(
 ) {
 
     class Columns<R : Record>(
-        val kind: WalletKind,
+        val resultHoldingId: TableField<*, Long?>,
         val externalId: TableField<R, UUID?>,
         val holdingId: TableField<R, Long?>,
         val lotDate: TableField<R, LocalDate?>,
@@ -32,7 +30,7 @@ abstract class LotRepository<R : Record>(
         val price: TableField<R, BigDecimal?>,
         val purchaseAmount: TableField<R, BigDecimal?>,
     ) {
-        val table = externalId.table!!
+        val table get() = externalId.table!!
     }
 
     fun addLot(holdingInternalId: Long, request: LotCreateRequest): LotResponse =
@@ -76,7 +74,7 @@ abstract class LotRepository<R : Record>(
     fun sumExitedQuantity(holdingInternalId: Long): BigDecimal =
         dsl.select(DSL.coalesce(DSL.sum(RESULTS.QUANTITY), BigDecimal.ZERO))
             .from(RESULTS)
-            .where(resultHoldingColumnOf(columns.kind).eq(holdingInternalId))
+            .where(columns.resultHoldingId.eq(holdingInternalId))
             .fetchSingle()
             .value1()
 
