@@ -55,7 +55,7 @@ const emit = defineEmits<{
       <hr class="dropdown-divider" />
       <b-dropdown-item
         aria-role="listitem"
-        class="has-text-danger"
+        class="has-text-danger-on-scheme"
         data-testid="holding-remove"
         @click="emit('remove')"
       >

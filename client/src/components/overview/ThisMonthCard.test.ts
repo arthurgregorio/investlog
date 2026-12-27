@@ -76,7 +76,7 @@ describe('ThisMonthCard', () => {
     const wrapper = mountCard({ currentResultChange: null, contributions: 100 })
 
     expect(wrapper.get('[data-testid="month-change"]').text()).toBe('Sem histórico')
-    expect(wrapper.get('[data-testid="month-change"]').classes()).toContain('has-text-grey')
+    expect(wrapper.get('[data-testid="month-change"]').classes()).toContain('has-text-muted')
     expect(wrapper.get('[data-testid="month-change-icon"]').classes()).toContain(
       'has-background-grey',
     )
@@ -86,7 +86,7 @@ describe('ThisMonthCard', () => {
     const wrapper = mountCard({ contributions: 0 })
 
     expect(wrapper.get('[data-testid="month-contributions"]').text()).toBe('Nenhum aporte')
-    expect(wrapper.get('[data-testid="month-contributions"]').classes()).toContain('has-text-grey')
+    expect(wrapper.get('[data-testid="month-contributions"]').classes()).toContain('has-text-muted')
   })
 
   it('shows the best and worst movers of the month, falling back to the name', () => {

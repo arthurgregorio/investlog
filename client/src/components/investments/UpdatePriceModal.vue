@@ -79,7 +79,6 @@ async function submit() {
       <NumberInput
         :id="priceId"
         v-model="priceInput"
-        :compat-fallthrough="false"
         :mode="kind === 'CRYPTO' ? 'decimal' : 'cents'"
         :prefix="sym"
         placeholder="0,00"

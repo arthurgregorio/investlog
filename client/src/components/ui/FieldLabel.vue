@@ -12,7 +12,7 @@ withDefaults(defineProps<{ text: string; tip: string; position?: string }>(), {
         <b-icon
           icon="information-outline"
           size="is-small"
-          class="has-text-grey"
+          class="has-text-muted"
           :aria-label="tip"
         />
       </b-tooltip>

@@ -5,7 +5,7 @@ import EntityCard from '@/components/ui/EntityCard.vue'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useAuthStore } from '@/stores/auth'
 import { useUsersAdminStore } from '@/stores/usersAdmin'
-import { statusTagType } from '@/utils/userStatus'
+import { roleLabel, statusLabel, statusTagType } from '@/utils/userStatus'
 import type { UserAdminResponse, UserRole } from '@/types'
 
 const props = defineProps<{ user: UserAdminResponse }>()
@@ -30,7 +30,7 @@ function confirmRoleChange() {
   confirm({
     title:
       nextRole === 'ADMIN' ? 'Promover a administrador' : 'Remover privilégios de administrador',
-    message: safeHtml`Alterar o papel de <strong>${props.user.name}</strong> para <strong>${nextRole}</strong>?`,
+    message: safeHtml`Alterar o papel de <strong>${props.user.name}</strong> para <strong>${roleLabel[nextRole]}</strong>?`,
     confirmText: 'Confirmar',
     danger: false,
     onConfirm: () =>
@@ -59,10 +59,12 @@ function confirmDelete() {
 </script>
 
 <template>
-  <EntityCard :name="user.name" class="mb-0">
+  <EntityCard :name="user.name">
     <template #tags>
-      <b-tag :type="user.role === 'ADMIN' ? 'is-primary' : 'is-dark'">{{ user.role }}</b-tag>
-      <b-tag :type="statusTagType[user.status]">{{ user.status }}</b-tag>
+      <b-tag :type="user.role === 'ADMIN' ? 'is-primary' : 'is-dark'">{{
+        roleLabel[user.role]
+      }}</b-tag>
+      <b-tag :type="statusTagType[user.status]">{{ statusLabel[user.status] }}</b-tag>
       <b-tag v-if="user.totpEnabled" type="is-info">2FA ativo</b-tag>
     </template>
 
@@ -116,7 +118,11 @@ function confirmDelete() {
             <b-icon icon="key-outline" size="is-small" /> Redefinir senha
           </b-dropdown-item>
           <hr class="dropdown-divider" />
-          <b-dropdown-item aria-role="listitem" class="has-text-danger" @click="confirmDelete">
+          <b-dropdown-item
+            aria-role="listitem"
+            class="has-text-danger-on-scheme"
+            @click="confirmDelete"
+          >
             <b-icon icon="delete-outline" size="is-small" /> Remover
           </b-dropdown-item>
         </template>

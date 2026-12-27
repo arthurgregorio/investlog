@@ -248,7 +248,6 @@ async function submit() {
             <NumberInput
               :id="administrationFeeRateId"
               v-model="administrationFeeRate"
-              :compat-fallthrough="false"
               placeholder="0,00"
               data-testid="edit-holding-administration-fee"
             />
@@ -257,7 +256,6 @@ async function submit() {
             <NumberInput
               :id="performanceFeeRateId"
               v-model="performanceFeeRate"
-              :compat-fallthrough="false"
               placeholder="0,00"
               data-testid="edit-holding-performance-fee"
             />

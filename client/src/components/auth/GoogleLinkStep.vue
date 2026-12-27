@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useId } from 'vue'
+
+const fieldId = useId()
 
 defineProps<{
   submitting: boolean
@@ -14,8 +16,15 @@ const linkPassword = ref('')
 
 <template>
   <form class="form-stack" @submit.prevent="emit('submit', linkPassword)">
-    <b-field label="Senha">
-      <b-input v-model="linkPassword" type="password" placeholder="••••••••" required />
+    <b-field :label-for="`${fieldId}-senha`" label="Senha">
+      <b-input
+        :id="`${fieldId}-senha`"
+        v-model="linkPassword"
+        :compat-fallthrough="false"
+        type="password"
+        placeholder="••••••••"
+        required
+      />
     </b-field>
     <b-button
       type="is-primary"

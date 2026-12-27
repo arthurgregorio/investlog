@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
+import FieldLabel from '@/components/ui/FieldLabel.vue'
 import { walletsApi } from '@/api/wallets'
 import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { useWalletsStore } from '@/stores/wallets'
 import { useRatesStore } from '@/stores/rates'
 import type { WalletKind } from '@/types'
+
+const fieldId = useId()
 
 const props = defineProps<{ initialType?: WalletKind }>()
 const emit = defineEmits<{ close: []; created: [id: string, kind: WalletKind] }>()
@@ -59,15 +62,37 @@ async function submit() {
   >
     <div class="fixed-grid has-2-cols">
       <div class="grid is-gap-2">
-        <b-field label="Nome da carteira" class="cell is-col-span-2">
-          <b-input v-model="name" placeholder="ex.: Carteira de Dividendos" autofocus />
-        </b-field>
         <b-field
-          label="Tipo"
-          message="Define quais investimentos a carteira aceita."
-          class="cell is-col-span-2"
+          :label-for="`${fieldId}-nome-da-carteira`"
+          label="Nome da carteira"
+          class="cell is-col-span-2-mobile"
         >
-          <b-field grouped>
+          <b-input
+            :id="`${fieldId}-nome-da-carteira`"
+            v-model="name"
+            :compat-fallthrough="false"
+            placeholder="ex.: Carteira de Dividendos"
+            autofocus
+          />
+        </b-field>
+        <b-field :label-for="`${fieldId}-moeda`" class="cell is-col-span-2-mobile">
+          <template #label>
+            <FieldLabel text="Moeda" tip="Convertida para a moeda base na visão consolidada." />
+          </template>
+          <b-select
+            :id="`${fieldId}-moeda`"
+            v-model="currency"
+            :compat-fallthrough="false"
+            expanded
+          >
+            <option v-for="code in currencyOptions" :key="code" :value="code">{{ code }}</option>
+          </b-select>
+        </b-field>
+        <b-field class="cell is-col-span-2">
+          <template #label>
+            <FieldLabel text="Tipo" tip="Define quais investimentos a carteira aceita." />
+          </template>
+          <b-field grouped role="radiogroup" aria-label="Tipo de carteira">
             <b-radio-button
               v-for="opt in KIND_OPTS"
               :key="opt.value"
@@ -79,15 +104,6 @@ async function submit() {
               <span>{{ opt.label }}</span>
             </b-radio-button>
           </b-field>
-        </b-field>
-        <b-field
-          label="Moeda"
-          class="cell is-col-span-2-mobile"
-          message="Convertida para a moeda base na visão consolidada."
-        >
-          <b-select v-model="currency">
-            <option v-for="code in currencyOptions" :key="code" :value="code">{{ code }}</option>
-          </b-select>
         </b-field>
       </div>
     </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { useToast } from 'buefy'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useConfigurationsStore } from '@/stores/configurations'
@@ -13,6 +13,8 @@ const OPTIONS_FROM_SHORTEST = [
 ]
 
 defineProps<{ disabled: boolean }>()
+
+const fieldId = useId()
 
 const toast = useToast()
 const { confirm } = useConfirmDialog()
@@ -61,11 +63,12 @@ async function choose(value: string) {
 
 <template>
   <b-field
+    :label-for="fieldId"
     label="Manter o histórico diário por"
     message="Todo mês, os registros diários mais antigos são apagados. O último valor de cada mês é mantido."
     class="mt-4"
   >
-    <b-select :model-value="selectedValue" :disabled="disabled" @update:model-value="choose">
+    <b-select :id="fieldId" :compat-fallthrough="false" :model-value="selectedValue" :disabled="disabled" @update:model-value="choose">
       <option v-for="option in OPTIONS_FROM_SHORTEST" :key="option.value" :value="option.value">
         {{ option.label }}
       </option>

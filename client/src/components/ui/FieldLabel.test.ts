@@ -13,8 +13,8 @@ describe('FieldLabel', () => {
     expect(wrapper.find('.mdi-information-outline').exists()).toBe(true)
   })
 
-  it('keeps a tap on the info icon from activating the label', () => {
-    const wrapper = mount(FieldLabel, { props: { text: 'Nome', tip: 'Ajuda' } })
+  it('keeps a click on the info icon from activating the labelled field', () => {
+    const wrapper = mount(FieldLabel, { props: { text: 'Moeda', tip: 'Ajuda' } })
     const click = new MouseEvent('click', { bubbles: true, cancelable: true })
 
     wrapper.get('.mdi-information-outline').element.dispatchEvent(click)

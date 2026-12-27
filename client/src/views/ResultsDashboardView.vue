@@ -104,9 +104,7 @@ const loading = computed(
     resultsStore.loading ||
     incomeStore.loading,
 )
-const profitClass = computed(() =>
-  (summary.value?.totalProfit ?? 0) >= 0 ? 'has-text-success' : 'has-text-danger',
-)
+const profitClass = computed(() => ((summary.value?.totalProfit ?? 0) >= 0 ? 'gl-up' : 'gl-down'))
 </script>
 
 <template>
@@ -208,9 +206,9 @@ const profitClass = computed(() =>
         </div>
 
         <Card class="table-card" data-testid="income">
-          <div class="px-5 pt-4">
+          <div class="px-4 pt-4">
             <div class="chart-title">Proventos</div>
-            <div class="is-size-7 has-text-grey mt-1">Do mais recente para o mais antigo</div>
+            <div class="is-size-7 has-text-muted mt-1">Do mais recente para o mais antigo</div>
           </div>
           <LoadError v-if="incomeStore.error" @retry="incomeStore.loadIfStale()" />
           <div v-else-if="incomeStore.rows.length > 0" class="table-wrap">
@@ -238,9 +236,9 @@ const profitClass = computed(() =>
         </Card>
 
         <Card class="table-card" data-testid="reinvestments">
-          <div class="px-5 pt-4">
+          <div class="px-4 pt-4">
             <div class="chart-title">Reinvestimentos</div>
-            <div class="is-size-7 has-text-grey mt-1">Do mais recente para o mais antigo</div>
+            <div class="is-size-7 has-text-muted mt-1">Do mais recente para o mais antigo</div>
           </div>
           <LoadError v-if="reinvestmentsStore.error" @retry="reinvestmentsStore.loadIfStale()" />
           <div v-else-if="reinvestmentsStore.rows.length > 0" class="table-wrap">
@@ -262,9 +260,9 @@ const profitClass = computed(() =>
         </Card>
 
         <Card class="table-card" data-testid="withdrawals">
-          <div class="px-5 pt-4">
+          <div class="px-4 pt-4">
             <div class="chart-title">Resgates</div>
-            <div class="is-size-7 has-text-grey mt-1">Do mais recente para o mais antigo</div>
+            <div class="is-size-7 has-text-muted mt-1">Do mais recente para o mais antigo</div>
           </div>
           <LoadError v-if="resultsStore.error" @retry="resultsStore.loadIfStale()" />
           <div v-else-if="resultsStore.rows.length > 0" class="table-wrap">

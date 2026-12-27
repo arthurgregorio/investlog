@@ -33,6 +33,8 @@ const modelValue = defineModel<Value>({ required: true })
 <style scoped>
 .segmented {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 2px;
   padding: 3px;
   background: var(--surface-2);
@@ -59,7 +61,7 @@ const modelValue = defineModel<Value>({ required: true })
 
 .segmented-option.is-active {
   background: var(--primary-soft);
-  color: color-mix(in srgb, var(--primary) 65%, var(--text));
+  color: color-mix(in srgb, var(--primary) 55%, var(--text));
   font-weight: 600;
 }
 </style>
