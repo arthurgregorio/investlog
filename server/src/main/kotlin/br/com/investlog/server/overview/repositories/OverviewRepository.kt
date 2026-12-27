@@ -15,6 +15,8 @@ import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAP
 import br.com.investlog.server.overview.rest.payloads.KindSummaryResponse
 import br.com.investlog.server.overview.rest.payloads.PortfolioSummaryResponse
 import org.jooq.Condition
+import org.jooq.DatePart
+import org.jooq.SortField
 import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.impl.DSL
@@ -101,16 +103,51 @@ class OverviewRepository(private val dsl: DSLContext) {
             .withoutZeroScale()
     }
 
-    fun findWalletSnapshotGains(userId: Long, displayCurrency: String): List<WalletSnapshotGain> {
+    fun findMonthEndSnapshotGains(userId: Long, displayCurrency: String): List<WalletSnapshotGain> {
+        val month = DSL.trunc(WALLET_DAILY_SNAPSHOTS.SNAPSHOT_DATE, DatePart.MONTH)
+
+        return findSnapshotGains(
+            userId = userId,
+            displayCurrency = displayCurrency,
+            onePer = listOf(WALLET_DAILY_SNAPSHOTS.WALLET_ID, month),
+            preference = listOf(WALLET_DAILY_SNAPSHOTS.SNAPSHOT_DATE.desc()),
+        )
+    }
+
+    fun findBaselineSnapshotGains(userId: Long, displayCurrency: String, monthStart: LocalDate): List<WalletSnapshotGain> {
+        val beforeMonth = WALLET_DAILY_SNAPSHOTS.SNAPSHOT_DATE.lt(monthStart)
+
+        return findSnapshotGains(
+            userId = userId,
+            displayCurrency = displayCurrency,
+            onePer = listOf(WALLET_DAILY_SNAPSHOTS.WALLET_ID),
+            preference = listOf(
+                DSL.field(beforeMonth).desc(),
+                DSL.`when`(beforeMonth, WALLET_DAILY_SNAPSHOTS.SNAPSHOT_DATE).desc().nullsLast(),
+                WALLET_DAILY_SNAPSHOTS.SNAPSHOT_DATE.asc(),
+            ),
+            condition = WALLET_DAILY_SNAPSHOTS.SNAPSHOT_DATE.lt(monthStart.plusMonths(1)),
+        )
+    }
+
+    private fun findSnapshotGains(
+        userId: Long,
+        displayCurrency: String,
+        onePer: List<Field<*>>,
+        preference: List<SortField<*>>,
+        condition: Condition = DSL.noCondition(),
+    ): List<WalletSnapshotGain> {
         val appliedRate = DSL.coalesce(CURRENCY_RATES.RATE, BigDecimal.ONE).div(displayCurrencyRate(displayCurrency))
         val gain = WALLET_DAILY_SNAPSHOTS.GAIN.mul(appliedRate)
 
         return dsl.select(WALLET_DAILY_SNAPSHOTS.WALLET_ID, WALLET_DAILY_SNAPSHOTS.SNAPSHOT_DATE, gain)
+            .distinctOn(onePer)
             .from(WALLET_DAILY_SNAPSHOTS)
             .join(WALLETS).on(WALLETS.ID.eq(WALLET_DAILY_SNAPSHOTS.WALLET_ID))
             .leftJoin(CURRENCY_RATES).on(CURRENCY_RATES.CURRENCY_CODE.eq(WALLETS.CURRENCY))
             .where(WALLETS.USER_ID.eq(userId))
-            .orderBy(WALLET_DAILY_SNAPSHOTS.WALLET_ID, WALLET_DAILY_SNAPSHOTS.SNAPSHOT_DATE)
+            .and(condition)
+            .orderBy(onePer.map { field -> field.asc() } + preference)
             .fetch { record ->
                 WalletSnapshotGain(
                     walletId = record.get(WALLET_DAILY_SNAPSHOTS.WALLET_ID)!!,

@@ -31,14 +31,15 @@ class OverviewService(
             capital = capital,
             currentMonth = YearMonth.from(today()),
             lifetimeResult = overviewRepository.findCurrentValue(userId, displayCurrency) - capital.last().ownMoney,
-            snapshotGains = overviewRepository.findWalletSnapshotGains(userId, displayCurrency),
+            snapshotGains = overviewRepository.findMonthEndSnapshotGains(userId, displayCurrency),
         )
     }
 
     fun findMonth(userId: Long, displayCurrency: String): MonthSummaryResponse {
         val currentMonth = YearMonth.from(today())
         val monthStart = currentMonth.atDay(1)
-        val baselineGain = baselineGain(overviewRepository.findWalletSnapshotGains(userId, displayCurrency), monthStart)
+        val baselines = overviewRepository.findBaselineSnapshotGains(userId, displayCurrency, monthStart)
+        val baselineGain = if (baselines.isEmpty()) null else baselines.sumOf { snapshot -> snapshot.gain }
 
         return monthSummary(
             userId = userId,
@@ -131,29 +132,7 @@ class OverviewService(
     private fun monthEndGains(snapshotGains: List<WalletSnapshotGain>): Map<YearMonth, BigDecimal> =
         snapshotGains
             .groupBy { snapshot -> YearMonth.from(snapshot.snapshotDate) }
-            .mapValues { (_, snapshotsInMonth) ->
-                snapshotsInMonth
-                    .groupBy { snapshot -> snapshot.walletId }
-                    .values
-                    .fold(BigDecimal.ZERO) { total, walletSnapshots ->
-                        total + walletSnapshots.maxBy { snapshot -> snapshot.snapshotDate }.gain
-                    }
-            }
-
-    private fun baselineGain(snapshotGains: List<WalletSnapshotGain>, monthStart: LocalDate): BigDecimal? {
-        val monthEnd = monthStart.plusMonths(1)
-        val baselines = snapshotGains
-            .groupBy { snapshot -> snapshot.walletId }
-            .values
-            .mapNotNull { walletSnapshots ->
-                walletSnapshots.filter { snapshot -> snapshot.snapshotDate.isBefore(monthStart) }
-                    .maxByOrNull { snapshot -> snapshot.snapshotDate }
-                    ?: walletSnapshots.filter { snapshot -> snapshot.snapshotDate.isBefore(monthEnd) }
-                        .minByOrNull { snapshot -> snapshot.snapshotDate }
-            }
-        if (baselines.isEmpty()) return null
-        return baselines.fold(BigDecimal.ZERO) { total, snapshot -> total + snapshot.gain }
-    }
+            .mapValues { (_, monthEndSnapshots) -> monthEndSnapshots.sumOf { snapshot -> snapshot.gain } }
 
     private fun today(): LocalDate = LocalDate.now(clock.withZone(ZoneId.of(SCHEDULING_ZONE)))
 
