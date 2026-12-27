@@ -13,6 +13,7 @@ import DistributeHoldingsModal from '@/components/strategies/DistributeHoldingsM
 import AllocationSummary from '@/components/strategies/AllocationSummary.vue'
 import ClassAllocationTable from '@/components/strategies/ClassAllocationTable.vue'
 import ClassAllocationDetail from '@/components/strategies/ClassAllocationDetail.vue'
+import GoalTab from '@/components/strategies/GoalTab.vue'
 import { strategiesApi } from '@/api/strategies'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useStrategiesStore } from '@/stores/strategies'
@@ -21,6 +22,7 @@ import type { Strategy, StrategyAllocation } from '@/types'
 
 const ALLOCATION_TAB = 0
 const CLASSES_TAB = 1
+const GOAL_TAB = 2
 
 const route = useRoute()
 const router = useRouter()
@@ -36,6 +38,7 @@ const allocation = ref<StrategyAllocation | null>(null)
 const creating = ref(false)
 const distributeFromClassId = ref<string | null>(null)
 const distributeKey = ref(0)
+let goalTabRequested = route.query.tab === 'goal'
 
 const selected = computed(() =>
   selectedId.value ? strategiesStore.strategyById(selectedId.value) : undefined,
@@ -76,13 +79,20 @@ async function loadAllocation(strategy: Strategy | undefined) {
   if (selected.value?.id === loaded.strategyId) allocation.value = loaded
 }
 
+function openingTab(): number {
+  if (selected.value?.default) return CLASSES_TAB
+  if (!goalTabRequested || selectedId.value !== route.query.strategy) return ALLOCATION_TAB
+  goalTabRequested = false
+  return GOAL_TAB
+}
+
 watch(() => strategiesStore.strategies, pickInitial)
 
 watch(selectedId, () => {
   expandedClassId.value = null
   expandedAllocationClassId.value = null
   allocation.value = null
-  activeTab.value = selected.value?.default ? CLASSES_TAB : ALLOCATION_TAB
+  activeTab.value = openingTab()
 })
 
 watch(selected, loadAllocation)
@@ -194,6 +204,16 @@ function openPlanner() {
                 v-model:expanded-class-id="expandedClassId"
                 :strategy="selected"
                 @delete="confirmDelete(selected)"
+              />
+            </b-tab-item>
+            <b-tab-item :disabled="selected.default">
+              <template #header>
+                <span :title="selected.default ? 'Sem objetivo' : undefined">Objetivo</span>
+              </template>
+              <GoalTab
+                v-if="activeTab === GOAL_TAB && !selected.default"
+                :strategy="selected"
+                :allocation="allocation"
               />
             </b-tab-item>
           </b-tabs>
