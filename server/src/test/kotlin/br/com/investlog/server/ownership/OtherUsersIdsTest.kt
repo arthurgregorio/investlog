@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpMethod.DELETE
 import org.springframework.http.HttpMethod.GET
@@ -121,10 +122,21 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
         owner.ids().forEach { id -> assertFalse(body.contains(id.toString()), "$id in $body") }
         assertFalse(body.contains("Owner"), body)
         listing.mine()?.let { mine -> assertTrue(body.contains(mine), "$mine not in $body") }
-        PAGE_TOTAL.find(body)?.let { total ->
-            assertEquals(OBJECT_ID.findAll(body).count(), total.groupValues[1].toInt(), body)
-        }
     }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["/wallets", "/holdings", "/results", "/reinvestments"])
+    fun `a page total counts only the caller's own rows`(path: String) {
+        val rows = page("$path?size=100")["content"] as List<*>
+        val totals = page("$path?size=1")["page"] as Map<*, *>
+
+        assertEquals(rows.size, totals["totalElements"])
+    }
+
+    private fun page(path: String): Map<String, Any?> = exchange(GET, "/private/v1$path", cookie = intruderCookie)
+        .expectStatus().isOk()
+        .returnResult<Map<String, Any?>>()
+        .responseBody!!
 
     @Test
     fun `the results summary counts only the caller's own exits and income`() {
@@ -519,8 +531,6 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
     }
 
     companion object {
-        private val PAGE_TOTAL = Regex(""""totalElements":(\d+)""")
-        private val OBJECT_ID = Regex("""\{"id":""")
         private const val UNKNOWN_HOLDING = "Este investimento não existe mais"
         private const val INCOME = """{"incomeDate":"2024-05-02","type":"DIVIDEND","grossAmount":1}"""
         private const val CASH_WITHDRAWAL = """{"withdrawalDate":"2024-04-02","amount":10}"""
