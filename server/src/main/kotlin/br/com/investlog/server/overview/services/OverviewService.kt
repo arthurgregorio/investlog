@@ -116,7 +116,6 @@ class OverviewService(
                 SeriesPointResponse(
                     month = month.toString(),
                     ownMoney = latest.ownMoney,
-                    reinvestedProfit = latest.reinvestedProfit,
                     totalInvested = latest.ownMoney + latest.reinvestedProfit,
                     result = when {
                         month == currentMonth -> lifetimeResult

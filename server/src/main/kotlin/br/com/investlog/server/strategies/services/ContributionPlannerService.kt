@@ -38,10 +38,9 @@ class ContributionPlannerService(private val strategyAllocationService: Strategy
             strategyId = portfolio.strategy.externalId,
             displayCurrency = portfolio.displayCurrency,
             amount = amount,
-            totalValueBefore = Shares.money(portfolio.value),
             totalValueAfter = Shares.money(totalAfter),
             classes = receiving.map { share ->
-                toClassContribution(share, eligibleByClass.getValue(share.strategyClass.strategyClass.id), portfolio.value, totalAfter)
+                toClassContribution(share, eligibleByClass.getValue(share.strategyClass.strategyClass.id), totalAfter)
             },
             leftOut = portfolio.classes.flatMap { strategyClass ->
                 val eligibleIds = eligibleByClass[strategyClass.strategyClass.id].orEmpty().map { holdingGap -> holdingGap.holding.externalId }.toSet()
@@ -84,7 +83,6 @@ class ContributionPlannerService(private val strategyAllocationService: Strategy
     private fun toClassContribution(
         share: ClassShare,
         eligible: List<HoldingGap>,
-        totalBefore: BigDecimal,
         totalAfter: BigDecimal,
     ): ClassContributionResponse {
         val strategyClass = share.strategyClass
@@ -93,7 +91,6 @@ class ContributionPlannerService(private val strategyAllocationService: Strategy
             id = strategyClass.strategyClass.externalId,
             name = strategyClass.strategyClass.name,
             targetPercentage = strategyClass.target,
-            percentageBefore = Shares.percentage(strategyClass.value, totalBefore),
             percentageAfter = Shares.percentage(strategyClass.value + share.amount, totalAfter),
             amount = share.amount,
             holdings = eligible.zip(holdingAmounts).map { (holdingGap, holdingAmount) ->

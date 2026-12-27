@@ -148,14 +148,12 @@ class CashControllerTest : BaseIntegrationTest() {
         withdrawFromStock(dollarWalletId, second, "2024-02-02", "5", "30")
 
         val realWalletId = createWallet("Caixa Real")
-        val created = transfer(
+        transfer(
             dollarWalletId,
             """{"destinationWalletId":"$realWalletId","transferDate":"2024-02-05","amount":400,"rate":5.2}""",
         )
             .expectStatus().isCreated()
-            .returnResult<Map<String, Any?>>()
-            .responseBody!!
-        assertAmountAtScale8("2080", created["destinationAmount"])
+        assertAmountAtScale8("2080", wallet(realWalletId).cash)
 
         createStockHolding(realWalletId, "ITUB4", "2024-02-06", "50", "45")
 

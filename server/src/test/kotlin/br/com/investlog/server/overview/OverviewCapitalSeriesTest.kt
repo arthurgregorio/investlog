@@ -78,11 +78,12 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
     private fun createStock(walletId: UUID, ticker: String, lotDate: String, quantity: String, price: String): UUID =
         postStockHolding(walletId, stockTypeId, ticker, lotDate, quantity, price, "50").id
 
+    private fun reinvestedProfitOf(point: SeriesPointResponse): BigDecimal = cents(point.totalInvested - point.ownMoney)
+
     private fun assertMonth(point: SeriesPointResponse, month: String, ownMoney: String, reinvestedProfit: String) {
         assertEquals(month, point.month)
         assertEquals(BigDecimal(ownMoney), cents(point.ownMoney))
-        assertEquals(BigDecimal(reinvestedProfit), cents(point.reinvestedProfit))
-        assertEquals(cents(point.ownMoney + point.reinvestedProfit), cents(point.totalInvested))
+        assertEquals(BigDecimal(reinvestedProfit), reinvestedProfitOf(point))
     }
 
     @Test
@@ -107,7 +108,7 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
             points.map { point -> point.month },
         )
         assertMonth(points[3], "2025-04", "870.00", "380.00")
-        assertEquals(cents(points[3].reinvestedProfit), cents(points[3].result))
+        assertEquals(reinvestedProfitOf(points[3]), cents(points[3].result))
         assertFalse(points[3].marketValued)
     }
 
@@ -129,7 +130,7 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
     fun `the series ends at the invested cost basis plus the cash, also after a partial move`() {
         val before = overviewSeries().last()
         val summaryBefore = overview()
-        assertEquals(cents(summaryBefore.totalCostBasis + summaryBefore.totalCash), cents(before.ownMoney + before.reinvestedProfit))
+        assertEquals(cents(summaryBefore.totalCostBasis + summaryBefore.totalCash), cents(before.totalInvested))
         assertEquals(BigDecimal("1250.00"), cents(before.totalInvested))
 
         val destinationWalletId = createWallet("Capital Destino", "STOCKS", "BRL")
@@ -137,7 +138,7 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
 
         val after = overviewSeries().last()
         val summaryAfter = overview()
-        assertEquals(cents(summaryAfter.totalCostBasis + summaryAfter.totalCash), cents(after.ownMoney + after.reinvestedProfit))
+        assertEquals(cents(summaryAfter.totalCostBasis + summaryAfter.totalCash), cents(after.totalInvested))
         assertEquals(BigDecimal("1250.00"), cents(after.totalInvested))
     }
 }

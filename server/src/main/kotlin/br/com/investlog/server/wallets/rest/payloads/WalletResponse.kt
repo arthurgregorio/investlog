@@ -1,7 +1,6 @@
 package br.com.investlog.server.wallets.rest.payloads
 
 import java.math.BigDecimal
-import java.time.OffsetDateTime
 import java.util.UUID
 
 data class WalletResponse(
@@ -16,5 +15,4 @@ data class WalletResponse(
     val gainPct: BigDecimal?,
     val cash: BigDecimal,
     val cashReconciled: Boolean,
-    val createdAt: OffsetDateTime,
 )

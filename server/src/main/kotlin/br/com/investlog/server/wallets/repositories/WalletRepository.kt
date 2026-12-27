@@ -145,7 +145,7 @@ class WalletRepository(private val dsl: DSLContext) {
 
         return dsl.select(
             page.field(WALLETS.EXTERNAL_ID), page.field(WALLETS.NAME), page.field(WALLETS.KIND),
-            page.field(WALLETS.CURRENCY), page.field(WALLETS.CREATED_AT), page.field(WALLETS.CASH_RECONCILED),
+            page.field(WALLETS.CURRENCY), page.field(WALLETS.CASH_RECONCILED),
             totals.field(holdingCount), invested, value, gain, gainPercentage, cash,
         )
             .from(page)
@@ -168,7 +168,6 @@ class WalletRepository(private val dsl: DSLContext) {
                     gainPct = record.get(gainPercentage),
                     cash = walletCashBalance,
                     cashReconciled = record.get(page.field(WALLETS.CASH_RECONCILED)!!)!!,
-                    createdAt = record.get(page.field(WALLETS.CREATED_AT)!!)!!,
                 )
             }
     }

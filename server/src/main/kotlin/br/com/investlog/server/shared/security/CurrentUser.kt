@@ -8,7 +8,6 @@ data class CurrentUser(
     val externalId: UUID,
     val name: String,
     val email: String,
-    val avatarUrl: String?,
     val accentColor: AccentColor,
     val preferredCurrency: String,
     val role: UserRole,

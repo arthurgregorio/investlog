@@ -17,5 +17,4 @@ data class ClassHoldingResponse(
     val daysToMaturity: Int?,
     val frozen: Boolean,
     val targetPercentage: BigDecimal?,
-    val effectiveTargetPercentage: BigDecimal,
 )

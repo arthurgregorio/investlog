@@ -245,6 +245,9 @@ fun BaseIntegrationTest.createUser(email: String, status: CurrentUser.Status): L
 
 fun BaseIntegrationTest.findStrategies(): List<StrategyResponse> = get("/private/v1/strategies")
 
+fun BaseIntegrationTest.strategyClassName(strategyClassId: UUID): String =
+    findStrategies().flatMap { strategy -> strategy.classes }.single { strategyClass -> strategyClass.id == strategyClassId }.name
+
 fun BaseIntegrationTest.setConfiguration(key: String, value: String) {
     exchange(HttpMethod.PATCH, "/private/v1/configurations/$key", """{"value":"$value"}""").expectStatus().isOk()
 }

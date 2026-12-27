@@ -75,7 +75,6 @@ class StrategyAllocationService(
                         label = label,
                         value = Shares.money(value),
                         classPercentage = Shares.percentage(value, strategyClass.value),
-                        strategyPercentage = Shares.percentage(value, strategyValue),
                     )
                 }
                 .sortedWith(compareByDescending<SegmentAllocationResponse> { segment -> segment.value }.thenBy { segment -> segment.label }),

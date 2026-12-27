@@ -5,7 +5,6 @@ import br.com.investlog.server.mail.rest.payloads.MailSecurity
 import jakarta.mail.AuthenticationFailedException
 import org.springframework.mail.MailAuthenticationException
 import org.springframework.mail.MailSendException
-import java.time.OffsetDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -106,6 +105,5 @@ class MailSenderSmtpPropertiesTest {
         fromAddress = "investlog@example.com",
         fromName = "InvestLog",
         publicUrl = "https://investlog.example.com",
-        updatedAt = OffsetDateTime.now(),
     )
 }
