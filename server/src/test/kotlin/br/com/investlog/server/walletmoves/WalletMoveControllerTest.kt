@@ -2,6 +2,8 @@ package br.com.investlog.server.walletmoves
 
 import br.com.investlog.server.withdrawFromFund
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.ledger
+import br.com.investlog.server.wallet
 import br.com.investlog.server.addStockLot
 import br.com.investlog.server.assertAmountAtScale8
 import br.com.investlog.server.create
@@ -190,19 +192,8 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
             """{"destinationWalletId":"$destination","items":[{"holdingId":"$first"},{"holdingId":"$second"}]}""",
         ).expectStatus().isCreated()
 
-        restTestClient.get()
-            .uri("/private/v1/wallets/$origin")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.holdingCount").isEqualTo(0)
-
-        restTestClient.get()
-            .uri("/private/v1/wallets/$destination")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.holdingCount").isEqualTo(2)
+        assertEquals(0, wallet(origin).holdingCount)
+        assertEquals(2, wallet(destination).holdingCount)
     }
 
     @Test
@@ -347,25 +338,13 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
 
         assertEquals(resultsBefore, countRows(RESULTS))
 
-        restTestClient.get()
-            .uri("/private/v1/wallets/$origin/moves")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(1)
-            .jsonPath("$.content[0].direction").isEqualTo("OUT")
-            .jsonPath("$.content[0].ticker").isEqualTo("EGIE3")
-            .jsonPath("$.content[0].quantity").isEqualTo(10)
-            .jsonPath("$.content[0].destinationWalletName").isEqualTo("Destino 12")
+        val sent = ledger(origin).single { row -> row["type"] == "MOVE_OUT" }
+        assertEquals("EGIE3", sent["ticker"])
+        assertAmountAtScale8("10", sent["quantity"])
+        assertEquals("Destino 12", sent["counterpartName"])
 
-        restTestClient.get()
-            .uri("/private/v1/wallets/$destination/moves")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(1)
-            .jsonPath("$.content[0].direction").isEqualTo("IN")
-            .jsonPath("$.content[0].originWalletName").isEqualTo("Origem 12")
+        val received = ledger(destination).single { row -> row["type"] == "MOVE_IN" }
+        assertEquals("Origem 12", received["counterpartName"])
     }
 
     @Test
@@ -379,13 +358,8 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
 
         restTestClient.delete().uri("/private/v1/wallets/$origin").exchange().expectStatus().isNoContent()
 
-        restTestClient.get()
-            .uri("/private/v1/wallets/$destination/moves")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(1)
-            .jsonPath("$.content[0].originWalletId").doesNotExist()
+        val received = ledger(destination).single { row -> row["type"] == "MOVE_IN" }
+        assertNull(received["counterpartName"])
 
         val recorded = dsl.selectFrom(WALLET_MOVES)
             .where(WALLET_MOVES.ORIGIN_HOLDING_EXTERNAL_ID.eq(holdingId))
@@ -415,14 +389,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
 
         assertEquals(movesBefore, countRows(WALLET_MOVES))
         assertAmountAtScale8("10", activePosition(origin, "Holding CMIG4").quantity)
-    }
-
-    @Test
-    fun `listing the moves of an unknown wallet responds 404`() {
-        restTestClient.get()
-            .uri("/private/v1/wallets/${UUID.randomUUID()}/moves")
-            .exchange()
-            .expectStatus().isNotFound()
     }
 
     @Test

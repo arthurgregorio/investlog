@@ -142,7 +142,6 @@ class UserRepository(private val dsl: DSLContext) {
         externalId = externalId!!,
         name = name!!,
         email = email!!,
-        avatarUrl = avatarUrl,
         accentColor = AccentColor.fromText(accentColor),
         preferredCurrency = preferredCurrency!!,
         role = UserRole.valueOf(role!!),

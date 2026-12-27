@@ -1,5 +1,8 @@
 package br.com.investlog.server.cash.repositories
 
+import br.com.investlog.server.wallets.repositories.toOwnedWallet
+import br.com.investlog.server.wallets.repositories.selectOwnedWallets
+import br.com.investlog.server.wallets.repositories.OwnedWallet
 import br.com.investlog.server.jooq.finances.tables.records.WalletCashReplayRecord
 import br.com.investlog.server.jooq.finances.tables.references.CASH_TRANSFERS
 import br.com.investlog.server.jooq.finances.tables.references.CASH_WITHDRAWALS
@@ -14,7 +17,6 @@ import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_CASH_REPLAY
 import org.jooq.DSLContext
-import org.jooq.Record
 import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
@@ -25,22 +27,16 @@ import java.util.UUID
 @Repository
 class CashRepository(private val dsl: DSLContext) {
 
-    fun findWallet(userId: Long, externalId: UUID): CashWallet? =
-        selectWallets()
-            .where(WALLETS.USER_ID.eq(userId))
-            .and(WALLETS.EXTERNAL_ID.eq(externalId))
-            .fetchOne { record -> record.toCashWallet() }
-
-    fun findWalletById(walletId: Long): CashWallet =
-        selectWallets()
+    fun findWalletById(walletId: Long): OwnedWallet =
+        dsl.selectOwnedWallets()
             .where(WALLETS.ID.eq(walletId))
-            .fetchSingle { record -> record.toCashWallet() }
+            .fetchSingle { record -> record.toOwnedWallet() }
 
-    fun findWallets(userId: Long): List<CashWallet> =
-        selectWallets()
+    fun findWallets(userId: Long): List<OwnedWallet> =
+        dsl.selectOwnedWallets()
             .where(WALLETS.USER_ID.eq(userId))
             .orderBy(WALLETS.CREATED_AT, WALLETS.ID)
-            .fetch { record -> record.toCashWallet() }
+            .fetch { record -> record.toOwnedWallet() }
 
     fun replay(walletId: Long): List<CashReplayEvent> {
         val replay = WALLET_CASH_REPLAY(walletId).`as`("replay")
@@ -85,7 +81,6 @@ class CashRepository(private val dsl: DSLContext) {
                     transferDate = record.transferDate!!,
                     amount = record.amount!!,
                     rate = record.rate!!,
-                    destinationAmount = record.destinationAmount!!,
                 )
             }
 
@@ -108,7 +103,6 @@ class CashRepository(private val dsl: DSLContext) {
                     transferDate = record.transferDate!!,
                     amount = record.amount!!,
                     rate = record.rate!!,
-                    destinationAmount = record.destinationAmount!!,
                 )
             }
 
@@ -243,10 +237,6 @@ class CashRepository(private val dsl: DSLContext) {
             .associateBy { purchase -> purchase.eventId }
     }
 
-    private fun selectWallets() =
-        dsl.select(WALLETS.ID, WALLETS.EXTERNAL_ID, WALLETS.NAME, WALLETS.KIND, WALLETS.CURRENCY, WALLETS.CASH_RECONCILED)
-            .from(WALLETS)
-
     private fun WalletCashReplayRecord.toCashReplayEvent() = CashReplayEvent(
         sequence = sequence!!,
         eventType = eventType!!,
@@ -257,14 +247,5 @@ class CashRepository(private val dsl: DSLContext) {
         cashUsed = cashUsed,
         newMoney = newMoney,
         balance = balance!!,
-    )
-
-    private fun Record.toCashWallet() = CashWallet(
-        id = get(WALLETS.ID)!!,
-        externalId = get(WALLETS.EXTERNAL_ID)!!,
-        name = get(WALLETS.NAME)!!,
-        kind = get(WALLETS.KIND)!!,
-        currency = get(WALLETS.CURRENCY)!!,
-        cashReconciled = get(WALLETS.CASH_RECONCILED)!!,
     )
 }

@@ -10,13 +10,9 @@ import br.com.investlog.server.jooq.finances.tables.references.SEGMENTS
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGIES
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_CLASSES
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
-import br.com.investlog.server.shared.utils.pagedModelOf
 import br.com.investlog.server.stockholdings.rest.payloads.LotCreateRequest
 import br.com.investlog.server.walletsnapshots.repositories.deleteHoldingSnapshots
 import org.jooq.DSLContext
-import org.jooq.impl.DSL
-import org.springframework.data.domain.Pageable
-import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
 import java.time.OffsetDateTime
@@ -26,74 +22,6 @@ import java.util.UUID
 class CryptoHoldingRepository(
     private val dsl: DSLContext
 ) {
-
-    fun findAll(walletInternalId: Long, pageable: Pageable): PagedModel<CryptoHoldingResponse> {
-        val wallets = WALLETS.`as`("wallets")
-        val holdingTypes = HOLDING_TYPES.`as`("holding_types")
-        val segments = SEGMENTS.`as`("segments")
-        val cryptoHoldings = CRYPTO_HOLDINGS.`as`("crypto_holdings")
-        val strategyClasses = STRATEGY_CLASSES.`as`("strategy_classes")
-        val strategies = STRATEGIES.`as`("strategies")
-
-        val figures = HoldingFigureFields(WalletKind.CRYPTO, cryptoHoldings.ID)
-
-        val content = dsl.select(
-            cryptoHoldings.EXTERNAL_ID,
-            wallets.EXTERNAL_ID,
-            holdingTypes.EXTERNAL_ID,
-            holdingTypes.NAME,
-            segments.EXTERNAL_ID,
-            segments.NAME,
-            cryptoHoldings.TICKER,
-            cryptoHoldings.NAME,
-            cryptoHoldings.CURRENT_PRICE,
-            cryptoHoldings.FROZEN,
-            strategies.EXTERNAL_ID,
-            strategies.NAME,
-            strategyClasses.EXTERNAL_ID,
-            strategyClasses.NAME,
-            figures.movementCount,
-            figures.firstPurchaseDate,
-            figures.realizedProfit
-        )
-            .from(cryptoHoldings)
-            .join(wallets).on(wallets.ID.eq(cryptoHoldings.WALLET_ID))
-            .leftJoin(holdingTypes).on(holdingTypes.ID.eq(cryptoHoldings.HOLDING_TYPE_ID))
-            .leftJoin(segments).on(segments.ID.eq(cryptoHoldings.SEGMENT_ID))
-            .join(strategyClasses).on(strategyClasses.ID.eq(cryptoHoldings.STRATEGY_CLASS_ID))
-            .join(strategies).on(strategies.ID.eq(strategyClasses.STRATEGY_ID))
-            .where(cryptoHoldings.WALLET_ID.eq(walletInternalId))
-            .orderBy(cryptoHoldings.CREATED_AT.desc())
-            .limit(pageable.pageSize)
-            .offset(pageable.offset.toInt())
-            .fetch { rec ->
-                CryptoHoldingResponse(
-                    id = rec.get(cryptoHoldings.EXTERNAL_ID)!!,
-                    walletId = rec.get(wallets.EXTERNAL_ID)!!,
-                    typeId = rec.get(holdingTypes.EXTERNAL_ID),
-                    typeName = rec.get(holdingTypes.NAME),
-                    segmentId = rec.get(segments.EXTERNAL_ID),
-                    segmentName = rec.get(segments.NAME),
-                    ticker = rec.get(cryptoHoldings.TICKER)!!,
-                    name = rec.get(cryptoHoldings.NAME)!!,
-                    currentPrice = rec.get(cryptoHoldings.CURRENT_PRICE),
-                    frozen = rec.get(cryptoHoldings.FROZEN)!!,
-                    strategyId = rec.get(strategies.EXTERNAL_ID)!!,
-                    strategyName = rec.get(strategies.NAME)!!,
-                    strategyClassId = rec.get(strategyClasses.EXTERNAL_ID)!!,
-                    strategyClassName = rec.get(strategyClasses.NAME)!!,
-                    movementCount = rec.get(figures.movementCount)!!,
-                    firstPurchaseDate = rec.get(figures.firstPurchaseDate),
-                    realizedProfit = rec.get(figures.realizedProfit),
-                )
-            }
-
-        val total = dsl.fetchCount(
-            dsl.selectFrom(CRYPTO_HOLDINGS).where(CRYPTO_HOLDINGS.WALLET_ID.eq(walletInternalId))
-        )
-
-        return pagedModelOf(content, pageable, total.toLong())
-    }
 
     fun create(
         walletInternalId: Long,
@@ -204,7 +132,6 @@ class CryptoHoldingRepository(
             cryptoHoldings.EXTERNAL_ID,
             wallets.EXTERNAL_ID,
             holdingTypes.EXTERNAL_ID,
-            holdingTypes.NAME,
             segments.EXTERNAL_ID,
             segments.NAME,
             cryptoHoldings.TICKER,
@@ -214,7 +141,6 @@ class CryptoHoldingRepository(
             strategies.EXTERNAL_ID,
             strategies.NAME,
             strategyClasses.EXTERNAL_ID,
-            strategyClasses.NAME,
             figures.movementCount,
             figures.firstPurchaseDate,
             figures.realizedProfit
@@ -227,25 +153,23 @@ class CryptoHoldingRepository(
             .join(strategies).on(strategies.ID.eq(strategyClasses.STRATEGY_ID))
             .where(cryptoHoldings.ID.eq(internalId))
             .and(cryptoHoldings.WALLET_ID.eq(walletInternalId))
-            .fetchOne { rec ->
+            .fetchOne { record ->
                 CryptoHoldingResponse(
-                    id = rec.get(cryptoHoldings.EXTERNAL_ID)!!,
-                    walletId = rec.get(wallets.EXTERNAL_ID)!!,
-                    typeId = rec.get(holdingTypes.EXTERNAL_ID),
-                    typeName = rec.get(holdingTypes.NAME),
-                    segmentId = rec.get(segments.EXTERNAL_ID),
-                    segmentName = rec.get(segments.NAME),
-                    ticker = rec.get(cryptoHoldings.TICKER)!!,
-                    name = rec.get(cryptoHoldings.NAME)!!,
-                    currentPrice = rec.get(cryptoHoldings.CURRENT_PRICE),
-                    frozen = rec.get(cryptoHoldings.FROZEN)!!,
-                    strategyId = rec.get(strategies.EXTERNAL_ID)!!,
-                    strategyName = rec.get(strategies.NAME)!!,
-                    strategyClassId = rec.get(strategyClasses.EXTERNAL_ID)!!,
-                    strategyClassName = rec.get(strategyClasses.NAME)!!,
-                    movementCount = rec.get(figures.movementCount)!!,
-                    firstPurchaseDate = rec.get(figures.firstPurchaseDate),
-                    realizedProfit = rec.get(figures.realizedProfit),
+                    id = record.get(cryptoHoldings.EXTERNAL_ID)!!,
+                    walletId = record.get(wallets.EXTERNAL_ID)!!,
+                    typeId = record.get(holdingTypes.EXTERNAL_ID),
+                    segmentId = record.get(segments.EXTERNAL_ID),
+                    segmentName = record.get(segments.NAME),
+                    ticker = record.get(cryptoHoldings.TICKER)!!,
+                    name = record.get(cryptoHoldings.NAME)!!,
+                    currentPrice = record.get(cryptoHoldings.CURRENT_PRICE),
+                    frozen = record.get(cryptoHoldings.FROZEN)!!,
+                    strategyId = record.get(strategies.EXTERNAL_ID)!!,
+                    strategyName = record.get(strategies.NAME)!!,
+                    strategyClassId = record.get(strategyClasses.EXTERNAL_ID)!!,
+                    movementCount = record.get(figures.movementCount)!!,
+                    firstPurchaseDate = record.get(figures.firstPurchaseDate),
+                    realizedProfit = record.get(figures.realizedProfit),
                 )
             }
     }

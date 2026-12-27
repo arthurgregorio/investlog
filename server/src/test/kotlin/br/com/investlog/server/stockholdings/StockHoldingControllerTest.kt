@@ -6,7 +6,6 @@ import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.create
-import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
 import br.com.investlog.server.expectDetail
 import br.com.investlog.server.expectErrors
@@ -77,21 +76,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `lists stock holdings for the wallet`() {
-        val listedWalletId = createWallet("Listed Stocks Wallet")
-        createHolding("PETR4", listedWalletId)
-
-        restTestClient.get()
-            .uri("/private/v1/wallets/$listedWalletId/stock-holdings")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(1)
-            .jsonPath("$.content[0].ticker").isEqualTo("PETR4")
-            .jsonPath("$.content[0].movementCount").isEqualTo(1)
-    }
-
-    @Test
     fun `adds a lot to an existing holding`() {
         val h = createHolding("VALE3")
         restTestClient.post()
@@ -127,10 +111,9 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .expectStatus().isNoContent()
 
         restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
+            .uri("/private/v1/wallets/$walletId/stock-holdings/${h.id}")
             .exchange()
-            .expectBody()
-            .jsonPath("$.content[?(@.ticker == 'ITUB4')]").isEmpty()
+            .expectStatus().isNotFound()
     }
 
     @Test
@@ -154,10 +137,13 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
 
     @Test
     fun `returns 404 for unknown wallet`() {
+        val unknownWalletId = UUID.randomUUID()
+
         restTestClient.get()
-            .uri("/private/v1/wallets/${UUID.randomUUID()}/stock-holdings")
+            .uri("/private/v1/wallets/$unknownWalletId/stock-holdings/${UUID.randomUUID()}")
             .exchange()
             .expectStatus().isNotFound()
+            .expectDetail("Carteira $unknownWalletId não encontrada")
     }
 
     @Test
@@ -585,10 +571,9 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `exposes the type name and changes the type through the details request`() {
+    fun `exposes the type and changes the type through the details request`() {
         val holding = createHolding("TYPE3")
         assertEquals(stockTypeId, holding.typeId)
-        assertEquals("Ação ON", holding.typeName)
 
         val preferred = postHoldingType("Ação PN", "STOCKS")
         val patched = restTestClient.updateDetails(walletId, "stock", holding.id, "typeId" to preferred.id)
@@ -597,7 +582,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .responseBody!!
 
         assertEquals(preferred.id, patched.typeId)
-        assertEquals("Ação PN", patched.typeName)
     }
 
     @Test

@@ -18,16 +18,16 @@ class FundContributionRepository(
 ) {
 
     fun addContribution(holdingInternalId: Long, request: ContributionCreateRequest): ContributionResponse {
-        val rec = dsl.insertInto(FUND_CONTRIBUTIONS)
+        val record = dsl.insertInto(FUND_CONTRIBUTIONS)
             .set(FUND_CONTRIBUTIONS.FUND_HOLDING_ID, holdingInternalId)
             .set(FUND_CONTRIBUTIONS.CONTRIBUTION_DATE, request.contributionDate)
             .set(FUND_CONTRIBUTIONS.AMOUNT, request.amount)
             .returning()
             .fetchSingle()
         return ContributionResponse(
-            id = rec.externalId!!,
-            contributionDate = rec.contributionDate!!,
-            amount = rec.amount!!,
+            id = record.externalId!!,
+            contributionDate = record.contributionDate!!,
+            amount = record.amount!!,
         )
     }
 
@@ -46,16 +46,16 @@ class FundContributionRepository(
                 )
             }
         }
-        val rec = dsl.update(FUND_CONTRIBUTIONS)
+        val record = dsl.update(FUND_CONTRIBUTIONS)
             .set(changes)
             .where(FUND_CONTRIBUTIONS.FUND_HOLDING_ID.eq(holdingInternalId))
             .and(FUND_CONTRIBUTIONS.EXTERNAL_ID.eq(externalId))
             .returning()
             .fetchOne() ?: return null
         return ContributionResponse(
-            id = rec.externalId!!,
-            contributionDate = rec.contributionDate!!,
-            amount = rec.amount!!,
+            id = record.externalId!!,
+            contributionDate = record.contributionDate!!,
+            amount = record.amount!!,
         )
     }
 

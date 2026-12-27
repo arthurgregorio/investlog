@@ -1,5 +1,6 @@
 package br.com.investlog.server.stockpricesync.scheduler
 
+import br.com.investlog.server.shared.utils.SAO_PAULO_ZONE_ID
 import br.com.investlog.server.configurations.ConfigurationKey
 import br.com.investlog.server.configurations.services.ConfigurationService
 import br.com.investlog.server.shared.utils.humanReadable
@@ -17,7 +18,7 @@ class StockPriceSyncScheduler(
     private val configurationService: ConfigurationService,
 ) {
 
-    @Scheduled(cron = "0 0 10-18 * * MON-FRI", zone = "America/Sao_Paulo")
+    @Scheduled(cron = "0 0 10-18 * * MON-FRI", zone = SAO_PAULO_ZONE_ID)
     fun syncPrices() {
 
         if (!configurationService.isEnabled(ConfigurationKey.STOCK_PRICE_SYNC_ENABLED)) {

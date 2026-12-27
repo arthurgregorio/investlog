@@ -1,5 +1,6 @@
 package br.com.investlog.server.investmentreport.services
 
+import br.com.investlog.server.shared.utils.DATE_FORMAT
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -80,7 +81,6 @@ class InvestmentReportFormatter(private val displayCurrency: String) {
         private val REPORT_LOCALE: Locale = Locale.forLanguageTag("pt-BR")
         private const val MINUS_SIGN = '−'
         private const val EMPTY_VALUE = "—"
-        private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
         private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH'h'mm")
     }
 }

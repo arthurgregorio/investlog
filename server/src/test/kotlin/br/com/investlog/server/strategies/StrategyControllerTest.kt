@@ -4,6 +4,7 @@ import br.com.investlog.server.create
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.findStrategies
+import br.com.investlog.server.strategyClassName
 import br.com.investlog.server.get
 import br.com.investlog.server.holdingdetails.putDetails
 import br.com.investlog.server.holdingdetails.updateDetails
@@ -18,6 +19,8 @@ import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.ClassHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.StrategyResponse
+import br.com.investlog.server.strategies.rest.payloads.StrategyAllocationResponse
+import br.com.investlog.server.get
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
@@ -84,7 +87,7 @@ class StrategyControllerTest : BaseIntegrationTest() {
         petr4 = createStock("PETR4")
 
         assertEquals("Sem estratégia", petr4.strategyName)
-        assertEquals("Não definida", petr4.strategyClassName)
+        assertEquals("Não definida", strategyClassName(petr4.strategyClassId))
         assertEquals(1, findStrategies().single { strategy -> strategy.default }.holdingCount)
     }
 
@@ -187,13 +190,13 @@ class StrategyControllerTest : BaseIntegrationTest() {
 
         vale3 = createStock("VALE3", brazilClassId)
         assertEquals("Longo prazo", vale3.strategyName)
-        assertEquals("Ações Brasil", vale3.strategyClassName)
+        assertEquals("Ações Brasil", strategyClassName(vale3.strategyClassId))
 
         val bitcoin = createBitcoin(abroadClassId)
-        assertEquals("Exterior", bitcoin.strategyClassName)
+        assertEquals("Exterior", strategyClassName(bitcoin.strategyClassId))
 
         val fund = createFund(abroadClassId)
-        assertEquals("Exterior", fund.strategyClassName)
+        assertEquals("Exterior", strategyClassName(fund.strategyClassId))
 
         restTestClient.post()
             .uri("/private/v1/wallets/$stockWalletId/stock-holdings")
@@ -214,19 +217,19 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk()
             .returnResult<StockHoldingResponse>()
             .responseBody!!
-        assertEquals("Ações Brasil", petr4.strategyClassName)
+        assertEquals("Ações Brasil", strategyClassName(petr4.strategyClassId))
 
         val bitcoinId = classHoldings(abroadClassId).single { holding -> holding.kind == "CRYPTO" }.id
         restTestClient.updateDetails(cryptoWalletId, "crypto", bitcoinId, "strategyClassId" to brazilClassId)
             .expectStatus().isOk()
             .expectBody()
-            .jsonPath("$.strategyClassName").isEqualTo("Ações Brasil")
+            .jsonPath("$.strategyClassId").isEqualTo(brazilClassId.toString())
 
         val fundId = classHoldings(abroadClassId).single { holding -> holding.kind == "FUNDS" }.id
         restTestClient.updateDetails(fundWalletId, "fund", fundId, "strategyClassId" to brazilClassId)
             .expectStatus().isOk()
             .expectBody()
-            .jsonPath("$.strategyClassName").isEqualTo("Ações Brasil")
+            .jsonPath("$.strategyClassId").isEqualTo(brazilClassId.toString())
 
         listOf("stock" to stockWalletId, "crypto" to cryptoWalletId, "fund" to fundWalletId).forEach { (kind, walletId) ->
             restTestClient.putDetails(
@@ -291,7 +294,10 @@ class StrategyControllerTest : BaseIntegrationTest() {
         val vale3Target = holdings.single { holding -> holding.ticker == "VALE3" }
         assertEquals(0, BigDecimal("30").compareTo(petr4Target.targetPercentage))
         assertNull(vale3Target.targetPercentage)
-        assertEquals(0, BigDecimal("70").compareTo(vale3Target.effectiveTargetPercentage))
+        val allocation = get<StrategyAllocationResponse>("/private/v1/strategies/$longTermId/allocation")
+        val vale3Allocation = allocation.classes.single { strategyClass -> strategyClass.id == brazilClassId }
+            .holdings.single { holding -> holding.ticker == "VALE3" }
+        assertEquals(0, BigDecimal("70").compareTo(vale3Allocation.targetPercentage))
 
         val brazil = findStrategies().single { strategy -> strategy.id == longTermId }.classes.single { strategyClass -> strategyClass.id == brazilClassId }
         assertEquals(2, brazil.holdingCount)
@@ -340,7 +346,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk()
             .expectBody()
             .jsonPath("$.content[?(@.ticker == 'VALE3')].strategyName").isEqualTo("Longo prazo")
-            .jsonPath("$.content[?(@.ticker == 'VALE3')].strategyClassName").isEqualTo("Ações Brasil")
             .jsonPath("$.content[?(@.ticker == 'VALE3')].strategyClassId").isEqualTo(brazilClassId.toString())
     }
 

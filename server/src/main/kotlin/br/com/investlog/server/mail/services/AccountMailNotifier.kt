@@ -1,5 +1,6 @@
 package br.com.investlog.server.mail.services
 
+import br.com.investlog.server.shared.utils.SAO_PAULO
 import br.com.investlog.server.profile.rest.payloads.AccentColor
 import br.com.investlog.server.shared.security.AuthProvider
 import br.com.investlog.server.shared.security.CurrentUser
@@ -9,7 +10,6 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
 import org.springframework.web.util.UriUtils
 import java.time.Clock
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val logger = KotlinLogging.logger {}
@@ -119,7 +119,6 @@ class AccountMailNotifier(
         private const val PASSWORD_RECOVERY_TEMPLATE = "password-recovery"
         private const val PASSWORD_CHANGED_SUBJECT = "Sua senha do InvestLog foi alterada"
         private const val PASSWORD_CHANGED_TEMPLATE = "password-changed"
-        private val SAO_PAULO: ZoneId = ZoneId.of("America/Sao_Paulo")
         private val DATE_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm")
     }
 }

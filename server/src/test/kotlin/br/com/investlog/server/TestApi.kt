@@ -182,7 +182,10 @@ fun BaseIntegrationTest.cryptoHolding(walletId: UUID, holdingId: UUID): CryptoHo
 fun BaseIntegrationTest.fundHolding(walletId: UUID, holdingId: UUID): FundHoldingResponse =
     get("/private/v1/wallets/$walletId/fund-holdings/$holdingId")
 
-fun BaseIntegrationTest.wallet(walletId: UUID): WalletResponse = get("/private/v1/wallets/$walletId")
+private data class WalletPage(val content: List<WalletResponse>)
+
+fun BaseIntegrationTest.wallet(walletId: UUID): WalletResponse =
+    get<WalletPage>("/private/v1/wallets?size=2000").content.single { wallet -> wallet.id == walletId }
 
 fun BaseIntegrationTest.ledger(walletId: UUID): List<Map<*, *>> {
     val body = get<Map<String, Any?>>("/private/v1/wallets/$walletId/ledger?size=100")
@@ -241,6 +244,9 @@ fun BaseIntegrationTest.createUser(email: String, status: CurrentUser.Status): L
 }
 
 fun BaseIntegrationTest.findStrategies(): List<StrategyResponse> = get("/private/v1/strategies")
+
+fun BaseIntegrationTest.strategyClassName(strategyClassId: UUID): String =
+    findStrategies().flatMap { strategy -> strategy.classes }.single { strategyClass -> strategyClass.id == strategyClassId }.name
 
 fun BaseIntegrationTest.setConfiguration(key: String, value: String) {
     exchange(HttpMethod.PATCH, "/private/v1/configurations/$key", """{"value":"$value"}""").expectStatus().isOk()

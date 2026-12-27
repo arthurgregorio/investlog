@@ -1,5 +1,6 @@
 package br.com.investlog.server.notifications.services
 
+import br.com.investlog.server.shared.utils.SAO_PAULO
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.mail.services.MailMessage
 import br.com.investlog.server.notifications.repositories.FrozenHolding
@@ -8,7 +9,6 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Currency
 import java.util.Locale
@@ -18,7 +18,6 @@ object FrozenHoldingAlertMail {
     const val TEMPLATE_NAME = "frozen-holdings-positive"
 
     private val PORTUGUESE_BRAZIL: Locale = Locale.forLanguageTag("pt-BR")
-    private val SAO_PAULO: ZoneId = ZoneId.of("America/Sao_Paulo")
     private val ALERT_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
 
     fun messageFor(recipient: NotificationRecipient, greenHoldings: List<FrozenHolding>): MailMessage {

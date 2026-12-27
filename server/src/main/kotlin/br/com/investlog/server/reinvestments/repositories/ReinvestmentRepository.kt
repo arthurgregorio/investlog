@@ -1,5 +1,6 @@
 package br.com.investlog.server.reinvestments.repositories
 
+import br.com.investlog.server.shared.utils.reinvestmentDestinationColumnOf
 import br.com.investlog.server.jooq.finances.enums.LotOrigin
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
@@ -122,7 +123,7 @@ class ReinvestmentRepository(private val dsl: DSLContext) {
     fun insert(resultId: Long, destination: HoldingPosition, amount: BigDecimal, reinvestmentDate: LocalDate) {
         dsl.insertInto(REINVESTMENTS)
             .set(REINVESTMENTS.RESULT_ID, resultId)
-            .set(destinationColumnOf(destination.kind), destination.holdingId)
+            .set(reinvestmentDestinationColumnOf(destination.kind), destination.holdingId)
             .set(REINVESTMENTS.AMOUNT, amount)
             .set(REINVESTMENTS.REINVESTMENT_DATE, reinvestmentDate)
             .execute()
@@ -239,10 +240,4 @@ class ReinvestmentRepository(private val dsl: DSLContext) {
         walletId = record.get(side.walletId)!!,
         walletName = record.get(side.walletName)!!,
     )
-
-    private fun destinationColumnOf(kind: WalletKind) = when (kind) {
-        WalletKind.STOCKS -> REINVESTMENTS.DESTINATION_STOCK_HOLDING_ID
-        WalletKind.CRYPTO -> REINVESTMENTS.DESTINATION_CRYPTO_HOLDING_ID
-        WalletKind.FUNDS -> REINVESTMENTS.DESTINATION_FUND_HOLDING_ID
-    }
 }

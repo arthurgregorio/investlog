@@ -1,9 +1,9 @@
 package br.com.investlog.server.investmentreport
 
+import br.com.investlog.server.shared.utils.SAO_PAULO
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
-import br.com.investlog.server.investmentreport.services.InvestmentReportService
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import org.apache.pdfbox.Loader
@@ -108,7 +108,7 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
 
     @Test
     fun `GET report pdf downloads an A4 landscape attachment named after the generation date`() {
-        val today = LocalDate.now(InvestmentReportService.REPORT_ZONE)
+        val today = LocalDate.now(SAO_PAULO)
 
         val pdf = restTestClient.get()
             .uri("/private/v1/holdings/report/pdf")

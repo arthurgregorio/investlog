@@ -13,6 +13,8 @@ import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.postCryptoHolding
 import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.wallet
+import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import org.jooq.DSLContext
@@ -148,13 +150,9 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
             .expectBody()
             .jsonPath("$.page.totalElements").isEqualTo(0)
 
-        restTestClient.get()
-            .uri("/private/v1/wallets/$stocksWalletId")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.holdingCount").isEqualTo(0)
-            .jsonPath("$.totalInvested").isEqualTo(0)
+        val emptied = wallet(stocksWalletId)
+        assertEquals(0, emptied.holdingCount)
+        assertAmount("0", emptied.totalInvested)
 
         restTestClient.get()
             .uri("/private/v1/overview")
@@ -476,12 +474,12 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
         assertAmount("22", withdrawal.profit)
 
         restTestClient.get()
-            .uri("/private/v1/wallets/$cryptoWalletId/crypto-holdings")
+            .uri("/private/v1/wallets/$cryptoWalletId/crypto-holdings/$holdingId")
             .exchange()
             .expectStatus().isOk()
             .expectBody()
-            .jsonPath("$.content[0].movementCount").isEqualTo(2)
-            .jsonPath("$.content[0].realizedProfit").isEqualTo(22.0)
+            .jsonPath("$.movementCount").isEqualTo(2)
+            .jsonPath("$.realizedProfit").isEqualTo(22.0)
     }
 
     @Test
@@ -523,7 +521,7 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `the list endpoint counts a stock withdrawal and sums its profit`() {
+    fun `a stock holding counts its withdrawal and sums its profit`() {
 
         val listedWalletId = createWallet("Stocks Wallet 20", "stocks")
         val holdingId = restTestClient.post()
@@ -554,19 +552,19 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
             .expectStatus().isCreated()
 
         restTestClient.get()
-            .uri("/private/v1/wallets/$listedWalletId/stock-holdings")
+            .uri("/private/v1/wallets/$listedWalletId/stock-holdings/$holdingId")
             .exchange()
             .expectStatus().isOk()
             .expectBody()
-            .jsonPath("$.content[0].movementCount").isEqualTo(2)
-            .jsonPath("$.content[0].realizedProfit").isEqualTo(37.0)
+            .jsonPath("$.movementCount").isEqualTo(2)
+            .jsonPath("$.realizedProfit").isEqualTo(37.0)
     }
 
     @Test
-    fun `the list endpoint counts a fund withdrawal and sums its profit`() {
+    fun `a fund holding counts its withdrawal and sums its profit`() {
 
         val listedWalletId = createWallet("Funds Wallet 21", "funds")
-        restTestClient.post()
+        val holdingId = restTestClient.post()
             .uri("/private/v1/wallets/$listedWalletId/fund-holdings")
             .contentType(MediaType.APPLICATION_JSON)
             .body(
@@ -581,12 +579,9 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
             )
             .exchange()
             .expectStatus().isCreated()
-        val holdingId = restTestClient.get()
-            .uri("/private/v1/wallets/$listedWalletId/fund-holdings")
-            .exchange()
-            .returnResult<Map<String, Any?>>()
+            .returnResult<FundHoldingResponse>()
             .responseBody!!
-            .let { page -> ((page["content"] as List<*>).single() as Map<*, *>)["id"] as String }
+            .id
 
         restTestClient.post()
             .uri("/private/v1/wallets/$listedWalletId/fund-holdings/$holdingId/withdrawals")
@@ -596,12 +591,12 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
             .expectStatus().isCreated()
 
         restTestClient.get()
-            .uri("/private/v1/wallets/$listedWalletId/fund-holdings")
+            .uri("/private/v1/wallets/$listedWalletId/fund-holdings/$holdingId")
             .exchange()
             .expectStatus().isOk()
             .expectBody()
-            .jsonPath("$.content[0].movementCount").isEqualTo(2)
-            .jsonPath("$.content[0].realizedProfit").isEqualTo(235.0)
+            .jsonPath("$.movementCount").isEqualTo(2)
+            .jsonPath("$.realizedProfit").isEqualTo(235.0)
     }
 
     @Test

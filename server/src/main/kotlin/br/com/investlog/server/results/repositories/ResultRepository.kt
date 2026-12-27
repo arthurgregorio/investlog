@@ -1,5 +1,6 @@
 package br.com.investlog.server.results.repositories
 
+import br.com.investlog.server.shared.utils.resultHoldingColumnOf
 import br.com.investlog.server.currencyrates.repositories.CurrencyRateRepository
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.enums.ResultType
@@ -73,7 +74,7 @@ class ResultRepository(
         costBasis: BigDecimal,
     ): RecordedResult =
         dsl.insertInto(RESULTS)
-            .set(holdingColumnOf(position), position.holdingId)
+            .set(resultHoldingColumnOf(position.kind), position.holdingId)
             .set(RESULTS.RESULT_TYPE, resultType)
             .set(RESULTS.RESULT_DATE, resultDate)
             .set(RESULTS.QUANTITY, quantity)
@@ -120,7 +121,7 @@ class ResultRepository(
     fun findResult(position: HoldingPosition, externalId: UUID): ResultRecord? =
         dsl.select(RESULTS.ID, RESULTS.RESULT_TYPE, RESULTS.RESULT_DATE, RESULTS.GROSS_AMOUNT)
             .from(RESULTS)
-            .where(holdingColumnOf(position).eq(position.holdingId))
+            .where(resultHoldingColumnOf(position.kind).eq(position.holdingId))
             .and(RESULTS.EXTERNAL_ID.eq(externalId))
             .fetchOne { record ->
                 ResultRecord(
@@ -134,7 +135,7 @@ class ResultRepository(
     fun findMostRecentResultId(position: HoldingPosition): Long? =
         dsl.select(RESULTS.ID)
             .from(RESULTS)
-            .where(holdingColumnOf(position).eq(position.holdingId))
+            .where(resultHoldingColumnOf(position.kind).eq(position.holdingId))
             .orderBy(RESULTS.RESULT_DATE.desc(), RESULTS.ID.desc())
             .limit(1)
             .fetchOne(RESULTS.ID)
@@ -289,11 +290,5 @@ class ResultRepository(
             .where(wallets.USER_ID.eq(userId))
             .and(DSL.and(dateRange))
             .fetchSingle { record -> record.value1() to record.value2() }
-    }
-
-    private fun holdingColumnOf(position: HoldingPosition) = when (position.kind) {
-        WalletKind.STOCKS -> RESULTS.STOCK_HOLDING_ID
-        WalletKind.CRYPTO -> RESULTS.CRYPTO_HOLDING_ID
-        WalletKind.FUNDS -> RESULTS.FUND_HOLDING_ID
     }
 }

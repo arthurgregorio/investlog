@@ -1,13 +1,16 @@
 package br.com.investlog.server.wallets
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.assertAmount
 import br.com.investlog.server.create
 import br.com.investlog.server.expectDetail
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
+import br.com.investlog.server.wallet
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
@@ -53,20 +56,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `fetches a wallet by id`() {
-
-        val wallet = createWallet("Crypto Bag", WalletKind.CRYPTO, "USD")
-
-        restTestClient.get()
-            .uri("/private/v1/wallets/${wallet.id}")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.id").isEqualTo(wallet.id.toString())
-            .jsonPath("$.name").isEqualTo("Crypto Bag")
-    }
-
-    @Test
     fun `renames a wallet`() {
 
         val wallet = createWallet(name = "Old Name", currency = "USD")
@@ -92,7 +81,7 @@ class WalletControllerTest : BaseIntegrationTest() {
             .expectStatus().isNoContent()
 
         restTestClient.get()
-            .uri("/private/v1/wallets/${wallet.id}")
+            .uri("/private/v1/wallets/${wallet.id}/detail")
             .exchange()
             .expectStatus().isNotFound()
     }
@@ -132,14 +121,23 @@ class WalletControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isCreated()
 
-        restTestClient.get()
-            .uri("/private/v1/wallets/${wallet.id}")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.totalInvested").isEqualTo(500.0)
-            .jsonPath("$.currentValue").isEqualTo(600.0)
-            .jsonPath("$.gain").isEqualTo(100.0)
+        val priced = wallet(wallet.id)
+
+        assertAmount("500", priced.totalInvested)
+        assertAmount("600", priced.currentValue)
+        assertAmount("100", priced.gain)
+    }
+
+    @Test
+    fun `the reads the client never calls are gone`() {
+        val walletId = createWallet("Removed Reads").id
+
+        listOf("", "/stock-holdings", "/crypto-holdings", "/fund-holdings", "/moves").forEach { path ->
+            restTestClient.get()
+                .uri("/private/v1/wallets/$walletId$path")
+                .exchange()
+                .expectStatus().isEqualTo(HttpStatus.METHOD_NOT_ALLOWED)
+        }
     }
 
     @Test

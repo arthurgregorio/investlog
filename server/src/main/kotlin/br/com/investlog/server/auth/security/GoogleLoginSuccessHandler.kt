@@ -1,11 +1,11 @@
 package br.com.investlog.server.auth.security
 
 import br.com.investlog.server.auth.services.AuthService
+import br.com.investlog.server.config.InvestlogConfigurations
 import br.com.investlog.server.shared.exceptions.GoogleAccountEmailInUseException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
@@ -20,9 +20,10 @@ private val logger = KotlinLogging.logger {}
 class GoogleLoginSuccessHandler(
     private val authService: AuthService,
     private val googleLinkTokenStore: GoogleLinkTokenStore,
-    @Value($$"${investlog.google-auth.client-base-url}")
-    private val clientBaseUrl: String
+    investlogConfigurations: InvestlogConfigurations,
 ) : AuthenticationSuccessHandler {
+
+    private val clientBaseUrl = investlogConfigurations.googleAuth.clientBaseUrl
 
     override fun onAuthenticationSuccess(
         request: HttpServletRequest,
@@ -67,13 +68,8 @@ class GoogleLoginSuccessHandler(
         }
     }
 
-    /**
-     * Spring Security's OAuth2 login filter already persists a generic [OAuth2AuthenticationToken]
-     * into the session before this handler runs. On any failure here, [AuthService.handleGoogleLogin]
-     * never gets the chance to overwrite it with a proper `CurrentUser`-principal session via
-     * `establishSession`, so that stray token would otherwise be left behind. Clear it so the
-     * session ends up "ours or nobody's" rather than holding Spring's default OAuth2 principal.
-     */
+    // Spring Security's OAuth2 login filter has already stored its own OAuth2AuthenticationToken in the session
+    // when this handler runs, so a failure has to drop it.
     private fun clearStraySessionState(request: HttpServletRequest) {
         SecurityContextHolder.clearContext()
         request.getSession(false)?.invalidate()

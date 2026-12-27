@@ -181,10 +181,10 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
         postLot(holding.id, "stock").expectStatus().isEqualTo(409)
 
         restTestClient.get()
-            .uri("/private/v1/wallets/$stocksWalletId/stock-holdings")
+            .uri("/private/v1/wallets/$stocksWalletId/stock-holdings/${holding.id}")
             .exchange()
             .expectBody()
-            .jsonPath("$.content[?(@.ticker == 'FRZS3')].movementCount").isEqualTo(1)
+            .jsonPath("$.movementCount").isEqualTo(1)
     }
 
     @Test
@@ -197,10 +197,10 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
         postLot(holding.id, "crypto").expectStatus().isEqualTo(409)
 
         restTestClient.get()
-            .uri("/private/v1/wallets/$cryptoWalletId/crypto-holdings")
+            .uri("/private/v1/wallets/$cryptoWalletId/crypto-holdings/${holding.id}")
             .exchange()
             .expectBody()
-            .jsonPath("$.content[?(@.ticker == 'FRZC3')].movementCount").isEqualTo(1)
+            .jsonPath("$.movementCount").isEqualTo(1)
     }
 
     @Test
@@ -213,10 +213,10 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
         postContribution(holding.id).expectStatus().isEqualTo(409)
 
         restTestClient.get()
-            .uri("/private/v1/wallets/$fundsWalletId/fund-holdings")
+            .uri("/private/v1/wallets/$fundsWalletId/fund-holdings/${holding.id}")
             .exchange()
             .expectBody()
-            .jsonPath("$.content[?(@.name == 'Fundo Frz 3')].movementCount").isEqualTo(1)
+            .jsonPath("$.movementCount").isEqualTo(1)
     }
 
     @Test

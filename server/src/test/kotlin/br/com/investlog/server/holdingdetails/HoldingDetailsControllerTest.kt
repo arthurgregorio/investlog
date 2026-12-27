@@ -15,6 +15,7 @@ import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.ClassHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.StrategyResponse
+import br.com.investlog.server.strategyClassName
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
@@ -93,7 +94,7 @@ class HoldingDetailsControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk().returnResult<StockHoldingResponse>().responseBody!!
 
         assertNull(cleared.segmentId)
-        assertEquals("Não definida", cleared.strategyClassName)
+        assertEquals("Não definida", strategyClassName(cleared.strategyClassId))
     }
 
     @Test

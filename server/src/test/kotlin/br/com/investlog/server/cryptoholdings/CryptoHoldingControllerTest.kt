@@ -5,7 +5,6 @@ import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.createWallet
 import br.com.investlog.server.cryptoHolding
 import br.com.investlog.server.exchange
 import br.com.investlog.server.get
@@ -61,20 +60,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
         assertNotNull(h.id)
         assertEquals("BTC", h.ticker)
         assertEquals(1, lotsOf(h.id).size)
-    }
-
-    @Test
-    fun `lists crypto holdings`() {
-        val listedWalletId = createWallet("Listed Crypto Wallet", "CRYPTO", "USD")
-        createHolding("BTC", listedWalletId)
-
-        restTestClient.get()
-            .uri("/private/v1/wallets/$listedWalletId/crypto-holdings")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(1)
-            .jsonPath("$.content[0].ticker").isEqualTo("BTC")
     }
 
     @Test
@@ -138,10 +123,13 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
 
     @Test
     fun `returns 404 for unknown wallet`() {
+        val unknownWalletId = UUID.randomUUID()
+
         restTestClient.get()
-            .uri("/private/v1/wallets/${UUID.randomUUID()}/crypto-holdings")
+            .uri("/private/v1/wallets/$unknownWalletId/crypto-holdings/${UUID.randomUUID()}")
             .exchange()
             .expectStatus().isNotFound()
+            .expectDetail("Carteira $unknownWalletId não encontrada")
     }
 
     @Test
@@ -446,7 +434,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
         val holding = createHolding("NOTYPE")
 
         assertNull(holding.typeId)
-        assertNull(holding.typeName)
         assertNull(holding.segmentId)
         assertNull(holding.segmentName)
     }
@@ -475,7 +462,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
             .responseBody!!
 
         assertEquals(cryptoType, holding.typeId)
-        assertEquals("Cripto", holding.typeName)
         assertEquals(segment.id, holding.segmentId)
         assertEquals("Camada 1", holding.segmentName)
 
@@ -486,7 +472,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
             .responseBody!!
 
         assertEquals(stablecoin.id, patched.typeId)
-        assertEquals("Stablecoin", patched.typeName)
         assertEquals(segment.id, patched.segmentId)
 
         restTestClient.get()

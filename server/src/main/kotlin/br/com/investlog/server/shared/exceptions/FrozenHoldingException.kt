@@ -1,3 +1,5 @@
 package br.com.investlog.server.shared.exceptions
 
-class FrozenHoldingException(message: String) : RuntimeException(message)
+import org.springframework.http.HttpStatus.CONFLICT
+
+class FrozenHoldingException(message: String) : DomainException(CONFLICT, message)

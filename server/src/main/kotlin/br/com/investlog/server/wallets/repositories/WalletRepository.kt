@@ -45,12 +45,13 @@ class WalletRepository(private val dsl: DSLContext) {
     fun findByExternalId(userId: Long, externalId: UUID): WalletResponse? =
         findWallets(WALLETS.USER_ID.eq(userId).and(WALLETS.EXTERNAL_ID.eq(externalId))).singleOrNull()
 
-    fun findInternalId(userId: Long, externalId: UUID): Long? =
-        dsl.select(WALLETS.ID)
-            .from(WALLETS)
+    fun findOwnedWallet(userId: Long, externalId: UUID): OwnedWallet? =
+        dsl.selectOwnedWallets()
             .where(WALLETS.USER_ID.eq(userId))
             .and(WALLETS.EXTERNAL_ID.eq(externalId))
-            .fetchOne(WALLETS.ID)
+            .fetchOne { record -> record.toOwnedWallet() }
+
+    fun findInternalId(userId: Long, externalId: UUID): Long? = findOwnedWallet(userId, externalId)?.id
 
     fun findKind(walletId: Long): JooqWalletKind =
         dsl.select(WALLETS.KIND)
@@ -144,7 +145,7 @@ class WalletRepository(private val dsl: DSLContext) {
 
         return dsl.select(
             page.field(WALLETS.EXTERNAL_ID), page.field(WALLETS.NAME), page.field(WALLETS.KIND),
-            page.field(WALLETS.CURRENCY), page.field(WALLETS.CREATED_AT), page.field(WALLETS.CASH_RECONCILED),
+            page.field(WALLETS.CURRENCY), page.field(WALLETS.CASH_RECONCILED),
             totals.field(holdingCount), invested, value, gain, gainPercentage, cash,
         )
             .from(page)
@@ -167,7 +168,6 @@ class WalletRepository(private val dsl: DSLContext) {
                     gainPct = record.get(gainPercentage),
                     cash = walletCashBalance,
                     cashReconciled = record.get(page.field(WALLETS.CASH_RECONCILED)!!)!!,
-                    createdAt = record.get(page.field(WALLETS.CREATED_AT)!!)!!,
                 )
             }
     }

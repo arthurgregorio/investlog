@@ -1,5 +1,8 @@
 package br.com.investlog.server.walletmoves.services
 
+import br.com.investlog.server.wallets.repositories.OwnedWallet
+import br.com.investlog.server.shared.utils.normalized
+import br.com.investlog.server.shared.utils.SAO_PAULO
 import br.com.investlog.server.cash.services.CashService
 import br.com.investlog.server.cash.services.CashShortfall
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
@@ -10,7 +13,6 @@ import br.com.investlog.server.walletmoves.repositories.HoldingContribution
 import br.com.investlog.server.walletmoves.repositories.HoldingLot
 import br.com.investlog.server.walletmoves.repositories.MovableHolding
 import br.com.investlog.server.walletmoves.repositories.MovableHoldingRepository
-import br.com.investlog.server.walletmoves.repositories.MoveWallet
 import br.com.investlog.server.walletmoves.repositories.NewHoldingContribution
 import br.com.investlog.server.walletmoves.repositories.NewHoldingLot
 import br.com.investlog.server.walletmoves.repositories.WalletMoveRecord
@@ -23,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.UUID
 
 @Service
@@ -44,9 +45,9 @@ class WalletMoveService(
             throw InvalidWalletMoveException("A carteira de destino deve ser diferente da carteira de origem")
         }
 
-        val origin = walletMoveRepository.findWallet(userId, originWalletId)
+        val origin = walletRepository.findOwnedWallet(userId, originWalletId)
             ?: throw NotFoundException("Carteira não encontrada")
-        val destination = walletMoveRepository.findWallet(userId, destinationWalletId)
+        val destination = walletRepository.findOwnedWallet(userId, destinationWalletId)
             ?: throw NotFoundException("Carteira de destino não encontrada")
 
         if (origin.kind != destination.kind) {
@@ -63,7 +64,7 @@ class WalletMoveService(
 
         walletRepository.lockWallets(listOf(origin.id, destination.id))
 
-        val movedAt = LocalDate.now(MOVE_ZONE)
+        val movedAt = LocalDate.now(SAO_PAULO)
 
         val alreadySpent = { shortfall: CashShortfall ->
             InvalidWalletMoveException(
@@ -79,7 +80,7 @@ class WalletMoveService(
         }
     }
 
-    private fun moveHoldings(origin: MoveWallet, destination: MoveWallet, items: List<WalletMoveItemRequest>, movedAt: LocalDate) {
+    private fun moveHoldings(origin: OwnedWallet, destination: OwnedWallet, items: List<WalletMoveItemRequest>, movedAt: LocalDate) {
         val kind = origin.kind
         val requestedMoves = requestedMoves(origin, items)
         val holdings = requestedMoves.map { move -> move.holding }
@@ -109,7 +110,7 @@ class WalletMoveService(
         )
     }
 
-    private fun requestedMoves(origin: MoveWallet, items: List<WalletMoveItemRequest>): List<RequestedMove> {
+    private fun requestedMoves(origin: OwnedWallet, items: List<WalletMoveItemRequest>): List<RequestedMove> {
         val holdings = movableHoldingRepository.findHoldings(origin.id, origin.kind, items.map { item -> item.holdingId!! })
 
         return items.map { item ->
@@ -250,12 +251,7 @@ class WalletMoveService(
 
     private class RequestedMove(val holding: MovableHolding, val partialQuantity: BigDecimal?)
 
-    private fun BigDecimal.normalized(): BigDecimal = stripTrailingZeros().let { value ->
-        if (value.scale() < 0) value.setScale(0) else value
-    }
-
     companion object {
         private const val SCALE = 20
-        private val MOVE_ZONE: ZoneId = ZoneId.of("America/Sao_Paulo")
     }
 }

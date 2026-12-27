@@ -2,7 +2,7 @@ package br.com.investlog.server.walletledger.rest
 
 import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.shared.security.CurrentUserProvider
-import br.com.investlog.server.walletledger.repositories.WalletLedgerRepository
+import br.com.investlog.server.wallets.repositories.WalletRepository
 import br.com.investlog.server.walletledger.services.WalletLedgerService
 import br.com.investlog.server.walletledger.rest.payloads.WalletLedgerEntryResponse
 import org.springframework.data.domain.Pageable
@@ -18,7 +18,7 @@ import java.util.UUID
 @RequestMapping("/wallets/{walletId}/ledger")
 class WalletLedgerController(
     private val currentUserProvider: CurrentUserProvider,
-    private val walletLedgerRepository: WalletLedgerRepository,
+    private val walletRepository: WalletRepository,
     private val walletLedgerService: WalletLedgerService,
 ) {
 
@@ -29,7 +29,7 @@ class WalletLedgerController(
     ): ResponseEntity<PagedModel<WalletLedgerEntryResponse>> {
 
         val userId = currentUserProvider.getCurrentUser().id
-        val internalWalletId = walletLedgerRepository.findWalletId(userId, walletId)
+        val internalWalletId = walletRepository.findInternalId(userId, walletId)
             ?: throw NotFoundException("Carteira não encontrada")
 
         return ResponseEntity.ok(walletLedgerService.findByWallet(internalWalletId, pageable))

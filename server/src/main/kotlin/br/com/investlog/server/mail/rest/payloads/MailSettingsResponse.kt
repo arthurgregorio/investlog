@@ -1,6 +1,5 @@
 package br.com.investlog.server.mail.rest.payloads
 
-import java.time.OffsetDateTime
 
 data class MailSettingsResponse(
     val enabled: Boolean,
@@ -13,5 +12,4 @@ data class MailSettingsResponse(
     val fromAddress: String?,
     val fromName: String?,
     val publicUrl: String?,
-    val updatedAt: OffsetDateTime,
 )

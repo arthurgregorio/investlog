@@ -1,7 +1,8 @@
 package br.com.investlog.server.notifications
 
-import br.com.investlog.server.createUser
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.config.testConfigurations
+import br.com.investlog.server.createUser
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
@@ -268,7 +269,7 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
             maturingFundRepository,
             notificationDeliveryRepository,
             mailSettingsRepository,
-            DemoModeGuard(demoModeEnabled = true),
+            DemoModeGuard(testConfigurations(demoModeEnabled = true)),
             mailSender,
             transactionTemplate,
         )

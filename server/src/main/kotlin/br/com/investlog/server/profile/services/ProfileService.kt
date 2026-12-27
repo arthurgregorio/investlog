@@ -61,7 +61,6 @@ class ProfileService(
     private fun CurrentUser.toResponse() = ProfileResponse(
         name = name,
         email = email,
-        avatarUrl = avatarUrl,
         accentColor = accentColor,
         preferredCurrency = preferredCurrency,
     )

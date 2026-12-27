@@ -1,5 +1,7 @@
 package br.com.investlog.server.walletmoves.repositories
 
+import br.com.investlog.server.shared.utils.reinvestmentDestinationColumnOf
+import br.com.investlog.server.shared.utils.resultHoldingColumnOf
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.enums.LotOrigin
 import br.com.investlog.server.jooq.finances.enums.WalletKind
@@ -397,17 +399,5 @@ class MovableHoldingRepository(private val dsl: DSLContext) {
         )
 
         WalletKind.FUNDS -> throw IllegalArgumentException("Fund holdings have contributions, not lots")
-    }
-
-    private fun reinvestmentDestinationColumnOf(kind: WalletKind) = when (kind) {
-        WalletKind.STOCKS -> REINVESTMENTS.DESTINATION_STOCK_HOLDING_ID
-        WalletKind.CRYPTO -> REINVESTMENTS.DESTINATION_CRYPTO_HOLDING_ID
-        WalletKind.FUNDS -> REINVESTMENTS.DESTINATION_FUND_HOLDING_ID
-    }
-
-    private fun resultHoldingColumnOf(kind: WalletKind) = when (kind) {
-        WalletKind.STOCKS -> RESULTS.STOCK_HOLDING_ID
-        WalletKind.CRYPTO -> RESULTS.CRYPTO_HOLDING_ID
-        WalletKind.FUNDS -> RESULTS.FUND_HOLDING_ID
     }
 }

@@ -69,7 +69,7 @@ class OverviewSeriesPayloadTest : IsolatedIntegrationTest() {
     @Test
     fun `the series in the anchor currency accumulates every kind month by month`() {
         assertStartsWith(
-            """[{"month":"2025-01","ownMoney":1850.0000000000000000000000,"reinvestedProfit":0,"totalInvested":1850.0000000000000000000000,"result":0,"marketValued":false},{"month":"2025-02","ownMoney":2467.28000000000000000000000,"reinvestedProfit":0,"totalInvested":2467.28000000000000000000000,"result":0,"marketValued":false},{"month":"2025-03","ownMoney":5414.84000000000000000000000,"reinvestedProfit":0,"totalInvested":5414.84000000000000000000000,"result":0,"marketValued":false},""",
+            """[{"month":"2025-01","ownMoney":1850.0000000000000000000000,"totalInvested":1850.0000000000000000000000,"result":0,"marketValued":false},{"month":"2025-02","ownMoney":2467.28000000000000000000000,"totalInvested":2467.28000000000000000000000,"result":0,"marketValued":false},{"month":"2025-03","ownMoney":5414.84000000000000000000000,"totalInvested":5414.84000000000000000000000,"result":0,"marketValued":false},""",
             seriesBody(),
         )
     }
@@ -84,7 +84,7 @@ class OverviewSeriesPayloadTest : IsolatedIntegrationTest() {
             .expectStatus().isOk()
 
         assertStartsWith(
-            """[{"month":"2025-01","ownMoney":264.2857142857142857130000,"reinvestedProfit":0,"totalInvested":264.2857142857142857130000,"result":0,"marketValued":false},{"month":"2025-02","ownMoney":352.46857142857142856837920,"reinvestedProfit":0,"totalInvested":352.46857142857142856837920,"result":0,"marketValued":false},{"month":"2025-03","ownMoney":773.54857142857142856837920,"reinvestedProfit":0,"totalInvested":773.54857142857142856837920,"result":0,"marketValued":false},""",
+            """[{"month":"2025-01","ownMoney":264.2857142857142857130000,"totalInvested":264.2857142857142857130000,"result":0,"marketValued":false},{"month":"2025-02","ownMoney":352.46857142857142856837920,"totalInvested":352.46857142857142856837920,"result":0,"marketValued":false},{"month":"2025-03","ownMoney":773.54857142857142856837920,"totalInvested":773.54857142857142856837920,"result":0,"marketValued":false},""",
             seriesBody(),
         )
     }

@@ -18,8 +18,6 @@ import br.com.investlog.server.strategies.services.StrategyClassService
 import br.com.investlog.server.typelists.services.HoldingTypeService
 import br.com.investlog.server.typelists.services.SegmentService
 import br.com.investlog.server.wallets.services.WalletService
-import org.springframework.data.domain.Pageable
-import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -32,18 +30,13 @@ class FundHoldingService(
     private val segmentService: SegmentService,
     private val strategyClassService: StrategyClassService,
     private val cashService: CashService,
-    private val holdingRepo: FundHoldingRepository,
-    private val contributionRepo: FundContributionRepository,
+    private val holdingRepository: FundHoldingRepository,
+    private val contributionRepository: FundContributionRepository,
 ) {
-
-    fun findAll(walletExternalId: UUID, pageable: Pageable): PagedModel<FundHoldingResponse> {
-        val walletId = walletService.resolveId(walletExternalId)
-        return holdingRepo.findAll(walletId, pageable)
-    }
 
     fun findById(walletExternalId: UUID, holdingExternalId: UUID): FundHoldingResponse {
         val walletId = walletService.resolveId(walletExternalId)
-        return holdingRepo.findByExternalId(walletId, holdingExternalId)
+        return holdingRepository.findByExternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
     }
 
@@ -51,7 +44,7 @@ class FundHoldingService(
     fun create(walletExternalId: UUID, request: FundHoldingCreateRequest): FundHoldingResponse {
         val walletId = walletService.resolveId(walletExternalId, WalletKind.FUNDS).also(walletService::lock)
         return cashService.keepingCashCovered(listOf(walletId)) {
-            holdingRepo.create(
+            holdingRepository.create(
                 walletInternalId = walletId,
                 typeInternalId = holdingTypeService.resolveId(request.typeId, WalletKind.FUNDS),
                 segmentInternalId = request.segmentId?.let(segmentService::resolveId),
@@ -72,7 +65,7 @@ class FundHoldingService(
     @Transactional
     fun update(walletExternalId: UUID, holdingExternalId: UUID, request: FundHoldingUpdateRequest): FundHoldingResponse {
         val walletId = walletService.resolveId(walletExternalId)
-        return holdingRepo.update(
+        return holdingRepository.update(
             walletInternalId = walletId,
             externalId = holdingExternalId,
             currentValue = request.currentValue,
@@ -87,7 +80,7 @@ class FundHoldingService(
         request: FundHoldingDetailsRequest,
     ): FundHoldingResponse {
         val walletId = walletService.resolveId(walletExternalId)
-        val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
+        val holdingId = holdingRepository.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
         strategyClassService.changeHoldingClass(
             kind = WalletKind.FUNDS,
@@ -95,7 +88,7 @@ class FundHoldingService(
             currentClassExternalId = findById(walletExternalId, holdingExternalId).strategyClassId,
             requestedClassExternalId = request.strategyClassId,
         )
-        holdingRepo.updateDetails(
+        holdingRepository.updateDetails(
             holdingInternalId = holdingId,
             typeInternalId = holdingTypeService.resolveId(request.typeId, WalletKind.FUNDS),
             segmentInternalId = request.segmentId?.let(segmentService::resolveId),
@@ -114,7 +107,7 @@ class FundHoldingService(
     fun delete(walletExternalId: UUID, holdingExternalId: UUID) {
         val walletId = walletService.lockId(walletExternalId)
         val deleted = cashService.keepingCashCovered(listOf(walletId)) {
-            holdingRepo.deleteByExternalId(walletId, holdingExternalId)
+            holdingRepository.deleteByExternalId(walletId, holdingExternalId)
         }
         if (deleted == 0) {
             throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
@@ -124,23 +117,23 @@ class FundHoldingService(
     @Transactional
     fun addContribution(walletExternalId: UUID, holdingExternalId: UUID, request: ContributionCreateRequest): ContributionResponse {
         val walletId = walletService.lockId(walletExternalId)
-        val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
+        val holdingId = holdingRepository.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
-        if (holdingRepo.isFrozen(holdingId)) {
+        if (holdingRepository.isFrozen(holdingId)) {
             throw FrozenHoldingException("Esta posição está congelada e não aceita novos aportes")
         }
         return cashService.keepingCashCovered(listOf(walletId)) {
-            contributionRepo.addContribution(holdingId, request)
+            contributionRepository.addContribution(holdingId, request)
         }
     }
 
     @Transactional
     fun deleteContribution(walletExternalId: UUID, holdingExternalId: UUID, contributionExternalId: UUID) {
         val walletId = walletService.lockId(walletExternalId)
-        val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
+        val holdingId = holdingRepository.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
         val deleted = keepingWithdrawnCostContributed(holdingId) {
-            contributionRepo.deleteByExternalId(holdingId, contributionExternalId)
+            contributionRepository.deleteByExternalId(holdingId, contributionExternalId)
         }
         if (deleted == 0) {
             throw NotFoundException("Aporte não encontrado: $contributionExternalId")
@@ -155,21 +148,21 @@ class FundHoldingService(
         request: ContributionUpdateRequest,
     ): ContributionResponse {
         val walletId = walletService.lockId(walletExternalId)
-        val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
+        val holdingId = holdingRepository.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
         return cashService.keepingCashCovered(listOf(walletId)) {
             keepingWithdrawnCostContributed(holdingId) {
-                contributionRepo.updateContribution(holdingId, contributionExternalId, request)
+                contributionRepository.updateContribution(holdingId, contributionExternalId, request)
             }
         } ?: throw NotFoundException("Aporte não encontrado: $contributionExternalId")
     }
 
     private fun <T> keepingWithdrawnCostContributed(holdingId: Long, write: () -> T): T {
-        val contributedBefore = contributionRepo.sumAmount(holdingId)
+        val contributedBefore = contributionRepository.sumAmount(holdingId)
         val written = write()
-        val contributedAfter = contributionRepo.sumAmount(holdingId)
+        val contributedAfter = contributionRepository.sumAmount(holdingId)
 
-        if (contributedAfter < contributedBefore && contributedAfter < contributionRepo.sumWithdrawnCost(holdingId)) {
+        if (contributedAfter < contributedBefore && contributedAfter < contributionRepository.sumWithdrawnCost(holdingId)) {
             throw InvalidLotUpdateException(
                 "Os aportes não podem ficar abaixo do custo já resgatado do fundo. Desfaça o resgate antes."
             )

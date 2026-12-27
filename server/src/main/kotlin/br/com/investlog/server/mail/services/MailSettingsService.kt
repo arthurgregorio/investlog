@@ -82,7 +82,6 @@ class MailSettingsService(
         fromAddress = fromAddress,
         fromName = fromName,
         publicUrl = publicUrl,
-        updatedAt = updatedAt,
     )
 
     companion object {

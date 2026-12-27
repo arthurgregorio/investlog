@@ -2,6 +2,7 @@ package br.com.investlog.server.walletsnapshots
 
 import br.com.investlog.server.month
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.config.testConfigurations
 import br.com.investlog.server.configurations.services.ConfigurationService
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
@@ -97,7 +98,7 @@ class SnapshotRetentionEffectTest : BaseIntegrationTest() {
         val snapshotCountBefore = dsl.fetchCount(WALLET_DAILY_SNAPSHOTS)
         val holdingSnapshotCountBefore = dsl.fetchCount(HOLDING_DAILY_SNAPSHOTS)
 
-        SnapshotRetentionScheduler(walletSnapshotService, configurationService, DemoModeGuard(false), Clock.fixed(runInstant, zone))
+        SnapshotRetentionScheduler(walletSnapshotService, configurationService, DemoModeGuard(testConfigurations(demoModeEnabled = false)), Clock.fixed(runInstant, zone))
             .deleteExpiredSnapshots()
 
         assertTrue(dsl.fetchCount(WALLET_DAILY_SNAPSHOTS) < snapshotCountBefore)

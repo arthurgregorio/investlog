@@ -1,3 +1,5 @@
 package br.com.investlog.server.shared.exceptions
 
-class InvalidWithdrawalException(message: String) : RuntimeException(message)
+import org.springframework.http.HttpStatus.BAD_REQUEST
+
+class InvalidWithdrawalException(message: String) : DomainException(BAD_REQUEST, message)

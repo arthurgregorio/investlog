@@ -6,5 +6,4 @@ data class SegmentAllocationResponse(
     val label: String,
     val value: BigDecimal,
     val classPercentage: BigDecimal,
-    val strategyPercentage: BigDecimal,
 )

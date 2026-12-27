@@ -35,10 +35,6 @@ class WalletController(
     fun create(@Valid @RequestBody request: WalletCreateRequest): ResponseEntity<WalletResponse> =
         ResponseEntity.status(HttpStatus.CREATED).body(walletService.create(request.name, request.kind, request.currency.text))
 
-    @GetMapping("/{id}")
-    fun findById(@PathVariable id: UUID): ResponseEntity<WalletResponse> =
-        ResponseEntity.ok(walletService.findById(id))
-
     @PatchMapping("/{id}")
     fun update(@PathVariable id: UUID, @Valid @RequestBody request: WalletUpdateRequest): ResponseEntity<WalletResponse> =
         ResponseEntity.ok(walletService.update(id, request.name))

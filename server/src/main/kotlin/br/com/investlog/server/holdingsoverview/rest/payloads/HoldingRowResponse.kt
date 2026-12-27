@@ -33,5 +33,4 @@ data class HoldingRowResponse(
     val strategyId: UUID? = null,
     val strategyName: String? = null,
     val strategyClassId: UUID? = null,
-    val strategyClassName: String? = null,
 )

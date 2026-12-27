@@ -1,5 +1,6 @@
 package br.com.investlog.server.reinvestments.services
 
+import br.com.investlog.server.shared.utils.normalized
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.enums.ResultType
 import br.com.investlog.server.jooq.finances.enums.WalletKind
@@ -179,10 +180,6 @@ class ReinvestmentService(
         if (grossAmount.subtract(fees).subtract(taxes).signum() <= 0) {
             throw InvalidReinvestmentException("Taxas e impostos não podem consumir todo o valor reinvestido")
         }
-    }
-
-    private fun BigDecimal.normalized(): BigDecimal = stripTrailingZeros().let { value ->
-        if (value.scale() < 0) value.setScale(0) else value
     }
 
     companion object {

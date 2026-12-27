@@ -1,6 +1,7 @@
 package br.com.investlog.server.walletsnapshots
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.config.testConfigurations
 import br.com.investlog.server.configurations.SnapshotRetention
 import br.com.investlog.server.configurations.services.ConfigurationService
 import br.com.investlog.server.createWallet
@@ -126,7 +127,7 @@ class SnapshotRetentionSchedulerTest : BaseIntegrationTest() {
     fun `demo mode deletes nothing even with a limit chosen`() {
         choose(SnapshotRetention.TWO_MONTHS)
 
-        assertNothingDeleted(scheduler(demoModeGuard = DemoModeGuard(true)))
+        assertNothingDeleted(scheduler(demoModeGuard = DemoModeGuard(testConfigurations(demoModeEnabled = true))))
     }
 
     @Test
@@ -210,7 +211,7 @@ class SnapshotRetentionSchedulerTest : BaseIntegrationTest() {
     private fun scheduler(
         instant: Instant = Instant.parse("2026-12-01T06:00:00Z"),
         service: WalletSnapshotService = walletSnapshotService,
-        demoModeGuard: DemoModeGuard = DemoModeGuard(false),
+        demoModeGuard: DemoModeGuard = DemoModeGuard(testConfigurations(demoModeEnabled = false)),
     ) = SnapshotRetentionScheduler(service, configurationService, demoModeGuard, Clock.fixed(instant, ZoneOffset.UTC))
 
     private fun choose(retention: SnapshotRetention) {
