@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { goalChartData, goalChartNote, goalLegend } from './goalSeries'
 import { goalDetail, reserveGoal } from '@/test/goalFixtures'
 import { fromDayNumber } from '@/utils/isoDate'
@@ -179,6 +179,13 @@ describe('goal legend', () => {
 })
 
 describe('goal chart data with gaps', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 26, 12))
+  })
+
+  afterEach(() => vi.useRealTimers())
+
   it('starts at the first record without an anchor and skips unknown values', () => {
     const data = goalChartData(
       goalDetail({
