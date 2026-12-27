@@ -125,6 +125,7 @@ Each package's detail lives in the `CLAUDE.md` named in its row, under `src/main
 | `mail` | SMTP settings, the encrypted SMTP password and sending → `mail/CLAUDE.md`, read it before sending a new email |
 | `notifications` | Notification preferences, the periodic and month-end reports, the frozen-holding alert and the fund maturity reminder → `notifications/CLAUDE.md` |
 | `stockpricesync`, `cryptopricesync`, `usdpricesync` | Scheduled price refresh → the `CLAUDE.md` in each |
+| `ipcasync` | The daily IPCA series sync, `finances.ipca_index` → `ipcasync/CLAUDE.md` |
 | `typelists`, `currencyrates`, `configurations` | Reference data and runtime feature toggles → the `CLAUDE.md` in each |
 
 ## Rules every feature follows
