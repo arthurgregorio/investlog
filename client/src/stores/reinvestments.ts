@@ -17,7 +17,6 @@ export const useReinvestmentsStore = defineStore('reinvestments', () => {
     error,
     load: loadIfStale,
     revalidate,
-    refresh,
     invalidate,
     reset,
   } = usePagedResource<ReinvestmentRow, null>(
@@ -29,11 +28,8 @@ export const useReinvestmentsStore = defineStore('reinvestments', () => {
     return revalidate({ page: pageNumber, size })
   }
 
-  async function reinvest(payload: ReinvestmentPayload) {
-    await reinvestmentsApi.reinvest(payload)
-    if (loaded.value) {
-      await refresh({ page: 0 })
-    }
+  function reinvest(payload: ReinvestmentPayload) {
+    return reinvestmentsApi.reinvest(payload)
   }
 
   return {

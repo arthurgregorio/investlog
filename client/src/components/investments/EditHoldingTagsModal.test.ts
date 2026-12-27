@@ -5,7 +5,6 @@ import EditHoldingTagsModal from './EditHoldingTagsModal.vue'
 import { holdingsApi } from '@/api/holdings'
 import { useTypesListStore } from '@/stores/typesList'
 import { useStrategiesStore } from '@/stores/strategies'
-import { useTypeLabelsStore } from '@/stores/typeLabels'
 import { defaultStrategy, strategy } from '@/test/strategyFixtures'
 import type {
   CryptoHoldingDetail,
@@ -135,7 +134,6 @@ describe('EditHoldingTagsModal', () => {
     expect(holdingsApi.updateHoldingSegment).not.toHaveBeenCalled()
     expect(document.body.textContent).toContain('Tags atualizadas.')
     expect(wrapper.emitted('updated')).toHaveLength(1)
-    expect(useTypeLabelsStore().invalidate).toHaveBeenCalled()
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
@@ -281,7 +279,7 @@ describe('EditHoldingTagsModal', () => {
       expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
     })
 
-    it('saves a new class through the class endpoint and reloads the strategies', async () => {
+    it('saves a new class through the class endpoint and reports it', async () => {
       vi.mocked(holdingsApi.updateHoldingClass).mockResolvedValue({} as StockHoldingDetail)
       const wrapper = mountModal()
       await flushPromises()
@@ -299,7 +297,6 @@ describe('EditHoldingTagsModal', () => {
       )
       expect(holdingsApi.updateStockHolding).not.toHaveBeenCalled()
       expect(holdingsApi.updateHoldingSegment).not.toHaveBeenCalled()
-      expect(useStrategiesStore().refresh).toHaveBeenCalled()
       expect(wrapper.emitted('updated')).toHaveLength(1)
       expect(wrapper.emitted('close')).toHaveLength(1)
     })

@@ -1,3 +1,4 @@
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
@@ -216,5 +217,18 @@ describe('ContributionPlannerView', () => {
     expect(rowsText(wrapper)).toEqual([])
     expect(wrapper.find('[data-testid="plan-holdings-empty"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="plan-summary"]').text()).toContain('1 de 0')
+  })
+
+  it('recalculates with the typed amount after a change to the portfolio', async () => {
+    const wrapper = await mountPlanner()
+    await typeAmount(wrapper, '300,00')
+    vi.mocked(strategiesApi.findAllocation).mockClear()
+    vi.mocked(strategiesApi.planContribution).mockClear()
+
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(strategiesApi.findAllocation).toHaveBeenCalledExactlyOnceWith('strategy-long')
+    expect(strategiesApi.planContribution).toHaveBeenCalledExactlyOnceWith('strategy-long', 300)
   })
 })

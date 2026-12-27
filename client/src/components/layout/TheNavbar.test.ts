@@ -140,7 +140,19 @@ describe('TheNavbar', () => {
       expect(wrapper.get('.currency-toggle').text()).toBe('EUR')
     })
 
-    it('cycles to the next available currency, then refreshes the overview', async () => {
+    it('leaves the figures alone when there is no other currency to change to', async () => {
+      useRatesStore().rates = [{ currencyCode: 'BRL', rate: 1, isBase: true }]
+      useCurrencyStore().displayCurrency = 'BRL'
+      const wrapper = await mountNavbar()
+
+      await wrapper.get('.currency-toggle').trigger('click')
+      await flushPromises()
+
+      expect(useCurrencyStore().setDisplayCurrency).not.toHaveBeenCalled()
+      expect(useOverviewStore().invalidate).not.toHaveBeenCalled()
+    })
+
+    it('cycles to the next available currency, then drops the converted amounts', async () => {
       useRatesStore().rates = [
         { currencyCode: 'BRL', rate: 1, isBase: true },
         { currencyCode: 'USD', rate: 5, isBase: false },
@@ -153,7 +165,7 @@ describe('TheNavbar', () => {
       await flushPromises()
 
       expect(useCurrencyStore().setDisplayCurrency).toHaveBeenCalledWith('USD')
-      expect(useOverviewStore().refresh).toHaveBeenCalledOnce()
+      expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
     })
 
     it('wraps around to the first currency after the last one', async () => {

@@ -10,6 +10,7 @@ import {
   useAssetTypeActions,
   type AssetTypeKind,
 } from '@/composables/useAssetTypeActions'
+import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useTypesListStore } from '@/stores/typesList'
 import { useAuthStore } from '@/stores/auth'
 
@@ -27,8 +28,10 @@ const {
   closeHoldingTypeModal,
 } = useAssetTypeActions(activeKind)
 
+reloadWhenPortfolioChanges(typesListStore.load)
+
 onMounted(() => {
-  typesListStore.load()
+  typesListStore.revalidate()
 })
 </script>
 

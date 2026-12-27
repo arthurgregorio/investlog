@@ -7,7 +7,7 @@ import LogoMark from '@/components/icons/LogoMark.vue'
 import { useProfileStore } from '@/stores/profile'
 import { useRatesStore } from '@/stores/rates'
 import { useCurrencyStore } from '@/stores/currency'
-import { useOverviewStore } from '@/stores/overview'
+import { invalidateConvertedAmounts } from '@/stores/invalidatePortfolio'
 import { useAppearanceStore } from '@/stores/appearance'
 import { useAuthStore } from '@/stores/auth'
 import { useModals } from '@/composables/useModals'
@@ -17,7 +17,6 @@ import type { AccentKey } from '@/types'
 const ratesStore = useRatesStore()
 const profileStore = useProfileStore()
 const currencyStore = useCurrencyStore()
-const overviewStore = useOverviewStore()
 const appearance = useAppearanceStore()
 const auth = useAuthStore()
 const router = useRouter()
@@ -45,8 +44,9 @@ async function applyProfile() {
 onMounted(() => Promise.all([applyProfile(), ratesStore.load()]))
 
 async function onCurrencyChange(currencyCode: string) {
+  if (currencyCode === currencyStore.displayCurrency) return
   await currencyStore.setDisplayCurrency(currencyCode)
-  await overviewStore.refresh()
+  invalidateConvertedAmounts()
 }
 
 function cycleCurrency() {

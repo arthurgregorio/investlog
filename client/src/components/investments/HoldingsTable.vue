@@ -39,7 +39,6 @@ const props = withDefaults(
 const emit = defineEmits<{
   'page-change': [page: number]
   sort: [key: string]
-  'holding-changed': []
   'position-added': []
   relocated: []
   'transfer-cash': []
@@ -84,11 +83,6 @@ async function closeDrawer() {
 function onPageChange(page: number) {
   closeDrawer()
   emit('page-change', page)
-}
-
-function onHoldingDeleted() {
-  closeDrawer()
-  emit('holding-changed')
 }
 
 function onRelocated() {
@@ -179,8 +173,7 @@ defineExpose({ closeDrawer })
       :row="openRow"
       :convert-to-display-currency="convertToDisplayCurrency"
       @close="closeDrawer"
-      @deleted="onHoldingDeleted"
-      @position-added="emit('position-added')"
+      @deleted="closeDrawer"
       @relocated="onRelocated"
     />
 

@@ -10,10 +10,9 @@ import IncomeModal from '@/components/investments/IncomeModal.vue'
 import IncomeTable from '@/components/investments/IncomeTable.vue'
 import ReinvestmentsTable from '@/components/investments/ReinvestmentsTable.vue'
 import WithdrawalsTable from '@/components/investments/WithdrawalsTable.vue'
+import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useResultsStore } from '@/stores/results'
 import { useIncomeStore } from '@/stores/income'
-import { useOverviewStore } from '@/stores/overview'
-import { useWalletsStore } from '@/stores/wallets'
 import { incomeApi } from '@/api/income'
 import { useToast } from 'buefy'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
@@ -28,8 +27,6 @@ const INCOME_PAGE_SIZE = 10
 const resultsStore = useResultsStore()
 const reinvestmentsStore = useReinvestmentsStore()
 const incomeStore = useIncomeStore()
-const walletsStore = useWalletsStore()
-const overviewStore = useOverviewStore()
 const toast = useToast()
 const router = useRouter()
 const { confirm } = useConfirmDialog()
@@ -44,6 +41,15 @@ onMounted(() => {
     incomeStore.load(0, INCOME_PAGE_SIZE),
   ])
 })
+
+reloadWhenPortfolioChanges(() =>
+  Promise.all([
+    resultsStore.loadSummaryIfStale(),
+    reinvestmentsStore.loadIfStale(),
+    resultsStore.loadIfStale(),
+    incomeStore.loadIfStale(),
+  ]),
+)
 
 function onPageChange(page: number) {
   reinvestmentsStore.load(page, REINVESTMENTS_PAGE_SIZE)
@@ -61,15 +67,6 @@ function openIncomeEntry() {
   router.push({ name: 'income-entry' })
 }
 
-async function reloadAfterIncomeChange() {
-  await Promise.all([
-    resultsStore.loadSummary(),
-    incomeStore.refresh(),
-    walletsStore.refresh(),
-    overviewStore.refresh(),
-  ])
-}
-
 function removeIncome(income: IncomeRow) {
   confirm({
     title: 'Remover provento',
@@ -82,7 +79,7 @@ function removeIncome(income: IncomeRow) {
         return
       }
       toast.open({ message: 'Provento removido.', type: 'is-success' })
-      await reloadAfterIncomeChange()
+      invalidatePortfolio()
     },
   })
 }
@@ -292,7 +289,7 @@ const profitClass = computed(() =>
       :currency="editing.walletCurrency"
       :holding-label="editing.ticker"
       :entry="editing"
-      @saved="reloadAfterIncomeChange"
+      @saved="invalidatePortfolio"
       @close="editing = null"
     />
   </div>

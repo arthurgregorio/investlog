@@ -85,7 +85,7 @@ describe('CashReconciliationView', () => {
     wrapper.findComponent(CashReconciliationCard).vm.$emit('registered', ['Ações EUA: feito'])
     await flushPromises()
 
-    expect(useWalletsStore().refresh).toHaveBeenCalled()
+    expect(useWalletsStore().invalidate).toHaveBeenCalled()
     expect(wrapper.findAllComponents(CashReconciliationCard)).toHaveLength(1)
     expect(wrapper.get('[data-testid="reconciliation-progress"]').text()).toContain(
       '1 de 2 carteiras conciliadas',

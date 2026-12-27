@@ -103,18 +103,17 @@ function toggleFromRow(event: MouseEvent, classId?: string) {
 async function save() {
   if (!canSave.value) return
   saving.value = true
+  const strategyId = props.strategy.id
+  const typedClasses = classes.value.map((strategyClass) => ({
+    id: strategyClass.id,
+    name: strategyClass.name.trim(),
+    targetPercentage: Number(strategyClass.targetPercentage),
+  }))
   try {
     if (name.value.trim() !== props.strategy.name) {
-      await strategiesStore.rename(props.strategy.id, name.value.trim())
+      await strategiesStore.rename(strategyId, name.value.trim())
     }
-    await strategiesStore.saveClasses(
-      props.strategy.id,
-      classes.value.map((strategyClass) => ({
-        id: strategyClass.id,
-        name: strategyClass.name.trim(),
-        targetPercentage: Number(strategyClass.targetPercentage),
-      })),
-    )
+    await strategiesStore.saveClasses(strategyId, typedClasses)
     toast.open({ message: 'Estratégia salva.', type: 'is-success' })
   } finally {
     saving.value = false

@@ -14,8 +14,7 @@ import IncomeModal from '@/components/investments/IncomeModal.vue'
 import { incomeApi } from '@/api/income'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useAuthStore } from '@/stores/auth'
-import { useOverviewStore } from '@/stores/overview'
-import { useWalletsStore } from '@/stores/wallets'
+import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { refusalMessage } from '@/utils/apiErrors'
 import type { IncomeDraft } from '@/utils/incomeDrafts'
 import type { IncomeHolding, IncomeLineError, IncomeValues } from '@/types'
@@ -23,8 +22,6 @@ import type { IncomeHolding, IncomeLineError, IncomeValues } from '@/types'
 const router = useRouter()
 const toast = useToast()
 const auth = useAuthStore()
-const walletsStore = useWalletsStore()
-const overviewStore = useOverviewStore()
 const { confirm } = useConfirmDialog()
 
 const holdings = ref<IncomeHolding[]>([])
@@ -62,13 +59,17 @@ const totals = computed(() => {
   )
 })
 
-onMounted(async () => {
+async function loadHoldings() {
   try {
     holdings.value = await incomeApi.findHoldings()
   } finally {
     loading.value = false
   }
-})
+}
+
+reloadWhenPortfolioChanges(loadHoldings)
+
+onMounted(loadHoldings)
 
 function add(holding: IncomeHolding, values: IncomeValues) {
   failure.value = ''
@@ -119,8 +120,8 @@ async function register() {
     message: sent.length === 1 ? 'Provento registrado!' : `${sent.length} proventos registrados!`,
     type: 'is-success',
   })
-  void Promise.allSettled([walletsStore.refresh(), overviewStore.refresh()])
-  router.push({ name: 'overview-results' })
+  await router.push({ name: 'overview-results' })
+  invalidatePortfolio()
 }
 
 function unsavedMessage(count: number) {
