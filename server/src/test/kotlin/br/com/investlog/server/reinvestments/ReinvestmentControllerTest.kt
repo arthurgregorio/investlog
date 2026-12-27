@@ -441,4 +441,62 @@ class ReinvestmentControllerTest : IsolatedIntegrationTest() {
 
         stockReinvestment(frozenSourceId, "STOCKS", destinationId, "5", "12.00").expectStatus().isCreated()
     }
+
+    @Test
+    fun `an unknown source or destination is not found and writes nothing`() {
+
+        val holdingId = createStockHolding(stocksWalletId, "BRFS3", "10", "10.00", "12.00")
+
+        assertNothingWritten {
+            stockReinvestment(UUID.randomUUID(), "STOCKS", holdingId, "1", "12.00").expectStatus().isNotFound()
+                .expectDetail("Investimento de origem não encontrado")
+            stockReinvestment(holdingId, "STOCKS", UUID.randomUUID(), "1", "12.00").expectStatus().isNotFound()
+                .expectDetail("Investimento de destino não encontrado")
+        }
+    }
+
+    @Test
+    fun `a completed holding can be neither the source nor the destination`() {
+
+        val completedId = createStockHolding(stocksWalletId, "CSAN3", "10", "10.00", "12.00")
+        val activeId = createStockHolding(stocksWalletId, "UGPA3", "10", "10.00", "12.00")
+        stockReinvestment(completedId, "STOCKS", activeId, "10", "12.00").expectStatus().isCreated()
+
+        assertNothingWritten {
+            stockReinvestment(completedId, "STOCKS", activeId, "1", "12.00").expectStatus().isBadRequest()
+                .expectDetail("Holding CSAN3 já foi totalmente resgatado e não pode ser reinvestido")
+            stockReinvestment(activeId, "STOCKS", completedId, "1", "12.00").expectStatus().isBadRequest()
+                .expectDetail("Holding CSAN3 está encerrado e não pode receber um reinvestimento")
+        }
+    }
+
+    @Test
+    fun `a stock source needs a quantity and a fund source needs an amount`() {
+
+        val holdingId = createStockHolding(stocksWalletId, "VIVT3", "10", "10.00", "12.00")
+        val fundId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Sem Valor Informado", "100", "100")
+
+        assertNothingWritten {
+            reinvest(
+                """
+                {
+                  "sourceKind":"STOCKS","sourceHoldingId":"$holdingId",
+                  "destinationKind":"FUNDS","destinationHoldingId":"$treasuryFundId",
+                  "reinvestmentDate":"2026-09-30","unitPrice":12
+                }
+                """.trimIndent()
+            ).expectStatus().isBadRequest()
+                .expectDetail("Informe a quantidade a reinvestir")
+            reinvest(
+                """
+                {
+                  "sourceKind":"FUNDS","sourceHoldingId":"$fundId",
+                  "destinationKind":"FUNDS","destinationHoldingId":"$treasuryFundId",
+                  "reinvestmentDate":"2026-09-30"
+                }
+                """.trimIndent()
+            ).expectStatus().isBadRequest()
+                .expectDetail("Informe o valor a reinvestir")
+        }
+    }
 }
