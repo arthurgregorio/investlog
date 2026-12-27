@@ -123,7 +123,7 @@ class WithdrawalService(
         val alreadySpent = { shortfall: CashShortfall ->
             CashNotCoveredException(
                 "O caixa deste resgate já saiu da carteira em ${shortfall.formattedDate}. " +
-                    "Exclua ${shortfall.operationName} antes de desfazer o resgate."
+                    "Exclua ${shortfall.operationName} dessa data antes de desfazer este resgate."
             )
         }
 
