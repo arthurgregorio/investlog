@@ -117,10 +117,6 @@ function displayName(holding: Holding): string {
   background: var(--surface-2);
 }
 
-.move-item .checkbox {
-  margin-right: 0;
-}
-
 .move-item-meta {
   flex: 1;
   min-width: 0;
