@@ -1,3 +1,5 @@
 package br.com.investlog.server.shared.exceptions
 
-class BaseCurrencyRateException(message: String) : RuntimeException(message)
+import org.springframework.http.HttpStatus.BAD_REQUEST
+
+class BaseCurrencyRateException(message: String) : DomainException(BAD_REQUEST, message)

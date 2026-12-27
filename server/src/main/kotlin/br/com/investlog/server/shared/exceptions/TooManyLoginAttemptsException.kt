@@ -1,3 +1,5 @@
 package br.com.investlog.server.shared.exceptions
 
-class TooManyLoginAttemptsException(message: String) : RuntimeException(message)
+import org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
+
+class TooManyLoginAttemptsException(message: String) : DomainException(TOO_MANY_REQUESTS, message, "too_many_login_attempts")

@@ -26,7 +26,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     fun `maps NotFoundException to a 404 ProblemDetail`() {
-        val problemDetail = handler.handleNotFound(NotFoundException("Stock type abc not found"))
+        val problemDetail = handler.handleDomainException(NotFoundException("Stock type abc not found"))
 
         assertEquals(HttpStatus.NOT_FOUND.value(), problemDetail.status)
         assertEquals("Stock type abc not found", problemDetail.detail)

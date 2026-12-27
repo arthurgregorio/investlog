@@ -1,3 +1,5 @@
 package br.com.investlog.server.shared.exceptions
 
-class InvalidUserStatusTransitionException(message: String) : RuntimeException(message)
+import org.springframework.http.HttpStatus.CONFLICT
+
+class InvalidUserStatusTransitionException(message: String) : DomainException(CONFLICT, message)

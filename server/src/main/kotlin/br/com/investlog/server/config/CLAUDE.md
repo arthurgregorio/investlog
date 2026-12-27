@@ -4,8 +4,8 @@
 `/private/{version}`; `@EnableSpringDataWebSupport` activates `Pageable` parameter resolution),
 `SecurityConfiguration` (the filter chain — see `auth/CLAUDE.md`; its `AccessDeniedHandler` writes a nested
 `SecurityConfiguration.AccessDeniedResponse` data class, not a shared payload type), and
-`GlobalExceptionHandler` (RFC 7807 `ProblemDetail` error responses: 400 validation errors, 404
-`NotFoundException`, 409 `DataIntegrityViolationException` from unique/FK-restrict violations,
+`GlobalExceptionHandler` (RFC 7807 `ProblemDetail` error responses: 400 validation errors, every
+`DomainException` with the status it declares, 409 `DataIntegrityViolationException` from unique/FK-restrict violations,
 500 catch-all).
 
 ## Client timeouts and the scheduler pool

@@ -1,3 +1,5 @@
 package br.com.investlog.server.shared.exceptions
 
-class WithdrawalNotDeletableException(message: String) : RuntimeException(message)
+import org.springframework.http.HttpStatus.CONFLICT
+
+class WithdrawalNotDeletableException(message: String) : DomainException(CONFLICT, message)
