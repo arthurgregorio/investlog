@@ -158,10 +158,10 @@ describe('OverviewView', () => {
     vi.clearAllMocks()
   })
 
-  it('refreshes the overview and loads the wallets when mounted', async () => {
+  it('revalidates the overview and loads the wallets when mounted', async () => {
     const { overviewStore } = await mountView({ summary: null })
 
-    expect(overviewStore.refresh).toHaveBeenCalledTimes(1)
+    expect(overviewStore.revalidate).toHaveBeenCalledTimes(1)
     expect(useWalletsStore().load).toHaveBeenCalledTimes(1)
   })
 
@@ -309,5 +309,21 @@ describe('OverviewView', () => {
     overviewStore.loading = false
     await flushPromises()
     expect(wrapper.find('.loading-overlay').exists()).toBe(false)
+  })
+})
+
+describe('OverviewView load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper } = await mountView({ summary: null })
+    const overviewStore = useOverviewStore()
+    overviewStore.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+
+    vi.mocked(overviewStore.load).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(overviewStore.load).toHaveBeenCalledOnce()
   })
 })

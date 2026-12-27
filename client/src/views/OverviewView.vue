@@ -9,6 +9,7 @@ import ThisMonthCard from '@/components/overview/ThisMonthCard.vue'
 import TypeSummaryCard from '@/components/overview/TypeSummaryCard.vue'
 import CashSummaryCard from '@/components/overview/CashSummaryCard.vue'
 import GoalsCard from '@/components/overview/GoalsCard.vue'
+import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useOverviewStore } from '@/stores/overview'
 import { useWalletsStore } from '@/stores/wallets'
 import { useStrategiesStore } from '@/stores/strategies'
@@ -17,6 +18,7 @@ import { useModals } from '@/composables/useModals'
 import { walletKindRows } from '@/utils/walletKindRows'
 import { strategyColor } from '@/utils/strategyColor'
 import type { WalletKind } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const overviewStore = useOverviewStore()
 const walletsStore = useWalletsStore()
@@ -25,9 +27,22 @@ const goalsStore = useGoalsStore()
 const router = useRouter()
 const { openCreateWallet } = useModals()
 
+const loadFailure = computed(() => overviewStore.error ?? walletsStore.error)
+
+function loadStale() {
+  return Promise.all([
+    overviewStore.load(),
+    walletsStore.load(),
+    strategiesStore.load(),
+    goalsStore.loadList(),
+  ])
+}
+
+reloadWhenPortfolioChanges(loadStale)
+
 onMounted(() => {
   Promise.all([
-    overviewStore.refresh(),
+    overviewStore.revalidate(),
     walletsStore.load(),
     strategiesStore.load(),
     goalsStore.loadList(),
@@ -59,6 +74,8 @@ function viewGoal(strategyId: string) {
   router.push({ name: 'strategies', query: { strategy: strategyId, tab: 'goal' } })
 }
 
+const awaitingSeries = computed(() => overviewStore.loading && overviewStore.series.length === 0)
+
 function gotoType(kind: WalletKind) {
   router.push({ name: 'investments', query: { filter: kind } })
 }
@@ -73,7 +90,9 @@ function gotoType(kind: WalletKind) {
       description="Quanto você colocou, quanto rendeu e onde está o seu dinheiro"
     />
 
-    <template v-if="summary">
+    <LoadError v-if="loadFailure" @retry="loadStale" />
+
+    <template v-else-if="summary && !awaitingSeries">
       <EmptyState
         v-if="hasNothing"
         icon="chart-areaspline"

@@ -10,16 +10,16 @@ import IncomeModal from '@/components/investments/IncomeModal.vue'
 import IncomeTable from '@/components/investments/IncomeTable.vue'
 import ReinvestmentsTable from '@/components/investments/ReinvestmentsTable.vue'
 import WithdrawalsTable from '@/components/investments/WithdrawalsTable.vue'
+import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useResultsStore } from '@/stores/results'
 import { useIncomeStore } from '@/stores/income'
-import { useOverviewStore } from '@/stores/overview'
-import { useWalletsStore } from '@/stores/wallets'
 import { incomeApi } from '@/api/income'
 import { useToast } from 'buefy'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
 import { fmt } from '@/composables/useFormat'
 import type { IncomeRow } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const REINVESTMENTS_PAGE_SIZE = 10
 const WITHDRAWALS_PAGE_SIZE = 10
@@ -28,8 +28,6 @@ const INCOME_PAGE_SIZE = 10
 const resultsStore = useResultsStore()
 const reinvestmentsStore = useReinvestmentsStore()
 const incomeStore = useIncomeStore()
-const walletsStore = useWalletsStore()
-const overviewStore = useOverviewStore()
 const toast = useToast()
 const router = useRouter()
 const { confirm } = useConfirmDialog()
@@ -44,6 +42,15 @@ onMounted(() => {
     incomeStore.load(0, INCOME_PAGE_SIZE),
   ])
 })
+
+reloadWhenPortfolioChanges(() =>
+  Promise.all([
+    resultsStore.loadSummaryIfStale(),
+    reinvestmentsStore.loadIfStale(),
+    resultsStore.loadIfStale(),
+    incomeStore.loadIfStale(),
+  ]),
+)
 
 function onPageChange(page: number) {
   reinvestmentsStore.load(page, REINVESTMENTS_PAGE_SIZE)
@@ -61,15 +68,6 @@ function openIncomeEntry() {
   router.push({ name: 'income-entry' })
 }
 
-async function reloadAfterIncomeChange() {
-  await Promise.all([
-    resultsStore.loadSummary(),
-    incomeStore.refresh(),
-    walletsStore.refresh(),
-    overviewStore.refresh(),
-  ])
-}
-
 function removeIncome(income: IncomeRow) {
   confirm({
     title: 'Remover provento',
@@ -82,7 +80,7 @@ function removeIncome(income: IncomeRow) {
         return
       }
       toast.open({ message: 'Provento removido.', type: 'is-success' })
-      await reloadAfterIncomeChange()
+      invalidatePortfolio()
     },
   })
 }
@@ -129,7 +127,9 @@ const profitClass = computed(() =>
       </b-button>
     </PageHeader>
 
-    <template v-if="summary">
+    <LoadError v-if="resultsStore.summaryError" @retry="resultsStore.loadSummaryIfStale()" />
+
+    <template v-else-if="summary">
       <Card v-if="!hasResults" data-testid="results-empty">
         <div class="p-4">
           <EmptyState
@@ -212,7 +212,8 @@ const profitClass = computed(() =>
             <div class="chart-title">Proventos</div>
             <div class="is-size-7 has-text-grey mt-1">Do mais recente para o mais antigo</div>
           </div>
-          <div v-if="incomeStore.rows.length > 0" class="table-wrap">
+          <LoadError v-if="incomeStore.error" @retry="incomeStore.loadIfStale()" />
+          <div v-else-if="incomeStore.rows.length > 0" class="table-wrap">
             <IncomeTable :rows="incomeStore.rows" @edit="editing = $event" @remove="removeIncome" />
             <TablePagination
               :page="incomeStore.page"
@@ -241,7 +242,8 @@ const profitClass = computed(() =>
             <div class="chart-title">Reinvestimentos</div>
             <div class="is-size-7 has-text-grey mt-1">Do mais recente para o mais antigo</div>
           </div>
-          <div v-if="reinvestmentsStore.rows.length > 0" class="table-wrap">
+          <LoadError v-if="reinvestmentsStore.error" @retry="reinvestmentsStore.loadIfStale()" />
+          <div v-else-if="reinvestmentsStore.rows.length > 0" class="table-wrap">
             <ReinvestmentsTable :rows="reinvestmentsStore.rows" />
             <TablePagination
               :page="reinvestmentsStore.page"
@@ -264,7 +266,8 @@ const profitClass = computed(() =>
             <div class="chart-title">Resgates</div>
             <div class="is-size-7 has-text-grey mt-1">Do mais recente para o mais antigo</div>
           </div>
-          <div v-if="resultsStore.rows.length > 0" class="table-wrap">
+          <LoadError v-if="resultsStore.error" @retry="resultsStore.loadIfStale()" />
+          <div v-else-if="resultsStore.rows.length > 0" class="table-wrap">
             <WithdrawalsTable :rows="resultsStore.rows" />
             <TablePagination
               :page="resultsStore.page"
@@ -292,7 +295,7 @@ const profitClass = computed(() =>
       :currency="editing.walletCurrency"
       :holding-label="editing.ticker"
       :entry="editing"
-      @saved="reloadAfterIncomeChange"
+      @saved="invalidatePortfolio"
       @close="editing = null"
     />
   </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useToast } from 'buefy'
 import CurrencyRateRow from '@/components/settings/CurrencyRateRow.vue'
 import PriceSyncActions from '@/components/settings/PriceSyncActions.vue'
@@ -7,9 +7,11 @@ import SettingsSection from '@/components/settings/SettingsSection.vue'
 import SnapshotRetentionField from '@/components/settings/SnapshotRetentionField.vue'
 import DemoModeNotice from '@/components/ui/DemoModeNotice.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import { invalidateConvertedAmounts } from '@/stores/invalidatePortfolio'
 import { useRatesStore } from '@/stores/rates'
 import { useConfigurationsStore } from '@/stores/configurations'
 import { useAuthStore } from '@/stores/auth'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const SYNC_TOGGLES = [
   {
@@ -31,13 +33,19 @@ const configurationsStore = useConfigurationsStore()
 const auth = useAuthStore()
 
 const demoModeEnabled = computed(() => auth.session?.demoModeEnabled === true)
+const switchesRevision = ref(0)
 
 onMounted(() => {
   Promise.all([ratesStore.load(), configurationsStore.load()])
 })
 
 async function setSyncEnabled(key: string, enabled: boolean) {
-  await configurationsStore.updateConfiguration(key, enabled ? 'true' : 'false')
+  try {
+    await configurationsStore.updateConfiguration(key, enabled ? 'true' : 'false')
+  } catch {
+    switchesRevision.value += 1
+    return
+  }
   toast.open({
     message: enabled ? 'Rotina automática ativada.' : 'Rotina automática desativada.',
     type: 'is-success',
@@ -46,6 +54,7 @@ async function setSyncEnabled(key: string, enabled: boolean) {
 
 async function updateRate(currencyCode: string, rate: number) {
   await ratesStore.upsertRate(currencyCode, rate, false)
+  invalidateConvertedAmounts()
   toast.open({ message: 'Taxa de conversão atualizada.', type: 'is-success' })
 }
 </script>
@@ -71,13 +80,16 @@ async function updateRate(currencyCode: string, rate: number) {
           <b-icon icon="repeat" size="is-small" />Base <b>{{ ratesStore.baseCurrency }}</b>
         </span>
       </template>
-      <CurrencyRateRow
-        v-for="rate in ratesStore.rates"
-        :key="rate.currencyCode"
-        :rate="rate"
-        :base-currency="ratesStore.baseCurrency"
-        @commit="updateRate(rate.currencyCode, $event)"
-      />
+      <LoadError v-if="ratesStore.error" @retry="ratesStore.load()" />
+      <template v-else>
+        <CurrencyRateRow
+          v-for="rate in ratesStore.rates"
+          :key="rate.currencyCode"
+          :rate="rate"
+          :base-currency="ratesStore.baseCurrency"
+          @commit="updateRate(rate.currencyCode, $event)"
+        />
+      </template>
     </SettingsSection>
 
     <SettingsSection
@@ -85,17 +97,20 @@ async function updateRate(currencyCode: string, rate: number) {
       description="Ative ou desative funções do sistema."
       :loading="configurationsStore.loading"
     >
-      <b-switch
-        v-for="(toggle, index) in SYNC_TOGGLES"
-        :key="toggle.key"
-        :class="{ 'pb-3': index < SYNC_TOGGLES.length - 1 }"
-        :model-value="configurationsStore.values[toggle.key] === 'true'"
-        :disabled="demoModeEnabled"
-        @update:model-value="(enabled: boolean) => setSyncEnabled(toggle.key, enabled)"
-      >
-        {{ toggle.label }}
-      </b-switch>
-      <SnapshotRetentionField :disabled="demoModeEnabled" />
+      <LoadError v-if="configurationsStore.error" @retry="configurationsStore.load()" />
+      <template v-else>
+        <b-switch
+          v-for="(toggle, index) in SYNC_TOGGLES"
+          :key="`${toggle.key}-${switchesRevision}`"
+          :class="{ 'pb-3': index < SYNC_TOGGLES.length - 1 }"
+          :model-value="configurationsStore.values[toggle.key] === 'true'"
+          :disabled="demoModeEnabled"
+          @update:model-value="(enabled: boolean) => setSyncEnabled(toggle.key, enabled)"
+        >
+          {{ toggle.label }}
+        </b-switch>
+        <SnapshotRetentionField :disabled="demoModeEnabled" />
+      </template>
     </SettingsSection>
 
     <SettingsSection

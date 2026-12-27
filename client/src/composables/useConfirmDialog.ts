@@ -23,6 +23,18 @@ export interface ConfirmOptions {
   onCancel?: () => void
 }
 
+export function ignoreRejection<Arguments extends unknown[]>(
+  action: (...actionArguments: Arguments) => unknown,
+) {
+  return async (...actionArguments: Arguments) => {
+    try {
+      await action(...actionArguments)
+    } catch {
+      return
+    }
+  }
+}
+
 export function useConfirmDialog() {
   const dialog = useDialog()
 
@@ -39,7 +51,7 @@ export function useConfirmDialog() {
       message,
       confirmText,
       cancelText: 'Cancelar',
-      onConfirm,
+      onConfirm: ignoreRejection(onConfirm),
       ...(onCancel ? { onCancel } : {}),
       ...(danger ? { type: 'is-danger', hasIcon: true } : {}),
     })
