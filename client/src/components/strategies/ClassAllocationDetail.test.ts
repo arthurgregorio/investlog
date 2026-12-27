@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import ClassAllocationDetail from './ClassAllocationDetail.vue'
+import AllocationLegend from '@/components/charts/AllocationLegend.vue'
 import DonutChart from '@/components/charts/DonutChart.vue'
 import { classAllocation } from '@/test/strategyFixtures'
+import { setPhoneViewport } from '@/test/viewport'
 
 const DonutChartStub = {
   props: ['segments', 'size', 'thickness', 'spacing'],
@@ -42,13 +44,48 @@ describe('ClassAllocationDetail', () => {
     expect(segments.map((segment: { color: string }) => segment.color)).toEqual([
       'var(--chart-1)',
       'var(--chart-2)',
-      'var(--text-muted)',
+      'var(--border-strong)',
     ])
     const legend = wrapper.findAll('.legend-row').map((row) => row.text())
     expect(legend[0]).toContain('Energia')
     expect(legend[0]).toContain('1 investimento')
     expect(legend[0]).toContain('60,00%')
     expect(wrapper.text()).toContain('3 ativos')
+  })
+
+  it('groups the segments beyond the palette into Outros', async () => {
+    const segments = Array.from({ length: 12 }, (_, index) => ({
+      label: `Segmento ${index}`,
+      value: 120 - index * 10,
+      classPercentage: 8,
+      strategyPercentage: 4,
+    }))
+    const wrapper = mountDetail(classAllocation({ segments }))
+
+    await wrapper.find('[data-testid="class-lens-segment"]').trigger('click')
+
+    const drawn = wrapper.findComponent(DonutChart).props('segments')
+    expect(drawn).toHaveLength(11)
+    expect(new Set(drawn.map((segment: { color: string }) => segment.color)).size).toBe(11)
+    expect(drawn[10]).toEqual({ label: 'Outros', value: 30, color: 'var(--text-muted)' })
+  })
+
+  it('keeps a segment really named Outros apart from the grouped entry', async () => {
+    const segments = Array.from({ length: 12 }, (_, index) => ({
+      label: index === 0 ? 'Outros' : `Segmento ${index}`,
+      value: 120 - index * 10,
+      classPercentage: 8,
+      strategyPercentage: 4,
+    }))
+    const wrapper = mountDetail(classAllocation({ segments }))
+
+    await wrapper.find('[data-testid="class-lens-segment"]').trigger('click')
+
+    const keys = wrapper
+      .findComponent(AllocationLegend)
+      .props('entries')
+      .map((entry: { key: string }) => entry.key)
+    expect(new Set(keys).size).toBe(11)
   })
 
   it('says so when the class has no holdings, in both lenses', async () => {
@@ -59,5 +96,23 @@ describe('ClassAllocationDetail', () => {
     expect(wrapper.find('[data-testid="class-segments"]').text()).toContain(
       'Nenhum investimento nesta classe ainda.',
     )
+  })
+})
+
+describe('ClassAllocationDetail on a phone', () => {
+  it('stacks each holding with its wallet, target, current share and value', () => {
+    setPhoneViewport(true)
+    const wrapper = mountDetail()
+
+    expect(wrapper.find('thead').exists()).toBe(false)
+    const [typed, blank] = wrapper.findAll('[data-testid="allocation-holding-row"]')
+    expect(typed.findAll('td')).toHaveLength(2)
+    expect(typed.text()).toContain('Meta 30,00%')
+    expect(typed.text()).not.toContain('do restante')
+    expect(typed.text()).toContain('R$ 150,00 acima')
+    expect(typed.get('.tag').text()).toBe('+30,0 pp')
+    expect(typed.get('.phone-kind .type-tag').text()).toBe('Energia')
+    expect(blank.text()).toContain('do restante')
+    expect(blank.text()).toContain('Atual 20,00%')
   })
 })

@@ -13,6 +13,7 @@ import br.com.investlog.server.jooq.finances.tables.references.STRATEGIES
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_CLASSES
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.shared.utils.pagedModelOf
+import br.com.investlog.server.walletsnapshots.repositories.deleteHoldingSnapshots
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
@@ -136,30 +137,6 @@ class FundHoldingRepository(
         return findByInternalId(holdingId, walletInternalId)!!
     }
 
-    fun updateSegment(walletInternalId: Long, externalId: UUID, segmentInternalId: Long?): FundHoldingResponse? {
-        val holdingId = dsl.update(FUND_HOLDINGS)
-            .set(FUND_HOLDINGS.SEGMENT_ID, segmentInternalId)
-            .set(FUND_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
-            .where(FUND_HOLDINGS.WALLET_ID.eq(walletInternalId))
-            .and(FUND_HOLDINGS.EXTERNAL_ID.eq(externalId))
-            .returning(FUND_HOLDINGS.ID)
-            .fetchOne(FUND_HOLDINGS.ID) ?: return null
-
-        return findByInternalId(holdingId, walletInternalId)
-    }
-
-    fun updateMaturityDate(walletInternalId: Long, externalId: UUID, maturityDate: LocalDate?): FundHoldingResponse? {
-        val holdingId = dsl.update(FUND_HOLDINGS)
-            .set(FUND_HOLDINGS.MATURITY_DATE, maturityDate)
-            .set(FUND_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
-            .where(FUND_HOLDINGS.WALLET_ID.eq(walletInternalId))
-            .and(FUND_HOLDINGS.EXTERNAL_ID.eq(externalId))
-            .returning(FUND_HOLDINGS.ID)
-            .fetchOne(FUND_HOLDINGS.ID) ?: return null
-
-        return findByInternalId(holdingId, walletInternalId)
-    }
-
     fun findByExternalId(walletInternalId: Long, externalId: UUID): FundHoldingResponse? {
         val internalId = findInternalId(walletInternalId, externalId) ?: return null
         return findByInternalId(internalId, walletInternalId)
@@ -178,14 +155,31 @@ class FundHoldingRepository(
             .where(FUND_HOLDINGS.ID.eq(internalId))
             .fetchSingle(FUND_HOLDINGS.FROZEN)!!
 
+    fun updateDetails(
+        holdingInternalId: Long,
+        typeInternalId: Long,
+        segmentInternalId: Long?,
+        name: String,
+        maturityDate: LocalDate?,
+        administrationFeeRate: BigDecimal?,
+        performanceFeeRate: BigDecimal?,
+    ) {
+        dsl.update(FUND_HOLDINGS)
+            .set(FUND_HOLDINGS.HOLDING_TYPE_ID, typeInternalId)
+            .set(FUND_HOLDINGS.SEGMENT_ID, segmentInternalId)
+            .set(FUND_HOLDINGS.NAME, name)
+            .set(FUND_HOLDINGS.MATURITY_DATE, maturityDate)
+            .set(FUND_HOLDINGS.ADMINISTRATION_FEE_RATE, administrationFeeRate)
+            .set(FUND_HOLDINGS.PERFORMANCE_FEE_RATE, performanceFeeRate)
+            .set(FUND_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
+            .where(FUND_HOLDINGS.ID.eq(holdingInternalId))
+            .execute()
+    }
+
     fun update(
         walletInternalId: Long,
         externalId: UUID,
-        typeInternalId: Long?,
-        name: String?,
         currentValue: BigDecimal?,
-        administrationFeeRate: BigDecimal?,
-        performanceFeeRate: BigDecimal?,
         frozen: Boolean?,
     ): FundHoldingResponse? {
         val existing = dsl.selectFrom(FUND_HOLDINGS)
@@ -194,11 +188,7 @@ class FundHoldingRepository(
             .fetchOne() ?: return null
 
         dsl.update(FUND_HOLDINGS)
-            .set(FUND_HOLDINGS.HOLDING_TYPE_ID, typeInternalId ?: existing.holdingTypeId!!)
-            .set(FUND_HOLDINGS.NAME, name ?: existing.name!!)
             .set(FUND_HOLDINGS.CURRENT_VALUE, currentValue ?: existing.currentValue)
-            .set(FUND_HOLDINGS.ADMINISTRATION_FEE_RATE, administrationFeeRate ?: existing.administrationFeeRate)
-            .set(FUND_HOLDINGS.PERFORMANCE_FEE_RATE, performanceFeeRate ?: existing.performanceFeeRate)
             .set(FUND_HOLDINGS.FROZEN, frozen ?: existing.frozen!!)
             .set(FUND_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
             .where(FUND_HOLDINGS.ID.eq(existing.id))
@@ -207,11 +197,15 @@ class FundHoldingRepository(
         return findByInternalId(existing.id!!, walletInternalId)
     }
 
-    fun deleteByExternalId(walletInternalId: Long, externalId: UUID): Int =
-        dsl.deleteFrom(FUND_HOLDINGS)
+    fun deleteByExternalId(walletInternalId: Long, externalId: UUID): Int {
+        val holdingId = dsl.deleteFrom(FUND_HOLDINGS)
             .where(FUND_HOLDINGS.WALLET_ID.eq(walletInternalId))
             .and(FUND_HOLDINGS.EXTERNAL_ID.eq(externalId))
-            .execute()
+            .returning(FUND_HOLDINGS.ID)
+            .fetchOne(FUND_HOLDINGS.ID) ?: return 0
+        dsl.deleteHoldingSnapshots(WalletKind.FUNDS, listOf(holdingId))
+        return 1
+    }
 
     private fun findByInternalId(internalId: Long, walletInternalId: Long): FundHoldingResponse? {
         val wallets = WALLETS.`as`("wallets")

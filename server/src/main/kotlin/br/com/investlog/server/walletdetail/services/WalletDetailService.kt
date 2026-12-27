@@ -4,7 +4,7 @@ import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.shared.security.CurrentUserProvider
 import br.com.investlog.server.walletdetail.repositories.WalletDetailRepository
 import br.com.investlog.server.walletdetail.repositories.WalletHolding
-import br.com.investlog.server.walletdetail.repositories.WalletTransaction
+import br.com.investlog.server.walletdetail.repositories.WalletTransactionSummary
 import br.com.investlog.server.walletdetail.rest.payloads.WalletActivityResponse
 import br.com.investlog.server.walletdetail.rest.payloads.WalletDetailResponse
 import br.com.investlog.server.walletdetail.rest.payloads.WalletPerformerResponse
@@ -14,12 +14,15 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Clock
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 private const val PERCENTAGE_SCALE = 10
 private val HUNDRED = BigDecimal("100")
+private val SAO_PAULO: ZoneId = ZoneId.of("America/Sao_Paulo")
 
 @Service
 @Transactional(readOnly = true)
@@ -27,6 +30,7 @@ class WalletDetailService(
     private val currentUserProvider: CurrentUserProvider,
     private val walletRepository: WalletRepository,
     private val walletDetailRepository: WalletDetailRepository,
+    private val clock: Clock,
 ) {
 
     fun findDetail(externalId: UUID): WalletDetailResponse {
@@ -39,16 +43,18 @@ class WalletDetailService(
 
         val holdings = walletDetailRepository.findHoldings(walletId)
         val snapshots = walletDetailRepository.findSnapshots(walletId)
-        val transactions = walletDetailRepository.findTransactions(walletId)
+        val transactions = walletDetailRepository.findTransactionSummary(walletId)
 
         val totalInvested = holdings.fold(BigDecimal.ZERO) { total, holding -> total + holding.costBasis }
         val positionsValue = holdings.fold(BigDecimal.ZERO) { total, holding ->
             total + (holding.currentValue ?: BigDecimal.ZERO)
         }
-        val gain = positionsValue - totalInvested
+        val pricedHoldings = holdings.filter { holding -> holding.currentValue != null }
+        val pricedCost = pricedHoldings.fold(BigDecimal.ZERO) { total, holding -> total + holding.costBasis }
+        val gain = if (holdings.isNotEmpty() && pricedHoldings.isEmpty()) null else positionsValue - pricedCost
 
-        val performers = holdings
-            .filter { holding -> holding.currentValue != null && holding.costBasis.signum() != 0 }
+        val performers = pricedHoldings
+            .filter { holding -> holding.costBasis.signum() != 0 }
             .sortedBy { holding -> gainPercentageOf(holding) }
 
         val largestHolding = holdings.maxByOrNull { holding -> holding.currentValue ?: BigDecimal.ZERO }
@@ -62,7 +68,7 @@ class WalletDetailService(
             cash = wallet.cash,
             totalInvested = totalInvested,
             gain = gain,
-            gainPct = percentageOf(gain, totalInvested),
+            gainPct = gain?.let { percentageOf(it, pricedCost) },
             series = snapshots,
             dayChange = changeOver(snapshots, 1),
             weekChange = changeOver(snapshots, 7),
@@ -77,19 +83,14 @@ class WalletDetailService(
         )
     }
 
-    private fun activityOf(transactions: List<WalletTransaction>, investmentCount: Int): WalletActivityResponse {
-        val mostRecent = transactions.firstOrNull()
-        val earliestDate = transactions.minByOrNull { transaction -> transaction.transactionDate }?.transactionDate
-
-        return WalletActivityResponse(
-            lastTransactionDate = mostRecent?.transactionDate,
-            lastTransactionName = mostRecent?.investmentName,
-            lastTransactionAmount = mostRecent?.amount,
-            transactionCount = transactions.size,
-            walletAgeInDays = earliestDate?.let { ChronoUnit.DAYS.between(it, LocalDate.now()) },
+    private fun activityOf(transactions: WalletTransactionSummary, investmentCount: Int): WalletActivityResponse =
+        WalletActivityResponse(
+            transactionCount = transactions.count,
+            walletAgeInDays = transactions.earliestDate?.let { date ->
+                ChronoUnit.DAYS.between(date, LocalDate.ofInstant(clock.instant(), SAO_PAULO))
+            },
             investmentCount = investmentCount,
         )
-    }
 
     private fun toPerformer(holding: WalletHolding) = WalletPerformerResponse(
         id = holding.id,

@@ -15,9 +15,9 @@ const HOLDINGS = [
 
 let activeWrapper: VueWrapper | undefined
 
-async function mountModal(initialClassId?: string) {
+async function mountModal(initialClassId?: string, strategies = [strategy(), defaultStrategy()]) {
   const pinia = createTestingPinia({
-    initialState: { strategies: { strategies: [strategy(), defaultStrategy()] } },
+    initialState: { strategies: { strategies } },
   })
   activeWrapper = mount(DistributeHoldingsModal, {
     props: { initialClassId },
@@ -118,6 +118,28 @@ describe('DistributeHoldingsModal', () => {
 
     await select(wrapper, 'destination-strategy').setValue('strategy-default')
     expect(optionTexts(wrapper, 'destination-class')).toEqual(['Não definida'])
+  })
+
+  it('shows placeholders when there is no class to move to', async () => {
+    const wrapper = await mountModal(undefined, [defaultStrategy()])
+
+    expect(optionTexts(wrapper, 'destination-strategy')).toEqual(['Selecione a estratégia'])
+    expect(optionTexts(wrapper, 'destination-class')).toEqual(['Selecione a classe'])
+    expect(select(wrapper, 'destination-strategy').attributes('disabled')).toBeDefined()
+    expect(select(wrapper, 'destination-class').attributes('disabled')).toBeDefined()
+  })
+
+  it('picks another strategy when the chosen one has no class left for the origin', async () => {
+    const wrapper = await mountModal()
+    await select(wrapper, 'destination-strategy').setValue('strategy-default')
+
+    await select(wrapper, 'origin-class').setValue('class-undefined')
+    await flushPromises()
+
+    const strategySelect = select(wrapper, 'destination-strategy').element as HTMLSelectElement
+    expect(optionTexts(wrapper, 'destination-strategy')).toEqual(['Longo prazo'])
+    expect(strategySelect.selectedOptions[0]?.text).toBe('Longo prazo')
+    expect(optionTexts(wrapper, 'destination-class')).toEqual(['Ações Brasil', 'Exterior'])
   })
 
   it('puts the maturity date before the wallet of a dated fund', async () => {

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import PasswordRequirementHint from '@/components/forms/PasswordRequirementHint.vue'
 import { useUsersAdminStore } from '@/stores/usersAdmin'
-import { fieldValidationMessage } from '@/utils/apiErrors'
+import { problemDetailMessage } from '@/utils/apiErrors'
 import { meetsPasswordRequirements } from '@/utils/passwordRules'
+
+const fieldId = useId()
 
 const props = defineProps<{ userId: string; userName: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -39,10 +41,7 @@ async function submit() {
     emit('close')
     toast.open({ message: 'Senha redefinida.', type: 'is-success' })
   } catch (caughtError) {
-    // A non-validation failure (network error, 500, self-action guard, ...) has no field message
-    // to show here — the global interceptor's toast is already this endpoint's only feedback for
-    // those, same as before this component had any inline handling at all.
-    newPasswordError.value = fieldValidationMessage(caughtError) ?? ''
+    newPasswordError.value = problemDetailMessage(caughtError) ?? ''
   } finally {
     submitting.value = false
   }
@@ -58,20 +57,35 @@ async function submit() {
     <div class="form-stack">
       <div class="field-with-hint">
         <b-field
+          :label-for="`${fieldId}-nova-senha`"
           label="Nova senha"
           :type="newPasswordError ? 'is-danger' : undefined"
           :message="newPasswordError || undefined"
         >
-          <b-input v-model="newPassword" type="password" password-reveal autofocus />
+          <b-input
+            :id="`${fieldId}-nova-senha`"
+            v-model="newPassword"
+            :compat-fallthrough="false"
+            type="password"
+            password-reveal
+            autofocus
+          />
         </b-field>
         <PasswordRequirementHint :password="newPassword" />
       </div>
       <b-field
+        :label-for="`${fieldId}-confirmar-nova-senha`"
         label="Confirmar nova senha"
         :type="passwordsMatch ? undefined : 'is-danger'"
         :message="passwordsMatch ? undefined : 'As senhas não coincidem.'"
       >
-        <b-input v-model="confirmPassword" type="password" password-reveal />
+        <b-input
+          :id="`${fieldId}-confirmar-nova-senha`"
+          v-model="confirmPassword"
+          :compat-fallthrough="false"
+          type="password"
+          password-reveal
+        />
       </b-field>
     </div>
     <template #footer>

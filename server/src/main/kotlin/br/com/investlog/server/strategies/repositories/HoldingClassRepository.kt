@@ -36,34 +36,36 @@ class HoldingClassRepository(
         WalletKind.FUNDS to HoldingTable(FUND_HOLDINGS, FUND_HOLDINGS.ID, FUND_HOLDINGS.STRATEGY_CLASS_ID, FUND_HOLDINGS.CLASS_TARGET_PERCENTAGE),
     )
 
-    fun findActiveTargets(strategyClassIds: Collection<Long>): List<HoldingTargetRow> {
-        val holdingClasses = HOLDING_STRATEGY_CLASSES.`as`("holding_classes")
+    fun findActiveTargets(userId: Long, strategyClassIds: Collection<Long>): List<HoldingTargetRow> {
         val overview = HOLDINGS_OVERVIEW.`as`("overview")
         return dsl.select(
-            holdingClasses.KIND,
-            holdingClasses.HOLDING_ID,
-            holdingClasses.HOLDING_EXTERNAL_ID,
-            holdingClasses.STRATEGY_CLASS_ID,
-            holdingClasses.CLASS_TARGET_PERCENTAGE,
+            overview.KIND,
+            overview.HOLDING_ID,
+            overview.EXTERNAL_ID,
+            overview.STRATEGY_CLASS_ID,
+            overview.CLASS_TARGET_PERCENTAGE,
         )
-            .from(holdingClasses)
-            .join(overview).on(overview.KIND.eq(holdingClasses.KIND)).and(overview.HOLDING_ID.eq(holdingClasses.HOLDING_ID))
-            .where(holdingClasses.STRATEGY_CLASS_ID.`in`(strategyClassIds))
+            .from(overview)
+            .where(overview.USER_ID.eq(userId))
+            .and(overview.STRATEGY_CLASS_ID.`in`(strategyClassIds))
             .and(overview.STATUS.eq(HoldingStatus.ACTIVE))
-            .orderBy(holdingClasses.HOLDING_ID.asc())
+            .orderBy(overview.HOLDING_ID.asc())
             .fetch { record ->
                 HoldingTargetRow(
-                    kind = record.get(holdingClasses.KIND)!!,
-                    holdingId = record.get(holdingClasses.HOLDING_ID)!!,
-                    holdingExternalId = record.get(holdingClasses.HOLDING_EXTERNAL_ID)!!,
-                    strategyClassId = record.get(holdingClasses.STRATEGY_CLASS_ID)!!,
-                    targetPercentage = record.get(holdingClasses.CLASS_TARGET_PERCENTAGE),
+                    kind = record.get(overview.KIND)!!,
+                    holdingId = record.get(overview.HOLDING_ID)!!,
+                    holdingExternalId = record.get(overview.EXTERNAL_ID)!!,
+                    strategyClassId = record.get(overview.STRATEGY_CLASS_ID)!!,
+                    targetPercentage = record.get(overview.CLASS_TARGET_PERCENTAGE),
                 )
             }
     }
 
-    fun findClassHoldings(strategyClassId: Long, effectiveTargets: (List<BigDecimal?>) -> List<BigDecimal>): List<ClassHoldingResponse> {
-        val holdingClasses = HOLDING_STRATEGY_CLASSES.`as`("holding_classes")
+    fun findClassHoldings(
+        userId: Long,
+        strategyClassId: Long,
+        effectiveTargets: (List<BigDecimal?>) -> List<BigDecimal>,
+    ): List<ClassHoldingResponse> {
         val overview = HOLDINGS_OVERVIEW.`as`("overview")
         val rows = dsl.select(
             overview.KIND,
@@ -76,16 +78,16 @@ class HoldingClassRepository(
             overview.SEGMENT_LABEL,
             overview.MATURITY_DATE,
             overview.FROZEN,
-            holdingClasses.CLASS_TARGET_PERCENTAGE,
+            overview.CLASS_TARGET_PERCENTAGE,
         )
-            .from(holdingClasses)
-            .join(overview).on(overview.KIND.eq(holdingClasses.KIND)).and(overview.HOLDING_ID.eq(holdingClasses.HOLDING_ID))
-            .where(holdingClasses.STRATEGY_CLASS_ID.eq(strategyClassId))
+            .from(overview)
+            .where(overview.USER_ID.eq(userId))
+            .and(overview.STRATEGY_CLASS_ID.eq(strategyClassId))
             .and(overview.STATUS.eq(HoldingStatus.ACTIVE))
             .orderBy(DSL.lower(DSL.coalesce(overview.TICKER, overview.NAME)).asc(), overview.EXTERNAL_ID.asc())
             .fetch()
 
-        val effective = effectiveTargets(rows.map { record -> record.get(holdingClasses.CLASS_TARGET_PERCENTAGE) })
+        val effective = effectiveTargets(rows.map { record -> record.get(overview.CLASS_TARGET_PERCENTAGE) })
         return rows.mapIndexed { index, record ->
             ClassHoldingResponse(
                 kind = record.get(overview.KIND)!!.literal,
@@ -99,35 +101,49 @@ class HoldingClassRepository(
                 maturityDate = record.get(overview.MATURITY_DATE),
                 daysToMaturity = maturityCalendar.daysTo(record.get(overview.MATURITY_DATE)),
                 frozen = record.get(overview.FROZEN)!!,
-                targetPercentage = record.get(holdingClasses.CLASS_TARGET_PERCENTAGE),
+                targetPercentage = record.get(overview.CLASS_TARGET_PERCENTAGE),
                 effectiveTargetPercentage = effective[index],
             )
         }
     }
 
-    fun findInternalId(userId: Long, kind: WalletKind, externalId: UUID): Long? =
-        dsl.select(HOLDING_STRATEGY_CLASSES.HOLDING_ID)
+    fun findInternalIds(userId: Long, references: List<Pair<WalletKind, UUID>>): Map<Pair<WalletKind, UUID>, Long> =
+        dsl.select(
+            HOLDING_STRATEGY_CLASSES.KIND,
+            HOLDING_STRATEGY_CLASSES.HOLDING_EXTERNAL_ID,
+            HOLDING_STRATEGY_CLASSES.HOLDING_ID,
+        )
             .from(HOLDING_STRATEGY_CLASSES)
             .where(HOLDING_STRATEGY_CLASSES.USER_ID.eq(userId))
-            .and(HOLDING_STRATEGY_CLASSES.KIND.eq(kind))
-            .and(HOLDING_STRATEGY_CLASSES.HOLDING_EXTERNAL_ID.eq(externalId))
-            .fetchOne(HOLDING_STRATEGY_CLASSES.HOLDING_ID)
+            .and(
+                DSL.row(HOLDING_STRATEGY_CLASSES.KIND, HOLDING_STRATEGY_CLASSES.HOLDING_EXTERNAL_ID)
+                    .`in`(references.map { (kind, externalId) -> DSL.row(kind, externalId) })
+            )
+            .fetch()
+            .associate { record ->
+                (record.get(HOLDING_STRATEGY_CLASSES.KIND)!! to record.get(HOLDING_STRATEGY_CLASSES.HOLDING_EXTERNAL_ID)!!) to
+                    record.get(HOLDING_STRATEGY_CLASSES.HOLDING_ID)!!
+            }
 
-    fun assign(kind: WalletKind, holdingId: Long, strategyClassId: Long) {
+    fun assign(kind: WalletKind, holdingIds: Collection<Long>, strategyClassId: Long) {
         val holdingTable = tables.getValue(kind)
         dsl.update(holdingTable.table)
             .set(holdingTable.strategyClassId, strategyClassId)
             .set(holdingTable.classTargetPercentage, null as BigDecimal?)
-            .where(holdingTable.id.eq(holdingId))
+            .where(holdingTable.id.`in`(holdingIds))
             .execute()
     }
 
-    fun setTarget(kind: WalletKind, holdingId: Long, targetPercentage: BigDecimal?) {
-        val holdingTable = tables.getValue(kind)
-        dsl.update(holdingTable.table)
-            .set(holdingTable.classTargetPercentage, targetPercentage)
-            .where(holdingTable.id.eq(holdingId))
-            .execute()
+    fun setTargets(targets: List<Pair<HoldingTargetRow, BigDecimal?>>) {
+        if (targets.isEmpty()) return
+        dsl.batch(
+            targets.map { (holding, targetPercentage) ->
+                val holdingTable = tables.getValue(holding.kind)
+                dsl.update(holdingTable.table)
+                    .set(holdingTable.classTargetPercentage, targetPercentage)
+                    .where(holdingTable.id.eq(holding.holdingId))
+            }
+        ).execute()
     }
 
     fun moveAll(fromStrategyClassIds: Collection<Long>, toStrategyClassId: Long) {

@@ -5,15 +5,17 @@ import TablePagination from '@/components/ui/TablePagination.vue'
 import { cashApi } from '@/api/cash'
 import { fmt } from '@/composables/useFormat'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
+import { useIsPhone } from '@/composables/useIsPhone'
 import { INCOME_TYPE_LABELS } from '@/utils/incomeLabels'
-import { useWalletDetailStore } from '@/stores/walletDetail'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { useWalletLedgerStore } from '@/stores/walletLedger'
-import { useWalletsStore } from '@/stores/wallets'
 import type { WalletLedgerEntry, WalletLedgerEventType } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
+import type { MdiIconName } from '@/components/ui/mdiIcons'
 
 interface EventTypeMeta {
   label: string
-  icon: string
+  icon: MdiIconName
   tone: 'is-in' | 'is-out'
 }
 
@@ -35,9 +37,8 @@ const CASH_EVENTS: WalletLedgerEventType[] = ['TRANSFER_IN', 'TRANSFER_OUT', 'CA
 const props = defineProps<{ walletId: string; currency: string }>()
 
 const walletLedgerStore = useWalletLedgerStore()
-const walletDetailStore = useWalletDetailStore()
-const walletsStore = useWalletsStore()
 const { confirm } = useConfirmDialog()
+const isPhone = useIsPhone()
 
 function isMove(entry: WalletLedgerEntry): boolean {
   return entry.type === 'MOVE_IN' || entry.type === 'MOVE_OUT'
@@ -102,9 +103,9 @@ function detail(entry: WalletLedgerEntry): string {
   }
 }
 
-function quantity(entry: WalletLedgerEntry): string {
+function quantity(entry: WalletLedgerEntry): string | null {
   if (entry.quantity != null) return fmt.qty(entry.quantity)
-  return isMove(entry) ? 'Tudo' : '—'
+  return isMove(entry) ? 'Tudo' : null
 }
 
 function amount(entry: WalletLedgerEntry): string {
@@ -123,11 +124,7 @@ function deleteCashEvent(entry: WalletLedgerEntry) {
       } else {
         await cashApi.deleteTransfer(props.walletId, entry.id)
       }
-      await Promise.all([
-        walletLedgerStore.refresh(),
-        walletDetailStore.refresh(),
-        walletsStore.refresh(),
-      ])
+      invalidatePortfolio()
     },
   })
 }
@@ -139,11 +136,12 @@ async function onPageChange(page: number) {
 
 <template>
   <div data-testid="wallet-ledger">
-    <div v-if="walletLedgerStore.rows.length > 0" class="table-wrap">
+    <LoadError v-if="walletLedgerStore.error" @retry="walletLedgerStore.loadIfStale()" />
+    <div v-else-if="walletLedgerStore.rows.length > 0" class="table-wrap">
       <b-loading :is-full-page="false" :model-value="walletLedgerStore.loading" />
       <div class="table-scroll">
-        <table class="inv-table">
-          <thead>
+        <table class="inv-table" :class="{ 'phone-table': isPhone }">
+          <thead v-if="!isPhone">
             <tr>
               <th>Data</th>
               <th>Investimento</th>
@@ -161,42 +159,85 @@ async function onPageChange(page: number) {
               :key="`${entry.type}-${entry.id}`"
               data-testid="ledger-row"
             >
-              <td>{{ fmt.date(entry.date) }}</td>
-              <td>
-                <span class="t-ticker">{{ investment(entry) }}</span>
-              </td>
-              <td>
-                <span class="wallet-ledger-event" :class="EVENT_TYPES[entry.type].tone">
-                  <b-icon :icon="EVENT_TYPES[entry.type].icon" size="is-small" />
-                  {{ EVENT_TYPES[entry.type].label }}
-                </span>
-              </td>
-              <td data-testid="ledger-detail">{{ detail(entry) }}</td>
-              <td class="c-num has-text-right" data-testid="ledger-quantity">
-                {{ quantity(entry) }}
-              </td>
-              <td class="c-num has-text-right" data-testid="ledger-amount">
-                <div>{{ amount(entry) }}</div>
-                <GainChip v-if="hasProfit(entry)" :value="entry.profit" :cur="currency" />
-              </td>
-              <td
-                class="c-num has-text-right has-text-weight-semibold"
-                data-testid="ledger-cash-balance"
-              >
-                {{ fmt.money(entry.cashBalance, currency) }}
-              </td>
-              <td class="c-act has-text-right">
-                <b-button
-                  v-if="isCashEvent(entry)"
-                  type="is-danger"
-                  outlined
-                  size="is-small"
-                  icon-left="delete"
-                  aria-label="Excluir movimentação"
-                  data-testid="ledger-delete-cash-event"
-                  @click="deleteCashEvent(entry)"
-                />
-              </td>
+              <template v-if="isPhone">
+                <td>
+                  <span class="t-ticker">{{ investment(entry) }}</span>
+                  <div>
+                    <span class="wallet-ledger-event" :class="EVENT_TYPES[entry.type].tone">
+                      <b-icon :icon="EVENT_TYPES[entry.type].icon" size="is-small" />
+                      {{ EVENT_TYPES[entry.type].label }}
+                    </span>
+                  </div>
+                  <div class="t-name phone-wrap c-num" data-testid="ledger-when">
+                    {{ fmt.date(entry.date) }}
+                    <template v-if="quantity(entry)">· Qtd. {{ quantity(entry) }}</template>
+                  </div>
+                  <div class="t-name phone-wrap" data-testid="ledger-detail">
+                    {{ detail(entry) }}
+                  </div>
+                </td>
+                <td
+                  class="c-num has-text-right phone-figures"
+                  :colspan="isCashEvent(entry) ? 1 : 2"
+                  data-testid="ledger-amount"
+                >
+                  <div>{{ amount(entry) }}</div>
+                  <GainChip v-if="hasProfit(entry)" :value="entry.profit" :cur="currency" />
+                  <div class="t-name c-num" data-testid="ledger-cash-balance">
+                    Saldo {{ fmt.money(entry.cashBalance, currency) }}
+                  </div>
+                </td>
+                <td v-if="isCashEvent(entry)" class="phone-action">
+                  <b-button
+                    type="is-danger"
+                    outlined
+                    size="is-small"
+                    class="touch-target"
+                    icon-left="delete"
+                    aria-label="Excluir movimentação"
+                    data-testid="ledger-delete-cash-event"
+                    @click="deleteCashEvent(entry)"
+                  />
+                </td>
+              </template>
+              <template v-else>
+                <td>{{ fmt.date(entry.date) }}</td>
+                <td>
+                  <span class="t-ticker">{{ investment(entry) }}</span>
+                </td>
+                <td>
+                  <span class="wallet-ledger-event" :class="EVENT_TYPES[entry.type].tone">
+                    <b-icon :icon="EVENT_TYPES[entry.type].icon" size="is-small" />
+                    {{ EVENT_TYPES[entry.type].label }}
+                  </span>
+                </td>
+                <td data-testid="ledger-detail">{{ detail(entry) }}</td>
+                <td class="c-num has-text-right" data-testid="ledger-quantity">
+                  {{ quantity(entry) ?? '—' }}
+                </td>
+                <td class="c-num has-text-right" data-testid="ledger-amount">
+                  <div>{{ amount(entry) }}</div>
+                  <GainChip v-if="hasProfit(entry)" :value="entry.profit" :cur="currency" />
+                </td>
+                <td
+                  class="c-num has-text-right has-text-weight-semibold"
+                  data-testid="ledger-cash-balance"
+                >
+                  {{ fmt.money(entry.cashBalance, currency) }}
+                </td>
+                <td class="c-act has-text-right">
+                  <b-button
+                    v-if="isCashEvent(entry)"
+                    type="is-danger"
+                    outlined
+                    size="is-small"
+                    icon-left="delete"
+                    aria-label="Excluir movimentação"
+                    data-testid="ledger-delete-cash-event"
+                    @click="deleteCashEvent(entry)"
+                  />
+                </td>
+              </template>
             </tr>
           </tbody>
         </table>

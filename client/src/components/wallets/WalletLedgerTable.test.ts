@@ -9,6 +9,7 @@ import { cashApi } from '@/api/cash'
 import { useWalletDetailStore } from '@/stores/walletDetail'
 import { useWalletLedgerStore } from '@/stores/walletLedger'
 import { useWalletsStore } from '@/stores/wallets'
+import { setPhoneViewport } from '@/test/viewport'
 import type { WalletLedgerEntry } from '@/types'
 
 afterEach(() => {
@@ -349,9 +350,9 @@ describe('WalletLedgerTable', () => {
         await flushPromises()
 
         expect(deletion).toHaveBeenCalledWith('wallet-1', entryId)
-        expect(walletLedgerStore.refresh).toHaveBeenCalled()
-        expect(useWalletDetailStore().refresh).toHaveBeenCalled()
-        expect(useWalletsStore().refresh).toHaveBeenCalled()
+        expect(walletLedgerStore.invalidate).toHaveBeenCalled()
+        expect(useWalletDetailStore().invalidate).toHaveBeenCalled()
+        expect(useWalletsStore().invalidate).toHaveBeenCalled()
       },
     )
   })
@@ -361,5 +362,68 @@ describe('WalletLedgerTable', () => {
 
     expect(wrapper.find('[data-testid="wallet-ledger-empty"]').exists()).toBe(false)
     expect(wrapper.find('table').exists()).toBe(false)
+  })
+})
+
+describe('WalletLedgerTable load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper, walletLedgerStore } = mountTable([])
+    walletLedgerStore.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Nenhuma movimentação')
+
+    vi.mocked(walletLedgerStore.loadIfStale).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(walletLedgerStore.loadIfStale).toHaveBeenCalledOnce()
+  })
+})
+
+describe('WalletLedgerTable on a phone', () => {
+  function mountPhone(rows: WalletLedgerEntry[]) {
+    setPhoneViewport(true)
+    return mountTable(rows).wrapper
+  }
+
+  it('stacks the investment, event, date with quantity and detail beside amount and balance', () => {
+    const wrapper = mountPhone([
+      entryOf({ id: 'lot-1', newMoney: 630, cashBalance: 5 }),
+      withdrawal,
+      moveIn,
+      contribution,
+    ])
+
+    expect(wrapper.find('thead').exists()).toBe(false)
+    const [purchaseRow, withdrawalRow, moveRow, contributionRow] = rowsOf(wrapper)
+    expect(purchaseRow.findAll('td')).toHaveLength(2)
+    expect(purchaseRow.findAll('td')[1].attributes('colspan')).toBe('2')
+    expect(purchaseRow.text()).toContain('VALE3')
+    expect(purchaseRow.text()).toContain('Compra')
+    expect(purchaseRow.get('[data-testid="ledger-when"]').text()).toBe('20/09/2026 · Qtd. 10,5')
+    expect(purchaseRow.get('[data-testid="ledger-detail"]').text()).toBe('Dinheiro novo')
+    expect(purchaseRow.text()).toContain('R$ 630,00')
+    expect(purchaseRow.get('[data-testid="ledger-cash-balance"]').text()).toBe('Saldo R$ 5,00')
+    expect(withdrawalRow.findComponent(GainChip).exists()).toBe(true)
+    expect(moveRow.get('[data-testid="ledger-when"]').text()).toBe('20/09/2026 · Qtd. Tudo')
+    expect(contributionRow.get('[data-testid="ledger-when"]').text()).toBe('20/09/2026')
+  })
+
+  it('gives only cash events a delete button, which asks before deleting', async () => {
+    const wrapper = mountPhone([
+      entryOf({ id: 'cash-1', type: 'CASH_WITHDRAWAL', ticker: null, holdingName: null }),
+      purchase,
+    ])
+
+    const [cashRow, purchaseRow] = rowsOf(wrapper)
+    expect(cashRow.findAll('td')).toHaveLength(3)
+    expect(purchaseRow.find('[data-testid="ledger-delete-cash-event"]').exists()).toBe(false)
+
+    await cashRow.get('[data-testid="ledger-delete-cash-event"]').trigger('click')
+    await nextTick()
+
+    expect(dialogButton('Excluir')).toBeDefined()
+    dialogButton('Cancelar')?.click()
   })
 })

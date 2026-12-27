@@ -13,20 +13,27 @@ import DistributeHoldingsModal from '@/components/strategies/DistributeHoldingsM
 import AllocationSummary from '@/components/strategies/AllocationSummary.vue'
 import ClassAllocationTable from '@/components/strategies/ClassAllocationTable.vue'
 import ClassAllocationDetail from '@/components/strategies/ClassAllocationDetail.vue'
+import GoalSummary from '@/components/strategies/GoalSummary.vue'
+import GoalTab from '@/components/strategies/GoalTab.vue'
 import { strategiesApi } from '@/api/strategies'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
+import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useStrategiesStore } from '@/stores/strategies'
+import { useGoalsStore } from '@/stores/goals'
 import { holdingCountLabel } from '@/utils/allocationLabels'
 import type { Strategy, StrategyAllocation } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const ALLOCATION_TAB = 0
 const CLASSES_TAB = 1
+const GOAL_TAB = 2
 
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const { confirm } = useConfirmDialog()
 const strategiesStore = useStrategiesStore()
+const goalsStore = useGoalsStore()
 
 const selectedId = ref<string | null>(null)
 const expandedClassId = ref<string | null>(null)
@@ -34,8 +41,10 @@ const expandedAllocationClassId = ref<string | null>(null)
 const activeTab = ref(ALLOCATION_TAB)
 const allocation = ref<StrategyAllocation | null>(null)
 const creating = ref(false)
+const allocationFailed = ref(false)
 const distributeFromClassId = ref<string | null>(null)
 const distributeKey = ref(0)
+let goalTabRequested = route.query.tab === 'goal'
 
 const selected = computed(() =>
   selectedId.value ? strategiesStore.strategyById(selectedId.value) : undefined,
@@ -67,28 +76,56 @@ function pickInitial() {
     null
 }
 
+let allocationRequest = 0
+
 async function loadAllocation(strategy: Strategy | undefined) {
+  const request = ++allocationRequest
+  allocationFailed.value = false
   if (!strategy || strategy.default) {
     allocation.value = null
     return
   }
-  const loaded = await strategiesApi.findAllocation(strategy.id)
-  if (selected.value?.id === loaded.strategyId) allocation.value = loaded
+  try {
+    const loaded = await strategiesApi.findAllocation(strategy.id)
+    if (request === allocationRequest) allocation.value = loaded
+  } catch {
+    if (request !== allocationRequest) return
+    allocation.value = null
+    allocationFailed.value = true
+  }
 }
 
-watch(() => strategiesStore.strategies, pickInitial)
+function openingTab(): number {
+  if (selected.value?.default) return CLASSES_TAB
+  if (!goalTabRequested || selectedId.value !== route.query.strategy) return ALLOCATION_TAB
+  goalTabRequested = false
+  return GOAL_TAB
+}
+
+watch(
+  () => strategiesStore.strategies,
+  (_, previous) => {
+    pickInitial()
+    if (previous.length) goalsStore.loadList()
+  },
+)
 
 watch(selectedId, () => {
   expandedClassId.value = null
   expandedAllocationClassId.value = null
   allocation.value = null
-  activeTab.value = selected.value?.default ? CLASSES_TAB : ALLOCATION_TAB
+  activeTab.value = openingTab()
 })
 
 watch(selected, loadAllocation)
 
+reloadWhenPortfolioChanges(() =>
+  strategiesStore.loaded ? loadAllocation(selected.value) : strategiesStore.load(),
+)
+
 onMounted(async () => {
-  await strategiesStore.load()
+  goalsStore.loadList()
+  await strategiesStore.revalidate()
   pickInitial()
 })
 
@@ -138,9 +175,15 @@ function openPlanner() {
       </b-button>
     </PageHeader>
 
-    <div class="investments-body">
+    <LoadError v-if="strategiesStore.error" @retry="strategiesStore.load()" />
+
+    <div
+      v-if="!strategiesStore.error || strategiesStore.strategies.length > 0"
+      class="investments-body"
+    >
       <StrategyRail
         :strategies="strategiesStore.strategies"
+        :goals="goalsStore.list"
         :selected-id="selectedId"
         @select="(strategyId) => (selectedId = strategyId)"
       />
@@ -165,15 +208,18 @@ function openPlanner() {
           @distribute="openDistribute(strategiesStore.defaultStrategy?.classes[0]?.id)"
         />
 
-        <Card class="table-card mb-0">
+        <GoalSummary v-if="activeTab === GOAL_TAB && !selected.default" :strategy="selected" />
+
+        <Card class="table-card">
           <b-tabs v-model="activeTab" class="wd-tabs" :animated="false">
             <b-tab-item
               :disabled="selected.default"
               :header-attrs="{ title: selected.default ? 'Sem metas para comparar' : undefined }"
             >
               <template #header><span>Alocação</span></template>
+              <LoadError v-if="allocationFailed" @retry="loadAllocation(selected)" />
               <ClassAllocationTable
-                v-if="allocation"
+                v-else-if="allocation"
                 v-model:expanded-class-id="expandedAllocationClassId"
                 :allocation="allocation"
               />
@@ -194,6 +240,16 @@ function openPlanner() {
                 v-model:expanded-class-id="expandedClassId"
                 :strategy="selected"
                 @delete="confirmDelete(selected)"
+              />
+            </b-tab-item>
+            <b-tab-item :disabled="selected.default">
+              <template #header>
+                <span :title="selected.default ? 'Sem objetivo' : undefined">Objetivo</span>
+              </template>
+              <GoalTab
+                v-if="activeTab === GOAL_TAB && !selected.default"
+                :strategy="selected"
+                :allocation="allocation"
               />
             </b-tab-item>
           </b-tabs>

@@ -1,9 +1,20 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import HoldingsTable from './HoldingsTable.vue'
+import { holdingsApi } from '@/api/holdings'
 import type { HoldingRow } from '@/types'
+import { setPhoneViewport } from '@/test/viewport'
+
+vi.mock('@/api/holdings')
+
+function pageOf(...content: HoldingRow[]) {
+  return {
+    content,
+    page: { size: 2000, number: 0, totalElements: content.length, totalPages: 1 },
+  }
+}
 
 const HoldingDrawerStub = {
   name: 'HoldingDrawer',
@@ -11,7 +22,7 @@ const HoldingDrawerStub = {
     row: { type: Object, required: true },
     convertToDisplayCurrency: { type: Boolean, required: true },
   },
-  emits: ['close', 'deleted', 'position-added', 'relocated'],
+  emits: ['close', 'deleted', 'relocated'],
   template: '<div data-testid="drawer">{{ row.id }}</div>',
 }
 
@@ -268,14 +279,13 @@ describe('HoldingsTable', () => {
     expect(document.activeElement).toBe(bodyRows(wrapper)[0].get('button.open-holding').element)
   })
 
-  it('closes and reports a removed holding', async () => {
+  it('closes on a removed holding', async () => {
     const wrapper = mountTable()
     await openFirstRow(wrapper)
 
     await emitFromDrawer(wrapper, 'deleted')
 
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
-    expect(wrapper.emitted('holding-changed')).toHaveLength(1)
   })
 
   it('closes and reports a relocated holding', async () => {
@@ -286,16 +296,6 @@ describe('HoldingsTable', () => {
 
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
     expect(wrapper.emitted('relocated')).toHaveLength(1)
-  })
-
-  it('keeps the drawer open and reports an added position', async () => {
-    const wrapper = mountTable()
-    await openFirstRow(wrapper)
-
-    await emitFromDrawer(wrapper, 'position-added')
-
-    expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(true)
-    expect(wrapper.emitted('position-added')).toHaveLength(1)
   })
 
   it('closes the drawer when told to from outside', async () => {
@@ -316,15 +316,76 @@ describe('HoldingsTable', () => {
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
   })
 
-  it('closes the drawer when its holding drops out of the rows', async () => {
+  it('keeps to the open holding when another one in the wallet shares its ticker', async () => {
+    const twin = { ...firstRow, id: 'holding-twin', gain: 99 }
+    vi.mocked(holdingsApi.findAll).mockResolvedValue(pageOf(twin, { ...firstRow, gain: 10 }))
+    vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([{ ...twin, gain: 109 }])
     const wrapper = mountTable()
     await openFirstRow(wrapper)
 
     await wrapper.setProps({ rows: [secondRow] })
+    await flushPromises()
+
+    expect(wrapper.getComponent(HoldingDrawerStub).props('row')).toMatchObject({
+      id: firstRow.id,
+      gain: 10,
+    })
+  })
+
+  it.each([
+    ['resolves', () => Promise.resolve(pageOf({ ...firstRow, gain: 1 }))],
+    ['fails', () => Promise.reject(new Error('500'))],
+  ])('ignores an older lookup that %s after a newer reload', async (_outcome, olderAnswer) => {
+    let answerOlder = () => {}
+    vi.mocked(holdingsApi.findAll)
+      .mockReturnValueOnce(new Promise((resolve) => (answerOlder = () => resolve(olderAnswer()))))
+      .mockResolvedValueOnce(pageOf({ ...firstRow, gain: 10 }))
+    const wrapper = mountTable()
+    await openFirstRow(wrapper)
+
+    await wrapper.setProps({ rows: [secondRow] })
+    await wrapper.setProps({ rows: [{ ...secondRow }] })
+    await flushPromises()
+    answerOlder()
+    await flushPromises()
+
+    expect(wrapper.getComponent(HoldingDrawerStub).props('row').gain).toBe(10)
+  })
+
+  it('follows its holding with fresh figures when a change moves it to another page', async () => {
+    vi.mocked(holdingsApi.findAll).mockResolvedValue(pageOf({ ...firstRow, gain: 10 }))
+    const wrapper = mountTable()
+    await openFirstRow(wrapper)
+
+    await wrapper.setProps({ rows: [secondRow] })
+    await flushPromises()
+
+    expect(holdingsApi.findAll).toHaveBeenCalledWith({ walletId: firstRow.walletId, size: 2000 })
+    expect(wrapper.getComponent(HoldingDrawerStub).props('row').gain).toBe(10)
+  })
+
+  it('closes the drawer when its holding is gone from the wallet', async () => {
+    vi.mocked(holdingsApi.findAll).mockResolvedValue(pageOf())
+    const wrapper = mountTable()
+    await openFirstRow(wrapper)
+
+    await wrapper.setProps({ rows: [secondRow] })
+    await flushPromises()
 
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
     await wrapper.setProps({ rows: [firstRow, secondRow] })
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
+  })
+
+  it('keeps the open holding as it was when it cannot be looked up', async () => {
+    vi.mocked(holdingsApi.findAll).mockRejectedValue(new Error('500'))
+    const wrapper = mountTable()
+    await openFirstRow(wrapper)
+
+    await wrapper.setProps({ rows: [secondRow] })
+    await flushPromises()
+
+    expect(wrapper.getComponent(HoldingDrawerStub).props('row')).toEqual(firstRow)
   })
 
   it('keeps the drawer open when the rows reload with its holding still there', async () => {
@@ -383,5 +444,37 @@ describe('HoldingsTable', () => {
   it('shows the loading overlay only while loading', () => {
     expect(mountTable().find('.loading-overlay').exists()).toBe(false)
     expect(mountTable({ loading: true }).find('.loading-overlay').exists()).toBe(true)
+  })
+})
+
+describe('HoldingsTable on a phone', () => {
+  afterEach(() => {
+    activeWrapper?.unmount()
+    activeWrapper = undefined
+  })
+
+  it('drops the header and follows the viewport back to the desktop columns', async () => {
+    setPhoneViewport(true)
+    const wrapper = mountTable({ cash: 100 })
+
+    expect(wrapper.get('table').classes()).toContain('phone-table')
+    expect(wrapper.find('thead').exists()).toBe(false)
+    expect(bodyRows(wrapper)[0].findAll('td')).toHaveLength(2)
+
+    setPhoneViewport(false)
+    await nextTick()
+
+    expect(wrapper.get('table').classes()).not.toContain('phone-table')
+    expect(wrapper.find('thead').exists()).toBe(true)
+    expect(bodyRows(wrapper)[0].findAll('td')).toHaveLength(8)
+  })
+
+  it('keeps the drawer reachable from a phone row', async () => {
+    setPhoneViewport(true)
+    const wrapper = mountTable()
+
+    await openFirstRow(wrapper)
+
+    expect(wrapper.get('[data-testid="drawer"]').text()).toBe('holding-1')
   })
 })

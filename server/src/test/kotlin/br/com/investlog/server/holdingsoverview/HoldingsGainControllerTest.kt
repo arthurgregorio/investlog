@@ -1,10 +1,11 @@
 package br.com.investlog.server.holdingsoverview
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.postFundHolding
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -104,16 +105,7 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     private fun createFundHolding(name: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$fundsWalletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$fundTypeId","name":"$name",
-                   "currentValue":100.00,
-                   "contribution":{"contributionDate":"2025-01-15","amount":100.00}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
+        postFundHolding(fundsWalletId, fundTypeId, name, "2025-01-15", "100.00", "100.00")
     }
 
     private fun createStockHolding(
@@ -123,16 +115,7 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
         price: String,
         inWalletId: UUID = walletId,
     ) {
-        val currentPriceField = currentPrice?.let { """"currentPrice":$it,""" } ?: ""
-        restTestClient.post()
-            .uri("/private/v1/wallets/$inWalletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$stockTypeId","ticker":"$ticker",$currentPriceField
-                   "lot":{"lotDate":"2025-01-15","quantity":$quantity,"price":$price}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
+        postStockHolding(inWalletId, stockTypeId, ticker, "2025-01-15", quantity, price, currentPrice)
     }
 
     private fun holdingsBody(path: String, ticker: String, inWalletId: UUID = walletId): String =
@@ -144,7 +127,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
             .responseBody!!
 
     @Test
-    @Order(1)
     fun `GET holdings reports gain and gainPct as exact decimals`() {
         val body = holdingsBody("/private/v1/holdings", "GNPRC3")
 
@@ -153,7 +135,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `GET holdings reports a null gainPct when the cost basis is zero`() {
         val body = holdingsBody("/private/v1/holdings", "GNZRO3")
 
@@ -162,7 +143,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `GET holdings reports a null gain and gainPct when there is no current price`() {
         val body = holdingsBody("/private/v1/holdings", "GNNPR3")
 
@@ -172,7 +152,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `GET holdings report reports gain and gainPct as exact decimals`() {
         val body = holdingsBody("/private/v1/holdings/report", "GNPRC3")
 
@@ -181,7 +160,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `GET holdings report reports a null gainPct when the cost basis is zero`() {
         val body = holdingsBody("/private/v1/holdings/report", "GNZRO3")
 
@@ -190,7 +168,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `GET holdings report reports a null gain and gainPct when there is no current price`() {
         val body = holdingsBody("/private/v1/holdings/report", "GNNPR3")
 
@@ -199,7 +176,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `GET holdings reports a negative gain with its percentage`() {
         val body = holdingsBody("/private/v1/holdings", "GNLSS3")
 
@@ -208,7 +184,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `GET holdings reports a zero gain with a zero gainPct`() {
         val body = holdingsBody("/private/v1/holdings", "GNZGN3")
 
@@ -217,7 +192,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `GET holdings reports a fund gain from its manual current value`() {
         val body = holdingsBody("/private/v1/holdings", "GNFND", fundsWalletId)
 
@@ -226,7 +200,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `GET holdings report derives gain and gainPct from the merged sums`() {
         val body = holdingsBody("/private/v1/holdings/report", "GNMRG3")
 
@@ -236,7 +209,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `GET holdings report reports a fund gain from its manual current value`() {
         val body = holdingsBody("/private/v1/holdings/report", "GNFND", fundsWalletId)
 
@@ -245,7 +217,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `GET holdings sorted by gainPct descending orders by percentage with nulls last`() {
         restTestClient.get()
             .uri("/private/v1/holdings?walletId={walletId}&sort=gainPct,desc", sortWalletId)
@@ -256,7 +227,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `GET holdings sorted by gainPct ascending orders by percentage with nulls last`() {
         restTestClient.get()
             .uri("/private/v1/holdings?walletId={walletId}&sort=gainPct,asc", sortWalletId)
@@ -267,7 +237,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `GET holdings sorted by gain descending still orders by absolute gain`() {
         restTestClient.get()
             .uri("/private/v1/holdings?walletId={walletId}&sort=gain,desc", sortWalletId)
@@ -278,7 +247,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(15)
     fun `GET holdings sorted by asset ascending interleaves tickers and fund names ignoring case`() {
         restTestClient.get()
             .uri("/private/v1/holdings?search=srtq&sort=asset,asc")
@@ -293,7 +261,6 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(16)
     fun `GET holdings sorted by asset descending reverses the alphabetical order`() {
         restTestClient.get()
             .uri("/private/v1/holdings?search=srtq&sort=asset,desc")

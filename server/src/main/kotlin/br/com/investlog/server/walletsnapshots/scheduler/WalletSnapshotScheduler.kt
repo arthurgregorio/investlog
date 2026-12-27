@@ -2,6 +2,7 @@ package br.com.investlog.server.walletsnapshots.scheduler
 
 import br.com.investlog.server.configurations.ConfigurationKey
 import br.com.investlog.server.configurations.services.ConfigurationService
+import br.com.investlog.server.strategygoals.services.StrategySnapshotService
 import br.com.investlog.server.walletsnapshots.services.WalletSnapshotService
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.scheduling.annotation.Scheduled
@@ -15,6 +16,7 @@ private val logger = KotlinLogging.logger {}
 class WalletSnapshotScheduler(
     private val walletSnapshotService: WalletSnapshotService,
     private val configurationService: ConfigurationService,
+    private val strategySnapshotService: StrategySnapshotService,
 ) {
 
     @Scheduled(cron = "0 45 23 * * *", zone = SCHEDULING_ZONE)
@@ -25,10 +27,18 @@ class WalletSnapshotScheduler(
             return
         }
 
+        val today = LocalDate.now(ZoneId.of(SCHEDULING_ZONE))
+
         try {
-            walletSnapshotService.captureSnapshots(LocalDate.now(ZoneId.of(SCHEDULING_ZONE)))
+            walletSnapshotService.captureSnapshots(today)
         } catch (exception: Exception) {
             logger.error(exception) { "Wallet snapshot capture failed, next scheduled run will retry" }
+        }
+
+        try {
+            strategySnapshotService.captureSnapshots(today)
+        } catch (exception: Exception) {
+            logger.error(exception) { "Strategy snapshot capture failed, next scheduled run will retry" }
         }
     }
 

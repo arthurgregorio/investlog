@@ -1,23 +1,31 @@
 package br.com.investlog.server.configurations
 
-import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
-import dev.samstevens.totp.code.DefaultCodeGenerator
-import org.junit.jupiter.api.Order
+import br.com.investlog.server.IsolatedIntegrationTest
+import br.com.investlog.server.configurations.services.ConfigurationService
+import br.com.investlog.server.exchange
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
+import br.com.investlog.server.registerApproveAndLogin
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
+import org.springframework.transaction.support.TransactionTemplate
 import kotlin.test.Test
+import kotlin.test.assertFalse
 
-class ConfigurationControllerTest : BaseIntegrationTest() {
+class ConfigurationControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
 
+    @Autowired
+    lateinit var configurationService: ConfigurationService
+
+    @Autowired
+    lateinit var transactionTemplate: TransactionTemplate
+
     @Test
-    @Order(1)
     fun `returns the seeded stock_price_sync_enabled configuration initially`() {
         restTestClient.get()
             .uri("/private/v1/configurations")
@@ -28,7 +36,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `admin updates a configuration value`() {
         restTestClient.patch()
             .uri("/private/v1/configurations/stock_price_sync_enabled")
@@ -49,7 +56,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `rejects a blank value with 400`() {
         restTestClient.patch()
             .uri("/private/v1/configurations/stock_price_sync_enabled")
@@ -57,10 +63,10 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
             .body("""{"value":""}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("value não pode estar em branco")
     }
 
     @Test
-    @Order(4)
     fun `returns 404 when updating an unknown key`() {
         restTestClient.patch()
             .uri("/private/v1/configurations/not_a_real_key")
@@ -71,7 +77,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `a non-admin is forbidden from updating a configuration`() {
         val cookie = registerApproveAndLogin("configurations-writer@example.com", "Senha123")
 
@@ -85,7 +90,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `returns the seeded usd_price_sync_enabled configuration as false`() {
         restTestClient.get()
             .uri("/private/v1/configurations")
@@ -95,54 +99,63 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
             .jsonPath("$.content[?(@.key=='usd_price_sync_enabled')].value").isEqualTo("false")
     }
 
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
+    @Test
+    fun `the daily history is kept forever until a limit is chosen`() {
+        assertStoredValue("snapshot_retention", "FOREVER")
+    }
 
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { it as Map<*, *> }
-            .single { it["email"] == email }["id"] as String
+    @Test
+    fun `every snapshot retention value is accepted`() {
+        for (retention in SnapshotRetention.entries.reversed()) {
+            patchConfiguration("snapshot_retention", retention.name).expectStatus().isOk()
 
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
+            assertStoredValue("snapshot_retention", retention.name)
+        }
+    }
+
+    @Test
+    fun `an unknown snapshot retention value returns 400 and keeps the stored one`() {
+        patchConfiguration("snapshot_retention", "TWO_MONTHS").expectStatus().isOk()
+
+        for (value in listOf("ONE_WEEK", "two_months", "true", "2")) {
+            patchConfiguration("snapshot_retention", value).expectStatus().isBadRequest()
+                .expectDetail("Valor inválido para a configuração snapshot_retention")
+        }
+
+        assertStoredValue("snapshot_retention", "TWO_MONTHS")
+    }
+
+    @Test
+    fun `a toggle refuses anything but true or false with 400`() {
+        for (configurationKey in ConfigurationKey.entries - ConfigurationKey.SNAPSHOT_RETENTION) {
+            for (value in listOf("yes", "TRUE", "1", "FOREVER")) {
+                patchConfiguration(configurationKey.key, value)
+                    .expectStatus().isBadRequest()
+                    .expectBody()
+                    .jsonPath("$.detail").isEqualTo("Valor inválido para a configuração ${configurationKey.key}")
+            }
+        }
+    }
+
+    @Test
+    fun `an update that does not commit leaves the running value unchanged`() {
+        transactionTemplate.executeWithoutResult { status ->
+            configurationService.update(ConfigurationKey.CRYPTO_PRICE_SYNC_ENABLED.key, "true")
+            status.setRollbackOnly()
+        }
+
+        assertFalse(configurationService.isEnabled(ConfigurationKey.CRYPTO_PRICE_SYNC_ENABLED))
+    }
+
+    private fun patchConfiguration(key: String, value: String): RestTestClient.ResponseSpec =
+        exchange(HttpMethod.PATCH, "/private/v1/configurations/$key", """{"value":"$value"}""")
+
+    private fun assertStoredValue(key: String, value: String) {
+        restTestClient.get()
+            .uri("/private/v1/configurations")
             .exchange()
             .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
+            .expectBody()
+            .jsonPath("$.content[?(@.key=='$key')].value").isEqualTo(value)
     }
 }

@@ -1,7 +1,9 @@
 package br.com.investlog.server.stockpricesync
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.classpathResource
 import br.com.investlog.server.configurations.services.ConfigurationService
+import br.com.investlog.server.setConfiguration
 import br.com.investlog.server.shared.http.brapi.BrapiQuoteResponse
 import br.com.investlog.server.shared.http.brapi.StocksClient
 import br.com.investlog.server.stockpricesync.repositories.StockPriceSyncRepository
@@ -26,6 +28,7 @@ import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
+import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,6 +47,9 @@ class StockPriceSyncSchedulerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var stockPriceSyncRepository: StockPriceSyncRepository
+
+    @Autowired
+    lateinit var transactionTemplate: TransactionTemplate
 
     lateinit var walletId: UUID
 
@@ -96,12 +102,7 @@ class StockPriceSyncSchedulerTest : BaseIntegrationTest() {
     }
 
     private fun setSyncEnabled(enabled: Boolean) {
-        restTestClient.patch()
-            .uri("/private/v1/configurations/stock_price_sync_enabled")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"value":"$enabled"}""")
-            .exchange()
-            .expectStatus().isOk()
+        setConfiguration("stock_price_sync_enabled", "$enabled")
     }
 
     private fun currentPrice(): Any? = restTestClient.get()
@@ -145,7 +146,7 @@ class StockPriceSyncSchedulerTest : BaseIntegrationTest() {
             override fun getQuote(ticker: String): BrapiQuoteResponse = throw IllegalStateException("brapi client exploded")
         }
         val scheduler = StockPriceSyncScheduler(
-            StockPriceSyncService(failingClient, stockPriceSyncRepository),
+            StockPriceSyncService(failingClient, stockPriceSyncRepository, transactionTemplate),
             configurationService,
         )
 
@@ -157,9 +158,6 @@ class StockPriceSyncSchedulerTest : BaseIntegrationTest() {
     companion object {
         private const val TEST_TOKEN = "test-token"
         private val wireMockServer = WireMockServer(wireMockConfig().dynamicPort())
-
-        private fun classpathResource(path: String): String =
-            StockPriceSyncSchedulerTest::class.java.classLoader.getResource(path)!!.readText()
 
         @JvmStatic
         @DynamicPropertySource

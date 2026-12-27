@@ -94,7 +94,7 @@ a {
 }
 
 .brand-name b {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .topnav {
@@ -171,7 +171,7 @@ a {
   border-radius: 2px 2px 0 0;
 }
 
-.topnav-items .nav-item:first-child {
+.topnav-items > :first-child {
   margin-left: -15px;
 }
 
@@ -282,6 +282,10 @@ a {
 
   border-color: var(--primary);
   color: var(--primary-d);
+}
+
+.dropdown-item.currency-item {
+  display: none;
 }
 
 .app-header-user {
@@ -435,7 +439,11 @@ a {
 .page > .fixed-grid > .grid {
   margin-bottom: 0;
 
-  --bulma-grid-gap: 1rem;
+  --bulma-grid-gap: 1.25rem;
+}
+
+.page > .fixed-grid > .grid > .cell {
+  min-width: 0;
 }
 
 .chart-wrap {
@@ -486,6 +494,11 @@ a {
   padding-inline: 0;
 }
 
+.month-row + .month-row {
+  border-top: 1px solid var(--border-2);
+  padding-top: 14px;
+}
+
 .result-row {
   display: flex;
   align-items: center;
@@ -514,7 +527,7 @@ a {
 .entity-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 16px;
+  gap: 20px;
 }
 
 .trusted-device-row {
@@ -592,7 +605,6 @@ a {
 
 .gl-pct {
   font-weight: 600;
-  opacity: 0.85;
 }
 
 .gl-stacked .gl-pct {
@@ -600,6 +612,10 @@ a {
 }
 
 .gl-empty {
+  color: var(--text-muted);
+}
+
+.has-text-muted {
   color: var(--text-muted);
 }
 
@@ -626,7 +642,7 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 16px;
+  gap: 20px;
 }
 
 .investments-main {
@@ -653,6 +669,75 @@ a {
   margin-left: auto;
   font-size: 13px;
   font-weight: 700;
+}
+
+.phone-dropdown {
+  width: 100%;
+}
+
+.phone-dropdown .dropdown-trigger {
+  width: 100%;
+}
+
+.phone-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.drawer-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.drawer-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.drawer-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.drawer-stat dd {
+  margin: 0;
+}
+
+.actions-group-label {
+  padding: 6px 16px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+@media (width <= 768px) {
+  .investments-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .touch-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .touch-chevron {
+    min-width: 32px;
+    min-height: 44px;
+    padding-inline: 4px;
+  }
 }
 
 .table-wrap {
@@ -739,7 +824,7 @@ a {
 
 .tt-stocks {
   background: var(--wt-stocks-soft);
-  color: var(--wt-stocks);
+  color: var(--wt-stocks-text);
 }
 
 .tt-crypto {
@@ -749,7 +834,7 @@ a {
 
 .tt-funds {
   background: var(--wt-funds-soft);
-  color: var(--wt-funds);
+  color: var(--wt-funds-text);
 }
 
 .ticker-badge.frozen-badge {
@@ -760,11 +845,15 @@ a {
 .ticker-badge.cash-badge {
   width: 36px;
   height: 36px;
-  background: var(--text-muted);
+  background: var(--neutral-fill);
 }
 
 .c-num {
   font-variant-numeric: tabular-nums;
+}
+
+td.c-num {
+  white-space: nowrap;
 }
 
 .c-act {
@@ -778,6 +867,10 @@ a {
 
 .target-field {
   width: 120px;
+}
+
+.phone-table .target-field {
+  width: 104px;
 }
 
 .inv-table > tbody > tr:last-child > td {
@@ -813,8 +906,8 @@ a {
   border: 1.5px dashed;
 }
 
-.inv-row.is-frozen :is(.name-meta, .kind-meta, td.c-num) {
-  opacity: 0.65;
+.inv-row.is-frozen :is(.open-holding, td.c-num) {
+  color: var(--text-muted);
 }
 
 .name-meta {
@@ -860,6 +953,71 @@ a {
   height: 8px;
   border-radius: 3px;
   flex-shrink: 0;
+}
+
+.inv-table.phone-table > tbody > tr > td {
+  padding: 12px;
+  vertical-align: top;
+}
+
+.inv-table.phone-table > tbody > tr > td + td {
+  padding-left: 0;
+}
+
+.inv-table.phone-table > tbody > tr.phone-open > td {
+  border-bottom: none;
+}
+
+.inv-table.phone-table > tbody > tr.phone-detail > td {
+  padding-top: 0;
+}
+
+.inv-table.phone-table > tbody > tr > td:first-child:not([colspan]) {
+  width: 100%;
+  max-width: 0;
+}
+
+.inv-table.phone-table > tbody > tr > td:first-child .is-flex > div {
+  min-width: 0;
+}
+
+.inv-table.phone-table > tbody > tr > td.phone-figures {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.inv-table.phone-table > tbody > tr > td.phone-action {
+  width: 1%;
+  padding-right: 4px;
+  vertical-align: middle;
+}
+
+.phone-table .t-name {
+  max-width: 100%;
+}
+
+.phone-table .t-name.phone-wrap {
+  white-space: normal;
+}
+
+.phone-table .open-holding {
+  overflow-wrap: anywhere;
+}
+
+.phone-detail .drawer-stat:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.phone-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.phone-kind .wallet-ref {
+  font-size: 12px;
 }
 
 .wd-tabs .tabs {
@@ -969,6 +1127,19 @@ a {
   margin-bottom: 0;
 }
 
+.rail-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--tag-bg);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
 .rail-group {
   display: flex;
   flex-direction: column;
@@ -1027,6 +1198,10 @@ a {
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.progress.rail-progress {
+  height: 6px;
 }
 
 .rail-side {
@@ -1217,6 +1392,12 @@ a {
   --bulma-danger-invert-l: 100%;
 }
 
+[data-theme='dark'] .button.is-danger:not(.is-outlined) {
+  --bulma-button-l: 45%;
+  --bulma-button-background-l: 45%;
+  --bulma-button-border-l: 45%;
+}
+
 .button.is-static {
   height: 40px;
   background-color: var(--surface-2);
@@ -1361,6 +1542,17 @@ a {
   padding: 2px 8px;
   border-radius: 6px;
   letter-spacing: 0.01em;
+}
+
+[data-theme='dark'] .tag.is-light {
+  --bulma-light-l: 22%;
+  --bulma-light-invert-l: 90%;
+  --bulma-light-light-invert-l: 90%;
+  --bulma-primary-light-invert-l: var(--bulma-primary-80-l);
+  --bulma-info-light-invert-l: var(--bulma-info-80-l);
+  --bulma-success-light-invert-l: var(--bulma-success-80-l);
+  --bulma-warning-light-invert-l: var(--bulma-warning-80-l);
+  --bulma-danger-light-invert-l: var(--bulma-danger-80-l);
 }
 
 .modal-background {
@@ -1829,8 +2021,8 @@ a {
     padding: 0;
   }
 
-  .topnav-total {
-    display: none;
+  .dropdown-item.currency-item {
+    display: block;
   }
 
   .nav-item .nav-label {

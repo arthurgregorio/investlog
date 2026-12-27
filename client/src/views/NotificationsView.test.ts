@@ -200,7 +200,7 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 1,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
-      })
+      }, undefined)
       expect(activeFrequency(wrapper)).toBe('Semanal')
       expect(wrapper.find('.message.is-info').exists()).toBe(false)
     })
@@ -249,7 +249,7 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 1,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
-      })
+      }, undefined)
       expect(switchInput(wrapper, 'month-end-switch').element.checked).toBe(false)
     })
 
@@ -281,7 +281,7 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 1,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
-      })
+      }, undefined)
       expect(minimumGainInput(wrapper).element.disabled).toBe(true)
     })
 
@@ -341,7 +341,7 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 5.5,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
-      })
+      }, { inlineErrorStatuses: [400] })
       expect(input.element.value).toBe('5,50')
     })
 
@@ -457,7 +457,7 @@ describe('NotificationsView', () => {
         frozenAlertMinimumGainPercentage: 1,
         maturityAlertEnabled: false,
         maturityAlertDaysBefore: 30,
-      })
+      }, undefined)
       expect(daysBeforeInput(wrapper).element.disabled).toBe(true)
     })
 
@@ -581,5 +581,21 @@ describe('NotificationsView', () => {
       maturityAlertEnabled: true,
       maturityAlertDaysBefore: 30,
     })
+  })
+})
+
+describe('NotificationsView load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper, store } = await mountView(null)
+    store.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Relatório de fim de mês')
+
+    vi.mocked(store.load).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(store.load).toHaveBeenCalledOnce()
   })
 })

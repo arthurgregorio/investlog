@@ -1,5 +1,6 @@
 package br.com.investlog.server.notifications.services
 
+import br.com.investlog.server.period
 import br.com.investlog.server.notifications.repositories.NotificationPreferences
 import br.com.investlog.server.notifications.rest.payloads.PeriodicReportFrequency
 import java.time.DayOfWeek
@@ -109,9 +110,6 @@ class ReportPeriodTest {
         assertFalse(PerformanceReportKind.DAILY.isWantedBy(NotificationPreferences.DEFAULTS))
         assertTrue(PerformanceReportKind.MONTH_END.isWantedBy(NotificationPreferences.DEFAULTS))
     }
-
-    private fun period(kind: PerformanceReportKind, startDate: String, endDate: String) =
-        ReportPeriod(kind, LocalDate.parse(startDate), LocalDate.parse(endDate))
 
     private fun preferences(frequency: PeriodicReportFrequency, monthEndReportEnabled: Boolean) =
         NotificationPreferences.DEFAULTS.copy(periodicReportFrequency = frequency, monthEndReportEnabled = monthEndReportEnabled)

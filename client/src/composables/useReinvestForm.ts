@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue'
 import { useToast } from 'buefy'
 import { holdingsApi } from '@/api/holdings'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
-import { problemDetailMessage } from '@/utils/apiErrors'
+import { failureMessage } from '@/utils/apiErrors'
 import { toIsoDate } from '@/utils/isoDate'
 import { compareDisplayNames, sortHoldingsByDisplayName } from '@/utils/sortHoldingsByDisplayName'
 import type { HoldingRow } from '@/types'
@@ -135,15 +135,12 @@ export function useReinvestForm(onDone?: () => void) {
   async function load(walletId: string, preselectedHoldingId?: string) {
     loading.value = true
     try {
-      const [walletPage, allPage] = await Promise.all([
-        holdingsApi.findAll({ walletId, size: HOLDINGS_PAGE_SIZE }),
-        holdingsApi.findAll({ size: HOLDINGS_PAGE_SIZE }),
-      ])
-      sources.value = sortHoldingsByDisplayName(walletPage.content)
-      candidates.value = sortHoldingsByDisplayName(allPage.content)
+      const page = await holdingsApi.findAll({ size: HOLDINGS_PAGE_SIZE })
+      candidates.value = sortHoldingsByDisplayName(page.content)
+      sources.value = candidates.value.filter((holding) => holding.walletId === walletId)
       if (
         preselectedHoldingId &&
-        walletPage.content.some((holding) => holding.id === preselectedHoldingId)
+        sources.value.some((holding) => holding.id === preselectedHoldingId)
       ) {
         sourceId.value = preselectedHoldingId
       }
@@ -174,8 +171,7 @@ export function useReinvestForm(onDone?: () => void) {
       toast.open({ message: 'Reinvestimento registrado!', type: 'is-success' })
       onDone?.()
     } catch (caughtError) {
-      error.value =
-        problemDetailMessage(caughtError) ?? 'Não foi possível registrar o reinvestimento.'
+      error.value = failureMessage(caughtError) ?? 'Não foi possível registrar o reinvestimento.'
     } finally {
       submitting.value = false
     }

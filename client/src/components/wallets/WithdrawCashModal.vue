@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { cashApi } from '@/api/cash'
 import { fmt } from '@/composables/useFormat'
-import { problemDetailMessage } from '@/utils/apiErrors'
+import { failureMessage } from '@/utils/apiErrors'
 import { toIsoDate } from '@/utils/isoDate'
+
+const fieldId = useId()
 
 const props = defineProps<{
   walletId: string
@@ -62,7 +64,7 @@ async function submit() {
     emit('withdrawn')
     emit('close')
   } catch (caughtError) {
-    serverError.value = problemDetailMessage(caughtError) ?? 'Não foi possível registrar o saque.'
+    serverError.value = failureMessage(caughtError) ?? 'Não foi possível registrar o saque.'
   } finally {
     submitting.value = false
   }
@@ -71,17 +73,19 @@ async function submit() {
 
 <template>
   <AppModal
+    :dismissible="!submitting"
     title="Sacar para o banco"
     subtitle="Registre o caixa que saiu da corretora para a sua conta bancária."
     @close="emit('close')"
   >
     <div class="fixed-grid has-2-cols">
       <div class="grid is-gap-2">
-        <b-field label="Data" class="cell is-col-span-2-mobile">
-          <DateInput v-model="date" />
+        <b-field :label-for="`${fieldId}-data`" label="Data" class="cell is-col-span-2-mobile">
+          <DateInput v-model="date" :input-id="`${fieldId}-data`" />
         </b-field>
 
         <b-field
+          :label-for="`${fieldId}-valor-sacado`"
           label="Valor sacado"
           class="cell is-col-span-2-mobile"
           :type="amountError ? 'is-danger' : ''"
@@ -90,6 +94,7 @@ async function submit() {
           <div class="field is-grouped">
             <div class="control is-expanded">
               <NumberInput
+                :id="`${fieldId}-valor-sacado`"
                 v-model="amount"
                 :prefix="fmt.sym(currency)"
                 placeholder="0,00"
@@ -103,9 +108,15 @@ async function submit() {
           </div>
         </b-field>
 
-        <b-field label="Banco (opcional)" class="cell is-col-span-2">
+        <b-field
+          :label-for="`${fieldId}-banco`"
+          label="Banco (opcional)"
+          class="cell is-col-span-2"
+        >
           <b-input
+            :id="`${fieldId}-banco`"
             v-model="bankName"
+            :compat-fallthrough="false"
             :maxlength="BANK_NAME_MAX_LENGTH"
             :has-counter="false"
             placeholder="Ex.: Itaú, Nubank"

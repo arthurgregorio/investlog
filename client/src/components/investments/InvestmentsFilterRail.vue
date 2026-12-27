@@ -13,6 +13,7 @@ const props = defineProps<{
   classCounts: Partial<Record<InvestmentKindFilter, number>>
   walletOptions: WalletResponse[]
   typeOptions: readonly string[]
+  closable?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -21,6 +22,7 @@ const emit = defineEmits<{
   'toggle-type': [typeLabel: string]
   'change-hide-frozen': [value: boolean]
   clear: []
+  close: []
 }>()
 
 const CLASSES: { value: InvestmentKindFilter; label: string }[] = [
@@ -42,15 +44,32 @@ function classDot(filter: InvestmentKindFilter) {
 </script>
 
 <template>
-  <aside class="card filter-rail" aria-label="Filtros">
+  <aside class="card filter-rail mb-0" aria-label="Filtros">
     <div class="is-flex is-justify-content-space-between is-align-items-center px-4 py-3">
       <h2 class="is-flex is-align-items-center is-gap-1 has-text-weight-bold">
         Filtros
         <span class="rail-count" data-testid="active-filter-count">{{ activeFilterCount }}</span>
       </h2>
-      <b-button type="is-ghost" size="is-small" data-testid="clear-filters" @click="emit('clear')">
-        Limpar
-      </b-button>
+      <div class="is-flex is-align-items-center is-gap-1">
+        <b-button
+          type="is-ghost"
+          size="is-small"
+          class="touch-target"
+          data-testid="clear-filters"
+          @click="emit('clear')"
+        >
+          Limpar
+        </b-button>
+        <b-button
+          v-if="closable"
+          type="is-ghost"
+          icon-left="close"
+          class="touch-target"
+          aria-label="Fechar filtros"
+          data-filters-close
+          @click="emit('close')"
+        />
+      </div>
     </div>
 
     <fieldset class="rail-group">
@@ -128,19 +147,6 @@ function classDot(filter: InvestmentKindFilter) {
 </template>
 
 <style scoped>
-.rail-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 10px;
-  background: var(--tag-bg);
-  color: var(--text-2);
-  font-size: 11.5px;
-  font-weight: 700;
-}
-
 .rail-hint {
   padding: 4px 8px;
   font-size: 12.5px;

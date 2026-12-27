@@ -1,22 +1,27 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import Card from '@/components/ui/Card.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import HoldingsTable from '@/components/investments/HoldingsTable.vue'
 import InvestmentsFilterRail from '@/components/investments/InvestmentsFilterRail.vue'
+import InvestmentsFilterPanel from '@/components/investments/InvestmentsFilterPanel.vue'
 import ExportReportModal from '@/components/investments/ExportReportModal.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
-import { holdingsApi, type HoldingsFilterParams } from '@/api/holdings'
+import SortMenu from '@/components/ui/SortMenu.vue'
+import type { HoldingsFilterParams } from '@/api/holdings'
 import { useHoldingsListStore } from '@/stores/holdingsList'
 import { useOverviewStore } from '@/stores/overview'
 import { useWalletsStore } from '@/stores/wallets'
 import { useCurrencyStore } from '@/stores/currency'
+import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useRatesStore } from '@/stores/rates'
+import { useTypeLabelsStore } from '@/stores/typeLabels'
 import { useModals } from '@/composables/useModals'
 import { fmt } from '@/composables/useFormat'
+import { useIsPhone } from '@/composables/useIsPhone'
 import { useInvestmentFilters, type InvestmentKindFilter } from '@/composables/useInvestmentFilters'
 import { WALLET_TYPES } from '@/utils/walletTypes'
-import { compareDisplayNames } from '@/utils/sortHoldingsByDisplayName'
+import LoadError from '@/components/ui/LoadError.vue'
 
 interface FilterChip {
   key: string
@@ -29,14 +34,16 @@ const overviewStore = useOverviewStore()
 const walletsStore = useWalletsStore()
 const currencyStore = useCurrencyStore()
 const ratesStore = useRatesStore()
+const typeLabelsStore = useTypeLabelsStore()
 const modals = useModals()
+const isPhone = useIsPhone()
 const holdingsTable = useTemplateRef('holdingsTable')
 
 onMounted(() => {
   walletsStore.load()
   currencyStore.load()
   ratesStore.load()
-  overviewStore.refresh()
+  overviewStore.revalidateSummary()
 })
 
 const filters = useInvestmentFilters({
@@ -74,25 +81,15 @@ const classCounts = computed(() => {
   return counts
 })
 
-const typeOptions = ref<string[]>([])
-let typeOptionsRequest = 0
+const typeOptions = computed(() =>
+  activeFilter.value === 'all'
+    ? []
+    : typeLabelsStore.labelsOf(activeFilter.value, hideFrozenFilter.value),
+)
 
-async function loadTypeOptions() {
-  const request = ++typeOptionsRequest
-  const kind = activeFilter.value
-  if (kind === 'all') {
-    typeOptions.value = []
-    return
-  }
-  const rows = await holdingsApi.findAllForReport({
-    kind,
-    hideFrozen: hideFrozenFilter.value || undefined,
-  })
-  if (request !== typeOptionsRequest) return
-  const heldTypeLabels = rows
-    .map((row) => row.typeLabel)
-    .filter((typeLabel): typeLabel is string => typeLabel !== null)
-  typeOptions.value = [...new Set(heldTypeLabels)].sort(compareDisplayNames)
+function loadTypeOptions() {
+  if (activeFilter.value === 'all') return
+  return typeLabelsStore.load(activeFilter.value, hideFrozenFilter.value)
 }
 
 watch([activeFilter, hideFrozenFilter], loadTypeOptions, { immediate: true })
@@ -155,6 +152,38 @@ const resultCount = computed(() =>
     : `${holdingsListStore.totalElements} investimentos`,
 )
 
+const railProps = computed(() => ({
+  activeFilter: activeFilter.value,
+  walletIds: walletIdFilter.value,
+  typeLabels: typeLabelFilter.value,
+  hideFrozen: hideFrozenFilter.value,
+  activeFilterCount: activeFilterCount.value,
+  classCounts: classCounts.value,
+  walletOptions: walletOptions.value,
+  typeOptions: typeOptions.value,
+}))
+
+const railListeners = {
+  'select-class': selectClass,
+  'toggle-wallet': filters.toggleWallet,
+  'toggle-type': filters.toggleType,
+  'change-hide-frozen': filters.changeHideFrozen,
+  clear: filters.clearFilters,
+}
+
+const filtersOpen = ref(false)
+const filtersButton = useTemplateRef<{ $el: HTMLButtonElement }>('filtersButton')
+
+watch(isPhone, (phone) => {
+  if (!phone) filtersOpen.value = false
+})
+
+async function closeFilters() {
+  filtersOpen.value = false
+  await nextTick()
+  filtersButton.value?.$el.focus()
+}
+
 function openAddInvestment() {
   const walletId = walletIdFilter.value.length === 1 ? walletIdFilter.value[0] : undefined
   const filteredWallet = walletsStore.wallets.find((wallet) => wallet.id === walletId)
@@ -168,11 +197,14 @@ function openReport() {
   exportReportParams.value = filters.reportParams()
 }
 
-function onHoldingsChanged() {
-  holdingsListStore.refresh()
-  overviewStore.refresh()
-  loadTypeOptions()
-}
+reloadWhenPortfolioChanges(() =>
+  Promise.all([
+    overviewStore.loadSummary(),
+    walletsStore.load(),
+    holdingsListStore.loadIfStale(),
+    loadTypeOptions(),
+  ]),
+)
 </script>
 
 <template>
@@ -185,21 +217,7 @@ function onHoldingsChanged() {
     </PageHeader>
 
     <div class="investments-body">
-      <InvestmentsFilterRail
-        :active-filter="activeFilter"
-        :wallet-ids="walletIdFilter"
-        :type-labels="typeLabelFilter"
-        :hide-frozen="hideFrozenFilter"
-        :active-filter-count="activeFilterCount"
-        :class-counts="classCounts"
-        :wallet-options="walletOptions"
-        :type-options="typeOptions"
-        @select-class="selectClass"
-        @toggle-wallet="filters.toggleWallet"
-        @toggle-type="filters.toggleType"
-        @change-hide-frozen="filters.changeHideFrozen"
-        @clear="filters.clearFilters"
-      />
+      <InvestmentsFilterRail v-if="!isPhone" v-bind="railProps" v-on="railListeners" />
 
       <Card class="table-card investments-main">
         <div class="investments-main-head">
@@ -212,6 +230,25 @@ function onHoldingsChanged() {
             aria-label="Buscar investimentos"
             @update:model-value="filters.changeSearch"
           />
+          <div v-if="isPhone" class="phone-controls">
+            <b-button
+              ref="filtersButton"
+              expanded
+              class="touch-target"
+              icon-left="filter-variant"
+              :aria-label="`Filtros, ${activeFilterCount} ativos`"
+              data-testid="open-filters"
+              @click="filtersOpen = true"
+            >
+              Filtros <span class="rail-count ml-2">{{ activeFilterCount }}</span>
+            </b-button>
+            <SortMenu
+              show-wallet
+              :active-key="sortKey"
+              :direction="sortDirection"
+              @sort="filters.toggleSort"
+            />
+          </div>
           <b-taglist v-if="chips.length > 0" class="mb-0">
             <b-tag
               v-for="chip in chips"
@@ -228,11 +265,14 @@ function onHoldingsChanged() {
           <span class="investments-count" data-testid="result-count">{{ resultCount }}</span>
         </div>
 
+        <LoadError v-if="holdingsListStore.error" @retry="holdingsListStore.loadIfStale()" />
+
         <EmptyState
           v-if="
             holdingsListStore.loaded &&
             !holdingsListStore.loading &&
-            holdingsListStore.rows.length === 0
+            holdingsListStore.rows.length === 0 &&
+            !holdingsTable?.overlayOpen
           "
           icon="layers-outline"
           title="Nenhum investimento aqui"
@@ -246,7 +286,11 @@ function onHoldingsChanged() {
         </EmptyState>
 
         <HoldingsTable
-          v-else
+          v-else-if="
+            !holdingsListStore.error ||
+            holdingsListStore.rows.length > 0 ||
+            holdingsTable?.overlayOpen
+          "
           ref="holdingsTable"
           :rows="holdingsListStore.rows"
           :loading="holdingsListStore.loading"
@@ -260,12 +304,24 @@ function onHoldingsChanged() {
           :sort-direction="sortDirection"
           @sort="filters.toggleSort"
           @page-change="filters.reload"
-          @holding-changed="onHoldingsChanged"
-          @position-added="onHoldingsChanged"
-          @relocated="onHoldingsChanged"
+          @position-added="invalidatePortfolio"
+          @relocated="invalidatePortfolio"
         />
       </Card>
     </div>
+
+    <InvestmentsFilterPanel
+      v-if="isPhone && filtersOpen"
+      :result-count="resultCount"
+      @close="closeFilters"
+    >
+      <InvestmentsFilterRail
+        v-bind="railProps"
+        closable
+        v-on="railListeners"
+        @close="closeFilters"
+      />
+    </InvestmentsFilterPanel>
 
     <ExportReportModal
       v-if="exportReportParams"

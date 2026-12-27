@@ -199,6 +199,18 @@ async function mountApp(options: {
 }
 
 describe('App', () => {
+  it('waits for the route before showing the app shell, so a public page never flashes it', async () => {
+    const pinia = createTestingPinia()
+    useAuthStore().session = sessionWithStatus('APPROVED')
+
+    activeWrapper = mount(App, {
+      global: { plugins: [pinia, makeRouter()], stubs: { TheNavbar: NavbarStub } },
+    })
+    await flushPromises()
+
+    expect(activeWrapper.find('.navbar-stub').exists()).toBe(false)
+  })
+
   beforeEach(() => {
     document.documentElement.removeAttribute('data-theme')
     document.documentElement.removeAttribute('data-accent')
@@ -298,6 +310,22 @@ describe('App', () => {
       await flushPromises()
 
       expect(pageMounts.overview).toBe(1)
+    })
+
+    it('keeps the page mounted when only a route parameter changes', async () => {
+      appRouter.addRoute({
+        path: '/overview/:id',
+        component: appRouter.resolve('/overview').matched[0]!.components!.default,
+      })
+      await mountApp({ session: sessionWithStatus('APPROVED'), router: appRouter })
+      await appRouter.push('/overview/first')
+      await flushPromises()
+      const mountsOnFirst = pageMounts.overview
+
+      await appRouter.push('/overview/second')
+      await flushPromises()
+
+      expect(pageMounts.overview).toBe(mountsOnFirst)
     })
 
     it('swaps the page inside the chrome when the path changes', async () => {

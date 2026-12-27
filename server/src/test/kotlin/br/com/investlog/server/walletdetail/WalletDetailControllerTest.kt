@@ -1,22 +1,31 @@
 package br.com.investlog.server.walletdetail
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
+import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAPSHOTS
+import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.shared.security.MutableClock
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import br.com.investlog.server.walletsnapshots.services.WalletSnapshotService
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Primary
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.test.Test
 
@@ -56,45 +65,22 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
         createStockHolding("VALE3", "50", "20.00", "18.00", "2024-03-20")
     }
 
-    private fun createWallet(name: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"stocks","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
+    @BeforeEach
+    fun removeEverySnapshot() {
+        testDsl.deleteFrom(WALLET_DAILY_SNAPSHOTS).execute()
+    }
 
     private fun createStockHolding(
         ticker: String,
         quantity: String,
         price: String,
-        currentPrice: String,
+        currentPrice: String?,
         lotDate: String,
         targetWalletId: UUID = walletId,
     ): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$targetWalletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$stockTypeId",
-                  "ticker":"$ticker",
-                  "name":"Holding $ticker",
-                  "currentPrice":$currentPrice,
-                  "lot":{"lotDate":"$lotDate","quantity":$quantity,"price":$price}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-            .id
+        postStockHolding(targetWalletId, stockTypeId, ticker, lotDate, quantity, price, currentPrice, "Holding $ticker").id
 
     @Test
-    @Order(1)
     fun `returns every section in one response for a wallet that has holdings`() {
         restTestClient.get()
             .uri("/private/v1/wallets/$walletId/detail")
@@ -115,7 +101,6 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `header figures match what the wallets endpoint reports for the same wallet`() {
         val wallet = restTestClient.get()
             .uri("/private/v1/wallets/$walletId")
@@ -135,7 +120,6 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `reports the largest holding's share of the wallet so the client can flag concentration`() {
         restTestClient.get()
             .uri("/private/v1/wallets/$walletId/detail")
@@ -149,20 +133,18 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
-    fun `reports the most recent transaction in the activity section`() {
+    fun `counts every purchase and ages the wallet from the oldest one in the activity section`() {
         restTestClient.get()
             .uri("/private/v1/wallets/$walletId/detail")
             .exchange()
             .expectStatus().isOk()
             .expectBody()
-            .jsonPath("$.activity.lastTransactionDate").isEqualTo("2024-03-20")
-            .jsonPath("$.activity.lastTransactionName").isEqualTo("Holding VALE3")
-            .jsonPath("$.activity.lastTransactionAmount").isEqualTo(1000.0)
+            .jsonPath("$.activity.transactionCount").isEqualTo(2)
+            .jsonPath("$.activity.walletAgeInDays").isEqualTo(ChronoUnit.DAYS.between(LocalDate.parse("2024-01-15"), LocalDate.of(2026, 12, 21)).toInt())
+            .jsonPath("$.activity.lastTransactionDate").doesNotExist()
     }
 
     @Test
-    @Order(5)
     fun `a wallet with no snapshots yet returns an empty series and null deltas`() {
         restTestClient.get()
             .uri("/private/v1/wallets/$walletId/detail")
@@ -176,7 +158,6 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `returns the snapshot series once the capture job has run`() {
         walletSnapshotService.captureSnapshots(LocalDate.of(2026, 9, 19))
 
@@ -191,8 +172,8 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `computes the day change as the difference against the snapshot a day back`() {
+        walletSnapshotService.captureSnapshots(LocalDate.of(2026, 9, 19))
         walletSnapshotService.captureSnapshots(LocalDate.of(2026, 9, 20))
 
         restTestClient.get()
@@ -205,7 +186,6 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `a wallet with no holdings returns zeroed figures rather than failing`() {
         restTestClient.get()
             .uri("/private/v1/wallets/$emptyWalletId/detail")
@@ -225,7 +205,6 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `an unknown wallet returns 404`() {
         restTestClient.get()
             .uri("/private/v1/wallets/${UUID.randomUUID()}/detail")
@@ -234,7 +213,6 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `a completed holding is left out of every figure even when it keeps a cost basis residue`() {
         val completedWalletId = createWallet("Completed Wallet")
         createStockHolding("ITUB4", "10", "30.00", "33.00", "2024-01-15", completedWalletId)
@@ -268,5 +246,59 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
             .jsonPath("$.worstPerformer.ticker").isEqualTo("ITUB4")
             .jsonPath("$.largestHoldingName").isEqualTo("Holding ITUB4")
             .jsonPath("$.activity.investmentCount").isEqualTo(1)
+    }
+
+    @Test
+    fun `a holding without a price is left out of the gain and of the performers`() {
+        val partlyPricedWalletId = createWallet("Partly Priced Wallet")
+        createStockHolding("WEGE3", "10", "30.00", "33.00", "2024-01-15", partlyPricedWalletId)
+        createStockHolding("MGLU3", "10", "50.00", null, "2024-01-15", partlyPricedWalletId)
+
+        restTestClient.get()
+            .uri("/private/v1/wallets/$partlyPricedWalletId/detail")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$.totalInvested").isEqualTo(800.0)
+            .jsonPath("$.currentValue").isEqualTo(330.0)
+            .jsonPath("$.gain").isEqualTo(30.0)
+            .jsonPath("$.gainPct").isEqualTo(10.0)
+            .jsonPath("$.bestPerformer.ticker").isEqualTo("WEGE3")
+            .jsonPath("$.worstPerformer.ticker").isEqualTo("WEGE3")
+    }
+
+    @Test
+    fun `a wallet where no holding has a price has no gain`() {
+        val unpricedWalletId = createWallet("Unpriced Wallet")
+        createStockHolding("RENT3", "10", "50.00", null, "2024-01-15", unpricedWalletId)
+
+        restTestClient.get()
+            .uri("/private/v1/wallets/$unpricedWalletId/detail")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$.gain").doesNotExist()
+            .jsonPath("$.gainPct").doesNotExist()
+            .jsonPath("$.worstPerformer").doesNotExist()
+    }
+
+    @Test
+    fun `the wallet's age is counted up to today in Sao Paulo`() {
+        val expectedAge = ChronoUnit.DAYS.between(LocalDate.of(2024, 1, 15), LocalDate.of(2026, 12, 21)).toInt()
+
+        restTestClient.get()
+            .uri("/private/v1/wallets/$walletId/detail")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$.activity.walletAgeInDays").isEqualTo(expectedAge)
+    }
+
+    @TestConfiguration
+    class FixedClockConfiguration {
+
+        @Bean
+        @Primary
+        fun walletDetailTestClock(): Clock = MutableClock(Instant.parse("2026-12-22T01:30:00Z"))
     }
 }

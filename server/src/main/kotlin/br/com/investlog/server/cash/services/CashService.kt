@@ -16,12 +16,12 @@ import br.com.investlog.server.currencyrates.repositories.CurrencyRateRepository
 import br.com.investlog.server.shared.exceptions.CashNotCoveredException
 import br.com.investlog.server.shared.exceptions.InvalidCashOperationException
 import br.com.investlog.server.shared.exceptions.NotFoundException
+import br.com.investlog.server.wallets.repositories.WalletRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
-import java.time.format.DateTimeFormatter
 import java.util.Currency
 import java.util.Locale
 import java.util.UUID
@@ -31,6 +31,7 @@ import java.util.UUID
 class CashService(
     private val cashRepository: CashRepository,
     private val currencyRateRepository: CurrencyRateRepository,
+    private val walletRepository: WalletRepository,
 ) {
 
     @Transactional
@@ -42,6 +43,8 @@ class CashService(
         if (origin.id == destination.id) {
             throw InvalidCashOperationException("A carteira de destino deve ser diferente da carteira de origem")
         }
+
+        walletRepository.lockWallets(listOf(origin.id, destination.id))
 
         val transfer = cashRepository.insertTransfer(
             originWalletId = origin.id,
@@ -59,21 +62,23 @@ class CashService(
     @Transactional
     fun deleteTransfer(userId: Long, walletId: UUID, transferId: UUID) {
         val wallet = requireWallet(userId, walletId)
-        val transfer = cashRepository.findTransferTouching(wallet.id, transferId)
-            ?: throw NotFoundException("Transferência não encontrada")
-
-        cashRepository.deleteTransfer(transfer.id)
-
-        shortfallOf(transfer.destinationWalletId)?.let { shortfall ->
-            throw CashNotCoveredException(
+        val found = requireTransfer(wallet.id, transferId)
+        walletRepository.lockWallets(listOf(found.originWalletId, found.destinationWalletId))
+        val transfer = requireTransfer(wallet.id, transferId)
+        val alreadySpent = { shortfall: CashShortfall ->
+            CashNotCoveredException(
                 "Essa transferência já foi usada na carteira de destino: ${messageOf(shortfall).replaceFirstChar { it.lowercase() }}"
             )
+        }
+
+        keepingCashCovered(listOf(transfer.destinationWalletId), alreadySpent) {
+            cashRepository.deleteTransfer(transfer.id)
         }
     }
 
     @Transactional
     fun withdrawToBank(userId: Long, walletId: UUID, request: CashWithdrawalRequest): CashWithdrawalResponse {
-        val wallet = requireWallet(userId, walletId)
+        val wallet = lockWallet(userId, walletId)
         val withdrawal = cashRepository.insertWithdrawal(
             walletId = wallet.id,
             withdrawalDate = request.withdrawalDate!!,
@@ -94,7 +99,7 @@ class CashService(
 
     @Transactional
     fun deleteBankWithdrawal(userId: Long, walletId: UUID, withdrawalId: UUID) {
-        val wallet = requireWallet(userId, walletId)
+        val wallet = lockWallet(userId, walletId)
         val internalId = cashRepository.findWithdrawalId(wallet.id, withdrawalId)
             ?: throw NotFoundException("Saque não encontrado")
 
@@ -108,12 +113,12 @@ class CashService(
 
     fun findReconciliation(userId: Long): List<CashReconciliationResponse> {
         val wallets = cashRepository.findWallets(userId)
-        val replays = wallets.associate { wallet -> wallet.id to cashRepository.replay(wallet.id) }
+        val replays = cashRepository.replayOfWallets(userId)
         val rates = mutableMapOf<String, BigDecimal>()
         val rateOf = { currency: String -> rates.getOrPut(currency) { currencyRateRepository.findRateOrAnchor(currency) } }
 
         return wallets.filterNot { wallet -> wallet.cashReconciled }.mapNotNull { wallet ->
-            val events = replays.getValue(wallet.id)
+            val events = replays[wallet.id].orEmpty()
             val cash = events.lastOrNull()?.balance ?: BigDecimal.ZERO
 
             if (cash.signum() <= 0) return@mapNotNull null
@@ -136,28 +141,60 @@ class CashService(
         }
     }
 
-    fun requireCoveredAfterUndo(userId: Long, walletId: UUID, messageFor: (date: String) -> String) {
-        val wallet = requireWallet(userId, walletId)
+    fun <T> keepingCashCovered(
+        walletIds: Collection<Long>,
+        refusalFor: (CashShortfall) -> RuntimeException = ::notCovered,
+        write: () -> T,
+    ): T {
+        val replaysBefore = walletIds.associateWith { walletId -> cashRepository.replay(walletId) }
+        val written = write()
 
-        shortfallOf(wallet.id)?.let { shortfall ->
-            throw CashNotCoveredException(messageFor(shortfall.date.format(DATE_FORMAT)))
+        replaysBefore.forEach { (walletId, replayBefore) ->
+            worsenedShortfall(walletId, replayBefore)?.let { shortfall -> throw refusalFor(shortfall) }
         }
+
+        return written
     }
 
-    fun shortfallOf(walletId: Long): CashShortfall? {
-        val overdrawn = cashRepository.replay(walletId)
-            .firstOrNull { event -> event.isFixedDebit && event.balance.signum() < 0 }
-            ?: return null
+    fun findTransferRecipients(walletId: Long): List<Long> = cashRepository.findTransferRecipients(walletId)
+
+    fun shortfallOf(walletId: Long): CashShortfall? =
+        cashRepository.replay(walletId)
+            .firstOrNull { event -> event.isOverdrawn }
+            ?.let { overdrawn -> shortfallAt(walletId, overdrawn) }
+
+    fun messageOf(shortfall: CashShortfall): String =
+        "Maior que o caixa disponível em ${shortfall.formattedDate} (${moneyOf(shortfall.available, shortfall.currency)})"
+
+    private fun worsenedShortfall(walletId: Long, replayBefore: List<CashReplayEvent>): CashShortfall? {
+        val replayAfter = cashRepository.replay(walletId)
+        val deficitsBefore = replayBefore.associate { event -> event.eventId to event.deficit }
+        val endsLower = deficitAtTheEndOf(replayAfter) > deficitAtTheEndOf(replayBefore)
+        val worsened = replayAfter.firstOrNull { event ->
+            event.isOverdrawn && event.deficit > (deficitsBefore[event.eventId] ?: BigDecimal.ZERO)
+        } ?: replayAfter.firstOrNull { event -> endsLower && event.isOverdrawn }
+
+        return worsened?.let { event -> shortfallAt(walletId, event) }
+    }
+
+    private fun deficitAtTheEndOf(replay: List<CashReplayEvent>): BigDecimal =
+        replay.lastOrNull()?.deficit ?: BigDecimal.ZERO
+
+    private fun shortfallAt(walletId: Long, overdrawn: CashReplayEvent): CashShortfall {
+        val wallet = cashRepository.findWalletById(walletId)
 
         return CashShortfall(
+            walletName = wallet.name,
             date = overdrawn.eventDate,
             available = overdrawn.balance + overdrawn.amount,
-            currency = cashRepository.findWalletById(walletId).currency,
+            currency = wallet.currency,
         )
     }
 
-    fun messageOf(shortfall: CashShortfall): String =
-        "Maior que o caixa disponível em ${shortfall.date.format(DATE_FORMAT)} (${moneyOf(shortfall.available, shortfall.currency)})"
+    private fun notCovered(shortfall: CashShortfall) = CashNotCoveredException(
+        "Essa operação deixaria o caixa da carteira ${shortfall.walletName} insuficiente em ${shortfall.formattedDate}. " +
+            "Exclua antes a transferência ou o saque dessa data."
+    )
 
     private fun suggestionFor(
         wallet: CashWallet,
@@ -173,7 +210,7 @@ class CashService(
 
         val best = wallets.filter { candidate -> candidate.id != wallet.id }
             .flatMap { candidate ->
-                replays.getValue(candidate.id)
+                replays[candidate.id].orEmpty()
                     .filter { event -> (event.newMoney ?: BigDecimal.ZERO).signum() > 0 }
                     .filter { event -> !event.eventDate.isBefore(firstSourceDate) && !event.eventDate.isAfter(lastCandidateDate) }
                     .map { event ->
@@ -218,6 +255,13 @@ class CashService(
     private fun requireWallet(userId: Long, walletId: UUID): CashWallet =
         cashRepository.findWallet(userId, walletId) ?: throw NotFoundException("Carteira não encontrada")
 
+    private fun lockWallet(userId: Long, walletId: UUID): CashWallet =
+        requireWallet(userId, walletId).also { wallet -> walletRepository.lockWallets(listOf(wallet.id)) }
+
+    private fun requireTransfer(walletId: Long, transferId: UUID): CashTransferRow =
+        cashRepository.findTransferTouching(walletId, transferId)
+            ?: throw NotFoundException("Transferência não encontrada")
+
     private fun moneyOf(amount: BigDecimal, currency: String): String {
         val format = NumberFormat.getCurrencyInstance(BRAZILIAN_LOCALE)
         format.currency = Currency.getInstance(currency)
@@ -250,6 +294,5 @@ class CashService(
         private const val SUGGESTION_WINDOW_DAYS = 30L
         private val SUGGESTION_TOLERANCE = BigDecimal("0.25")
         private val BRAZILIAN_LOCALE: Locale = Locale.of("pt", "BR")
-        private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     }
 }

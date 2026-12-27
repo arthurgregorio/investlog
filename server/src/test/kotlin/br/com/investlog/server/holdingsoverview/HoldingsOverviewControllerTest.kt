@@ -1,11 +1,14 @@
 package br.com.investlog.server.holdingsoverview
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -13,6 +16,7 @@ import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.util.UUID
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class HoldingsOverviewControllerTest : BaseIntegrationTest() {
@@ -58,10 +62,13 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
             .returnResult<StockHoldingResponse>()
             .responseBody!!
             .id
+
+        postStockHolding(walletId, stockTypeId, "OVSML3", "2025-02-01", "1", "10.00", "12.00")
+
+        createSecondWalletHolding()
     }
 
     @Test
-    @Order(1)
     fun `GET holdings returns the created holding with computed gain`() {
         restTestClient.get()
             .uri("/private/v1/holdings")
@@ -77,7 +84,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `GET holdings with kind=stocks includes the created holding`() {
         restTestClient.get()
             .uri("/private/v1/holdings?kind=STOCKS")
@@ -88,7 +94,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `GET holdings with kind=funds excludes the stocks holding`() {
         restTestClient.get()
             .uri("/private/v1/holdings?kind=FUNDS")
@@ -99,16 +104,15 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `GET holdings with invalid kind returns 400`() {
         restTestClient.get()
             .uri("/private/v1/holdings?kind=invalid")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Failed to convert 'kind' with value: 'invalid'")
     }
 
     @Test
-    @Order(5)
     fun `GET holdings with matching typeLabel includes the holding`() {
         restTestClient.get()
             .uri("/private/v1/holdings?typeLabel={typeLabel}", "Overview Test Type")
@@ -119,7 +123,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `GET holdings with non-matching typeLabel excludes the holding`() {
         restTestClient.get()
             .uri("/private/v1/holdings?typeLabel={typeLabel}", "Nonexistent Type")
@@ -130,7 +133,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `GET holdings with matching walletId includes the holding`() {
         restTestClient.get()
             .uri("/private/v1/holdings?walletId={walletId}", walletId)
@@ -141,7 +143,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `GET holdings with non-matching walletId excludes the holding`() {
         restTestClient.get()
             .uri("/private/v1/holdings?walletId={walletId}", UUID.randomUUID())
@@ -152,7 +153,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `GET holdings with matching search includes the holding`() {
         restTestClient.get()
             .uri("/private/v1/holdings?search=ovtst")
@@ -163,7 +163,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `GET holdings with non-matching search excludes the holding`() {
         restTestClient.get()
             .uri("/private/v1/holdings?search=nomatch")
@@ -174,22 +173,10 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `GET holdings sorted by invested ascending orders the smaller position first`() {
         // costBasis = 1 * 10.00 = 10.00, versus the @BeforeAll fixture's OVTST3 at 450.00 —
         // scoping by typeLabel to just these two stockTypeId siblings keeps content[0]
         // deterministic regardless of any other holdings the dev user already has.
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$stockTypeId","ticker":"OVSML3",
-                   "currentPrice":12.00,
-                   "lot":{"lotDate":"2025-02-01","quantity":1,"price":10.00}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
-
         restTestClient.get()
             .uri("/private/v1/holdings?typeLabel={typeLabel}&sort=invested,asc", "Overview Test Type")
             .exchange()
@@ -199,10 +186,7 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `GET holdings with two walletId values returns the holdings of both wallets`() {
-        createSecondWalletHolding()
-
         restTestClient.get()
             .uri("/private/v1/holdings?walletId={first}&walletId={second}", walletId, secondWalletId)
             .exchange()
@@ -215,7 +199,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `GET holdings with a single walletId value still returns only that wallet`() {
         restTestClient.get()
             .uri("/private/v1/holdings?walletId={walletId}", secondWalletId)
@@ -227,7 +210,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `GET holdings with two typeLabel values returns both types`() {
         restTestClient.get()
             .uri(
@@ -243,7 +225,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(15)
     fun `GET holdings with a single typeLabel value still returns only that type`() {
         restTestClient.get()
             .uri("/private/v1/holdings?typeLabel={typeLabel}", "Overview Second Type")
@@ -255,7 +236,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(16)
     fun `GET holdings combines the lists with kind and search`() {
         restTestClient.get()
             .uri("/private/v1/holdings?walletId={first}&walletId={second}&search=ovsec", walletId, secondWalletId)
@@ -277,7 +257,6 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(17)
     fun `GET holdings with a single typeLabel containing a comma matches it whole`() {
         val commaStockTypeId = restTestClient.post()
             .uri("/private/v1/holding-types")
@@ -288,8 +267,10 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
             .responseBody!!
             .id
 
+        val commaWalletId = createWallet("Overview Comma Wallet", "STOCKS")
+
         restTestClient.post()
-            .uri("/private/v1/wallets/$secondWalletId/stock-holdings")
+            .uri("/private/v1/wallets/$commaWalletId/stock-holdings")
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 """{"typeId":"$commaStockTypeId","ticker":"OVCOM3",
@@ -308,34 +289,56 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
             .jsonPath("$.content[0].ticker").isEqualTo("OVCOM3")
     }
 
-    private fun createSecondWalletHolding() {
-        secondWalletId = restTestClient.post()
+    @Test
+    fun `GET holdings breaks ties by external id so pages neither repeat nor skip holdings`() {
+        val tiedWalletId = restTestClient.post()
             .uri("/private/v1/wallets")
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Overview Second Wallet","kind":"STOCKS","currency":"BRL"}""")
+            .body("""{"name":"Overview Tied Wallet","kind":"STOCKS","currency":"BRL"}""")
             .exchange()
             .returnResult<WalletResponse>()
             .responseBody!!
             .id
 
-        val secondStockTypeId = restTestClient.post()
-            .uri("/private/v1/holding-types")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Overview Second Type","kinds":["STOCKS"]}""")
-            .exchange()
-            .returnResult<TypeResponse>()
-            .responseBody!!
-            .id
+        val tiedTypeId = createHoldingType("Overview Tied Type", "STOCKS")
 
-        restTestClient.post()
-            .uri("/private/v1/wallets/$secondWalletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$secondStockTypeId","ticker":"OVSEC3",
-                   "currentPrice":20.00,
-                   "lot":{"lotDate":"2025-03-01","quantity":5,"price":18.00}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
+        val createdIds = (1..9).map { number ->
+            restTestClient.post()
+                .uri("/private/v1/wallets/$tiedWalletId/stock-holdings")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(
+                    """{"typeId":"$tiedTypeId","ticker":"OVTIE$number",
+                       "currentPrice":20.00,
+                       "lot":{"lotDate":"2025-03-01","quantity":5,"price":18.00}}"""
+                )
+                .exchange()
+                .expectStatus().isCreated()
+                .returnResult<StockHoldingResponse>()
+                .responseBody!!
+                .id
+                .toString()
+        }
+
+        listOf("", "&sort=invested,desc", "&sort=wallet,asc").forEach { sort ->
+            val pagedIds = (0..2).flatMap { page ->
+                val body = restTestClient.get()
+                    .uri("/private/v1/holdings?walletId=$tiedWalletId&size=3&page=$page$sort")
+                    .exchange()
+                    .expectStatus().isOk()
+                    .returnResult<Map<String, Any?>>()
+                    .responseBody!!
+                (body["content"] as List<*>).map { row -> (row as Map<*, *>)["id"] as String }
+            }
+
+            assertEquals(createdIds.sorted(), pagedIds)
+        }
+    }
+
+    private fun createSecondWalletHolding() {
+        secondWalletId = createWallet("Overview Second Wallet", "STOCKS")
+
+        val secondStockTypeId = createHoldingType("Overview Second Type", "STOCKS")
+
+        postStockHolding(secondWalletId, secondStockTypeId, "OVSEC3", "2025-03-01", "5", "18.00", "20.00")
     }
 }

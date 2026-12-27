@@ -38,7 +38,9 @@ const latestTotal = computed(() => latestOwnMoney.value + latestResult.value)
 const resultIsPositive = computed(() => latestResult.value >= 0)
 
 function shareOf(value: number): string {
-  return latestTotal.value ? fmt.pct((value / latestTotal.value) * 100) : '0%'
+  if (!latestTotal.value) return '0%'
+  const share = (value / latestTotal.value) * 100
+  return share < 0 ? fmt.pctSigned(share) : fmt.pct(share)
 }
 
 const legendEntries = computed(() => [
@@ -117,5 +119,6 @@ function formatAxis(value: number) {
   font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 </style>

@@ -70,7 +70,9 @@ describe('notificationPreferences store', () => {
 
     const store = useNotificationPreferencesStore()
 
-    await expect(store.load()).rejects.toThrow('boom')
+    await store.load()
+
+    expect(store.error).toBeInstanceOf(Error)
     expect(store.loading).toBe(false)
     expect(store.preferences).toBeNull()
   })
@@ -91,14 +93,17 @@ describe('notificationPreferences store', () => {
       maturityAlertDaysBefore: 30,
     })
 
-    expect(profileApi.updateNotificationPreferences).toHaveBeenCalledWith({
-      periodicReportFrequency: 'WEEKLY',
-      monthEndReportEnabled: true,
-      frozenAlertEnabled: true,
-      frozenAlertMinimumGainPercentage: 1,
-      maturityAlertEnabled: true,
-      maturityAlertDaysBefore: 30,
-    })
+    expect(profileApi.updateNotificationPreferences).toHaveBeenCalledWith(
+      {
+        periodicReportFrequency: 'WEEKLY',
+        monthEndReportEnabled: true,
+        frozenAlertEnabled: true,
+        frozenAlertMinimumGainPercentage: 1,
+        maturityAlertEnabled: true,
+        maturityAlertDaysBefore: 30,
+      },
+      undefined,
+    )
     expect(store.preferences).toEqual(saved)
   })
 

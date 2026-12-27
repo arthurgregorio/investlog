@@ -1,9 +1,14 @@
 package br.com.investlog.server.notifications
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.currencyrates.repositories.CurrencyRateRepository
+import br.com.investlog.server.exchange
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.get
+import br.com.investlog.server.htmlOf
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
@@ -30,28 +35,23 @@ import br.com.investlog.server.notifications.services.ReportPeriod
 import br.com.investlog.server.overview.rest.payloads.MonthSummaryResponse
 import br.com.investlog.server.overview.rest.payloads.PortfolioSummaryResponse
 import br.com.investlog.server.overview.services.OverviewService
+import br.com.investlog.server.pointAtLocalServer
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.MutableClock
 import br.com.investlog.server.shared.security.UserRepository
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import br.com.investlog.server.walletsnapshots.services.WalletSnapshotService
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
-import jakarta.mail.internet.MimeMessage
-import jakarta.mail.internet.MimeMultipart
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
-import org.springframework.http.MediaType
+import org.springframework.http.HttpMethod
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
@@ -59,12 +59,13 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class PerformanceReportSchedulerTest : BaseIntegrationTest() {
+class PerformanceReportSchedulerTest : IsolatedIntegrationTest() {
 
     @TestConfiguration
     class FixedClockConfiguration {
@@ -79,6 +80,9 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var dsl: DSLContext
+
+    @Autowired
+    lateinit var dataSource: DataSource
 
     @Autowired
     lateinit var clock: MutableClock
@@ -121,8 +125,8 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
     lateinit var fallingStockId: UUID
     var withoutWalletsUserId = 0L
 
-    @BeforeAll
-    fun setup() {
+    @BeforeEach
+    fun createPortfolioAndMailSettings() {
         mailSettingsRepository.updateServer(
             MailServerUpdate(
                 host = "localhost",
@@ -137,8 +141,8 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
         )
         mailSettingsRepository.updateEnabled(true)
 
-        val stockTypeId = createType("Report Stocks", "STOCKS")
-        val fundTypeId = createType("Report Pension", "FUNDS")
+        val stockTypeId = createHoldingType("Report Stocks", "STOCKS")
+        val fundTypeId = createHoldingType("Report Pension", "FUNDS")
 
         stocksWalletId = createWallet("Ações Brasil", "STOCKS")
         val cryptoWalletId = createWallet("Cripto", "CRYPTO")
@@ -173,23 +177,16 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
         dsl.update(FUND_HOLDINGS).set(FUND_HOLDINGS.CURRENT_VALUE, BigDecimal("310")).where(FUND_HOLDINGS.EXTERNAL_ID.eq(fundHoldingId)).execute()
         withdraw(risingStockId, "2026-10-20", quantity = 2, unitPrice = 13)
         post("/private/v1/wallets/$stocksWalletId/stock-holdings/$fallingStockId/lots", """{"lotDate":"2026-10-25","quantity":1,"price":8}""")
-    }
 
-    @BeforeEach
-    fun purgeMailboxes() {
         greenMail.purgeEmailFromAllMailboxes()
     }
 
     @Test
-    @Order(1)
     fun `the month-end report shows what the Overview showed on the month's last day`() {
         val overviewMonth = get<MonthSummaryResponse>("/private/v1/overview/month")
         val overviewSummary = get<PortfolioSummaryResponse>("/private/v1/overview")
 
-        walletSnapshotService.captureSnapshots(LocalDate.parse("2026-10-31"))
-        clock.advance(Duration.ofDays(1))
-
-        performanceReportScheduler.sendReports()
+        sendMonthEndReport()
 
         val message = greenMail.receivedMessages.single()
         val html = htmlOf(message)
@@ -232,8 +229,10 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `a second run for the same period sends nothing`() {
+        sendMonthEndReport()
+        greenMail.purgeEmailFromAllMailboxes()
+
         performanceReportScheduler.sendReports()
 
         assertTrue(greenMail.receivedMessages.isEmpty())
@@ -241,13 +240,10 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a missing end snapshot sends and records nothing, and exits count by their date`() {
-        notificationPreferencesRepository.save(
-            userIdOf(ADMIN_EMAIL),
-            NotificationPreferences.DEFAULTS.copy(periodicReportFrequency = PeriodicReportFrequency.DAILY),
-        )
-        clock.advance(Duration.ofDays(2))
+        sendMonthEndReport()
+        greenMail.purgeEmailFromAllMailboxes()
+        switchAdministratorToDailyReports()
 
         performanceReportScheduler.sendReports()
 
@@ -255,10 +251,7 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
         assertEquals(1, deliveriesOf(userIdOf(ADMIN_EMAIL)))
         assertEquals(0, deliveriesOf(userIdOf(DAILY_EMAIL)))
 
-        walletSnapshotService.captureSnapshots(LocalDate.parse("2026-10-30"))
-        withdraw(risingStockId, "2026-10-30", quantity = 1, unitPrice = 12)
-        withdraw(risingStockId, "2026-11-02", quantity = 1, unitPrice = 12)
-        walletSnapshotService.captureSnapshots(LocalDate.parse("2026-11-02"))
+        recordExitsAroundTheSecondOfNovember()
 
         performanceReportScheduler.sendReports()
 
@@ -285,8 +278,9 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `one recipient's failure is logged and never stops the others`() {
+        sendReportsUpToTheSecondOfNovember()
+
         clock.advance(Duration.ofDays(1))
         walletSnapshotService.captureSnapshots(LocalDate.parse("2026-11-03"))
 
@@ -309,17 +303,103 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
         assertEquals("Relatório diário · 03/11", retried.subject)
     }
 
-    private fun createType(name: String, kind: String): UUID =
-        post("/private/v1/holding-types", """{"name":"$name","kinds":["$kind"]}""").returnResult<TypeResponse>().responseBody!!.id
+    @Test
+    fun `a report that could not be delivered is sent once on a later day`() {
+        sendReportsUpToTheThirdOfNovember()
 
-    private fun createWallet(name: String, kind: String): UUID =
-        post("/private/v1/wallets", """{"name":"$name","kind":"$kind","currency":"BRL"}""").returnResult<WalletResponse>().responseBody!!.id
+        clock.advance(Duration.ofDays(1))
+        walletSnapshotService.captureSnapshots(LocalDate.parse("2026-11-04"))
+
+        ProbingSmtpServer(dataSource).use { smtpServer ->
+            mailSettingsRepository.pointAtLocalServer(smtpServer.port)
+
+            performanceReportScheduler.sendReports()
+
+            assertEquals(listOf(0, 0), smtpServer.activeConnectionsPerConnection)
+        }
+        assertEquals(0, deliveriesEnding("2026-11-04"))
+
+        mailSettingsRepository.pointAtLocalServer(greenMail.smtp.port)
+        clock.advance(Duration.ofDays(1))
+        performanceReportScheduler.sendReports()
+        performanceReportScheduler.sendReports()
+
+        assertEquals(
+            listOf("Relatório diário · 04/11", "Relatório diário · 04/11"),
+            greenMail.receivedMessages.map { message -> message.subject },
+        )
+        assertEquals(2, deliveriesEnding("2026-11-04"))
+    }
+
+    @Test
+    fun `nothing stays recorded when the mail settings skip the report`() {
+        sendReportsUpToTheFourthOfNovember()
+
+        clock.advance(Duration.ofDays(1))
+        walletSnapshotService.captureSnapshots(LocalDate.parse("2026-11-06"))
+        mailSettingsRepository.updateEnabled(false)
+
+        performanceReportScheduler.sendReports()
+
+        assertEquals(0, deliveriesEnding("2026-11-06"))
+
+        mailSettingsRepository.updateEnabled(true)
+        performanceReportScheduler.sendReports()
+
+        assertEquals(2, greenMail.receivedMessages.count { message -> message.subject == "Relatório diário · 06/11" })
+    }
+
+    private fun sendMonthEndReport() {
+        walletSnapshotService.captureSnapshots(LocalDate.parse("2026-10-31"))
+        clock.advance(Duration.ofDays(1))
+        performanceReportScheduler.sendReports()
+    }
+
+    private fun switchAdministratorToDailyReports() {
+        notificationPreferencesRepository.save(
+            userIdOf(ADMIN_EMAIL),
+            NotificationPreferences.DEFAULTS.copy(periodicReportFrequency = PeriodicReportFrequency.DAILY),
+        )
+        clock.advance(Duration.ofDays(2))
+    }
+
+    private fun recordExitsAroundTheSecondOfNovember() {
+        walletSnapshotService.captureSnapshots(LocalDate.parse("2026-10-30"))
+        withdraw(risingStockId, "2026-10-30", quantity = 1, unitPrice = 12)
+        withdraw(risingStockId, "2026-11-02", quantity = 1, unitPrice = 12)
+        walletSnapshotService.captureSnapshots(LocalDate.parse("2026-11-02"))
+    }
+
+    private fun sendReportsUpToTheSecondOfNovember() {
+        sendMonthEndReport()
+        switchAdministratorToDailyReports()
+        recordExitsAroundTheSecondOfNovember()
+        performanceReportScheduler.sendReports()
+        greenMail.purgeEmailFromAllMailboxes()
+    }
+
+    private fun sendReportsUpToTheThirdOfNovember() {
+        sendReportsUpToTheSecondOfNovember()
+        clock.advance(Duration.ofDays(1))
+        walletSnapshotService.captureSnapshots(LocalDate.parse("2026-11-03"))
+        performanceReportScheduler.sendReports()
+        greenMail.purgeEmailFromAllMailboxes()
+    }
+
+    private fun sendReportsUpToTheFourthOfNovember() {
+        sendReportsUpToTheThirdOfNovember()
+        clock.advance(Duration.ofDays(1))
+        walletSnapshotService.captureSnapshots(LocalDate.parse("2026-11-04"))
+        clock.advance(Duration.ofDays(1))
+        performanceReportScheduler.sendReports()
+        greenMail.purgeEmailFromAllMailboxes()
+    }
+
+    private fun deliveriesEnding(periodEnd: String): Int =
+        dsl.fetchCount(NOTIFICATION_DELIVERIES, NOTIFICATION_DELIVERIES.PERIOD_END.eq(LocalDate.parse(periodEnd)))
 
     private fun createStock(typeId: UUID, ticker: String): UUID =
-        post(
-            "/private/v1/wallets/$stocksWalletId/stock-holdings",
-            """{"typeId":"$typeId","ticker":"$ticker","currentPrice":10,"lot":{"lotDate":"2026-09-10","quantity":10,"price":10}}""",
-        ).returnResult<StockHoldingResponse>().responseBody!!.id
+        postStockHolding(stocksWalletId, typeId, ticker, "2026-09-10", "10", "10", currentPrice = "10").id
 
     private fun withdraw(holdingId: UUID, date: String, quantity: Int, unitPrice: Int) {
         post(
@@ -332,19 +412,7 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
         dsl.update(STOCK_HOLDINGS).set(STOCK_HOLDINGS.CURRENT_PRICE, BigDecimal(price)).where(STOCK_HOLDINGS.EXTERNAL_ID.eq(holdingId)).execute()
     }
 
-    private fun post(uri: String, body: String) = restTestClient.post()
-        .uri(uri)
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
-        .expectStatus().is2xxSuccessful()
-
-    private inline fun <reified T : Any> get(uri: String): T = restTestClient.get()
-        .uri(uri)
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<T>()
-        .responseBody!!
+    private fun post(uri: String, body: String) = exchange(HttpMethod.POST, uri, body).expectStatus().is2xxSuccessful()
 
     private fun createUser(
         email: String,
@@ -376,13 +444,6 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
 
     private fun deliveriesOf(userId: Long): Int =
         dsl.fetchCount(NOTIFICATION_DELIVERIES, NOTIFICATION_DELIVERIES.USER_ID.eq(userId))
-
-    private fun htmlOf(message: MimeMessage): String =
-        generateSequence(listOf(message.content)) { contents ->
-            contents.filterIsInstance<MimeMultipart>()
-                .flatMap { multipart -> (0 until multipart.count).map { index -> multipart.getBodyPart(index).content } }
-                .ifEmpty { null }
-        }.flatten().filterIsInstance<String>().first { content -> content.contains("<html") }
 
     private fun assertContainsInOrder(html: String, vararg fragments: String) {
         fragments.fold(0) { position, fragment ->

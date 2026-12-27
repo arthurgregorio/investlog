@@ -1,10 +1,12 @@
 package br.com.investlog.server.wallets
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.create
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -22,17 +24,9 @@ class WalletControllerTest : BaseIntegrationTest() {
         name: String = "My Stocks",
         kind: WalletKind = WalletKind.STOCKS,
         currency: String = "BRL"
-    ): WalletResponse = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"$currency"}""")
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<WalletResponse>()
-        .responseBody!!
+    ): WalletResponse = create("/private/v1/wallets", """{"name":"$name","kind":"$kind","currency":"$currency"}""")
 
     @Test
-    @Order(1)
     fun `creates a wallet and returns 201`() {
 
         val wallet = createWallet()
@@ -45,8 +39,10 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `lists wallets`() {
+        testDsl.truncate(WALLETS).cascade().execute()
+        createWallet()
+
         restTestClient.get()
             .uri("/private/v1/wallets")
             .exchange()
@@ -57,7 +53,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `fetches a wallet by id`() {
 
         val wallet = createWallet("Crypto Bag", WalletKind.CRYPTO, "USD")
@@ -72,10 +67,9 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `renames a wallet`() {
 
-        val wallet = createWallet(name = "Old Name", currency = "EUR")
+        val wallet = createWallet(name = "Old Name", currency = "USD")
 
         restTestClient.patch()
             .uri("/private/v1/wallets/${wallet.id}")
@@ -88,7 +82,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `deletes a wallet`() {
 
         val wallet = createWallet("To Delete")
@@ -105,7 +98,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `returns 400 when kind is missing`() {
         restTestClient.post()
             .uri("/private/v1/wallets")
@@ -113,10 +105,10 @@ class WalletControllerTest : BaseIntegrationTest() {
             .body("""{"name":"X","currency":"BRL"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
     }
 
     @Test
-    @Order(7)
     fun `wallet response includes currentValue and gain computed from its holdings`() {
         val wallet = createWallet("Wallet With Holdings", WalletKind.STOCKS, "BRL")
 
@@ -151,7 +143,6 @@ class WalletControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `rejects an oversized wallet currency on create`() {
         restTestClient.post()
             .uri("/private/v1/wallets")
@@ -159,10 +150,10 @@ class WalletControllerTest : BaseIntegrationTest() {
             .body("""{"name":"X","kind":"crypto","currency":"${"A".repeat(300)}"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Código de moeda inválido: use BRL ou USD")
     }
 
     @Test
-    @Order(9)
     fun `rejects a wallet currency that is not a code of letters on create`() {
         listOf("US", "U\$D", "BR L", "BRL,USD", "12345").forEach { currency ->
             restTestClient.post()
@@ -171,6 +162,46 @@ class WalletControllerTest : BaseIntegrationTest() {
                 .body("""{"name":"X","kind":"crypto","currency":"$currency"}""")
                 .exchange()
                 .expectStatus().isBadRequest()
+                .expectDetail("Código de moeda inválido: use BRL ou USD")
         }
+    }
+
+    @Test
+    fun `refuses a currency without an exchange rate and says which ones work`() {
+        listOf("\"EUR\"", "\"XYZ\"", "\"\"").forEach { currency ->
+            restTestClient.post()
+                .uri("/private/v1/wallets")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""{"name":"Sem cotação","kind":"STOCKS","currency":$currency}""")
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.detail").isEqualTo("Código de moeda inválido: use BRL ou USD")
+        }
+    }
+
+    @Test
+    fun `returns 400 when the currency is missing or null`() {
+        restTestClient.post()
+            .uri("/private/v1/wallets")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name":"X","kind":"STOCKS"}""")
+            .exchange()
+            .expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
+
+        restTestClient.post()
+            .uri("/private/v1/wallets")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"name":"X","kind":"STOCKS","currency":null}""")
+            .exchange()
+            .expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
+    }
+
+    @Test
+    fun `stores a currency typed in lowercase as its code`() {
+        assertEquals("USD", createWallet(name = "Minúsculas", currency = "usd").currency)
+        assertEquals("BRL", createWallet(name = "Misturadas", currency = "bRl").currency)
     }
 }

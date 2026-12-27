@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, useId } from 'vue'
 import AppModal from '@/components/ui/AppModal.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import DateInput from '@/components/ui/DateInput.vue'
@@ -9,6 +9,8 @@ import { holdingDisplayName } from '@/utils/sortHoldingsByDisplayName'
 import { nameWithMaturity } from '@/utils/maturity'
 import { fmt } from '@/composables/useFormat'
 import type { HoldingRow } from '@/types'
+
+const fieldId = useId()
 
 const props = defineProps<{
   walletId: string
@@ -62,6 +64,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
 
 <template>
   <AppModal
+    :dismissible="!submitting"
     title="Reinvestir"
     subtitle="Venda parte ou toda a posição e reinvista o valor líquido em outro investimento da mesma moeda."
     wide
@@ -72,12 +75,15 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
       {{ error }}
     </b-message>
 
-    <b-field label="Investimento de origem">
+    <b-field :label-for="`${fieldId}-investimento-de-origem`" label="Investimento de origem">
       <b-select
-        v-model="sourceId"
+        :id="`${fieldId}-investimento-de-origem`"
+        :compat-fallthrough="false"
+        :model-value="sourceId || null"
         placeholder="Selecione o investimento"
         expanded
         data-testid="reinvest-source"
+        @update:model-value="(id: string) => (sourceId = id)"
       >
         <option v-for="holding in sources" :key="holding.id" :value="holding.id">
           {{ nameWithMaturity(holdingDisplayName(holding), holding) }} ·
@@ -95,12 +101,13 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
     />
 
     <template v-if="source">
-      <b-field label="Data">
-        <DateInput v-model="date" />
+      <b-field :label-for="`${fieldId}-data`" label="Data">
+        <DateInput v-model="date" :input-id="`${fieldId}-data`" />
       </b-field>
 
       <b-field
         v-if="isFundSource"
+        :label-for="`${fieldId}-valor-reinvestido`"
         label="Valor reinvestido"
         :type="exceedsRemaining ? 'is-danger' : ''"
         :message="exceedsRemaining ? 'Maior que o valor atual do fundo' : ''"
@@ -108,6 +115,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
       >
         <div class="control is-expanded">
           <NumberInput
+            :id="`${fieldId}-valor-reinvestido`"
             v-model="amount"
             :prefix="fmt.sym(currency)"
             placeholder="0,00"
@@ -127,6 +135,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
       <div v-else class="fixed-grid has-2-cols mb-3">
         <div class="grid">
           <b-field
+            :label-for="`${fieldId}-quantidade`"
             class="mb-0"
             label="Quantidade"
             :type="exceedsRemaining ? 'is-danger' : ''"
@@ -135,6 +144,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
           >
             <div class="control is-expanded">
               <NumberInput
+                :id="`${fieldId}-quantidade`"
                 v-model="quantity"
                 mode="decimal"
                 :placeholder="`Até ${fmt.qty(source.quantity ?? 0)}`"
@@ -151,8 +161,12 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
               >
             </div>
           </b-field>
-          <b-field label="Preço unitário de venda">
+          <b-field
+            :label-for="`${fieldId}-preco-unitario-de-venda`"
+            label="Preço unitário de venda"
+          >
             <NumberInput
+              :id="`${fieldId}-preco-unitario-de-venda`"
               v-model="unitPrice"
               :mode="source.kind === 'CRYPTO' ? 'decimal' : 'cents'"
               :prefix="fmt.sym(currency)"
@@ -165,11 +179,21 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
 
       <div class="fixed-grid has-2-cols mb-3">
         <div class="grid">
-          <b-field label="Taxas (opcional)" class="mb-0">
-            <NumberInput v-model="fees" :prefix="fmt.sym(currency)" placeholder="0,00" />
+          <b-field :label-for="`${fieldId}-taxas`" label="Taxas (opcional)" class="mb-0">
+            <NumberInput
+              :id="`${fieldId}-taxas`"
+              v-model="fees"
+              :prefix="fmt.sym(currency)"
+              placeholder="0,00"
+            />
           </b-field>
-          <b-field label="Impostos (opcional)">
-            <NumberInput v-model="taxes" :prefix="fmt.sym(currency)" placeholder="0,00" />
+          <b-field :label-for="`${fieldId}-impostos`" label="Impostos (opcional)">
+            <NumberInput
+              :id="`${fieldId}-impostos`"
+              v-model="taxes"
+              :prefix="fmt.sym(currency)"
+              placeholder="0,00"
+            />
           </b-field>
         </div>
       </div>
@@ -181,7 +205,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
         </div>
         <div class="is-flex is-justify-content-space-between mt-1">
           <span>Valor líquido reinvestido</span>
-          <strong :class="{ 'has-text-danger': costsExceedGross }">{{
+          <strong :class="{ 'has-text-danger-on-scheme': costsExceedGross }">{{
             fmt.money(netAmount, currency)
           }}</strong>
         </div>
@@ -189,7 +213,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
           Compra de ≈ {{ fmt.qty(destinationQuantity) }} {{ holdingDisplayName(destination) }} a
           {{ fmt.money(Number(destination.currentPrice), currency) }}
         </p>
-        <p v-if="costsExceedGross" class="has-text-danger mt-2">
+        <p v-if="costsExceedGross" class="has-text-danger-on-scheme mt-2">
           Taxas e impostos não podem consumir todo o valor reinvestido.
         </p>
       </div>

@@ -14,21 +14,27 @@ import IncomeModal from '@/components/investments/IncomeModal.vue'
 import { incomeApi } from '@/api/income'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useAuthStore } from '@/stores/auth'
-import { useOverviewStore } from '@/stores/overview'
-import { useWalletsStore } from '@/stores/wallets'
-import { refusalMessage } from '@/utils/apiErrors'
+import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
+import { failureMessage } from '@/utils/apiErrors'
 import type { IncomeDraft } from '@/utils/incomeDrafts'
 import type { IncomeHolding, IncomeLineError, IncomeValues } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
+import { useLazyResource } from '@/composables/useLazyResource'
 
 const router = useRouter()
 const toast = useToast()
 const auth = useAuthStore()
-const walletsStore = useWalletsStore()
-const overviewStore = useOverviewStore()
 const { confirm } = useConfirmDialog()
 
-const holdings = ref<IncomeHolding[]>([])
-const loading = ref(true)
+const {
+  data: holdings,
+  loading,
+  error: loadFailure,
+  refresh: loadHoldings,
+} = useLazyResource<IncomeHolding[]>(
+  () => incomeApi.findHoldings(),
+  () => [],
+)
 const drafts = ref<IncomeDraft[]>([])
 const editing = ref<IncomeDraft | null>(null)
 const saving = ref(false)
@@ -62,13 +68,9 @@ const totals = computed(() => {
   )
 })
 
-onMounted(async () => {
-  try {
-    holdings.value = await incomeApi.findHoldings()
-  } finally {
-    loading.value = false
-  }
-})
+reloadWhenPortfolioChanges(loadHoldings)
+
+onMounted(loadHoldings)
 
 function add(holding: IncomeHolding, values: IncomeValues) {
   failure.value = ''
@@ -107,7 +109,7 @@ async function register() {
     for (const lineError of lineErrorsOf(error)) {
       sent[lineError.index]!.error = lineError.message
     }
-    failure.value = refusalMessage(error) ?? 'Não foi possível registrar os proventos.'
+    failure.value = failureMessage(error) ?? 'Não foi possível registrar os proventos.'
     await nextTick()
     refusalBox.value?.scrollIntoView({ block: 'nearest' })
     return
@@ -119,8 +121,8 @@ async function register() {
     message: sent.length === 1 ? 'Provento registrado!' : `${sent.length} proventos registrados!`,
     type: 'is-success',
   })
-  void Promise.allSettled([walletsStore.refresh(), overviewStore.refresh()])
-  router.push({ name: 'overview-results' })
+  await router.push({ name: 'overview-results' })
+  invalidatePortfolio()
 }
 
 function unsavedMessage(count: number) {
@@ -183,9 +185,10 @@ onBeforeRouteLeave(() => {
           </b-message>
         </div>
 
-        <Card class="mb-0 is-relative">
+        <Card class="is-relative">
           <b-loading :is-full-page="false" :model-value="loading" />
-          <CardBody>
+          <LoadError v-if="loadFailure" @retry="loadHoldings" />
+          <CardBody v-if="!loadFailure || holdings.length > 0">
             <div class="chart-title">Novo provento</div>
             <div class="sub-caption mb-4">
               Investimento, data e tipo continuam preenchidos para o próximo

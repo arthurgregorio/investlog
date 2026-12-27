@@ -1,3 +1,4 @@
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
@@ -5,6 +6,7 @@ import ClassHoldingTargets from './ClassHoldingTargets.vue'
 import { strategiesApi } from '@/api/strategies'
 import { useStrategiesStore } from '@/stores/strategies'
 import { classHolding, strategyClass } from '@/test/strategyFixtures'
+import { setPhoneViewport } from '@/test/viewport'
 
 vi.mock('@/api/strategies', () => ({ strategiesApi: { findClassHoldings: vi.fn() } }))
 
@@ -68,7 +70,9 @@ describe('ClassHoldingTargets', () => {
   it('shows typed targets, the blank share as placeholder and each target in the strategy', async () => {
     const wrapper = await mountTargets()
 
-    expect(strategiesApi.findClassHoldings).toHaveBeenCalledWith('class-brazil')
+    expect(strategiesApi.findClassHoldings).toHaveBeenCalledWith('class-brazil', {
+      inlineErrorStatuses: 'any',
+    })
     expect(wrapper.text()).toContain('Metas dos investimentos · Ações Brasil')
     expect(wrapper.text()).toContain(
       'Meta da classe: 60,00% da estratégia · 1 de 3 com meta digitada',
@@ -153,7 +157,92 @@ describe('ClassHoldingTargets', () => {
       strategyClass: strategyClass({ id: 'class-abroad', targetPercentage: null }),
     })
     await flushPromises()
-    expect(strategiesApi.findClassHoldings).toHaveBeenLastCalledWith('class-abroad')
+    expect(strategiesApi.findClassHoldings).toHaveBeenLastCalledWith('class-abroad', {
+      inlineErrorStatuses: 'any',
+    })
     expect(wrapper.text()).toContain('Meta da classe: 0,00% da estratégia')
+  })
+
+  it('reloads its holdings after a change to the portfolio, unless a target is being typed', async () => {
+    const wrapper = await mountTargets()
+    vi.mocked(strategiesApi.findClassHoldings).mockClear()
+
+    invalidatePortfolio()
+    await flushPromises()
+    expect(strategiesApi.findClassHoldings).toHaveBeenCalledExactlyOnceWith('class-brazil', {
+      inlineErrorStatuses: 'any',
+    })
+
+    await targetInputs(wrapper)[1].setValue('10')
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(strategiesApi.findClassHoldings).toHaveBeenCalledOnce()
+    expect((targetInputs(wrapper)[1].element as HTMLInputElement).value).toContain('10')
+  })
+})
+
+describe('ClassHoldingTargets load failure', () => {
+  it('keeps the holdings and what is typed through a failed reload and its retry', async () => {
+    vi.mocked(strategiesApi.findClassHoldings).mockReset()
+    vi.mocked(strategiesApi.findClassHoldings)
+      .mockResolvedValueOnce(HOLDINGS)
+      .mockRejectedValueOnce(new Error('500'))
+      .mockResolvedValue([{ ...HOLDINGS[0]!, targetPercentage: 40 }, ...HOLDINGS.slice(1)])
+    const wrapper = await mountTargets()
+    const typed = (index: number) =>
+      (targetInputs(wrapper)[index]!.element as HTMLInputElement).value
+
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(rows(wrapper)).toHaveLength(3)
+
+    await targetInputs(wrapper)[1]!.setValue('12,00')
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
+    expect(typed(0)).toBe('40,00')
+    expect(typed(1)).toBe('12,00')
+  })
+
+  it('shows the error in place of the empty note and retries', async () => {
+    vi.mocked(strategiesApi.findClassHoldings).mockReset()
+    vi.mocked(strategiesApi.findClassHoldings)
+      .mockRejectedValueOnce(new Error('500'))
+      .mockResolvedValue([])
+    const wrapper = await mountTargets()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="class-holdings-empty"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="class-holdings-empty"]').exists()).toBe(true)
+  })
+})
+
+describe('ClassHoldingTargets on a phone', () => {
+  it('stacks each holding beside its target field', async () => {
+    setPhoneViewport(true)
+    const wrapper = await mountTargets()
+
+    expect(wrapper.find('thead').exists()).toBe(false)
+    const [typed, blank] = rows(wrapper)
+    expect(typed.findAll('td')).toHaveLength(2)
+    expect(typed.text()).toContain('Na classe 30,00%')
+    expect(typed.text()).not.toContain('do restante')
+    expect(typed.text()).toContain('Na estratégia 18,00%')
+    expect(typed.text()).toContain('Meta digitada')
+    expect(blank.text()).toContain('Na classe 35,00%')
+    expect(blank.text()).toContain('do restante')
+
+    await targetInputs(wrapper)[1].setValue('5000')
+
+    expect(rows(wrapper)[1].text()).toContain('Na classe 50,00%')
+    expect(rows(wrapper)[1].text()).not.toContain('do restante')
+    expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 })

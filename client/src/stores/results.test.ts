@@ -74,7 +74,7 @@ describe('useResultsStore', () => {
   })
 
   it('load(pageNumber) requests that page and remembers it', async () => {
-    vi.mocked(resultsApi.findAll).mockResolvedValue(pageOf([], 40))
+    vi.mocked(resultsApi.findAll).mockResolvedValue(pageOf([mockResult], 41))
     const store = useResultsStore()
 
     await store.load(2)
@@ -144,10 +144,12 @@ describe('useResultsStore', () => {
     vi.mocked(resultsApi.findAll).mockRejectedValue(new Error('boom'))
     const store = useResultsStore()
 
-    await expect(store.load()).rejects.toThrow('boom')
+    await store.load()
+
+    expect(store.error).toEqual(new Error('boom'))
 
     expect(store.loading).toBe(false)
-    expect(store.loaded).toBe(true)
+    expect(store.loaded).toBe(false)
   })
 
   it('loadSummary() stores the realised totals', async () => {
@@ -174,7 +176,9 @@ describe('useResultsStore', () => {
     vi.mocked(resultsApi.getSummary).mockRejectedValue(new Error('boom'))
     const store = useResultsStore()
 
-    await expect(store.loadSummary()).rejects.toThrow('boom')
+    await store.loadSummary()
+
+    expect(store.summaryError).toEqual(new Error('boom'))
 
     expect(store.summaryLoading).toBe(false)
     expect(store.summary).toBeNull()

@@ -1,7 +1,6 @@
 package br.com.investlog.server.configurations
 
 import br.com.investlog.server.BaseIntegrationTest
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.context.TestPropertySource
@@ -15,7 +14,6 @@ class ConfigurationDemoModeTest : BaseIntegrationTest() {
     lateinit var restTestClient: RestTestClient
 
     @Test
-    @Order(1)
     fun `the configurations stay readable in demo mode`() {
         restTestClient.get()
             .uri(CONFIGURATIONS_URI)
@@ -26,7 +24,6 @@ class ConfigurationDemoModeTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `updating a configuration is refused in demo mode and changes nothing`() {
         restTestClient.patch()
             .uri("$CONFIGURATIONS_URI/stock_price_sync_enabled")
@@ -47,7 +44,6 @@ class ConfigurationDemoModeTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `the stock price sync trigger is refused in demo mode`() {
         restTestClient.post()
             .uri("/private/v1/stock-price-sync")
@@ -58,7 +54,6 @@ class ConfigurationDemoModeTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `the crypto price sync trigger is refused in demo mode`() {
         restTestClient.post()
             .uri("/private/v1/crypto-price-sync")

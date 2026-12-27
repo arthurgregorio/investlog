@@ -1,36 +1,53 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, watch, useId } from 'vue'
 import ClassHoldingIdentity from '@/components/strategies/ClassHoldingIdentity.vue'
 import { strategiesApi } from '@/api/strategies'
+import { useLazyResource } from '@/composables/useLazyResource'
 import { holdingCountLabel } from '@/utils/allocationLabels'
+import { useIsPhone } from '@/composables/useIsPhone'
 import type { ClassHolding, Strategy } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
+import { FAILURE_SHOWN_ON_SCREEN } from '@/api/errorDisplay'
+
+const fieldId = useId()
+const isPhone = useIsPhone()
 
 const props = defineProps<{ strategy: Strategy }>()
 const emit = defineEmits<{ distribute: [classId: string] }>()
 
-const holdings = ref<ClassHolding[]>([])
-const loading = ref(false)
-
 const undefinedClass = computed(() => props.strategy.classes[0])
 
-async function load() {
-  if (!undefinedClass.value) return
-  loading.value = true
-  try {
-    holdings.value = await strategiesApi.findClassHoldings(undefinedClass.value.id)
-  } finally {
-    loading.value = false
-  }
-}
+const {
+  data: holdings,
+  loading,
+  error,
+  refresh,
+  reset,
+} = useLazyResource<ClassHolding[]>(
+  () => strategiesApi.findClassHoldings(undefinedClass.value!.id, FAILURE_SHOWN_ON_SCREEN),
+  () => [],
+)
 
-watch(() => props.strategy, load, { immediate: true })
+watch(
+  () => props.strategy,
+  (strategy, previous) => {
+    if (strategy.id !== previous?.id) reset()
+    if (undefinedClass.value) return refresh()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
   <div>
     <div class="card-body is-flex is-flex-wrap-wrap is-align-items-flex-end is-gap-3">
-      <b-field label="Nome da estratégia" class="mb-0">
-        <b-input :model-value="strategy.name" disabled />
+      <b-field :label-for="`${fieldId}-nome-da-estrategia`" label="Nome da estratégia" class="mb-0">
+        <b-input
+          :id="`${fieldId}-nome-da-estrategia`"
+          :compat-fallthrough="false"
+          :model-value="strategy.name"
+          disabled
+        />
       </b-field>
     </div>
     <div
@@ -49,7 +66,7 @@ watch(() => props.strategy, load, { immediate: true })
       <b-button
         type="is-primary"
         icon-left="swap-horizontal"
-        :disabled="holdings.length === 0"
+        :disabled="!!error || holdings.length === 0"
         data-testid="distribute-holdings"
         @click="emit('distribute', undefinedClass.id)"
       >
@@ -58,16 +75,17 @@ watch(() => props.strategy, load, { immediate: true })
     </div>
     <div class="table-wrap is-relative">
       <b-loading :is-full-page="false" :model-value="loading" />
+      <LoadError v-if="error" @retry="refresh" />
       <p
-        v-if="!loading && holdings.length === 0"
-        class="card-body has-text-grey"
+        v-else-if="!loading && holdings.length === 0"
+        class="card-body has-text-muted"
         data-testid="undefined-empty"
       >
         Todos os investimentos já estão em uma estratégia.
       </p>
       <div v-else class="table-scroll">
-        <table class="inv-table">
-          <thead>
+        <table class="inv-table" :class="{ 'phone-table': isPhone }">
+          <thead v-if="!isPhone">
             <tr>
               <th>Investimento</th>
               <th>Carteira · tipo</th>
@@ -81,7 +99,7 @@ watch(() => props.strategy, load, { immediate: true })
               :class="{ 'is-frozen': holding.frozen }"
               data-testid="undefined-holding"
             >
-              <ClassHoldingIdentity :holding="holding" />
+              <ClassHoldingIdentity :holding="holding" :compact="isPhone" />
             </tr>
           </tbody>
         </table>

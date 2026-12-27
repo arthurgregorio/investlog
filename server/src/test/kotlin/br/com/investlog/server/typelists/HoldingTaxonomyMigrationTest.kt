@@ -11,7 +11,6 @@ import liquibase.database.DatabaseFactory
 import liquibase.database.jvm.JdbcConnection
 import liquibase.resource.ClassLoaderResourceAccessor
 import org.jooq.DSLContext
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import java.util.UUID
@@ -31,19 +30,18 @@ class HoldingTaxonomyMigrationTest : BaseIntegrationTest() {
     private data class OverviewRow(val externalId: UUID, val kind: WalletKind, val typeLabel: String?, val segmentLabel: String?)
 
     @Test
-    @Order(1)
     fun `rolls back to the kind-specific type lists, then migrates them into one list without regrouping any holding`() {
-        runLiquibase { liquibase -> liquibase.rollback(changeSetsFromTaxonomyOn(liquibase), "") }
-
         val stockTypeExternalId = UUID.randomUUID()
         val fundTypeExternalId = UUID.randomUUID()
         val plainFundTypeExternalId = UUID.randomUUID()
-        seedLegacyPortfolio(stockTypeExternalId, fundTypeExternalId, plainFundTypeExternalId)
 
-        val overviewBefore = overviewRows()
-        val reportBefore = reportRows()
-
-        runLiquibase { liquibase -> liquibase.update("") }
+        val (overviewBefore, reportBefore) = try {
+            runLiquibase { liquibase -> liquibase.rollback(changeSetsFromTaxonomyOn(liquibase), "") }
+            seedLegacyPortfolio(stockTypeExternalId, fundTypeExternalId, plainFundTypeExternalId)
+            overviewRows() to reportRows()
+        } finally {
+            runLiquibase { liquibase -> liquibase.update("") }
+        }
 
         assertEquals("Colisão", typeNameOf(stockTypeExternalId))
         assertEquals("Colisão (fundo)", typeNameOf(fundTypeExternalId))

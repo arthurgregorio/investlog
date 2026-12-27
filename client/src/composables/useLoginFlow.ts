@@ -2,7 +2,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '@/api/auth'
 import { useAuthStore, type SessionEndReason } from '@/stores/auth'
-import { fieldValidationMessage } from '@/utils/apiErrors'
+import { problemDetailMessage } from '@/utils/apiErrors'
 import { DEMO_CREDENTIALS } from '@/utils/demoCredentials'
 
 export type LoginStep = 'credentials' | 'register' | 'enroll' | 'totp' | 'link'
@@ -42,6 +42,7 @@ export function useLoginFlow() {
   const googleAuthEnabled = ref(false)
   const passwordRecoveryEnabled = ref(false)
   const qrCodeDataUri = ref('')
+  const secretKey = ref('')
   const linkToken = ref('')
   const linkEmail = ref('')
   const notice = ref(loginNotice(route.query.reason))
@@ -128,6 +129,7 @@ export function useLoginFlow() {
         if (status === 'needs_enrollment') {
           const enrollment = await auth.enrollTotp(email.value, password.value)
           qrCodeDataUri.value = enrollment.qrCodeDataUri
+          secretKey.value = enrollment.secretKey
           step.value = 'enroll'
           return
         }
@@ -149,7 +151,7 @@ export function useLoginFlow() {
         await router.push({ name: 'pending-approval' })
       } catch (caughtError) {
         error.value =
-          fieldValidationMessage(caughtError) ??
+          problemDetailMessage(caughtError) ??
           'Não foi possível concluir o cadastro. Verifique os dados e tente novamente.'
       }
     })
@@ -199,6 +201,7 @@ export function useLoginFlow() {
     googleAuthEnabled,
     passwordRecoveryEnabled,
     qrCodeDataUri,
+    secretKey,
     title,
     subtitle,
     toggleRegister,

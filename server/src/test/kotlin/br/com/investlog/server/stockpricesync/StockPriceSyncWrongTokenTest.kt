@@ -1,7 +1,9 @@
 package br.com.investlog.server.stockpricesync
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
+import br.com.investlog.server.classpathResource
+import br.com.investlog.server.postPricedStockHolding
+import br.com.investlog.server.stockHolding
 import br.com.investlog.server.stockpricesync.services.StockPriceSyncService
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
@@ -9,6 +11,7 @@ import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
 import com.github.tomakehurst.wiremock.client.WireMock.get
+import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.okJson
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
@@ -76,47 +79,21 @@ class StockPriceSyncWrongTokenTest : BaseIntegrationTest() {
         wireMockServer.stop()
     }
 
-    private fun createHolding(ticker: String, currentPrice: BigDecimal): StockHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$stockTypeId",
-                  "ticker":"$ticker",
-                  "name":"$ticker",
-                  "currentPrice":$currentPrice,
-                  "lot":{"lotDate":"2024-01-15","quantity":100,"price":$currentPrice}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-
-    private fun fetchHolding(holdingId: UUID): StockHoldingResponse =
-        restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId")
-            .exchange()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-
     @Test
     fun `a misconfigured token never reaches the real quote stub, ticker keeps its last-known price`() {
-        val holding = createHolding("WEGE3", BigDecimal("40.00"))
+        val holding = postPricedStockHolding(walletId, stockTypeId, "WEGE3", BigDecimal("40.00"))
 
         stockPriceSyncService.syncPrices()
 
-        assertEquals(BigDecimal("40.00"), fetchHolding(holding.id).currentPrice)
+        wireMockServer.verify(
+            getRequestedFor(urlPathEqualTo("/v2/stocks/quote"))
+                .withHeader("Authorization", equalTo("Bearer wrong-token"))
+        )
+        assertEquals(BigDecimal("40.00"), stockHolding(walletId, holding.id).currentPrice)
     }
 
     companion object {
         private val wireMockServer = WireMockServer(wireMockConfig().dynamicPort())
-
-        private fun classpathResource(path: String): String =
-            StockPriceSyncWrongTokenTest::class.java.classLoader.getResource(path)!!.readText()
 
         @JvmStatic
         @DynamicPropertySource

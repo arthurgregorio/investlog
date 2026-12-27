@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, useId } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '@/api/auth'
 import AuthLayout from '@/components/auth/AuthLayout.vue'
 import BackToLoginButton from '@/components/auth/BackToLoginButton.vue'
 import PasswordRequirementHint from '@/components/forms/PasswordRequirementHint.vue'
 import { useAuthStore } from '@/stores/auth'
-import { fieldValidationMessage, hasErrorCode } from '@/utils/apiErrors'
+import { hasErrorCode, problemDetailMessage } from '@/utils/apiErrors'
 import { meetsPasswordRequirements } from '@/utils/passwordRules'
+
+const fieldId = useId()
 
 const RECOVERY_HASH = /^#token=([^&]+)&email=(.+)$/
 
@@ -70,7 +72,7 @@ async function submit() {
     await goToLogin()
   } catch (caughtError) {
     linkInvalid.value = hasErrorCode(caughtError, 'invalid_token')
-    newPasswordError.value = fieldValidationMessage(caughtError) ?? ''
+    newPasswordError.value = problemDetailMessage(caughtError) ?? ''
   } finally {
     submitting.value = false
   }
@@ -102,12 +104,15 @@ async function submit() {
     <form class="form-stack" @submit.prevent="submit">
       <div class="field-with-hint">
         <b-field
+          :label-for="`${fieldId}-nova-senha`"
           label="Nova senha"
           :type="newPasswordError ? 'is-danger' : undefined"
           :message="newPasswordError || undefined"
         >
           <b-input
+            :id="`${fieldId}-nova-senha`"
             v-model="newPassword"
+            :compat-fallthrough="false"
             type="password"
             placeholder="••••••••"
             password-reveal
@@ -117,12 +122,15 @@ async function submit() {
         <PasswordRequirementHint :password="newPassword" />
       </div>
       <b-field
+        :label-for="`${fieldId}-confirmar-nova-senha`"
         label="Confirmar nova senha"
         :type="passwordsMatch ? undefined : 'is-danger'"
         :message="passwordsMatch ? undefined : 'As senhas não coincidem.'"
       >
         <b-input
+          :id="`${fieldId}-confirmar-nova-senha`"
           v-model="confirmPassword"
+          :compat-fallthrough="false"
           type="password"
           placeholder="••••••••"
           password-reveal

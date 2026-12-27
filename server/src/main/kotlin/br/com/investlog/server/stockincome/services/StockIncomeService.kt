@@ -1,6 +1,8 @@
 package br.com.investlog.server.stockincome.services
 
 import br.com.investlog.server.cash.services.CashService
+import br.com.investlog.server.cash.services.CashShortfall
+import br.com.investlog.server.shared.exceptions.CashNotCoveredException
 import br.com.investlog.server.shared.exceptions.InvalidIncomeBatchException
 import br.com.investlog.server.shared.exceptions.InvalidIncomeException
 import br.com.investlog.server.shared.exceptions.NotFoundException
@@ -9,6 +11,7 @@ import br.com.investlog.server.stockincome.rest.payloads.IncomeBatchLineRequest
 import br.com.investlog.server.stockincome.rest.payloads.IncomeBatchRequest
 import br.com.investlog.server.stockincome.rest.payloads.IncomeLineError
 import br.com.investlog.server.stockincome.rest.payloads.IncomeRequest
+import br.com.investlog.server.wallets.repositories.WalletRepository
 import jakarta.validation.Validator
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -22,11 +25,13 @@ import java.util.UUID
 class StockIncomeService(
     private val stockIncomeRepository: StockIncomeRepository,
     private val cashService: CashService,
+    private val walletRepository: WalletRepository,
     private val validator: Validator,
     private val clock: Clock,
 ) {
     @Transactional
     fun create(userId: Long, walletId: UUID, holdingId: UUID, request: IncomeRequest) {
+        walletRepository.lockByExternalId(userId, walletId)
         val internalHoldingId = requireHolding(userId, walletId, holdingId)
         requireNotInTheFuture(request)
         stockIncomeRepository.insert(internalHoldingId, request)
@@ -34,20 +39,22 @@ class StockIncomeService(
 
     @Transactional
     fun update(userId: Long, walletId: UUID, holdingId: UUID, incomeId: UUID, request: IncomeRequest) {
+        val walletInternalId = lockWallet(userId, walletId)
         val internalIncomeId = requireIncome(userId, walletId, holdingId, incomeId)
         requireNotInTheFuture(request)
-        stockIncomeRepository.update(internalIncomeId, request)
-        requireCashStillCovered(userId, walletId)
+        keepingPaymentCashCovered(walletInternalId) { stockIncomeRepository.update(internalIncomeId, request) }
     }
 
     @Transactional
     fun delete(userId: Long, walletId: UUID, holdingId: UUID, incomeId: UUID) {
-        stockIncomeRepository.delete(requireIncome(userId, walletId, holdingId, incomeId))
-        requireCashStillCovered(userId, walletId)
+        val walletInternalId = lockWallet(userId, walletId)
+        val internalIncomeId = requireIncome(userId, walletId, holdingId, incomeId)
+        keepingPaymentCashCovered(walletInternalId) { stockIncomeRepository.delete(internalIncomeId) }
     }
 
     @Transactional
     fun createBatch(userId: Long, request: IncomeBatchRequest) {
+        walletRepository.lockAllOfUser(userId)
         val lines = request.payments!!.map { line -> line ?: IncomeBatchLineRequest() }
         val holdingIds = stockIncomeRepository.findHoldingIds(userId, lines.mapNotNull { line -> line.holdingId })
 
@@ -57,7 +64,7 @@ class StockIncomeService(
         }
         if (lineErrors.isNotEmpty()) throw InvalidIncomeBatchException(lineErrors)
 
-        lines.forEach { line -> stockIncomeRepository.insert(holdingIds.getValue(line.holdingId!!), line.toPayment()) }
+        stockIncomeRepository.insertAll(lines.map { line -> holdingIds.getValue(line.holdingId!!) to line.toPayment() })
     }
 
     private fun problemOf(payment: IncomeRequest): String? =
@@ -73,11 +80,18 @@ class StockIncomeService(
     private fun isInTheFuture(date: LocalDate): Boolean =
         date.isAfter(LocalDate.now(clock.withZone(TODAY_ZONE)))
 
-    private fun requireCashStillCovered(userId: Long, walletId: UUID) {
-        cashService.requireCoveredAfterUndo(userId, walletId) { date ->
-            "O caixa deste provento já saiu da carteira em $date. " +
-                "Exclua a transferência ou o saque antes de alterar ou remover o provento."
+    private fun lockWallet(userId: Long, walletId: UUID): Long =
+        walletRepository.lockByExternalId(userId, walletId) ?: throw NotFoundException("Investimento não encontrado")
+
+    private fun keepingPaymentCashCovered(walletId: Long, write: () -> Unit) {
+        val alreadySpent = { shortfall: CashShortfall ->
+            CashNotCoveredException(
+                "O caixa deste provento já saiu da carteira em ${shortfall.formattedDate}. " +
+                    "Exclua a transferência ou o saque antes de alterar ou remover o provento."
+            )
         }
+
+        cashService.keepingCashCovered(listOf(walletId), alreadySpent, write)
     }
 
     private fun requireHolding(userId: Long, walletId: UUID, holdingId: UUID): Long =

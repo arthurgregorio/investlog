@@ -1,18 +1,25 @@
 package br.com.investlog.server.strategies
 
+import br.com.investlog.server.create
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.findStrategies
+import br.com.investlog.server.get
+import br.com.investlog.server.holdingdetails.putDetails
+import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.jooq.finances.tables.references.STRATEGIES
+import br.com.investlog.server.jooq.finances.tables.references.WALLETS
+import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.ClassHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.StrategyResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
-import dev.samstevens.totp.code.DefaultCodeGenerator
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
@@ -47,15 +54,20 @@ class StrategyControllerTest : BaseIntegrationTest() {
 
     @BeforeAll
     fun setup() {
+        stockTypeId = createHoldingType("Ação Estratégia", "STOCKS")
+        fundTypeId = createHoldingType("Fundo Estratégia", "FUNDS")
+    }
+
+    @BeforeEach
+    fun startFromAnEmptyPortfolio() {
+        testDsl.truncate(WALLETS).cascade().execute()
+        testDsl.deleteFrom(STRATEGIES).where(STRATEGIES.IS_DEFAULT.eq(false)).execute()
         stockWalletId = createWallet("Ações Estratégia", "stocks")
         cryptoWalletId = createWallet("Cripto Estratégia", "crypto")
         fundWalletId = createWallet("Fundos Estratégia", "funds")
-        stockTypeId = createType("Ação Estratégia", "STOCKS")
-        fundTypeId = createType("Fundo Estratégia", "FUNDS")
     }
 
     @Test
-    @Order(1)
     fun `every user starts with Sem estrategia and its Nao definida class`() {
         val strategies = findStrategies()
 
@@ -68,7 +80,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `a new holding lands in Nao definida`() {
         petr4 = createStock("PETR4")
 
@@ -78,7 +89,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `creates a strategy with no classes and refuses a duplicate name`() {
         val created = restTestClient.post()
             .uri("/private/v1/strategies")
@@ -92,7 +102,6 @@ class StrategyControllerTest : BaseIntegrationTest() {
         assertEquals("Longo prazo", created.name)
         assertEquals(false, created.default)
         assertTrue(created.classes.isEmpty())
-        longTermId = created.id
 
         restTestClient.post()
             .uri("/private/v1/strategies")
@@ -107,10 +116,10 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .body("""{"name":""}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("must not be blank")
     }
 
     @Test
-    @Order(4)
     fun `the default strategy cannot be renamed, deleted or given classes`() {
         val defaultId = findStrategies().single { strategy -> strategy.default }.id
 
@@ -120,18 +129,22 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .body("""{"name":"Outra"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("A estratégia padrão não pode ser renomeada")
 
         restTestClient.delete()
             .uri("/private/v1/strategies/$defaultId")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("A estratégia padrão não pode ser excluída")
 
         putClasses(defaultId, """[{"name":"Ações","targetPercentage":100}]""").expectStatus().isBadRequest()
+            .expectDetail("A estratégia padrão não tem classes editáveis")
     }
 
     @Test
-    @Order(5)
     fun `refuses class targets that do not add up to 100, repeated names and unknown classes`() {
+        longTermId = createStrategy()
+
         putClasses(longTermId, """[{"name":"Ações Brasil","targetPercentage":55},{"name":"Exterior","targetPercentage":40}]""")
             .expectStatus().isBadRequest()
             .expectBody()
@@ -139,21 +152,25 @@ class StrategyControllerTest : BaseIntegrationTest() {
 
         putClasses(longTermId, """[{"name":"Exterior","targetPercentage":50},{"name":"exterior","targetPercentage":50}]""")
             .expectStatus().isBadRequest()
+            .expectDetail("Há classes com o mesmo nome: Exterior")
 
         putClasses(longTermId, """[{"id":"${UUID.randomUUID()}","name":"Exterior","targetPercentage":100}]""")
             .expectStatus().isNotFound()
 
         putClasses(longTermId, "[]").expectStatus().isBadRequest()
+            .expectDetail("As metas das classes precisam somar 100% (soma: 0%)")
 
         putClasses(longTermId, """[{"name":" ","targetPercentage":100}]""")
             .expectStatus().isBadRequest()
             .expectBody()
             .jsonPath("$.title").isEqualTo("Erro de validação")
+            .jsonPath("$.errors").isEqualTo(listOf("must not be blank"))
     }
 
     @Test
-    @Order(6)
     fun `saves classes whose targets add up to 100 in the order given`() {
+        longTermId = createStrategy()
+
         val strategy = putClasses(longTermId, """[{"name":"Ações Brasil","targetPercentage":60},{"name":"Exterior","targetPercentage":40}]""")
             .expectStatus().isOk()
             .returnResult<StrategyResponse>()
@@ -162,35 +179,20 @@ class StrategyControllerTest : BaseIntegrationTest() {
         assertEquals(listOf("Ações Brasil", "Exterior"), strategy.classes.map { strategyClass -> strategyClass.name })
         assertEquals(listOf(0, 1), strategy.classes.map { strategyClass -> strategyClass.position })
         assertEquals(0, BigDecimal("60").compareTo(strategy.classes[0].targetPercentage))
-        brazilClassId = strategy.classes[0].id
-        abroadClassId = strategy.classes[1].id
     }
 
     @Test
-    @Order(7)
     fun `a holding can be created straight into a class of any kind`() {
+        createLongTermStrategy()
+
         vale3 = createStock("VALE3", brazilClassId)
         assertEquals("Longo prazo", vale3.strategyName)
         assertEquals("Ações Brasil", vale3.strategyClassName)
 
-        val bitcoin = restTestClient.post()
-            .uri("/private/v1/wallets/$cryptoWalletId/crypto-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"ticker":"BTC","strategyClassId":"$abroadClassId","lot":{"lotDate":"2024-01-01","quantity":0.5,"price":42000.00}}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
+        val bitcoin = createBitcoin(abroadClassId)
         assertEquals("Exterior", bitcoin.strategyClassName)
 
-        val fund = restTestClient.post()
-            .uri("/private/v1/wallets/$fundWalletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"typeId":"$fundTypeId","name":"Tesouro IPCA+","strategyClassId":"$abroadClassId","contribution":{"contributionDate":"2024-01-10","amount":5000.00}}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<FundHoldingResponse>()
-            .responseBody!!
+        val fund = createFund(abroadClassId)
         assertEquals("Exterior", fund.strategyClassName)
 
         restTestClient.post()
@@ -202,52 +204,48 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
-    fun `moves one holding through its own class endpoint, for every kind`() {
-        petr4 = restTestClient.put()
-            .uri("/private/v1/wallets/$stockWalletId/stock-holdings/${petr4.id}/class")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"strategyClassId":"$brazilClassId"}""")
-            .exchange()
+    fun `moves one holding through its details request, for every kind`() {
+        createLongTermStrategy()
+        petr4 = createStock("PETR4")
+        createBitcoin(abroadClassId)
+        createFund(abroadClassId)
+
+        petr4 = restTestClient.updateDetails(stockWalletId, "stock", petr4.id, "strategyClassId" to brazilClassId)
             .expectStatus().isOk()
             .returnResult<StockHoldingResponse>()
             .responseBody!!
         assertEquals("Ações Brasil", petr4.strategyClassName)
 
         val bitcoinId = classHoldings(abroadClassId).single { holding -> holding.kind == "CRYPTO" }.id
-        restTestClient.put()
-            .uri("/private/v1/wallets/$cryptoWalletId/crypto-holdings/$bitcoinId/class")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"strategyClassId":"$brazilClassId"}""")
-            .exchange()
+        restTestClient.updateDetails(cryptoWalletId, "crypto", bitcoinId, "strategyClassId" to brazilClassId)
             .expectStatus().isOk()
             .expectBody()
             .jsonPath("$.strategyClassName").isEqualTo("Ações Brasil")
 
         val fundId = classHoldings(abroadClassId).single { holding -> holding.kind == "FUNDS" }.id
-        restTestClient.put()
-            .uri("/private/v1/wallets/$fundWalletId/fund-holdings/$fundId/class")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"strategyClassId":"$brazilClassId"}""")
-            .exchange()
+        restTestClient.updateDetails(fundWalletId, "fund", fundId, "strategyClassId" to brazilClassId)
             .expectStatus().isOk()
             .expectBody()
             .jsonPath("$.strategyClassName").isEqualTo("Ações Brasil")
 
-        listOf("stock", "crypto", "fund").forEach { kind ->
-            val walletId = mapOf("stock" to stockWalletId, "crypto" to cryptoWalletId, "fund" to fundWalletId).getValue(kind)
-            restTestClient.put()
-                .uri("/private/v1/wallets/$walletId/$kind-holdings/${UUID.randomUUID()}/class")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body("""{"strategyClassId":"$brazilClassId"}""")
-                .exchange()
+        listOf("stock" to stockWalletId, "crypto" to cryptoWalletId, "fund" to fundWalletId).forEach { (kind, walletId) ->
+            restTestClient.putDetails(
+                walletId,
+                kind,
+                UUID.randomUUID(),
+                mapOf("name" to "Ativo", "typeId" to fundTypeId, "strategyClassId" to brazilClassId),
+            )
                 .expectStatus().isNotFound()
         }
     }
 
     @Test
-    @Order(9)
     fun `moves many holdings at once and lists a class's holdings`() {
+        createLongTermStrategy()
+        createStock("PETR4", brazilClassId)
+        createStock("VALE3", brazilClassId)
+        createBitcoin(brazilClassId)
+        createFund(brazilClassId)
         itub4 = createStock("ITUB4")
         val crypto = classHoldings(brazilClassId).single { holding -> holding.kind == "CRYPTO" }
         val fund = classHoldings(brazilClassId).single { holding -> holding.kind == "FUNDS" }
@@ -275,11 +273,15 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .body("""{"holdings":[]}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("must not be empty")
     }
 
     @Test
-    @Order(10)
     fun `typed holding targets leave the rest to the blanks`() {
+        createLongTermStrategy()
+        petr4 = createStock("PETR4", brazilClassId)
+        createStock("VALE3", brazilClassId)
+
         val holdings = putTargets(brazilClassId, """[{"kind":"STOCKS","holdingId":"${petr4.id}","targetPercentage":30}]""")
             .expectStatus().isOk()
             .returnResult<List<ClassHoldingResponse>>()
@@ -299,29 +301,39 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `refuses holding targets over 100, a fully typed class off 100, Nao definida and holdings outside the class`() {
+        createLongTermStrategy()
+        petr4 = createStock("PETR4", brazilClassId)
+        vale3 = createStock("VALE3", brazilClassId)
+        itub4 = createStock("ITUB4", abroadClassId)
+
         putTargets(brazilClassId, """[{"kind":"STOCKS","holdingId":"${petr4.id}","targetPercentage":60},{"kind":"STOCKS","holdingId":"${vale3.id}","targetPercentage":60}]""")
             .expectStatus().isBadRequest()
+            .expectDetail("As metas dos investimentos passam de 100% da classe (soma: 120%)")
 
         putTargets(brazilClassId, """[{"kind":"STOCKS","holdingId":"${petr4.id}","targetPercentage":30},{"kind":"STOCKS","holdingId":"${vale3.id}","targetPercentage":30}]""")
             .expectStatus().isBadRequest()
+            .expectDetail("Quando todos os investimentos têm meta, elas precisam somar 100% da classe (soma: 60%)")
 
         putTargets(brazilClassId, """[{"kind":"STOCKS","holdingId":"${itub4.id}","targetPercentage":30}]""")
             .expectStatus().isNotFound()
 
         val undefinedClassId = findStrategies().single { strategy -> strategy.default }.classes.single().id
         putTargets(undefinedClassId, "[]").expectStatus().isBadRequest()
+            .expectDetail("Não definida não tem metas")
 
         putTargets(brazilClassId, """[{"kind":"STOCKS","holdingId":"${petr4.id}","targetPercentage":101}]""")
             .expectStatus().isBadRequest()
             .expectBody()
             .jsonPath("$.title").isEqualTo("Erro de validação")
+            .jsonPath("$.errors").isEqualTo(listOf("must be less than or equal to 100"))
     }
 
     @Test
-    @Order(12)
     fun `the holdings list carries each holding's strategy and class`() {
+        createLongTermStrategy()
+        createStock("VALE3", brazilClassId)
+
         restTestClient.get()
             .uri("/private/v1/holdings?kind=STOCKS&size=50")
             .exchange()
@@ -333,8 +345,9 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `removing a class sends its holdings back to Nao definida while renamed classes keep theirs`() {
+        createPortfolioAcrossClasses()
+
         val strategy = putClasses(longTermId, """[{"id":"$brazilClassId","name":"Exterior","targetPercentage":100}]""")
             .expectStatus().isOk()
             .returnResult<StrategyResponse>()
@@ -350,8 +363,9 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `renames a strategy and deleting it returns its holdings to Nao definida without targets`() {
+        createPortfolioAcrossClasses()
+
         restTestClient.patch()
             .uri("/private/v1/strategies/$longTermId")
             .contentType(MediaType.APPLICATION_JSON)
@@ -379,8 +393,8 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(15)
     fun `another user gets their own default strategy and cannot reach this user's classes`() {
+        petr4 = createStock("PETR4")
         val cookie = registerApproveAndLogin("strategies-reader@example.com", "Senha123")
         val undefinedClassId = findStrategies().single().classes.single().id
 
@@ -409,21 +423,44 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .expectStatus().isNotFound()
     }
 
-    private fun findStrategies(): List<StrategyResponse> =
-        restTestClient.get()
-            .uri("/private/v1/strategies")
-            .exchange()
+    private fun createStrategy(): UUID =
+        create<StrategyResponse>("/private/v1/strategies", """{"name":"Longo prazo"}""").id
+
+    private fun createLongTermStrategy() {
+        longTermId = createStrategy()
+
+        val strategy = putClasses(longTermId, """[{"name":"Ações Brasil","targetPercentage":60},{"name":"Exterior","targetPercentage":40}]""")
             .expectStatus().isOk()
-            .returnResult<List<StrategyResponse>>()
+            .returnResult<StrategyResponse>()
             .responseBody!!
 
-    private fun classHoldings(classId: UUID): List<ClassHoldingResponse> =
-        restTestClient.get()
-            .uri("/private/v1/strategy-classes/$classId/holdings")
-            .exchange()
+        brazilClassId = strategy.classes[0].id
+        abroadClassId = strategy.classes[1].id
+    }
+
+    private fun createPortfolioAcrossClasses() {
+        createLongTermStrategy()
+        petr4 = createStock("PETR4", brazilClassId)
+        createStock("VALE3", brazilClassId)
+        createStock("ITUB4", abroadClassId)
+        createBitcoin(abroadClassId)
+        createFund(abroadClassId)
+        putTargets(brazilClassId, """[{"kind":"STOCKS","holdingId":"${petr4.id}","targetPercentage":30}]""")
             .expectStatus().isOk()
-            .returnResult<List<ClassHoldingResponse>>()
-            .responseBody!!
+    }
+
+    private fun createBitcoin(strategyClassId: UUID): CryptoHoldingResponse = create(
+        "/private/v1/wallets/$cryptoWalletId/crypto-holdings",
+        """{"ticker":"BTC","strategyClassId":"$strategyClassId","lot":{"lotDate":"2024-01-01","quantity":0.5,"price":42000.00}}""",
+    )
+
+    private fun createFund(strategyClassId: UUID): FundHoldingResponse = create(
+        "/private/v1/wallets/$fundWalletId/fund-holdings",
+        """{"typeId":"$fundTypeId","name":"Tesouro IPCA+","strategyClassId":"$strategyClassId","contribution":{"contributionDate":"2024-01-10","amount":5000.00}}""",
+    )
+
+    private fun classHoldings(classId: UUID): List<ClassHoldingResponse> =
+        get("/private/v1/strategy-classes/$classId/holdings")
 
     private fun putClasses(strategyId: UUID, classes: String) =
         restTestClient.put()
@@ -445,83 +482,5 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     private fun createStock(ticker: String, strategyClassId: UUID? = null): StockHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$stockWalletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(stockBody(ticker, strategyClassId))
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-
-    private fun createWallet(name: String, kind: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-            .exchange()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
-
-    private fun createType(name: String, kind: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/holding-types")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kinds":["$kind"]}""")
-            .exchange()
-            .returnResult<TypeResponse>()
-            .responseBody!!
-            .id
-
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { user -> user as Map<*, *> }
-            .single { user -> user["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
-    }
+        create("/private/v1/wallets/$stockWalletId/stock-holdings", stockBody(ticker, strategyClassId))
 }

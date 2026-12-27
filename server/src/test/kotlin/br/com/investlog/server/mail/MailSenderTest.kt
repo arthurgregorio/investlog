@@ -1,32 +1,36 @@
 package br.com.investlog.server.mail
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.mail.repositories.MailServerUpdate
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
 import br.com.investlog.server.mail.rest.payloads.MailSecurity
 import br.com.investlog.server.mail.services.MailMessage
 import br.com.investlog.server.mail.services.MailRequested
+import br.com.investlog.server.mail.services.MailSendOutcome
 import br.com.investlog.server.mail.services.MailSender
 import br.com.investlog.server.profile.rest.payloads.AccentColor
+import br.com.investlog.server.shared.exceptions.MailDeliveryException
+import br.com.investlog.server.textPartsOf
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
 import jakarta.mail.internet.MimeMessage
-import jakarta.mail.internet.MimeMultipart
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.MediaType
+import org.springframework.mail.MailSendException
+import org.springframework.mail.javamail.JavaMailSenderImpl
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.transaction.support.TransactionTemplate
 import java.net.ServerSocket
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class MailSenderTest : BaseIntegrationTest() {
+class MailSenderTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var mailSender: MailSender
@@ -44,23 +48,21 @@ class MailSenderTest : BaseIntegrationTest() {
     lateinit var restTestClient: RestTestClient
 
     @BeforeEach
-    fun purgeMailboxes() {
+    fun prepareMail() {
         greenMail.purgeEmailFromAllMailboxes()
     }
 
     @Test
-    @Order(1)
     fun `sends nothing while the settings are incomplete, even when enabled`() {
         mailSettingsRepository.updateEnabled(true)
 
-        mailSender.send(testMessage())
+        assertEquals(MailSendOutcome.SKIPPED, mailSender.send(testMessage()))
 
         assertFalse(mailSettingsRepository.isConfiguredAndEnabled())
         assertTrue(greenMail.receivedMessages.isEmpty())
     }
 
     @Test
-    @Order(2)
     fun `sends nothing while sending is disabled`() {
         mailSettingsRepository.updateServer(serverUpdate())
         mailSettingsRepository.updateEnabled(false)
@@ -72,9 +74,8 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `sends HTML with a plain-text alternative rendered from the shared layout`() {
-        mailSettingsRepository.updateEnabled(true)
+        enableSendingThroughGreenMail()
 
         mailSender.send(testMessage(to = listOf("primeiro@example.com", "segundo@example.com")))
 
@@ -97,8 +98,9 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `never decrypts a stored password while no encryption key is configured`() {
+        enableSendingThroughGreenMail()
+
         mailSettingsRepository.updateServer(serverUpdate(username = "smtp-user", passwordCiphertext = "sem-chave-para-decifrar"))
 
         mailSender.send(testMessage())
@@ -113,12 +115,13 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `an SMTP failure is logged and never reaches the caller`() {
+        enableSendingThroughGreenMail()
+
         val closedPort = ServerSocket(0).use { socket -> socket.localPort }
         mailSettingsRepository.updateServer(serverUpdate(port = closedPort))
 
-        mailSender.send(testMessage())
+        assertEquals(MailSendOutcome.FAILED, mailSender.send(testMessage()))
 
         assertTrue(greenMail.receivedMessages.isEmpty())
 
@@ -126,8 +129,9 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `a MailRequested event is sent asynchronously after the transaction commits`() {
+        enableSendingThroughGreenMail()
+
         transactionTemplate.executeWithoutResult {
             applicationEventPublisher.publishEvent(MailRequested(testMessage()))
             assertTrue(greenMail.receivedMessages.isEmpty())
@@ -138,8 +142,9 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `a MailRequested event from a rolled-back transaction is never sent`() {
+        enableSendingThroughGreenMail()
+
         transactionTemplate.executeWithoutResult { status ->
             applicationEventPublisher.publishEvent(MailRequested(testMessage()))
             status.setRollbackOnly()
@@ -152,7 +157,6 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `refuses to save a password without an encryption key`() {
         restTestClient.put()
             .uri("/private/v1/mail-settings")
@@ -175,8 +179,9 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `the message accent colors the tile, the wordmark and the footer link`() {
+        enableSendingThroughGreenMail()
+
         mailSender.send(testMessage().copy(accentColor = AccentColor.INDIGO))
 
         val html = partsOf(greenMail.receivedMessages.single()).second
@@ -186,13 +191,60 @@ class MailSenderTest : BaseIntegrationTest() {
         assertTrue(html.contains("color: #3950c8; text-decoration: underline;"))
     }
 
+    @Test
+    fun `a delivered message is reported as sent`() {
+        enableSendingThroughGreenMail()
+
+        assertEquals(MailSendOutcome.SENT, mailSender.send(testMessage()))
+    }
+
+    @Test
+    fun `a connection that fails to close after the server took the message is not a failure`() {
+        MailSender.transmit(senderThrowing(MailSendException("Failed to close server connection after message sending")), mimeMessage())
+    }
+
+    @Test
+    fun `a message the server rejects after reading it is a failure`() {
+        enableSendingThroughGreenMail()
+
+        ScriptedSmtpServer(replyToBody = "554 5.7.1 rejected").use { smtpServer ->
+            mailSettingsRepository.updateServer(serverUpdate(port = smtpServer.port))
+
+            assertEquals(MailSendOutcome.FAILED, mailSender.send(testMessage()))
+            assertEquals(1, smtpServer.receivedBodies.size)
+        }
+
+        mailSettingsRepository.updateServer(serverUpdate())
+    }
+
+    @Test
+    fun `a message the server read but never answered is not sent again, and the test send still reports it`() {
+        enableSendingThroughGreenMail()
+
+        ScriptedSmtpServer(replyToBody = null).use { smtpServer ->
+            mailSettingsRepository.updateServer(serverUpdate(port = smtpServer.port))
+
+            assertEquals(MailSendOutcome.SENT, mailSender.send(testMessage()))
+            assertFailsWith<MailDeliveryException> { mailSender.sendOrThrow(testMessage()) }
+            assertEquals(2, smtpServer.receivedBodies.size)
+        }
+
+        mailSettingsRepository.updateServer(serverUpdate())
+    }
+
+    private fun enableSendingThroughGreenMail() {
+        mailSettingsRepository.updateServer(serverUpdate())
+        mailSettingsRepository.updateEnabled(true)
+    }
+
+    private fun mimeMessage(): MimeMessage = JavaMailSenderImpl().createMimeMessage()
+
+    private fun senderThrowing(failure: MailSendException) = object : JavaMailSenderImpl() {
+        override fun send(mimeMessage: MimeMessage) = throw failure
+    }
+
     private fun partsOf(message: MimeMessage): Pair<String, String> {
-        val bodyParts = generateSequence(listOf(message.content)) { contents ->
-            contents.filterIsInstance<MimeMultipart>()
-                .flatMap { multipart -> (0 until multipart.count).map { index -> multipart.getBodyPart(index) } }
-                .map { bodyPart -> bodyPart.content }
-                .ifEmpty { null }
-        }.flatten().filterIsInstance<String>().toList()
+        val bodyParts = textPartsOf(message)
 
         return bodyParts.first { !it.contains("<html") } to bodyParts.first { it.contains("<html") }
     }

@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import GoogleMark from '@/components/icons/GoogleMark.vue'
+
+const fieldId = useId()
 
 defineProps<{
   submitting: boolean
@@ -30,10 +32,17 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', resetAfterBackForwa
 
 <template>
   <form class="form-stack" @submit.prevent="emit('submit')">
-    <b-field label="E-mail">
-      <b-input v-model="email" type="email" placeholder="voce@email.com" required />
+    <b-field :label-for="`${fieldId}-e-mail`" label="E-mail">
+      <b-input
+        :id="`${fieldId}-e-mail`"
+        v-model="email"
+        :compat-fallthrough="false"
+        type="email"
+        placeholder="voce@email.com"
+        required
+      />
     </b-field>
-    <b-field>
+    <b-field :label-for="`${fieldId}-password`">
       <template #label>
         <span class="is-flex is-justify-content-space-between is-align-items-baseline">
           Senha
@@ -47,7 +56,15 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', resetAfterBackForwa
           </RouterLink>
         </span>
       </template>
-      <b-input v-model="password" type="password" placeholder="••••••••" required />
+      <b-input
+        :id="`${fieldId}-password`"
+        v-model="password"
+        :compat-fallthrough="false"
+        type="password"
+        placeholder="••••••••"
+        aria-label="Senha"
+        required
+      />
     </b-field>
     <b-button
       type="is-primary"

@@ -1,3 +1,4 @@
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
@@ -80,7 +81,9 @@ describe('ContributionPlannerView', () => {
   it('shows the classes before any amount, with no suggestion yet', async () => {
     const wrapper = await mountPlanner()
 
-    expect(strategiesApi.findAllocation).toHaveBeenCalledWith('strategy-long')
+    expect(strategiesApi.findAllocation).toHaveBeenCalledWith('strategy-long', {
+      inlineErrorStatuses: 'any',
+    })
     expect(wrapper.find('.page-desc').text()).toBe('Longo prazo')
     expect(
       wrapper
@@ -178,7 +181,9 @@ describe('ContributionPlannerView', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.params.id).toBe('strategy-retirement')
-    expect(strategiesApi.findAllocation).toHaveBeenLastCalledWith('strategy-retirement')
+    expect(strategiesApi.findAllocation).toHaveBeenLastCalledWith('strategy-retirement', {
+      inlineErrorStatuses: 'any',
+    })
     expect(strategiesApi.planContribution).toHaveBeenLastCalledWith('strategy-retirement', 300)
 
     const back = wrapper.findAll('button').find((button) => button.text() === 'Estratégias')
@@ -216,5 +221,36 @@ describe('ContributionPlannerView', () => {
     expect(rowsText(wrapper)).toEqual([])
     expect(wrapper.find('[data-testid="plan-holdings-empty"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="plan-summary"]').text()).toContain('1 de 0')
+  })
+
+  it('recalculates with the typed amount after a change to the portfolio', async () => {
+    const wrapper = await mountPlanner()
+    await typeAmount(wrapper, '300,00')
+    vi.mocked(strategiesApi.findAllocation).mockClear()
+    vi.mocked(strategiesApi.planContribution).mockClear()
+
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(strategiesApi.findAllocation).toHaveBeenCalledExactlyOnceWith('strategy-long', {
+      inlineErrorStatuses: 'any',
+    })
+    expect(strategiesApi.planContribution).toHaveBeenCalledExactlyOnceWith('strategy-long', 300)
+  })
+})
+
+describe('ContributionPlannerView load failure', () => {
+  it('shows the error in place of the spinner and retries the allocation', async () => {
+    vi.mocked(strategiesApi.findAllocation).mockReset()
+    vi.mocked(strategiesApi.findAllocation).mockRejectedValue(new Error('500'))
+    const wrapper = await mountPlanner()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Por classe')
+    vi.mocked(strategiesApi.findAllocation).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(strategiesApi.findAllocation).toHaveBeenCalledOnce()
   })
 })

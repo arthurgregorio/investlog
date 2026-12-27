@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useOverviewStore } from '@/stores/overview'
 import { fmt } from '@/composables/useFormat'
 import { useAuthStore } from '@/stores/auth'
+import type { MdiIconName } from '@/components/ui/mdiIcons'
 
 interface NavItem {
   name?: string
   activeFor?: string[]
   label: string
-  icon: string
+  icon: MdiIconName
   children?: NavItem[]
 }
 
@@ -18,8 +20,10 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
+reloadWhenPortfolioChanges(overviewStore.loadSummary)
+
 onMounted(() => {
-  overviewStore.load()
+  overviewStore.loadSummary()
 })
 
 const nav = computed<NavItem[]>(() => {
@@ -107,7 +111,7 @@ function isActive(item: NavItem): boolean {
           </button>
         </template>
       </div>
-      <div class="topnav-total">
+      <div class="topnav-total is-hidden-touch">
         <span class="tn-label">Patrimônio</span>
         <span class="tn-value">
           {{
