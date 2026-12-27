@@ -50,7 +50,7 @@ class CryptoHoldingService(
 
     @Transactional
     fun create(walletExternalId: UUID, request: CryptoHoldingCreateRequest): CryptoHoldingResponse {
-        val walletId = walletService.lockId(walletExternalId)
+        val walletId = walletService.resolveId(walletExternalId, WalletKind.CRYPTO).also(walletService::lock)
         return cashService.keepingCashCovered(listOf(walletId)) {
             holdingRepo.create(
                 walletInternalId = walletId,
