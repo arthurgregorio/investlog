@@ -1,9 +1,12 @@
 import { apiClient } from './client'
 import type { MailSettingsRequest, MailSettingsResponse } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN } from './errorDisplay'
 
 export const mailSettingsApi = {
   get(): Promise<MailSettingsResponse> {
-    return apiClient.get<MailSettingsResponse>('/mail-settings').then((response) => response.data)
+    return apiClient
+      .get<MailSettingsResponse>('/mail-settings', FAILURE_SHOWN_ON_SCREEN)
+      .then((response) => response.data)
   },
   save(request: MailSettingsRequest): Promise<MailSettingsResponse> {
     return apiClient

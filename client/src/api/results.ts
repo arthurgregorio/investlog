@@ -1,5 +1,6 @@
 import { apiClient } from './client'
 import type { PagedResponse, ResultRow, ResultSummary, ResultType } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN } from './errorDisplay'
 
 export interface HoldingWithdrawalPayload {
   resultDate: string
@@ -22,11 +23,15 @@ export const resultsApi = {
   findAll(
     params: { page?: number; size?: number; resultType?: ResultType } = {},
   ): Promise<PagedResponse<ResultRow>> {
-    return apiClient.get<PagedResponse<ResultRow>>('/results', { params }).then((r) => r.data)
+    return apiClient
+      .get<PagedResponse<ResultRow>>('/results', { params, ...FAILURE_SHOWN_ON_SCREEN })
+      .then((r) => r.data)
   },
 
   getSummary(): Promise<ResultSummary> {
-    return apiClient.get<ResultSummary>('/results/summary').then((r) => r.data)
+    return apiClient
+      .get<ResultSummary>('/results/summary', FAILURE_SHOWN_ON_SCREEN)
+      .then((r) => r.data)
   },
 
   withdrawFromStockHolding(

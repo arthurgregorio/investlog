@@ -1,10 +1,14 @@
 import { apiClient } from './client'
 import type { PagedResponse, UserAdminResponse, UserRole } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN } from './errorDisplay'
 
 export const usersAdminApi = {
   findAll(): Promise<UserAdminResponse[]> {
     return apiClient
-      .get<PagedResponse<UserAdminResponse>>('/users', { params: { size: 200 } })
+      .get<PagedResponse<UserAdminResponse>>('/users', {
+        params: { size: 200 },
+        ...FAILURE_SHOWN_ON_SCREEN,
+      })
       .then((response) => response.data.content)
   },
 

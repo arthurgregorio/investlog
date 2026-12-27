@@ -6,13 +6,15 @@ import { incomeApi } from '@/api/income'
 import { resultsApi } from '@/api/results'
 import { LEDGER_PAGE_SIZE, toLedgerRow } from '@/utils/holdingLedger'
 import type { HoldingDetail, HoldingLedgerEntry, HoldingRow, Slice, WalletKind } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN, type ErrorDisplay } from '@/api/errorDisplay'
 
 interface HoldingKindOperations {
-  fetch: (walletId: string, holdingId: string) => Promise<HoldingDetail>
+  fetch: (walletId: string, holdingId: string, display?: ErrorDisplay) => Promise<HoldingDetail>
   fetchLedger: (
     walletId: string,
     holdingId: string,
     params: LedgerPageParams,
+    display?: ErrorDisplay,
   ) => Promise<Slice<HoldingLedgerEntry>>
   setFrozen: (walletId: string, holdingId: string, frozen: boolean) => Promise<unknown>
   removeHolding: (walletId: string, holdingId: string) => Promise<void>
@@ -29,9 +31,10 @@ interface HoldingKindCopy {
 
 export const HOLDING_KIND_OPERATIONS: Record<WalletKind, HoldingKindOperations> = {
   STOCKS: {
-    fetch: (walletId, holdingId) => holdingsApi.getStockHolding(walletId, holdingId),
-    fetchLedger: (walletId, holdingId, params) =>
-      holdingsApi.getStockLedger(walletId, holdingId, params),
+    fetch: (walletId, holdingId, display) =>
+      holdingsApi.getStockHolding(walletId, holdingId, display),
+    fetchLedger: (walletId, holdingId, params, display) =>
+      holdingsApi.getStockLedger(walletId, holdingId, params, display),
     setFrozen: (walletId, holdingId, frozen) =>
       holdingsApi.updateStockHolding(walletId, holdingId, { frozen }),
     removeHolding: (walletId, holdingId) => holdingsApi.deleteStockHolding(walletId, holdingId),
@@ -41,9 +44,10 @@ export const HOLDING_KIND_OPERATIONS: Record<WalletKind, HoldingKindOperations> 
       resultsApi.deleteStockWithdrawal(walletId, holdingId, resultId),
   },
   CRYPTO: {
-    fetch: (walletId, holdingId) => holdingsApi.getCryptoHolding(walletId, holdingId),
-    fetchLedger: (walletId, holdingId, params) =>
-      holdingsApi.getCryptoLedger(walletId, holdingId, params),
+    fetch: (walletId, holdingId, display) =>
+      holdingsApi.getCryptoHolding(walletId, holdingId, display),
+    fetchLedger: (walletId, holdingId, params, display) =>
+      holdingsApi.getCryptoLedger(walletId, holdingId, params, display),
     setFrozen: (walletId, holdingId, frozen) =>
       holdingsApi.updateCryptoHolding(walletId, holdingId, { frozen }),
     removeHolding: (walletId, holdingId) => holdingsApi.deleteCryptoHolding(walletId, holdingId),
@@ -53,9 +57,10 @@ export const HOLDING_KIND_OPERATIONS: Record<WalletKind, HoldingKindOperations> 
       resultsApi.deleteCryptoWithdrawal(walletId, holdingId, resultId),
   },
   FUNDS: {
-    fetch: (walletId, holdingId) => holdingsApi.getFundHolding(walletId, holdingId),
-    fetchLedger: (walletId, holdingId, params) =>
-      holdingsApi.getFundLedger(walletId, holdingId, params),
+    fetch: (walletId, holdingId, display) =>
+      holdingsApi.getFundHolding(walletId, holdingId, display),
+    fetchLedger: (walletId, holdingId, params, display) =>
+      holdingsApi.getFundLedger(walletId, holdingId, params, display),
     setFrozen: (walletId, holdingId, frozen) =>
       holdingsApi.updateFundHolding(walletId, holdingId, { frozen }),
     removeHolding: (walletId, holdingId) => holdingsApi.deleteFundHolding(walletId, holdingId),
@@ -122,15 +127,15 @@ export function useHoldingDetail(
     }
   }
 
-  async function reload() {
+  async function reload(display?: ErrorDisplay) {
     const { operations, walletId, id } = target()
     const size = Math.max(loadedPages, 1) * LEDGER_PAGE_SIZE
     const requested = ++generation
     reloading = true
     try {
       const [holding, slice] = await Promise.all([
-        operations.fetch(walletId, id),
-        operations.fetchLedger(walletId, id, { page: 0, size }),
+        operations.fetch(walletId, id, display),
+        operations.fetchLedger(walletId, id, { page: 0, size }, display),
       ])
       if (requested !== generation) return
       detail.value = holding
@@ -170,7 +175,7 @@ export function useHoldingDetail(
     loading.value = true
     loadFailed.value = false
     try {
-      await reload()
+      await reload(FAILURE_SHOWN_ON_SCREEN)
     } catch {
       loadFailed.value = true
     } finally {

@@ -15,6 +15,7 @@ import { chartColor } from '@/utils/allocation'
 import { holdingCountLabel, targetLabel, type PlanHoldingRow } from '@/utils/allocationLabels'
 import type { ContributionPlan, HoldingAllocation, StrategyAllocation } from '@/types'
 import LoadError from '@/components/ui/LoadError.vue'
+import { FAILURE_SHOWN_ON_SCREEN } from '@/api/errorDisplay'
 
 const fieldId = useId()
 
@@ -33,7 +34,7 @@ const {
   refresh: refetchAllocation,
   reset: resetAllocation,
 } = useLazyResource<StrategyAllocation | null>(
-  () => strategiesApi.findAllocation(props.id),
+  () => strategiesApi.findAllocation(props.id, FAILURE_SHOWN_ON_SCREEN),
   () => null,
 )
 const {

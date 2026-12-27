@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { holdingsApi } from '@/api/holdings'
 import { usePagedResource } from '@/composables/usePagedResource'
 import type { HoldingRow, WalletKind } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN } from '@/api/errorDisplay'
 
 type KindFilter = 'all' | WalletKind
 
@@ -37,12 +38,15 @@ export const useHoldingsListStore = defineStore('holdingsList', () => {
     reset,
   } = usePagedResource<HoldingRow, HoldingsListFilters>(
     ({ filters: { kind, ...options }, page: pageNumber, size }) =>
-      holdingsApi.findAll({
-        ...options,
-        kind: kind === 'all' ? undefined : kind,
-        page: pageNumber,
-        size,
-      }),
+      holdingsApi.findAll(
+        {
+          ...options,
+          kind: kind === 'all' ? undefined : kind,
+          page: pageNumber,
+          size,
+        },
+        FAILURE_SHOWN_ON_SCREEN,
+      ),
     { pageSize: DEFAULT_PAGE_SIZE, initialFilters: () => ({ kind: 'all' }) },
   )
 

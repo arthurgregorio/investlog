@@ -1,5 +1,6 @@
 import { apiClient } from './client'
 import type { PagedResponse, ReinvestmentRow, WalletKind } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN } from './errorDisplay'
 
 export interface ReinvestmentPayload {
   sourceKind: WalletKind
@@ -17,7 +18,7 @@ export interface ReinvestmentPayload {
 export const reinvestmentsApi = {
   findAll(params: { page?: number; size?: number } = {}): Promise<PagedResponse<ReinvestmentRow>> {
     return apiClient
-      .get<PagedResponse<ReinvestmentRow>>('/reinvestments', { params })
+      .get<PagedResponse<ReinvestmentRow>>('/reinvestments', { params, ...FAILURE_SHOWN_ON_SCREEN })
       .then((r) => r.data)
   },
 

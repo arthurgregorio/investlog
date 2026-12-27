@@ -1,5 +1,6 @@
 import { apiClient } from './client'
 import type { PagedResponse, WalletLedgerEntry } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN } from './errorDisplay'
 
 export const walletLedgerApi = {
   findAll(
@@ -7,7 +8,10 @@ export const walletLedgerApi = {
     params: { page?: number; size?: number } = {},
   ): Promise<PagedResponse<WalletLedgerEntry>> {
     return apiClient
-      .get<PagedResponse<WalletLedgerEntry>>(`/wallets/${walletId}/ledger`, { params })
+      .get<PagedResponse<WalletLedgerEntry>>(`/wallets/${walletId}/ledger`, {
+        params,
+        ...FAILURE_SHOWN_ON_SCREEN,
+      })
       .then((r) => r.data)
   },
 }

@@ -19,6 +19,7 @@ import { apiClient } from './client'
 import AddPositionModal from '@/components/investments/AddPositionModal.vue'
 import EditHoldingModal from '@/components/investments/EditHoldingModal.vue'
 import WithdrawCashModal from '@/components/wallets/WithdrawCashModal.vue'
+import UsersView from '@/views/UsersView.vue'
 
 function answerWith(status: number, data: unknown): AxiosAdapter {
   return (config) =>
@@ -56,7 +57,7 @@ function occurrences(wrapper: VueWrapper, message: string) {
   return wrapper.text().split(message).length - 1
 }
 
-describe('a failed form submission', () => {
+describe('a failure its screen reports', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     toastOpen.mockClear()
@@ -146,6 +147,18 @@ describe('a failed form submission', () => {
       await flushPromises()
 
       expect(occurrences(wrapper, reason ?? 'Não foi possível salvar o investimento.')).toBe(1)
+      expect(toastOpen).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(failures)(
+    'shows %s on a screen that could not load with its retry alone',
+    async (_label, adapter) => {
+      apiClient.defaults.adapter = adapter
+      activeWrapper = mount(UsersView)
+      await flushPromises()
+
+      expect(activeWrapper.findAll('[data-testid="load-error"]')).toHaveLength(1)
       expect(toastOpen).not.toHaveBeenCalled()
     },
   )

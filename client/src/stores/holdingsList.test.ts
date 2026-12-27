@@ -51,11 +51,14 @@ describe('useHoldingsListStore', () => {
     const store = useHoldingsListStore()
     await store.loadKind('all')
 
-    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenCalledWith({
-      kind: undefined,
-      page: 0,
-      size: 20,
-    })
+    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenCalledWith(
+      {
+        kind: undefined,
+        page: 0,
+        size: 20,
+      },
+      { inlineErrorStatuses: 'any' },
+    )
     expect(store.rows).toEqual(rows)
     expect(store.totalElements).toBe(2)
   })
@@ -68,11 +71,14 @@ describe('useHoldingsListStore', () => {
     const store = useHoldingsListStore()
     await store.loadKind('FUNDS')
 
-    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenCalledWith({
-      kind: 'FUNDS',
-      page: 0,
-      size: 20,
-    })
+    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenCalledWith(
+      {
+        kind: 'FUNDS',
+        page: 0,
+        size: 20,
+      },
+      { inlineErrorStatuses: 'any' },
+    )
     expect(store.currentKind).toBe('FUNDS')
   })
 
@@ -82,11 +88,14 @@ describe('useHoldingsListStore', () => {
     const store = useHoldingsListStore()
     await store.loadKind('STOCKS', 2)
 
-    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenCalledWith({
-      kind: 'STOCKS',
-      page: 2,
-      size: 20,
-    })
+    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenCalledWith(
+      {
+        kind: 'STOCKS',
+        page: 2,
+        size: 20,
+      },
+      { inlineErrorStatuses: 'any' },
+    )
     expect(store.page).toBe(2)
   })
 
@@ -98,11 +107,14 @@ describe('useHoldingsListStore', () => {
     await store.refresh()
 
     expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenCalledTimes(2)
-    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenLastCalledWith({
-      kind: 'CRYPTO',
-      page: 1,
-      size: 20,
-    })
+    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenLastCalledWith(
+      {
+        kind: 'CRYPTO',
+        page: 1,
+        size: 20,
+      },
+      { inlineErrorStatuses: 'any' },
+    )
   })
 
   it('keeps the frozen flag of each row and picks up a toggled flag on refresh', async () => {
@@ -130,14 +142,17 @@ describe('useHoldingsListStore', () => {
       sort: 'invested,asc',
     })
 
-    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenCalledWith({
-      kind: 'STOCKS',
-      typeLabel: 'Ação ON',
-      search: 'PETR',
-      sort: 'invested,asc',
-      page: 0,
-      size: 20,
-    })
+    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenCalledWith(
+      {
+        kind: 'STOCKS',
+        typeLabel: 'Ação ON',
+        search: 'PETR',
+        sort: 'invested,asc',
+        page: 0,
+        size: 20,
+      },
+      { inlineErrorStatuses: 'any' },
+    )
   })
 
   it('refresh re-fetches with the same typeLabel, search and sort', async () => {
@@ -151,14 +166,17 @@ describe('useHoldingsListStore', () => {
     })
     await store.refresh()
 
-    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenLastCalledWith({
-      kind: 'STOCKS',
-      typeLabel: 'Ação ON',
-      search: 'PETR',
-      sort: 'invested,asc',
-      page: 0,
-      size: 20,
-    })
+    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenLastCalledWith(
+      {
+        kind: 'STOCKS',
+        typeLabel: 'Ação ON',
+        search: 'PETR',
+        sort: 'invested,asc',
+        page: 0,
+        size: 20,
+      },
+      { inlineErrorStatuses: 'any' },
+    )
   })
 
   it('loadKind asks for a custom page size and refresh keeps it', async () => {
@@ -169,11 +187,14 @@ describe('useHoldingsListStore', () => {
     await store.refresh()
 
     expect(store.pageSize).toBe(10)
-    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenLastCalledWith({
-      walletId: 'wallet-1',
-      page: 1,
-      size: 10,
-    })
+    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenLastCalledWith(
+      {
+        walletId: 'wallet-1',
+        page: 1,
+        size: 10,
+      },
+      { inlineErrorStatuses: 'any' },
+    )
   })
 
   it('loadKind without a size falls back to the default page size', async () => {
@@ -184,7 +205,10 @@ describe('useHoldingsListStore', () => {
     await store.loadKind('all', 0)
 
     expect(store.pageSize).toBe(20)
-    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenLastCalledWith({ page: 0, size: 20 })
+    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenLastCalledWith(
+      { page: 0, size: 20 },
+      { inlineErrorStatuses: 'any' },
+    )
   })
 
   it('loadKind asks the API to hide frozen holdings and refresh keeps asking', async () => {
@@ -195,12 +219,15 @@ describe('useHoldingsListStore', () => {
     await store.refresh()
 
     expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenCalledTimes(2)
-    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenLastCalledWith({
-      kind: 'CRYPTO',
-      hideFrozen: true,
-      page: 0,
-      size: 20,
-    })
+    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenLastCalledWith(
+      {
+        kind: 'CRYPTO',
+        hideFrozen: true,
+        page: 0,
+        size: 20,
+      },
+      { inlineErrorStatuses: 'any' },
+    )
   })
 
   it('reset forgets every filter, so the next refresh asks for all holdings', async () => {
@@ -218,15 +245,18 @@ describe('useHoldingsListStore', () => {
     store.reset()
     await store.refresh()
 
-    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenLastCalledWith({
-      kind: undefined,
-      typeLabel: undefined,
-      walletId: undefined,
-      search: undefined,
-      sort: undefined,
-      hideFrozen: undefined,
-      page: 0,
-      size: 20,
-    })
+    expect(holdingsApiModule.holdingsApi.findAll).toHaveBeenLastCalledWith(
+      {
+        kind: undefined,
+        typeLabel: undefined,
+        walletId: undefined,
+        search: undefined,
+        sort: undefined,
+        hideFrozen: undefined,
+        page: 0,
+        size: 20,
+      },
+      { inlineErrorStatuses: 'any' },
+    )
   })
 })

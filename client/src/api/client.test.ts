@@ -35,7 +35,9 @@ import { reinvestmentsApi } from './reinvestments'
 import { resultsApi } from './results'
 import { strategiesApi } from './strategies'
 import { usersAdminApi } from './usersAdmin'
+import { walletDetailApi } from './walletDetail'
 import { walletLedgerApi } from './walletLedger'
+import { walletsApi } from './wallets'
 import { walletMovesApi } from './walletMoves'
 import { lastServerActivityAt } from './serverActivity'
 
@@ -393,8 +395,38 @@ describe('apiClient holding ledger errors', () => {
       'the first page or a reload',
       () => holdingsApi.getStockLedger('w-1', 'h-1', { page: 0, size: 10 }),
     ],
-    ['a page of the wallet ledger', () => walletLedgerApi.findAll('w-1', { page: 1, size: 10 })],
   ])('still toasts when %s fails', async (_label, read) => {
+    apiClient.defaults.adapter = rejectWith(500, {})
+
+    await expect(read()).rejects.toBeInstanceOf(AxiosError)
+
+    expect(toastOpen).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('apiClient reads shown by their screen', () => {
+  beforeEach(() => {
+    toastOpen.mockClear()
+  })
+
+  it.each([
+    ['the wallet page', () => walletDetailApi.get('w-1')],
+    ['the wallet ledger', () => walletLedgerApi.findAll('w-1', { page: 0, size: 10 })],
+    ['the results summary', () => resultsApi.getSummary()],
+    ['the stock income', () => incomeApi.findHoldings()],
+    ['the reconciliation', () => cashApi.findReconciliation()],
+  ])('leaves a failed load of %s to it', async (_label, read) => {
+    apiClient.defaults.adapter = rejectWith(500, {})
+
+    await expect(read()).rejects.toBeInstanceOf(AxiosError)
+
+    expect(toastOpen).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['the wallets', () => walletsApi.findAll()],
+    ['an allocation', () => strategiesApi.findAllocation('s-1')],
+  ])('still toasts a failed load of %s, which not every screen reports', async (_label, read) => {
     apiClient.defaults.adapter = rejectWith(500, {})
 
     await expect(read()).rejects.toBeInstanceOf(AxiosError)

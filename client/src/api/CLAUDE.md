@@ -23,7 +23,7 @@
 | `mailSettings.ts` | `GET`/`PUT /mail-settings` (the SMTP settings; the password is write-only and the response only says `passwordSet`), `PATCH /mail-settings/enabled`, `POST /mail-settings/test` (admin-only) |
 | `stockPriceSync.ts` / `cryptoPriceSync.ts` | `POST /stock-price-sync`, `POST /crypto-price-sync` (admin-only manual triggers) |
 
-An error is toasted by `client.ts` unless the request says its screen shows it: `inlineErrorStatuses` lists those statuses (or `'any'`), and `answersUnauthorized` marks a sign-in form whose 401 is an answer rather than a dead session. Declare both where the function is defined, never as an address list in the interceptor, and check that every caller renders the error.
+An error is toasted by `client.ts` unless the request says its screen shows it: `inlineErrorStatuses` lists those statuses (or `'any'`), and `answersUnauthorized` marks a sign-in form whose 401 is an answer rather than a dead session. Declare both where the function is defined, never as an address list in the interceptor, and check that every caller renders the error. A read that only some callers report takes an `ErrorDisplay` argument (`api/errorDisplay.ts`), and each caller with a `LoadError` passes `FAILURE_SHOWN_ON_SCREEN`. The wallets, rates, asset types and segments, strategies, goals and overview summary stay toasted even where a screen also shows `LoadError`, because other callers show nothing.
 
 `src/api/**` is excluded from the measured set. Every file there is a one-line axios call with no
 branching, already exercised through the store tests that mock it, so measuring it only drags the

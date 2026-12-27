@@ -1,5 +1,6 @@
 import { apiClient } from './client'
 import type { IncomeHolding, IncomePayment, IncomeRow, IncomeValues, PagedResponse } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN } from './errorDisplay'
 
 const FAILURE_SHOWN_IN_FORM = { inlineErrorStatuses: 'any' } as const
 
@@ -9,11 +10,15 @@ function holdingIncomeUrl(walletId: string, holdingId: string): string {
 
 export const incomeApi = {
   findAll(params: { page?: number; size?: number } = {}): Promise<PagedResponse<IncomeRow>> {
-    return apiClient.get<PagedResponse<IncomeRow>>('/income', { params }).then((r) => r.data)
+    return apiClient
+      .get<PagedResponse<IncomeRow>>('/income', { params, ...FAILURE_SHOWN_ON_SCREEN })
+      .then((r) => r.data)
   },
 
   findHoldings(): Promise<IncomeHolding[]> {
-    return apiClient.get<IncomeHolding[]>('/income/holdings').then((r) => r.data)
+    return apiClient
+      .get<IncomeHolding[]>('/income/holdings', FAILURE_SHOWN_ON_SCREEN)
+      .then((r) => r.data)
   },
 
   create(walletId: string, holdingId: string, values: IncomeValues): Promise<void> {

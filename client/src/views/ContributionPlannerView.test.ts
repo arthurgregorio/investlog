@@ -81,7 +81,9 @@ describe('ContributionPlannerView', () => {
   it('shows the classes before any amount, with no suggestion yet', async () => {
     const wrapper = await mountPlanner()
 
-    expect(strategiesApi.findAllocation).toHaveBeenCalledWith('strategy-long')
+    expect(strategiesApi.findAllocation).toHaveBeenCalledWith('strategy-long', {
+      inlineErrorStatuses: 'any',
+    })
     expect(wrapper.find('.page-desc').text()).toBe('Longo prazo')
     expect(
       wrapper
@@ -179,7 +181,9 @@ describe('ContributionPlannerView', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.params.id).toBe('strategy-retirement')
-    expect(strategiesApi.findAllocation).toHaveBeenLastCalledWith('strategy-retirement')
+    expect(strategiesApi.findAllocation).toHaveBeenLastCalledWith('strategy-retirement', {
+      inlineErrorStatuses: 'any',
+    })
     expect(strategiesApi.planContribution).toHaveBeenLastCalledWith('strategy-retirement', 300)
 
     const back = wrapper.findAll('button').find((button) => button.text() === 'Estratégias')
@@ -228,7 +232,9 @@ describe('ContributionPlannerView', () => {
     invalidatePortfolio()
     await flushPromises()
 
-    expect(strategiesApi.findAllocation).toHaveBeenCalledExactlyOnceWith('strategy-long')
+    expect(strategiesApi.findAllocation).toHaveBeenCalledExactlyOnceWith('strategy-long', {
+      inlineErrorStatuses: 'any',
+    })
     expect(strategiesApi.planContribution).toHaveBeenCalledExactlyOnceWith('strategy-long', 300)
   })
 })

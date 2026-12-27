@@ -1,5 +1,6 @@
 import { apiClient } from './client'
 import type { CashReconciliation } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN } from './errorDisplay'
 
 export interface CashTransferPayload {
   destinationWalletId: string
@@ -42,7 +43,9 @@ export const cashApi = {
   },
 
   findReconciliation(): Promise<CashReconciliation[]> {
-    return apiClient.get<CashReconciliation[]>('/cash-reconciliation').then((r) => r.data)
+    return apiClient
+      .get<CashReconciliation[]>('/cash-reconciliation', FAILURE_SHOWN_ON_SCREEN)
+      .then((r) => r.data)
   },
 
   markReconciled(walletId: string): Promise<void> {

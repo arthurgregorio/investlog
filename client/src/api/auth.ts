@@ -7,6 +7,7 @@ import type {
   TotpEnrollResponse,
   TrustedDeviceResponse,
 } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN } from './errorDisplay'
 
 export const authApi = {
   async login(
@@ -82,7 +83,7 @@ export const authApi = {
   },
   fetchTrustedDevices(): Promise<TrustedDeviceResponse[]> {
     return apiClient
-      .get<TrustedDeviceResponse[]>('/auth/trusted-devices')
+      .get<TrustedDeviceResponse[]>('/auth/trusted-devices', FAILURE_SHOWN_ON_SCREEN)
       .then((response) => response.data)
   },
   revokeTrustedDevice(id: string): Promise<void> {

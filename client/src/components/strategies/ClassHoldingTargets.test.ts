@@ -69,7 +69,9 @@ describe('ClassHoldingTargets', () => {
   it('shows typed targets, the blank share as placeholder and each target in the strategy', async () => {
     const wrapper = await mountTargets()
 
-    expect(strategiesApi.findClassHoldings).toHaveBeenCalledWith('class-brazil')
+    expect(strategiesApi.findClassHoldings).toHaveBeenCalledWith('class-brazil', {
+      inlineErrorStatuses: 'any',
+    })
     expect(wrapper.text()).toContain('Metas dos investimentos · Ações Brasil')
     expect(wrapper.text()).toContain(
       'Meta da classe: 60,00% da estratégia · 1 de 3 com meta digitada',
@@ -154,7 +156,9 @@ describe('ClassHoldingTargets', () => {
       strategyClass: strategyClass({ id: 'class-abroad', targetPercentage: null }),
     })
     await flushPromises()
-    expect(strategiesApi.findClassHoldings).toHaveBeenLastCalledWith('class-abroad')
+    expect(strategiesApi.findClassHoldings).toHaveBeenLastCalledWith('class-abroad', {
+      inlineErrorStatuses: 'any',
+    })
     expect(wrapper.text()).toContain('Meta da classe: 0,00% da estratégia')
   })
 
@@ -164,7 +168,9 @@ describe('ClassHoldingTargets', () => {
 
     invalidatePortfolio()
     await flushPromises()
-    expect(strategiesApi.findClassHoldings).toHaveBeenCalledExactlyOnceWith('class-brazil')
+    expect(strategiesApi.findClassHoldings).toHaveBeenCalledExactlyOnceWith('class-brazil', {
+      inlineErrorStatuses: 'any',
+    })
 
     await targetInputs(wrapper)[1].setValue('10')
     invalidatePortfolio()

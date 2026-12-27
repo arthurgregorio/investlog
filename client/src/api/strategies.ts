@@ -6,6 +6,7 @@ import type {
   StrategyAllocation,
   WalletKind,
 } from '@/types'
+import type { ErrorDisplay } from './errorDisplay'
 
 export interface StrategyClassPayload {
   id?: string
@@ -45,9 +46,9 @@ export const strategiesApi = {
     return apiClient.put<Strategy>(`/strategies/${id}/classes`, { classes }).then((r) => r.data)
   },
 
-  findClassHoldings(classId: string): Promise<ClassHolding[]> {
+  findClassHoldings(classId: string, display?: ErrorDisplay): Promise<ClassHolding[]> {
     return apiClient
-      .get<ClassHolding[]>(`/strategy-classes/${classId}/holdings`)
+      .get<ClassHolding[]>(`/strategy-classes/${classId}/holdings`, display)
       .then((r) => r.data)
   },
 
@@ -63,8 +64,10 @@ export const strategiesApi = {
       .then((r) => r.data)
   },
 
-  findAllocation(id: string): Promise<StrategyAllocation> {
-    return apiClient.get<StrategyAllocation>(`/strategies/${id}/allocation`).then((r) => r.data)
+  findAllocation(id: string, display?: ErrorDisplay): Promise<StrategyAllocation> {
+    return apiClient
+      .get<StrategyAllocation>(`/strategies/${id}/allocation`, display)
+      .then((r) => r.data)
   },
 
   planContribution(id: string, amount: number): Promise<ContributionPlan> {
