@@ -6,6 +6,8 @@ import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import br.com.investlog.server.currentTotpCode
 import br.com.investlog.server.enrollAndLogin
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.shared.security.UserRepository
 import br.com.investlog.server.usersadmin.rest.payloads.UserAdminResponse
 import dev.samstevens.totp.code.DefaultCodeGenerator
@@ -199,6 +201,7 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             .body("""{"role":"USER"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Esta ação não pode ser aplicada à sua própria conta")
     }
 
     @Test
@@ -233,6 +236,7 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/users/$adminId")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Esta ação não pode ser aplicada à sua própria conta")
     }
 
     @Test
@@ -345,6 +349,7 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/users/$adminId/block")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Esta ação não pode ser aplicada à sua própria conta")
     }
 
     @Test
@@ -467,6 +472,7 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             .body("""{"newPassword":"senhaNova789"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Esta ação não pode ser aplicada à sua própria conta")
     }
 
     @Test
@@ -496,6 +502,7 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             .body("""{"newPassword":"senhaNova789"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Redefinições de senha estão disponíveis apenas para contas locais")
     }
 
     @Test
@@ -530,6 +537,7 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
             .body("""{"newPassword":"1234567"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("newPassword deve ter entre 8 e 128 caracteres", "newPassword deve conter ao menos uma letra maiúscula")
     }
 
     @Test

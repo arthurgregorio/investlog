@@ -1,7 +1,6 @@
 package br.com.investlog.server.notifications
 
-import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.SharedStateReset
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
@@ -50,8 +49,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
-import org.springframework.context.ApplicationContext
-import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
 import org.springframework.http.HttpMethod
@@ -68,7 +65,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class PerformanceReportSchedulerTest : BaseIntegrationTest() {
+class PerformanceReportSchedulerTest : IsolatedIntegrationTest() {
 
     @TestConfiguration
     class FixedClockConfiguration {
@@ -123,18 +120,13 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
     @Autowired
     lateinit var mailSender: MailSender
 
-    @Autowired
-    lateinit var applicationContext: ApplicationContext
-
     lateinit var stocksWalletId: UUID
     lateinit var risingStockId: UUID
     lateinit var fallingStockId: UUID
     var withoutWalletsUserId = 0L
 
     @BeforeEach
-    fun resetSharedStateAndCreatePortfolio() {
-        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
-
+    fun createPortfolioAndMailSettings() {
         mailSettingsRepository.updateServer(
             MailServerUpdate(
                 host = "localhost",

@@ -1,7 +1,6 @@
 package br.com.investlog.server.mail
 
-import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.SharedStateReset
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.auth.services.AuthService
 import br.com.investlog.server.jooq.system.tables.references.USERS
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
@@ -20,9 +19,7 @@ import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.context.ApplicationContext
 import org.springframework.context.ApplicationEventPublisher
-import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
@@ -35,7 +32,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-class AccountMailNotifierTest : BaseIntegrationTest() {
+class AccountMailNotifierTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -55,12 +52,8 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     @Autowired
     lateinit var dsl: DSLContext
 
-    @Autowired
-    lateinit var applicationContext: ApplicationContext
-
     @BeforeEach
-    fun resetSharedStateAndMail() {
-        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
+    fun prepareMail() {
         mailSettingsRepository.pointAtLocalServer(greenMail.smtp.port)
         mailSettingsRepository.updateEnabled(true)
         greenMail.purgeEmailFromAllMailboxes()

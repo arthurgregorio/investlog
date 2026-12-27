@@ -4,6 +4,7 @@ import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import br.com.investlog.server.enrollAndLogin
+import br.com.investlog.server.expectErrors
 import dev.samstevens.totp.code.DefaultCodeGenerator
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -129,6 +130,7 @@ class RegistrationControllerTest : BaseIntegrationTest() {
             .body("""{"name":"Teste","email":"curta@example.com","password":"1234567"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("password deve ter entre 8 e 128 caracteres", "password deve conter ao menos uma letra maiúscula")
     }
 
     @Test

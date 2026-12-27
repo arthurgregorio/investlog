@@ -14,6 +14,8 @@ import br.com.investlog.server.postCryptoHolding
 import br.com.investlog.server.postHoldingType
 import br.com.investlog.server.postSegment
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.stockholdings.rest.payloads.LotResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
@@ -108,6 +110,11 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/wallets/$walletId/crypto-holdings/${h.id}")
             .exchange()
             .expectStatus().isNoContent()
+
+        restTestClient.get()
+            .uri("/private/v1/wallets/$walletId/crypto-holdings/${h.id}")
+            .exchange()
+            .expectStatus().isNotFound()
     }
 
     @Test
@@ -125,6 +132,8 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/wallets/$walletId/crypto-holdings/${h.id}/lots/${lot.id}")
             .exchange()
             .expectStatus().isNoContent()
+
+        assertEquals(1, cryptoHolding(walletId, h.id).movementCount)
     }
 
     @Test
@@ -182,6 +191,7 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
             )
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("ticker deve conter apenas letras e números")
     }
 
     @Test
@@ -341,9 +351,11 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-01","quantity":0}""")
             .expectStatus().isBadRequest()
+            .expectErrors("must be greater than 0")
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-01","price":-1}""")
             .expectStatus().isBadRequest()
+            .expectErrors("must be greater than or equal to 0")
 
         val storedLot = lotsOf(holding.id).single()
         assertEquals(0, storedLot.quantity.compareTo(BigDecimal("0.5")))
@@ -510,6 +522,7 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
         val holding = createHolding("KEEP")
         restTestClient.updateDetails(walletId, "crypto", holding.id, "typeId" to stockOnly.id)
             .expectStatus().isBadRequest()
+            .expectDetail("Tipo não se aplica a este tipo de carteira")
 
         assertNull(findHolding(holding.id).typeId)
     }
@@ -570,6 +583,7 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
             )
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("ticker deve ter no máximo 20 caracteres")
     }
 
     private fun seededCryptoTypeId(): UUID {

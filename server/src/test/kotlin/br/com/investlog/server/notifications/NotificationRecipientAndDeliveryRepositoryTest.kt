@@ -1,7 +1,6 @@
 package br.com.investlog.server.notifications
 
-import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.SharedStateReset
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.jooq.system.tables.references.NOTIFICATION_PREFERENCES
 import br.com.investlog.server.jooq.system.tables.references.USERS
 import br.com.investlog.server.notifications.repositories.NotificationDeliveryKind
@@ -13,10 +12,7 @@ import br.com.investlog.server.notifications.rest.payloads.PeriodicReportFrequen
 import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.UserRepository
 import org.jooq.DSLContext
-import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.context.ApplicationContext
-import org.springframework.context.ConfigurableApplicationContext
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -25,7 +21,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
+class NotificationRecipientAndDeliveryRepositoryTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var dsl: DSLContext
@@ -41,14 +37,6 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var notificationDeliveryRepository: NotificationDeliveryRepository
-
-    @Autowired
-    lateinit var applicationContext: ApplicationContext
-
-    @BeforeEach
-    fun resetSharedState() {
-        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
-    }
 
     @Test
     fun `only approved users are recipients, each with their saved preferences or the defaults`() {

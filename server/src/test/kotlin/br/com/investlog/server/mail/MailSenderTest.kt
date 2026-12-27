@@ -1,7 +1,6 @@
 package br.com.investlog.server.mail
 
-import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.SharedStateReset
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.mail.repositories.MailServerUpdate
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
 import br.com.investlog.server.mail.rest.payloads.MailSecurity
@@ -18,9 +17,7 @@ import jakarta.mail.internet.MimeMessage
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.context.ApplicationContext
 import org.springframework.context.ApplicationEventPublisher
-import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.http.MediaType
 import org.springframework.mail.MailSendException
 import org.springframework.mail.javamail.JavaMailSenderImpl
@@ -33,7 +30,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class MailSenderTest : BaseIntegrationTest() {
+class MailSenderTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var mailSender: MailSender
@@ -50,12 +47,8 @@ class MailSenderTest : BaseIntegrationTest() {
     @Autowired
     lateinit var restTestClient: RestTestClient
 
-    @Autowired
-    lateinit var applicationContext: ApplicationContext
-
     @BeforeEach
-    fun resetSharedStateAndMail() {
-        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
+    fun prepareMail() {
         greenMail.purgeEmailFromAllMailboxes()
     }
 

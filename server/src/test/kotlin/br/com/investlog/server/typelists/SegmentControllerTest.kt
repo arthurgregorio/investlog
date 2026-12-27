@@ -1,6 +1,8 @@
 package br.com.investlog.server.typelists
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.expectErrors
+import br.com.investlog.server.get
 import br.com.investlog.server.jooq.finances.tables.references.SEGMENTS
 import br.com.investlog.server.postSegment
 import br.com.investlog.server.registerApproveAndLogin
@@ -15,6 +17,7 @@ import org.springframework.test.web.servlet.client.returnResult
 import java.util.UUID
 import kotlin.collections.get
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -87,6 +90,7 @@ class SegmentControllerTest : BaseIntegrationTest() {
             .body("""{"name":""}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("name não pode estar em branco")
     }
 
     @Test
@@ -97,6 +101,9 @@ class SegmentControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/segments/$createdId")
             .exchange()
             .expectStatus().isNoContent()
+
+        val remaining = get<Map<String, Any?>>("/private/v1/segments?size=200")["content"] as List<*>
+        assertFalse(remaining.any { segment -> (segment as Map<*, *>)["id"] == createdId.toString() })
     }
 
     @Test

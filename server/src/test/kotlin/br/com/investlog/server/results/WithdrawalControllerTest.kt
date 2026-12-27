@@ -7,6 +7,7 @@ import br.com.investlog.server.holdingledger.rest.payloads.HoldingLedgerEntryTyp
 import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.contributionsOf
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.expectDetail
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.postCryptoHolding
@@ -179,6 +180,7 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
             petrobrasHoldingId,
             """{"resultDate":"2026-09-19","quantity":1,"unitPrice":50.00}""",
         ).expectStatus().isBadRequest()
+            .expectDetail("Este investimento já foi totalmente resgatado")
 
         assertEquals(resultsBefore, countResults())
     }
@@ -193,6 +195,7 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
             holdingId,
             """{"resultDate":"2026-09-19","quantity":11,"unitPrice":25.00}""",
         ).expectStatus().isBadRequest()
+            .expectDetail("A quantidade resgatada não pode ser maior que a quantidade restante de 10")
 
         assertEquals(resultsBefore, countResults())
 
@@ -261,6 +264,7 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
 
         withdrawFromFund(holdingId, """{"resultDate":"2026-09-19","amount":1500.00}""")
             .expectStatus().isBadRequest()
+            .expectDetail("O valor resgatado não pode ser maior que o valor atual do fundo, de 1200.00")
 
         assertEquals(resultsBefore, countResults())
 
@@ -506,6 +510,7 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
             holdingId,
             """{"resultDate":"2026-09-19","quantity":1,"unitPrice":60.00}""",
         ).expectStatus().isBadRequest()
+            .expectDetail("Este investimento já foi totalmente resgatado")
 
         val resultId = latestResult().externalId!!
 
@@ -612,6 +617,7 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
 
         withdrawFromFund(holdingId, """{"resultDate":"2026-09-19","amount":1.00}""")
             .expectStatus().isBadRequest()
+            .expectDetail("Este investimento já foi totalmente resgatado")
 
         deleteFundWithdrawal(holdingId, latestResult().externalId!!).expectStatus().isNoContent()
 

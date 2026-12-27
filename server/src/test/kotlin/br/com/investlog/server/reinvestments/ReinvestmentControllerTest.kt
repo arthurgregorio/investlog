@@ -1,5 +1,6 @@
 package br.com.investlog.server.reinvestments
 
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.assertAmountAtScale8
 import br.com.investlog.server.create
 import br.com.investlog.server.createHoldingType
@@ -8,8 +9,8 @@ import br.com.investlog.server.exchange
 import br.com.investlog.server.freeze
 import br.com.investlog.server.holdingledger.rest.payloads.HoldingLedgerEntryType
 import br.com.investlog.server.holdingledger.exitsOf
-import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
+import br.com.investlog.server.expectDetail
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.enums.ResultType
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_LOTS
@@ -23,7 +24,7 @@ import br.com.investlog.server.postFundHolding
 import br.com.investlog.server.postStockHolding
 import org.jooq.DSLContext
 import org.jooq.Table
-import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpMethod
@@ -34,7 +35,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class ReinvestmentControllerTest : BaseIntegrationTest() {
+class ReinvestmentControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -51,7 +52,7 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
     lateinit var fundTypeId: UUID
     lateinit var treasuryFundId: UUID
 
-    @BeforeAll
+    @BeforeEach
     fun setup() {
         stocksWalletId = createWallet("Stocks Wallet", "stocks")
         otherStocksWalletId = createWallet("Other Stocks Wallet", "stocks")
@@ -219,6 +220,7 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
 
         assertNothingWritten {
             stockReinvestment(sourceId, "CRYPTO", unpricedId, "5", "12.00").expectStatus().isBadRequest()
+                .expectDetail("Holding ETH não tem preço atual. Defina o preço atual do investimento de destino antes de reinvestir nele")
         }
     }
 
@@ -230,6 +232,7 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
 
         assertNothingWritten {
             stockReinvestment(sourceId, "STOCKS", dollarId, "5", "12.00").expectStatus().isBadRequest()
+                .expectDetail("Os investimentos de origem e destino devem estar em carteiras com a mesma moeda")
         }
     }
 
@@ -240,6 +243,7 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
 
         assertNothingWritten {
             stockReinvestment(holdingId, "STOCKS", holdingId, "5", "12.00").expectStatus().isBadRequest()
+                .expectDetail("O investimento de destino deve ser diferente do investimento de origem")
         }
     }
 
@@ -251,6 +255,7 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
 
         assertNothingWritten {
             stockReinvestment(holdingId, "FUNDS", fundId, "11", "12.00").expectStatus().isBadRequest()
+                .expectDetail("A quantidade reinvestida não pode ser maior que a quantidade restante de 10")
             reinvest(
                 """
                 {
@@ -260,6 +265,7 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
                 }
                 """.trimIndent()
             ).expectStatus().isBadRequest()
+                .expectDetail("O valor reinvestido não pode ser maior que o valor atual do fundo, de 100")
         }
     }
 
@@ -273,6 +279,7 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
                 holdingId, "FUNDS", treasuryFundId, "1", "12.00",
                 extra = ""","fees":10,"taxes":2""",
             ).expectStatus().isBadRequest()
+                .expectDetail("Taxas e impostos não podem consumir todo o valor reinvestido")
         }
     }
 
@@ -291,6 +298,7 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
                 }
                 """.trimIndent()
             ).expectStatus().isBadRequest()
+                .expectDetail("Informe o preço unitário de venda")
         }
     }
 

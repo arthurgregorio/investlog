@@ -3,6 +3,7 @@ package br.com.investlog.server.typelists
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.create
 import br.com.investlog.server.createWallet
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.typelists.rest.payloads.HoldingTypeResponse
@@ -82,6 +83,7 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
             .body("""{"name":"Sem Tipos","kinds":[]}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("kinds deve ter ao menos um tipo de carteira")
 
         restTestClient.post()
             .uri("/private/v1/holding-types")
@@ -89,6 +91,7 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
             .body("""{"name":"Sem Tipos"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("kinds deve ter ao menos um tipo de carteira")
 
         restTestClient.put()
             .uri("/private/v1/holding-types/${target.id}")
@@ -96,6 +99,7 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
             .body("""{"name":"Tipo Sem Espécies","kinds":[]}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("kinds deve ter ao menos um tipo de carteira")
     }
 
     @Test
@@ -106,6 +110,7 @@ class HoldingTypeControllerTest : BaseIntegrationTest() {
             .body("""{"name":"","kinds":["STOCKS"]}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("name não pode estar em branco")
     }
 
     @Test

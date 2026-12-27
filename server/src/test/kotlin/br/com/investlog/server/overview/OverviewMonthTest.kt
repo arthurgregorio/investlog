@@ -1,7 +1,7 @@
 package br.com.investlog.server.overview
 
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.month
-import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.cents
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
@@ -15,7 +15,7 @@ import br.com.investlog.server.overviewSeries
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import org.jooq.DSLContext
-import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -32,7 +32,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class OverviewMonthTest : BaseIntegrationTest() {
+class OverviewMonthTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -50,7 +50,7 @@ class OverviewMonthTest : BaseIntegrationTest() {
     lateinit var fallingStockId: UUID
     lateinit var cryptoHoldingId: UUID
 
-    @BeforeAll
+    @BeforeEach
     fun setup() {
         val stockTypeId = restTestClient.post()
             .uri("/private/v1/holding-types")

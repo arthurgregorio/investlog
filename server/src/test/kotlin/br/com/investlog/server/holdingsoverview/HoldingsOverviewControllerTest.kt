@@ -3,6 +3,7 @@ package br.com.investlog.server.holdingsoverview
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
+import br.com.investlog.server.expectDetail
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
@@ -108,6 +109,7 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/holdings?kind=invalid")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Failed to convert 'kind' with value: 'invalid'")
     }
 
     @Test

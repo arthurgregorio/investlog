@@ -6,6 +6,8 @@ import br.com.investlog.server.addStockLot
 import br.com.investlog.server.assertAmountAtScale8
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.get
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
@@ -229,14 +231,15 @@ class StockIncomeControllerTest : BaseIntegrationTest() {
         assertEquals(listOf("Os impostos precisam ser menores que o valor bruto"), tax["errors"])
 
         listOf(
-            payment("2026-10-01", "DIVIDEND", "0"),
-            payment("2026-10-01", "DIVIDEND", "-1"),
-            payment("2026-10-01", "DIVIDEND", "10", "-1"),
-            """{"type":"DIVIDEND","grossAmount":10}""",
-            """{"incomeDate":"2026-10-01","grossAmount":10}""",
-            """{"incomeDate":"2026-10-01","type":"DIVIDEND"}""",
-            """{"incomeDate":"2026-10-01","type":"BONUS","grossAmount":10}""",
-        ).forEach { body -> post(uri, body).expectStatus().isBadRequest() }
+            payment("2026-10-01", "DIVIDEND", "0") to "O valor bruto deve ser maior que zero",
+            payment("2026-10-01", "DIVIDEND", "-1") to "O valor bruto deve ser maior que zero",
+            payment("2026-10-01", "DIVIDEND", "10", "-1") to "Os impostos não podem ser negativos",
+            """{"type":"DIVIDEND","grossAmount":10}""" to "A data do provento é obrigatória",
+            """{"incomeDate":"2026-10-01","grossAmount":10}""" to "O tipo do provento é obrigatório",
+            """{"incomeDate":"2026-10-01","type":"DIVIDEND"}""" to "O valor bruto é obrigatório",
+        ).forEach { (body, error) -> post(uri, body).expectStatus().isBadRequest().expectErrors(error) }
+        post(uri, """{"incomeDate":"2026-10-01","type":"BONUS","grossAmount":10}""").expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
 
         assertTrue(incomesOf(holdingId).isEmpty())
 
@@ -244,6 +247,7 @@ class StockIncomeControllerTest : BaseIntegrationTest() {
         val incomeId = incomesOf(holdingId).single()["id"]
         exchange(HttpMethod.PUT, incomeUri(walletId, holdingId, incomeId), payment("2026-10-31", "DIVIDEND", "10"))
             .expectStatus().isBadRequest()
+            .expectDetail("A data não pode ser futura")
     }
 
     @Test
@@ -389,8 +393,11 @@ class StockIncomeControllerTest : BaseIntegrationTest() {
         val payments = List(101) { line(holdingId, "2025-01-01", "DIVIDEND", "1") }
 
         post("/private/v1/income", """{"payments":[]}""").expectStatus().isBadRequest()
+            .expectErrors("Informe de 1 a 100 proventos")
         post("/private/v1/income", """{}""").expectStatus().isBadRequest()
+            .expectErrors("Informe ao menos um provento")
         post("/private/v1/income", batch(*payments.toTypedArray())).expectStatus().isBadRequest()
+            .expectErrors("Informe de 1 a 100 proventos")
         assertAmountAtScale8("0", wallet(walletId).cash)
 
         post("/private/v1/income", batch(*payments.drop(1).toTypedArray())).expectStatus().isCreated()

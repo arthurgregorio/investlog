@@ -9,6 +9,8 @@ import br.com.investlog.server.holdingdetails.putDetails
 import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGIES
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
@@ -114,6 +116,7 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .body("""{"name":""}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("must not be blank")
     }
 
     @Test
@@ -126,13 +129,16 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .body("""{"name":"Outra"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("A estratégia padrão não pode ser renomeada")
 
         restTestClient.delete()
             .uri("/private/v1/strategies/$defaultId")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("A estratégia padrão não pode ser excluída")
 
         putClasses(defaultId, """[{"name":"Ações","targetPercentage":100}]""").expectStatus().isBadRequest()
+            .expectDetail("A estratégia padrão não tem classes editáveis")
     }
 
     @Test
@@ -146,16 +152,19 @@ class StrategyControllerTest : BaseIntegrationTest() {
 
         putClasses(longTermId, """[{"name":"Exterior","targetPercentage":50},{"name":"exterior","targetPercentage":50}]""")
             .expectStatus().isBadRequest()
+            .expectDetail("Há classes com o mesmo nome: Exterior")
 
         putClasses(longTermId, """[{"id":"${UUID.randomUUID()}","name":"Exterior","targetPercentage":100}]""")
             .expectStatus().isNotFound()
 
         putClasses(longTermId, "[]").expectStatus().isBadRequest()
+            .expectDetail("As metas das classes precisam somar 100% (soma: 0%)")
 
         putClasses(longTermId, """[{"name":" ","targetPercentage":100}]""")
             .expectStatus().isBadRequest()
             .expectBody()
             .jsonPath("$.title").isEqualTo("Erro de validação")
+            .jsonPath("$.errors").isEqualTo(listOf("must not be blank"))
     }
 
     @Test
@@ -264,6 +273,7 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .body("""{"holdings":[]}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("must not be empty")
     }
 
     @Test
@@ -299,20 +309,24 @@ class StrategyControllerTest : BaseIntegrationTest() {
 
         putTargets(brazilClassId, """[{"kind":"STOCKS","holdingId":"${petr4.id}","targetPercentage":60},{"kind":"STOCKS","holdingId":"${vale3.id}","targetPercentage":60}]""")
             .expectStatus().isBadRequest()
+            .expectDetail("As metas dos investimentos passam de 100% da classe (soma: 120%)")
 
         putTargets(brazilClassId, """[{"kind":"STOCKS","holdingId":"${petr4.id}","targetPercentage":30},{"kind":"STOCKS","holdingId":"${vale3.id}","targetPercentage":30}]""")
             .expectStatus().isBadRequest()
+            .expectDetail("Quando todos os investimentos têm meta, elas precisam somar 100% da classe (soma: 60%)")
 
         putTargets(brazilClassId, """[{"kind":"STOCKS","holdingId":"${itub4.id}","targetPercentage":30}]""")
             .expectStatus().isNotFound()
 
         val undefinedClassId = findStrategies().single { strategy -> strategy.default }.classes.single().id
         putTargets(undefinedClassId, "[]").expectStatus().isBadRequest()
+            .expectDetail("Não definida não tem metas")
 
         putTargets(brazilClassId, """[{"kind":"STOCKS","holdingId":"${petr4.id}","targetPercentage":101}]""")
             .expectStatus().isBadRequest()
             .expectBody()
             .jsonPath("$.title").isEqualTo("Erro de validação")
+            .jsonPath("$.errors").isEqualTo(listOf("must be less than or equal to 100"))
     }
 
     @Test

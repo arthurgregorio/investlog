@@ -8,6 +8,8 @@ import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.create
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.post
 import br.com.investlog.server.postHoldingType
 import br.com.investlog.server.postSegment
@@ -146,6 +148,8 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/wallets/$walletId/stock-holdings/${h.id}/lots/${lot.id}")
             .exchange()
             .expectStatus().isNoContent()
+
+        assertEquals(1, stockHolding(walletId, h.id).movementCount)
     }
 
     @Test
@@ -204,6 +208,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             )
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("ticker deve conter apenas letras e números")
     }
 
     @Test
@@ -496,9 +501,11 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-15","quantity":0}""")
             .expectStatus().isBadRequest()
+            .expectErrors("must be greater than 0")
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-15","price":-1}""")
             .expectStatus().isBadRequest()
+            .expectErrors("must be greater than or equal to 0")
 
         val storedLot = lotsOf(holding.id).single()
         assertEquals(0, storedLot.quantity.compareTo(BigDecimal("100")))
@@ -617,6 +624,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
         val holding = createHolding("KEEP3")
         restTestClient.updateDetails(walletId, "stock", holding.id, "typeId" to fundOnly.id)
             .expectStatus().isBadRequest()
+            .expectDetail("Tipo não se aplica a este tipo de carteira")
 
         assertEquals(stockTypeId, findHolding(holding.id).typeId)
     }

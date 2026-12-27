@@ -1,15 +1,11 @@
 package br.com.investlog.server.shared.security
 
-import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.SharedStateReset
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.migrate
 import br.com.investlog.server.rollbackFrom
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.context.ApplicationContext
-import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.dao.DataIntegrityViolationException
 import javax.sql.DataSource
 import kotlin.test.Test
@@ -17,21 +13,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-class UniqueUserEmailMigrationTest : BaseIntegrationTest() {
+class UniqueUserEmailMigrationTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var dataSource: DataSource
 
     @Autowired
     lateinit var dsl: DSLContext
-
-    @Autowired
-    lateinit var applicationContext: ApplicationContext
-
-    @BeforeEach
-    fun resetSharedState() {
-        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
-    }
 
     @AfterEach
     fun removeAccountsAndMigrate() {

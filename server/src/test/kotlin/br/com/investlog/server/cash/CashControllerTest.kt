@@ -6,6 +6,8 @@ import br.com.investlog.server.assertAmountAtScale8
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.get
 import br.com.investlog.server.ledger
 import br.com.investlog.server.overview
@@ -187,16 +189,20 @@ class CashControllerTest : BaseIntegrationTest() {
 
         transfer(realWalletId, """{"destinationWalletId":"$otherRealWalletId","transferDate":"2024-01-01","amount":10,"rate":2}""")
             .expectStatus().isBadRequest()
+            .expectDetail("Carteiras na mesma moeda não usam câmbio")
         transfer(realWalletId, """{"destinationWalletId":"$dollarWalletId","transferDate":"2024-01-01","amount":10}""")
             .expectStatus().isBadRequest()
+            .expectDetail("Informe o câmbio de BRL para USD")
         transfer(realWalletId, """{"destinationWalletId":"$realWalletId","transferDate":"2024-01-01","amount":10}""")
             .expectStatus().isBadRequest()
+            .expectDetail("A carteira de destino deve ser diferente da carteira de origem")
         transfer(realWalletId, """{"destinationWalletId":"${UUID.randomUUID()}","transferDate":"2024-01-01","amount":10}""")
             .expectStatus().isNotFound()
         transfer(UUID.randomUUID(), """{"destinationWalletId":"$realWalletId","transferDate":"2024-01-01","amount":10}""")
             .expectStatus().isNotFound()
         transfer(realWalletId, """{"destinationWalletId":"$otherRealWalletId","transferDate":"2024-01-01","amount":0}""")
             .expectStatus().isBadRequest()
+            .expectErrors("O valor deve ser maior que zero")
     }
 
     @Test

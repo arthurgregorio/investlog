@@ -3,6 +3,7 @@ package br.com.investlog.server.results
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
+import br.com.investlog.server.expectDetail
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
@@ -139,6 +140,7 @@ class ResultListControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/results?resultType=SALE")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Failed to convert 'resultType' with value: 'SALE'")
     }
 
     @Test

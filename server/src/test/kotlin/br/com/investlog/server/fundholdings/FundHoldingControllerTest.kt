@@ -8,6 +8,8 @@ import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.create
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.fundHolding
 import br.com.investlog.server.postFundHolding
 import br.com.investlog.server.postHoldingType
@@ -121,6 +123,11 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/wallets/$walletId/fund-holdings/${h.id}")
             .exchange()
             .expectStatus().isNoContent()
+
+        restTestClient.get()
+            .uri("/private/v1/wallets/$walletId/fund-holdings/${h.id}")
+            .exchange()
+            .expectStatus().isNotFound()
     }
 
     @Test
@@ -138,6 +145,8 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/wallets/$walletId/fund-holdings/${h.id}/contributions/${contribution.id}")
             .exchange()
             .expectStatus().isNoContent()
+
+        assertEquals(1, fundHolding(walletId, h.id).movementCount)
     }
 
     @Test
@@ -442,6 +451,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
             """.trimIndent())
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("must be greater than or equal to 0")
     }
 
     @Test
@@ -459,6 +469,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
             """.trimIndent())
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("must be greater than or equal to 0")
     }
 
     @Test
@@ -467,9 +478,11 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
 
         restTestClient.updateDetails(walletId, "fund", holding.id, "administrationFeeRate" to -1)
             .expectStatus().isBadRequest()
+            .expectErrors("must be greater than or equal to 0")
 
         restTestClient.updateDetails(walletId, "fund", holding.id, "performanceFeeRate" to -1)
             .expectStatus().isBadRequest()
+            .expectErrors("must be greater than or equal to 0")
 
         restTestClient.get()
             .uri("/private/v1/wallets/$walletId/fund-holdings/${holding.id}")
@@ -531,9 +544,11 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
 
         patchContribution(holding.id, contribution.id, """{"contributionDate":"2024-01-10","amount":0}""")
             .expectStatus().isBadRequest()
+            .expectErrors("must be greater than 0")
 
         patchContribution(holding.id, contribution.id, """{"contributionDate":"2024-01-10","amount":-10}""")
             .expectStatus().isBadRequest()
+            .expectErrors("must be greater than 0")
 
         assertEquals(0, contributionsOf(holding.id).single().amount.compareTo(BigDecimal("5000")))
     }
@@ -620,6 +635,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
 
         restTestClient.updateDetails(walletId, "fund", holding.id, "typeId" to stockOnly.id)
             .expectStatus().isBadRequest()
+            .expectDetail("Tipo não se aplica a este tipo de carteira")
 
         assertEquals(fundTypeId, findHolding(holding.id).typeId)
     }

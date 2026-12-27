@@ -1,4 +1,7 @@
 spring:
+  web:
+    locale: en
+    locale-resolver: fixed
   datasource:
     hikari:
       minimum-idle: 1

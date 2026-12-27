@@ -2,6 +2,7 @@ package br.com.investlog.server.currencyrates
 
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.currencyrates.rest.payloads.CurrencyRateResponse
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.registerApproveAndLogin
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -76,6 +77,7 @@ class CurrencyRateControllerTest : BaseIntegrationTest() {
             .body("""{"rate":0}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("rate deve ser maior que 0")
     }
 
     @Test

@@ -8,6 +8,7 @@ import br.com.investlog.server.create
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
+import br.com.investlog.server.expectDetail
 import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
@@ -214,10 +215,13 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
 
         move(origin, """{"destinationWalletId":"$crypto","items":[{"holdingId":"$holdingId"}]}""")
             .expectStatus().isBadRequest()
+            .expectDetail("As carteiras de origem e destino devem ser do mesmo tipo")
         move(origin, """{"destinationWalletId":"$dollars","items":[{"holdingId":"$holdingId"}]}""")
             .expectStatus().isBadRequest()
+            .expectDetail("As carteiras de origem e destino devem ter a mesma moeda")
         move(origin, """{"destinationWalletId":"$origin","items":[{"holdingId":"$holdingId"}]}""")
             .expectStatus().isBadRequest()
+            .expectDetail("A carteira de destino deve ser diferente da carteira de origem")
 
         assertEquals(movesBefore, countRows(WALLET_MOVES))
         assertAmountAtScale8("10", activePosition(origin, "Holding ABEV3").quantity)
@@ -234,6 +238,7 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
             origin,
             """{"destinationWalletId":"$destination","items":[{"holdingId":"$valid"},{"holdingId":"$tooLarge","quantity":11}]}""",
         ).expectStatus().isBadRequest()
+            .expectDetail("A quantidade movida de Holding LREN3 não pode ser maior que a quantidade restante de 10")
 
         assertEquals(1, positions(origin, "Holding RENT3").size)
         assertEquals(0, positions(destination, "Holding RENT3").size)
@@ -247,6 +252,7 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
 
         move(origin, """{"destinationWalletId":"$destination","items":[{"holdingId":"$holdingId","quantity":1}]}""")
             .expectStatus().isBadRequest()
+            .expectDetail("Fundos são movidos por inteiro, sem informar quantidade")
     }
 
     @Test
@@ -258,6 +264,7 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
 
         move(origin, """{"destinationWalletId":"$destination","items":[{"holdingId":"$holdingId"}]}""")
             .expectStatus().isBadRequest()
+            .expectDetail("Holding MGLU3 já foi totalmente resgatado e não pode ser movido")
     }
 
     @Test
@@ -404,6 +411,7 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
             origin,
             """{"destinationWalletId":"$destination","items":[{"holdingId":"$holdingId"},{"holdingId":"$holdingId"}]}""",
         ).expectStatus().isBadRequest()
+            .expectDetail("Um investimento não pode ser listado mais de uma vez")
 
         assertEquals(movesBefore, countRows(WALLET_MOVES))
         assertAmountAtScale8("10", activePosition(origin, "Holding CMIG4").quantity)

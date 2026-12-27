@@ -1,11 +1,11 @@
 package br.com.investlog.server.holdingsoverview
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.post
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -15,7 +15,7 @@ import java.util.UUID
 import kotlin.test.Test
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class HoldingsReportControllerTest : BaseIntegrationTest() {
+class HoldingsReportControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -27,7 +27,7 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     lateinit var stockHoldingId: UUID
     lateinit var mergedHoldingTicker: String
 
-    @BeforeAll
+    @BeforeEach
     fun setup() {
         cryptoWalletId = createWallet("Report Test Crypto Wallet", "CRYPTO")
         otherCryptoWalletId = createWallet("Report Test Other Crypto Wallet", "CRYPTO")

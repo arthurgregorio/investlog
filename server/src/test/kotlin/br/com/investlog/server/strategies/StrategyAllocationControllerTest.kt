@@ -5,6 +5,7 @@ import br.com.investlog.server.assertAmount
 import br.com.investlog.server.create
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
+import br.com.investlog.server.expectDetail
 import br.com.investlog.server.findStrategies
 import br.com.investlog.server.freeze
 import br.com.investlog.server.get
@@ -247,23 +248,28 @@ class StrategyAllocationControllerTest : BaseIntegrationTest() {
                 .uri("/private/v1/strategies/${strategy.id}/contribution-plan?amount=$amount")
                 .exchange()
                 .expectStatus().isBadRequest()
+                .expectDetail("O valor do aporte precisa ser maior que zero")
         }
         restTestClient.get()
             .uri("/private/v1/strategies/${strategy.id}/contribution-plan")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Required parameter 'amount' is not present.")
         restTestClient.get()
             .uri("/private/v1/strategies/${emptyStrategy.id}/contribution-plan?amount=100")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Nenhuma classe da estratégia pode receber este aporte")
         restTestClient.get()
             .uri("/private/v1/strategies/$defaultStrategyId/contribution-plan?amount=100")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("A estratégia padrão não tem metas")
         restTestClient.get()
             .uri("/private/v1/strategies/$defaultStrategyId/allocation")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("A estratégia padrão não tem metas")
         restTestClient.get()
             .uri("/private/v1/strategies/${UUID.randomUUID()}/allocation")
             .exchange()
@@ -278,6 +284,7 @@ class StrategyAllocationControllerTest : BaseIntegrationTest() {
                 .uri("/private/v1/strategies/${UUID.randomUUID()}/contribution-plan?amount=$amount")
                 .exchange()
                 .expectStatus().isBadRequest()
+                .expectDetail("Validation failure")
             val elapsedMillis = (System.nanoTime() - startedAt) / 1_000_000
             assertTrue(elapsedMillis < 3_000, "rejection of $amount took ${elapsedMillis}ms, so it was scale-aligned before validation")
         }

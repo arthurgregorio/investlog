@@ -2,6 +2,7 @@ package br.com.investlog.server.wallets
 
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.create
+import br.com.investlog.server.expectDetail
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
@@ -104,6 +105,7 @@ class WalletControllerTest : BaseIntegrationTest() {
             .body("""{"name":"X","currency":"BRL"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
     }
 
     @Test
@@ -148,6 +150,7 @@ class WalletControllerTest : BaseIntegrationTest() {
             .body("""{"name":"X","kind":"crypto","currency":"${"A".repeat(300)}"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Código de moeda inválido: use BRL ou USD")
     }
 
     @Test
@@ -159,6 +162,7 @@ class WalletControllerTest : BaseIntegrationTest() {
                 .body("""{"name":"X","kind":"crypto","currency":"$currency"}""")
                 .exchange()
                 .expectStatus().isBadRequest()
+                .expectDetail("Código de moeda inválido: use BRL ou USD")
         }
     }
 
@@ -184,6 +188,7 @@ class WalletControllerTest : BaseIntegrationTest() {
             .body("""{"name":"X","kind":"STOCKS"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
 
         restTestClient.post()
             .uri("/private/v1/wallets")
@@ -191,6 +196,7 @@ class WalletControllerTest : BaseIntegrationTest() {
             .body("""{"name":"X","kind":"STOCKS","currency":null}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
     }
 
     @Test

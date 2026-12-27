@@ -1,21 +1,17 @@
 package br.com.investlog.server.auth.rest
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.RestClientTestConfiguration
-import br.com.investlog.server.SharedStateReset
 import br.com.investlog.server.TestcontainersConfiguration
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import br.com.investlog.server.auth.security.GoogleLinkTokenStore
 import br.com.investlog.server.currentTotpCode
 import br.com.investlog.server.enrollAndLogin
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.context.ApplicationContext
-import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.test.context.ActiveProfiles
@@ -27,21 +23,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class AuthControllerTest : BaseIntegrationTest() {
+class AuthControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
 
     @Autowired
     lateinit var googleLinkTokenStore: GoogleLinkTokenStore
-
-    @Autowired
-    lateinit var applicationContext: ApplicationContext
-
-    @BeforeEach
-    fun resetSharedState() {
-        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
-    }
 
     @Test
     fun `rejects an unknown email`() {

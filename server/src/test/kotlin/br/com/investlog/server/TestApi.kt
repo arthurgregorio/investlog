@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
 import java.util.UUID
+import kotlin.test.assertEquals
 
 fun BaseIntegrationTest.exchange(
     method: HttpMethod,
@@ -39,6 +40,16 @@ fun BaseIntegrationTest.exchange(
     } else {
         request.contentType(MediaType.APPLICATION_JSON).body(body).exchange()
     }
+}
+
+fun RestTestClient.ResponseSpec.expectDetail(detail: String) {
+    expectBody().jsonPath("$.detail").isEqualTo(detail)
+}
+
+fun RestTestClient.ResponseSpec.expectErrors(vararg errors: String) {
+    val problem = returnResult<Map<String, Any?>>().responseBody!!
+
+    assertEquals(errors.sorted(), (problem["errors"] as List<*>).map { error -> error.toString() }.sorted())
 }
 
 fun BaseIntegrationTest.post(uri: String, body: String) {

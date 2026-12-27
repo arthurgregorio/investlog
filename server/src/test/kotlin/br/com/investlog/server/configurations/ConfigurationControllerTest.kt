@@ -1,14 +1,12 @@
 package br.com.investlog.server.configurations
 
-import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.SharedStateReset
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.configurations.services.ConfigurationService
 import br.com.investlog.server.exchange
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.registerApproveAndLogin
-import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.context.ApplicationContext
-import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -16,7 +14,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import kotlin.test.Test
 import kotlin.test.assertFalse
 
-class ConfigurationControllerTest : BaseIntegrationTest() {
+class ConfigurationControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -26,14 +24,6 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var transactionTemplate: TransactionTemplate
-
-    @Autowired
-    lateinit var applicationContext: ApplicationContext
-
-    @BeforeEach
-    fun resetSharedState() {
-        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
-    }
 
     @Test
     fun `returns the seeded stock_price_sync_enabled configuration initially`() {
@@ -73,6 +63,7 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
             .body("""{"value":""}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("value não pode estar em branco")
     }
 
     @Test
@@ -128,6 +119,7 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
 
         for (value in listOf("ONE_WEEK", "two_months", "true", "2")) {
             patchConfiguration("snapshot_retention", value).expectStatus().isBadRequest()
+                .expectDetail("Valor inválido para a configuração snapshot_retention")
         }
 
         assertStoredValue("snapshot_retention", "TWO_MONTHS")

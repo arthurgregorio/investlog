@@ -1,18 +1,16 @@
 package br.com.investlog.server.profile
 
-import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.SharedStateReset
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.auth.services.AuthService
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.profile.services.ProfileService
 import br.com.investlog.server.profile.rest.payloads.PasswordChangeRequest
 import br.com.investlog.server.profile.rest.payloads.ProfileResponse
 import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.shared.exceptions.AccountNotLocalException
 import br.com.investlog.server.shared.security.UserRepository
-import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.context.ApplicationContext
-import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
@@ -24,7 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-class ProfileControllerTest : BaseIntegrationTest() {
+class ProfileControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -37,14 +35,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var userRepository: UserRepository
-
-    @Autowired
-    lateinit var applicationContext: ApplicationContext
-
-    @BeforeEach
-    fun resetSharedState() {
-        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
-    }
 
     @Test
     fun `returns the current user's profile`() {
@@ -111,6 +101,7 @@ class ProfileControllerTest : BaseIntegrationTest() {
             .expectStatus().isBadRequest()
             .expectBody()
             .jsonPath("$.title").isEqualTo("Bad Request")
+            .jsonPath("$.detail").isEqualTo("Failed to read request")
     }
 
     @Test
@@ -192,6 +183,7 @@ class ProfileControllerTest : BaseIntegrationTest() {
             .body("""{"currentPassword":"Senha123","newPassword":"1234567"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("newPassword deve ter entre 8 e 128 caracteres", "newPassword deve conter ao menos uma letra maiúscula")
     }
 
     @Test
@@ -260,6 +252,7 @@ class ProfileControllerTest : BaseIntegrationTest() {
             .body("""{"accentColor":"green"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
     }
 
     @Test

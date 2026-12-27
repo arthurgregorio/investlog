@@ -1,8 +1,7 @@
 package br.com.investlog.server.notifications
 
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.createUser
-import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.SharedStateReset
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.freeze
@@ -33,8 +32,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
-import org.springframework.context.ApplicationContext
-import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
 import org.springframework.http.MediaType
@@ -55,7 +52,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
+class FrozenHoldingAlertSchedulerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -81,9 +78,6 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     @Autowired
     lateinit var userRepository: UserRepository
 
-    @Autowired
-    lateinit var applicationContext: ApplicationContext
-
     var administratorId: Long = 0
     lateinit var stocksWalletId: UUID
     lateinit var fundsWalletId: UUID
@@ -91,9 +85,7 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
     lateinit var fundTypeId: UUID
 
     @BeforeEach
-    fun resetSharedStateAndCreateWallets() {
-        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
-
+    fun createWalletsAndMailSettings() {
         mailSettingsRepository.updateServer(
             MailServerUpdate(
                 host = "localhost",

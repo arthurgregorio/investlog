@@ -9,6 +9,8 @@ import br.com.investlog.server.get
 import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.stockHolding
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.ClassHoldingResponse
@@ -158,8 +160,13 @@ class HoldingDetailsControllerTest : BaseIntegrationTest() {
         )
 
         holdings.forEach { (walletId, kind, holdingId) ->
-            listOf("", "   ", "a".repeat(101)).forEach { name ->
+            listOf(
+                "" to "nome é obrigatório",
+                "   " to "nome é obrigatório",
+                "a".repeat(101) to "nome deve ter no máximo 100 caracteres",
+            ).forEach { (name, error) ->
                 restTestClient.updateDetails(walletId, kind, holdingId, "name" to name).expectStatus().isBadRequest()
+                    .expectErrors(error)
             }
             restTestClient.updateDetails(walletId, kind, holdingId, "name" to "  ${"a".repeat(100)}  ")
                 .expectStatus().isOk()
@@ -173,9 +180,13 @@ class HoldingDetailsControllerTest : BaseIntegrationTest() {
         val longName = "a".repeat(101)
 
         postStock("LONG3", longName).expectStatus().isBadRequest()
+            .expectErrors("nome deve ter no máximo 100 caracteres")
         postCrypto("LONGC", longName).expectStatus().isBadRequest()
+            .expectErrors("nome deve ter no máximo 100 caracteres")
         postFund(longName).expectStatus().isBadRequest()
+            .expectErrors("nome deve ter no máximo 100 caracteres")
         postFund("   ").expectStatus().isBadRequest()
+            .expectErrors("must not be blank")
 
         assertEquals("VAZI3", createStock("VAZI3", "   ").name)
         assertEquals("VAZIC", createCrypto("VAZIC", "").name)
@@ -201,6 +212,7 @@ class HoldingDetailsControllerTest : BaseIntegrationTest() {
         }
         restTestClient.updateDetails(stockWalletId, "stock", stock.id, "name" to "Não Deve Gravar", "typeId" to fundType)
             .expectStatus().isBadRequest()
+            .expectDetail("Tipo não se aplica a este tipo de carteira")
 
         assertEquals(stock, findStock(stock.id))
     }

@@ -1,6 +1,6 @@
 package br.com.investlog.server.cryptopricesync
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.classpathResource
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.cryptoHolding
@@ -19,7 +19,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import javax.sql.DataSource
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -34,7 +34,7 @@ import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
+class CryptoPriceSyncServiceTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -48,8 +48,9 @@ class CryptoPriceSyncServiceTest : BaseIntegrationTest() {
     lateinit var brlWalletId: UUID
     lateinit var usdWalletId: UUID
 
-    @BeforeAll
+    @BeforeEach
     fun setup() {
+        wireMockServer.resetAll()
         brlWalletId = createWallet("BRL Crypto Wallet", "BRL")
         usdWalletId = createWallet("USD Crypto Wallet", "USD")
 

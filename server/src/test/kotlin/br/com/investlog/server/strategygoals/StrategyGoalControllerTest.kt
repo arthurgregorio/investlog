@@ -2,6 +2,9 @@ package br.com.investlog.server.strategygoals
 
 import br.com.investlog.server.setUsdRate
 import br.com.investlog.server.assertAmount
+import br.com.investlog.server.exchange
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.jooq.finances.enums.GoalType
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGIES
@@ -95,29 +98,34 @@ class StrategyGoalControllerTest : StrategySnapshotTestSupport() {
     fun `every rule of each type is enforced`() {
         val strategy = portfolio.strategy()
         val refused = listOf(
-            "{}",
-            """{"type":"SOMETHING"}""",
-            netWorth(targetAmount = "0"),
-            netWorth(targetAmount = "null"),
-            netWorth(contribution = "-1"),
-            netWorth(contribution = "null"),
-            netWorth(realReturn = "-0.1"),
-            netWorth(realReturn = "30.1"),
-            netWorth(realReturn = "null"),
-            netWorth(startDate = "2026-12-27"),
-            """{"type":"NET_WORTH","targetAmount":1,"monthlyContribution":1,"realReturn":1}""",
-            monthlyIncome(income = "0"),
-            monthlyIncome(incomeYield = "0"),
-            monthlyIncome(incomeYield = "30.1"),
-            monthlyIncome(incomeYield = "null"),
-            reserve(monthlyCost = "0"),
-            reserve(monthlyCost = "null"),
-            reserve(coverageMonths = "0"),
-            reserve(coverageMonths = "121"),
-            reserve(coverageMonths = "null"),
+            "{}" to null,
+            """{"type":"SOMETHING"}""" to "Failed to read request",
+            netWorth(targetAmount = "0") to "O valor alvo deve ser maior que zero",
+            netWorth(targetAmount = "null") to "O valor alvo é obrigatório para este objetivo",
+            netWorth(contribution = "-1") to "O aporte mensal não pode ser negativo",
+            netWorth(contribution = "null") to "O aporte mensal é obrigatório para este objetivo",
+            netWorth(realReturn = "-0.1") to "A rentabilidade real deve ficar entre 0 e 30% ao ano",
+            netWorth(realReturn = "30.1") to "A rentabilidade real deve ficar entre 0 e 30% ao ano",
+            netWorth(realReturn = "null") to "A rentabilidade real é obrigatório para este objetivo",
+            netWorth(startDate = "2026-12-27") to "A data de início não pode ser depois de hoje",
+            """{"type":"NET_WORTH","targetAmount":1,"monthlyContribution":1,"realReturn":1}""" to
+                "A data de início é obrigatório para este objetivo",
+            monthlyIncome(income = "0") to "A renda mensal deve ser maior que zero",
+            monthlyIncome(incomeYield = "0") to "O rendimento da renda deve ser maior que zero",
+            monthlyIncome(incomeYield = "30.1") to "O rendimento da renda deve ser de no máximo 30% ao ano",
+            monthlyIncome(incomeYield = "null") to "O rendimento da renda é obrigatório para este objetivo",
+            reserve(monthlyCost = "0") to "O custo de vida mensal deve ser maior que zero",
+            reserve(monthlyCost = "null") to "O custo de vida mensal é obrigatório para este objetivo",
+            reserve(coverageMonths = "0") to "Os meses de cobertura devem ficar entre 1 e 120",
+            reserve(coverageMonths = "121") to "Os meses de cobertura devem ficar entre 1 e 120",
+            reserve(coverageMonths = "null") to "A quantidade de meses de cobertura é obrigatório para este objetivo",
         )
 
-        refused.forEach { body -> assertEquals(400, statusOf(HttpMethod.PUT, goalUri(strategy), body), body) }
+        refused.forEach { (body, detail) ->
+            val response = exchange(HttpMethod.PUT, goalUri(strategy), body).expectStatus().isBadRequest()
+
+            if (detail == null) response.expectErrors("O tipo do objetivo é obrigatório") else response.expectDetail(detail)
+        }
         assertEquals(0, dsl.fetchCount(STRATEGY_GOALS, STRATEGY_GOALS.STRATEGY_ID.eq(strategy.id)))
 
         listOf(
@@ -211,7 +219,11 @@ class StrategyGoalControllerTest : StrategySnapshotTestSupport() {
             .fetchSingle()
             .value1()!!
 
-        assertEveryMethodAnswers(400, defaultStrategyId)
+        listOf(HttpMethod.GET to null, HttpMethod.PUT to netWorth(), HttpMethod.DELETE to null).forEach { (method, body) ->
+            exchange(method, "/private/v1/strategies/$defaultStrategyId/goal", body)
+                .expectStatus().isBadRequest()
+                .expectDetail("A estratégia padrão não tem objetivo")
+        }
     }
 
     @Test

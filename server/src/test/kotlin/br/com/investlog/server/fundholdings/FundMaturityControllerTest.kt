@@ -6,6 +6,7 @@ import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.create
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
+import br.com.investlog.server.expectDetail
 import br.com.investlog.server.fundHolding
 import br.com.investlog.server.get
 import br.com.investlog.server.postCryptoHolding
@@ -234,6 +235,7 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
 
         restTestClient.updateDetails(walletId, "fund", fund.id, "maturityDate" to "2027-02-30")
             .expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
 
         assertNull(fundHolding(walletId, fund.id).maturityDate)
     }

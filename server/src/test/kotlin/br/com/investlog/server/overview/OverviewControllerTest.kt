@@ -1,11 +1,11 @@
 package br.com.investlog.server.overview
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.overview.rest.payloads.PortfolioSummaryResponse
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
-import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -18,7 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class OverviewControllerTest : BaseIntegrationTest() {
+class OverviewControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -26,7 +26,7 @@ class OverviewControllerTest : BaseIntegrationTest() {
     lateinit var walletId: UUID
     lateinit var holdingId: UUID
 
-    @BeforeAll
+    @BeforeEach
     fun setup() {
         val stockTypeId = restTestClient.post()
             .uri("/private/v1/holding-types")

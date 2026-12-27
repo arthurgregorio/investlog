@@ -12,6 +12,7 @@ import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
 import com.github.tomakehurst.wiremock.client.WireMock.get
+import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.okJson
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
@@ -90,6 +91,10 @@ class StockPriceSyncWrongTokenTest : BaseIntegrationTest() {
 
         stockPriceSyncService.syncPrices()
 
+        wireMockServer.verify(
+            getRequestedFor(urlPathEqualTo("/v2/stocks/quote"))
+                .withHeader("Authorization", equalTo("Bearer wrong-token"))
+        )
         assertEquals(BigDecimal("40.00"), fetchHolding(holding.id).currentPrice)
     }
 

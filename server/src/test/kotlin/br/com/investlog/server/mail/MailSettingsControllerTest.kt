@@ -1,7 +1,8 @@
 package br.com.investlog.server.mail
 
-import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.SharedStateReset
+import br.com.investlog.server.IsolatedIntegrationTest
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.htmlOf
 import br.com.investlog.server.jooq.system.tables.references.MAIL_SETTINGS
 import br.com.investlog.server.jooq.system.tables.references.USERS
@@ -16,8 +17,6 @@ import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.context.ApplicationContext
-import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.http.MediaType
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -31,7 +30,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @TestPropertySource(properties = ["investlog.mail.encryption-key=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="])
-class MailSettingsControllerTest : BaseIntegrationTest() {
+class MailSettingsControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -42,12 +41,8 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     @Autowired
     lateinit var mailPasswordCipher: MailPasswordCipher
 
-    @Autowired
-    lateinit var applicationContext: ApplicationContext
-
     @BeforeEach
-    fun resetSharedStateAndMail() {
-        SharedStateReset(applicationContext as ConfigurableApplicationContext).reset()
+    fun prepareMail() {
         greenMail.purgeEmailFromAllMailboxes()
     }
 
@@ -100,6 +95,10 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
             .expectStatus().isBadRequest()
             .expectBody()
             .jsonPath("$.errors.length()").isEqualTo(4)
+            .jsonPath("$.errors[?(@ == 'host não pode estar em branco')]").exists()
+            .jsonPath("$.errors[?(@ == 'port deve estar entre 1 e 65535')]").exists()
+            .jsonPath("$.errors[?(@ == 'fromAddress deve ser um e-mail válido')]").exists()
+            .jsonPath("$.errors[?(@ == 'publicUrl deve ser um endereço http ou https absoluto')]").exists()
     }
 
     @Test
@@ -110,6 +109,7 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
             .body(settingsBody(port = 65536))
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("port deve estar entre 1 e 65535")
 
         restTestClient.put()
             .uri(SETTINGS_URI)
@@ -117,6 +117,7 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
             .body(settingsBody(security = "TLS"))
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
     }
 
     @Test
@@ -249,6 +250,7 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
             .body("""{"recipient":"not-an-email"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("recipient deve ser um e-mail válido")
     }
 
     @Test

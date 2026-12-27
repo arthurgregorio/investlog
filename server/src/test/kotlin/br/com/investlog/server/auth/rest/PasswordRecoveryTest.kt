@@ -262,8 +262,15 @@ class PasswordRecoveryTest : BaseIntegrationTest() {
 
     @Test
     fun `a blank or oversized email is refused by validation`() {
-        assertEquals(400, forgotPassword(" ").statusCode())
-        assertEquals(400, forgotPassword("a".repeat(255)).statusCode())
+        listOf(
+            " " to "email não pode estar em branco",
+            "a".repeat(255) to "email deve ter no máximo 254 caracteres",
+        ).forEach { (email, error) ->
+            val response = forgotPassword(email)
+
+            assertEquals(400, response.statusCode())
+            assertTrue(response.body().contains(""""errors":["$error"]"""), response.body())
+        }
     }
 
     @Test
