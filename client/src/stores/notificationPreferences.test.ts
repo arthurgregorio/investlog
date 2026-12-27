@@ -93,14 +93,17 @@ describe('notificationPreferences store', () => {
       maturityAlertDaysBefore: 30,
     })
 
-    expect(profileApi.updateNotificationPreferences).toHaveBeenCalledWith({
-      periodicReportFrequency: 'WEEKLY',
-      monthEndReportEnabled: true,
-      frozenAlertEnabled: true,
-      frozenAlertMinimumGainPercentage: 1,
-      maturityAlertEnabled: true,
-      maturityAlertDaysBefore: 30,
-    })
+    expect(profileApi.updateNotificationPreferences).toHaveBeenCalledWith(
+      {
+        periodicReportFrequency: 'WEEKLY',
+        monthEndReportEnabled: true,
+        frozenAlertEnabled: true,
+        frozenAlertMinimumGainPercentage: 1,
+        maturityAlertEnabled: true,
+        maturityAlertDaysBefore: 30,
+      },
+      undefined,
+    )
     expect(store.preferences).toEqual(saved)
   })
 

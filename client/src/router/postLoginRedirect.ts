@@ -7,7 +7,7 @@ function isSafePostLoginRedirect(path: unknown): path is string {
   if (typeof path !== 'string') return false
   if (!path.startsWith('/') || path.startsWith('//') || path.startsWith('/\\')) return false
   const route = router.resolve(path)
-  return route.matched.length > 0 && !isPublicRoute(route.name ?? undefined)
+  return route.name !== 'not-found' && !isPublicRoute(route.name ?? undefined)
 }
 
 export function rememberPostLoginRedirect(fullPath: string) {

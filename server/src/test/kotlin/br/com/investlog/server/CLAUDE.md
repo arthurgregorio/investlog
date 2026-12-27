@@ -32,3 +32,5 @@
 **The generated jOOQ sources are excluded.** `kover.reports.filters.excludes` removes `br.com.investlog.server.jooq`, the codegen output under `build/generated-sources/jooq/main`. Left in, the line figure drops by about 21 points on the trial run: a swing caused entirely by generated table and record classes nobody wrote and nobody should test. The exclusion lives in the shared filter, so the XML report, the HTML report and `koverVerify` all measure the same set. Nothing else is excluded.
 
 **BRANCH sits lower than the other units** because a large share of the missed branches are the Kotlin compiler's own null checks on `?:` and `?.` in the repository mapping code, not decisions anyone wrote. Raise it by covering the branches that are real decisions, not by chasing the intrinsic ones.
+
+`StatementCounter` (imported through `StatementCountingConfiguration`) records every statement jOOQ runs, a batch counting once. `StatementCountTest` compares the counts for a few rows and many, so a write that goes back to one statement per row fails it.

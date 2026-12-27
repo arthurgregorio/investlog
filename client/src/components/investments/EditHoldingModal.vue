@@ -8,7 +8,7 @@ import NumberInput from '@/components/ui/NumberInput.vue'
 import { holdingsApi, type HoldingDetailsPayload } from '@/api/holdings'
 import { useStrategiesStore } from '@/stores/strategies'
 import { useTypesListStore } from '@/stores/typesList'
-import { problemDetailMessage } from '@/utils/apiErrors'
+import { failureMessage } from '@/utils/apiErrors'
 import { fromIsoDate, toIsoDate } from '@/utils/isoDate'
 import { MATURITY_YEARS_RANGE } from '@/utils/maturity'
 import type { FundHoldingDetail, HoldingDetail, WalletKind } from '@/types'
@@ -135,7 +135,7 @@ async function submit() {
     toast.open({ message: 'Investimento atualizado.', type: 'is-success' })
     emit('close')
   } catch (error) {
-    errorMessage.value = problemDetailMessage(error) ?? 'Não foi possível salvar o investimento.'
+    errorMessage.value = failureMessage(error) ?? 'Não foi possível salvar o investimento.'
   } finally {
     submitting.value = false
   }

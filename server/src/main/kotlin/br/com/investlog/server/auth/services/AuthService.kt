@@ -260,8 +260,9 @@ class AuthService(
         ipAttemptLimiter.checkNotLocked(clientIp)
         loginAttemptLimiter.checkNotLocked(attemptKey)
 
-        val user = userRepository.findByEmail(email)
-        val passwordHash = userRepository.findPasswordHashByEmail(email)
+        val credentials = userRepository.findCredentialsByEmail(email)
+        val user = credentials?.user
+        val passwordHash = credentials?.passwordHash
         val passwordMatches = passwordEncoder.matches(password, passwordHash ?: unknownAccountPasswordHash)
 
         if (user == null || passwordHash == null || !passwordMatches) {

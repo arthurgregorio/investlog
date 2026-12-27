@@ -59,8 +59,8 @@ Pinia has one rule that decides itself:
 
 `createTestingPinia()` stubs every action by default, which is what a component test wants — the
 actions become spies to assert on and no API call escapes. Pass `{ stubActions: false }` only when
-the component's behaviour under test *is* the real action running (`TrustedDevicesModal.test.ts`
-and `LoginView.test.ts` are the two cases).
+the component's behaviour under test *is* the real action running (`TrustedDevicesModal.test.ts`,
+`LoginView.test.ts` and `StrategyClassesEditor.test.ts` are the cases).
 
 Assert on rendered output, emitted events and user interactions — never on `wrapper.vm` or private
 methods, which couple the test to the implementation and break on refactor. No snapshot-only tests:
@@ -172,7 +172,7 @@ All HTTP calls go through axios — `src/api/client.ts` creates the instance wit
 
 `/overview`, `/overview/resultados` (`ResultsDashboardView.vue`), `/overview/resultados/proventos` (`IncomeEntryView.vue`, see `views/CLAUDE.md`), `/wallets`, `/wallets/conciliar` (`CashReconciliationView.vue`, declared before `/wallets/:id` so it is not read as an id), `/wallets/:id` (`WalletDetailView.vue`), `/investments`, `/strategies` (`StrategiesView.vue`, #519, which opens on the strategy in `?strategy=`, and on its goal with `&tab=goal`) and `/strategies/:id/plan` (`ContributionPlannerView.vue`, #521: the contribution planner, recomputed 300 ms after the amount changes and never recorded) are the main app; `/notifications` (`NotificationsView.vue`, #543) is reached from the avatar menu's "Notificações" item, shown for every auth provider, highlights no top-nav item, and saves each change at once with the whole preferences object, pessimistically (a failed switch is remounted so it shows the saved value again, and the "Ganho mínimo" field saves on blur or Enter and shows a 400 inline); `/settings` redirects to `/settings/price-currencies` (`PriceCurrenciesView.vue`) and
 covers `/settings/types`, `/settings/users` and `/settings/email` (`EmailSettingsView.vue`, #537: the "Enviar e-mails" switch saves on its own and stays disabled until the SMTP settings are `configured`; the SMTP form saves with Salvar and shows a 400 below the grid; the test send shows its 422 SMTP message under the recipient row; the api client does not toast those two errors) — the whole `/settings/*` subtree is admin-only.
-`/login` and `/pending-approval` are the two public routes.
+`/login` and `/pending-approval` are the two public routes. Any other address renders `NotFoundView.vue` through the catch-all route.
 
 `PUBLIC_ROUTE_NAMES` (`router/publicRoutes.ts`) is the allow-list for routes reachable without (or
 despite) an approved session — extend it rather than adding one-off exceptions in the guard body.

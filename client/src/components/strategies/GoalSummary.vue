@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import KpiCard from '@/components/ui/KpiCard.vue'
+import type { MdiIconName } from '@/components/ui/mdiIcons'
 import { useAuthStore } from '@/stores/auth'
 import { useGoalsStore } from '@/stores/goals'
 import { goalCards } from '@/utils/goalProgress'
@@ -10,7 +11,7 @@ import type { Strategy } from '@/types'
 interface GoalMessage {
   key: string
   type: 'is-warning' | 'is-info'
-  icon: string
+  icon: MdiIconName
   title: string
   text: string
   settingsLink: boolean

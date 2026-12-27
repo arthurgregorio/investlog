@@ -54,4 +54,9 @@ class TrustedDeviceRepository(private val dsl: DSLContext) {
         lastUsedAt = lastUsedAt!!,
         expiresAt = expiresAt!!,
     )
+
+    fun deleteExpiredBy(moment: OffsetDateTime): Int =
+        dsl.deleteFrom(TRUSTED_DEVICES)
+            .where(TRUSTED_DEVICES.EXPIRES_AT.le(moment))
+            .execute()
 }

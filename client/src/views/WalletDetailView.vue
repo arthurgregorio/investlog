@@ -10,6 +10,7 @@ import WithdrawCashModal from '@/components/wallets/WithdrawCashModal.vue'
 import Card from '@/components/ui/Card.vue'
 import CardBody from '@/components/ui/CardBody.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import SortMenu from '@/components/ui/SortMenu.vue'
 import WalletDetailHeader from '@/components/wallets/WalletDetailHeader.vue'
 import WalletDetailTabs from '@/components/wallets/WalletDetailTabs.vue'
 import WalletPerformanceCard from '@/components/wallets/WalletPerformanceCard.vue'
@@ -25,12 +26,15 @@ import type { HoldingRow } from '@/types'
 import { DEFAULT_SORT, nextSort, sortParam, type InvestmentSort } from '@/utils/investmentSort'
 import LoadError from '@/components/ui/LoadError.vue'
 import { useLazyResource } from '@/composables/useLazyResource'
+import { useIsPhone } from '@/composables/useIsPhone'
+import { FAILURE_SHOWN_ON_SCREEN } from '@/api/errorDisplay'
 
 const PAGE_SIZE = 10
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const isPhone = useIsPhone()
 const walletDetailStore = useWalletDetailStore()
 const holdingsListStore = useHoldingsListStore()
 const walletLedgerStore = useWalletLedgerStore()
@@ -48,7 +52,7 @@ const {
   refresh: loadAllocationRows,
   reset: resetAllocationRows,
 } = useLazyResource<HoldingRow[]>(
-  () => holdingsApi.findAllForReport({ walletId: walletId.value }),
+  () => holdingsApi.findAllForReport({ walletId: walletId.value }, FAILURE_SHOWN_ON_SCREEN),
   () => [],
 )
 const sort = ref<InvestmentSort>({ ...DEFAULT_SORT })
@@ -62,6 +66,11 @@ function loadHoldingsPage(page: number) {
   })
 }
 
+async function loadUnlessUnknown(loadDetail: Promise<void>, loadSections: () => unknown[]) {
+  await loadDetail
+  if (!walletDetailStore.notFound) await Promise.all(loadSections())
+}
+
 async function showWallet() {
   holdingsTable.value?.closeDrawer()
   moveModalOpen.value = false
@@ -72,9 +81,8 @@ async function showWallet() {
   sort.value = { ...DEFAULT_SORT }
   holdingsListStore.reset()
   walletLedgerStore.reset()
-  await Promise.all([
+  await loadUnlessUnknown(walletDetailStore.load(walletId.value), () => [
     loadAllocationRows(),
-    walletDetailStore.load(walletId.value),
     loadHoldingsPage(0),
     walletLedgerStore.load(walletId.value, 0),
   ])
@@ -86,9 +94,8 @@ watch(walletId, (shownWalletId) => {
 })
 
 reloadWhenPortfolioChanges(() =>
-  Promise.all([
+  loadUnlessUnknown(walletDetailStore.loadIfStale(), () => [
     loadAllocationRows(),
-    walletDetailStore.loadIfStale(),
     holdingsListStore.loadIfStale(),
     walletLedgerStore.loadIfStale(),
   ]),
@@ -124,7 +131,15 @@ function goToWallets() {
 
     <LoadError v-if="walletDetailStore.error" @retry="retryDetail" />
 
-    <template v-if="detail">
+    <Card v-if="walletDetailStore.notFound">
+      <EmptyState icon="wallet-outline" title="Carteira não encontrada">
+        <template #action>
+          <b-button type="is-primary" class="mt-4" @click="goToWallets">Carteiras</b-button>
+        </template>
+      </EmptyState>
+    </Card>
+
+    <template v-else-if="detail">
       <div>
         <b-button type="is-ghost" icon-left="arrow-left" size="is-small" @click="goToWallets">
           Carteiras
@@ -176,30 +191,36 @@ function goToWallets() {
           title="Nenhum investimento nesta carteira"
           text="Adicione um investimento para começar a acompanhar esta carteira."
         />
-        <HoldingsTable
+        <template
           v-else-if="
             !holdingsListStore.error ||
             holdingsListStore.rows.length > 0 ||
             holdingsTable?.overlayOpen
           "
-          ref="holdingsTable"
-          :rows="holdingsListStore.rows"
-          :loading="holdingsListStore.loading"
-          :page="holdingsListStore.page"
-          :page-size="holdingsListStore.pageSize"
-          :total-elements="holdingsListStore.totalElements"
-          sortable
-          :sort-key="sort.key"
-          :sort-direction="sort.direction"
-          :cash="detail.cash"
-          :cash-currency="detail.currency"
-          @sort="changeSort"
-          @page-change="loadHoldingsPage"
-          @position-added="invalidatePortfolio"
-          @relocated="onPositionsRelocated"
-          @transfer-cash="transferModalOpen = true"
-          @withdraw-cash="withdrawCashModalOpen = true"
-        />
+        >
+          <div v-if="isPhone" class="investments-main-head">
+            <SortMenu :active-key="sort.key" :direction="sort.direction" @sort="changeSort" />
+          </div>
+          <HoldingsTable
+            ref="holdingsTable"
+            :rows="holdingsListStore.rows"
+            :loading="holdingsListStore.loading"
+            :page="holdingsListStore.page"
+            :page-size="holdingsListStore.pageSize"
+            :total-elements="holdingsListStore.totalElements"
+            sortable
+            :sort-key="sort.key"
+            :sort-direction="sort.direction"
+            :cash="detail.cash"
+            :cash-currency="detail.currency"
+            @sort="changeSort"
+            @page-change="loadHoldingsPage"
+            @position-added="invalidatePortfolio"
+            @relocated="onPositionsRelocated"
+            @transfer-cash="transferModalOpen = true"
+            @withdraw-cash="withdrawCashModalOpen = true"
+          />
+        </template>
       </WalletDetailTabs>
 
       <MoveHoldingsModal

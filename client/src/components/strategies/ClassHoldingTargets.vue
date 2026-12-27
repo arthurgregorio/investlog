@@ -9,6 +9,7 @@ import { useLazyResource } from '@/composables/useLazyResource'
 import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useStrategiesStore } from '@/stores/strategies'
 import { fmt } from '@/composables/useFormat'
+import { useIsPhone } from '@/composables/useIsPhone'
 import {
   blankShare,
   holdingTargetsValid,
@@ -17,11 +18,13 @@ import {
 } from '@/utils/strategyTargets'
 import type { ClassHolding, StrategyClass } from '@/types'
 import LoadError from '@/components/ui/LoadError.vue'
+import { FAILURE_SHOWN_ON_SCREEN } from '@/api/errorDisplay'
 
 const props = defineProps<{ strategyClass: StrategyClass }>()
 
 const toast = useToast()
 const strategiesStore = useStrategiesStore()
+const isPhone = useIsPhone()
 
 const {
   data: holdings,
@@ -32,7 +35,7 @@ const {
   set: setHoldings,
   reset,
 } = useLazyResource<ClassHolding[]>(
-  () => strategiesApi.findClassHoldings(props.strategyClass.id),
+  () => strategiesApi.findClassHoldings(props.strategyClass.id, FAILURE_SHOWN_ON_SCREEN),
   () => [],
 )
 const targets = ref<Record<string, PercentageDraft>>({})
@@ -86,6 +89,10 @@ const typedLabel = computed(() => {
 function effectiveTarget(holding: ClassHolding): number {
   const target = targets.value[holding.id] ?? ''
   return target === '' ? (share.value ?? 0) : Number(target)
+}
+
+function strategyShare(holding: ClassHolding): number {
+  return (effectiveTarget(holding) * classTarget.value) / 100
 }
 
 async function save() {
@@ -160,8 +167,8 @@ async function save() {
     <div v-if="loading || hasHoldings" class="table-wrap is-relative">
       <b-loading :is-full-page="false" :model-value="loading" />
       <div class="table-scroll">
-        <table class="inv-table">
-          <thead>
+        <table class="inv-table" :class="{ 'phone-table': isPhone }">
+          <thead v-if="!isPhone">
             <tr>
               <th>Investimento</th>
               <th>Carteira · tipo</th>
@@ -178,8 +185,17 @@ async function save() {
               :class="{ 'is-frozen': holding.frozen }"
               data-testid="holding-target-row"
             >
-              <ClassHoldingIdentity :holding="holding" />
-              <td class="c-num has-text-right">
+              <ClassHoldingIdentity :holding="holding" :compact="isPhone">
+                <div class="t-name phone-wrap">
+                  Na classe {{ fmt.pct(effectiveTarget(holding)) }}
+                  <template v-if="targets[holding.id] === ''">do restante</template>
+                </div>
+                <div class="t-name phone-wrap">
+                  Na estratégia {{ fmt.pct(strategyShare(holding)) }}
+                </div>
+              </ClassHoldingIdentity>
+              <td class="c-num has-text-right" :class="{ 'phone-figures': isPhone }">
+                <div v-if="isPhone" class="t-name mb-1">Meta digitada</div>
                 <b-field class="target-field ml-auto mb-0" addons>
                   <NumberInput
                     v-model="targets[holding.id]"
@@ -193,16 +209,18 @@ async function save() {
                   <p class="control"><span class="button is-static is-small">%</span></p>
                 </b-field>
               </td>
-              <td class="c-num has-text-right has-text-weight-semibold">
-                <template v-if="targets[holding.id] === ''">
-                  <span class="has-text-muted">{{ fmt.pct(effectiveTarget(holding)) }}</span>
-                  <div class="is-size-7 has-text-muted">do restante</div>
-                </template>
-                <template v-else>{{ fmt.pct(effectiveTarget(holding)) }}</template>
-              </td>
-              <td class="c-num has-text-right">
-                {{ fmt.pct((effectiveTarget(holding) * classTarget) / 100) }}
-              </td>
+              <template v-if="!isPhone">
+                <td class="c-num has-text-right has-text-weight-semibold">
+                  <template v-if="targets[holding.id] === ''">
+                    <span class="has-text-muted">{{ fmt.pct(effectiveTarget(holding)) }}</span>
+                    <div class="is-size-7 has-text-muted">do restante</div>
+                  </template>
+                  <template v-else>{{ fmt.pct(effectiveTarget(holding)) }}</template>
+                </td>
+                <td class="c-num has-text-right">
+                  {{ fmt.pct(strategyShare(holding)) }}
+                </td>
+              </template>
             </tr>
           </tbody>
         </table>

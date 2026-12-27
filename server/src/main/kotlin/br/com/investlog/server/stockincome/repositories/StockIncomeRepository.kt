@@ -52,6 +52,22 @@ class StockIncomeRepository(private val dsl: DSLContext) {
             .execute()
     }
 
+    fun insertAll(payments: List<Pair<Long, IncomeRequest>>) {
+        payments.fold(
+            dsl.insertInto(
+                STOCK_INCOME,
+                STOCK_INCOME.STOCK_HOLDING_ID,
+                STOCK_INCOME.INCOME_TYPE,
+                STOCK_INCOME.INCOME_DATE,
+                STOCK_INCOME.GROSS_AMOUNT,
+                STOCK_INCOME.TAX,
+            )
+        ) { insert, (holdingId, payment) ->
+            insert.values(holdingId, payment.type!!, payment.incomeDate!!, payment.grossAmount!!, payment.tax ?: BigDecimal.ZERO)
+        }
+            .execute()
+    }
+
     fun update(incomeId: Long, request: IncomeRequest) {
         dsl.update(STOCK_INCOME)
             .set(STOCK_INCOME.INCOME_TYPE, request.type!!)

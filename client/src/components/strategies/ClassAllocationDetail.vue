@@ -6,6 +6,7 @@ import DonutChart from '@/components/charts/DonutChart.vue'
 import AllocationLegend from '@/components/charts/AllocationLegend.vue'
 import ClassHoldingIdentity from '@/components/strategies/ClassHoldingIdentity.vue'
 import { fmt } from '@/composables/useFormat'
+import { useIsPhone } from '@/composables/useIsPhone'
 import {
   CHART_PALETTE_SIZE,
   chartColor,
@@ -36,6 +37,7 @@ const LENS_OPTIONS: { value: Lens; label: string; testId: string }[] = [
   { value: 'segment', label: 'Por segmento', testId: 'class-lens-segment' },
 ]
 
+const isPhone = useIsPhone()
 const lens = ref<Lens>('holding')
 
 const shownSegments = computed(() => {
@@ -130,8 +132,8 @@ const caption = computed(() =>
       </p>
       <div v-else class="table-wrap">
         <div class="table-scroll">
-          <table class="inv-table">
-            <thead>
+          <table class="inv-table" :class="{ 'phone-table': isPhone }">
+            <thead v-if="!isPhone">
               <tr>
                 <th>Ativo</th>
                 <th>Carteira · tipo</th>
@@ -150,28 +152,50 @@ const caption = computed(() =>
                 :class="{ 'is-frozen': holding.frozen }"
                 data-testid="allocation-holding-row"
               >
-                <ClassHoldingIdentity :holding="holding" />
-                <td class="c-num has-text-right">
-                  <template v-if="holding.typed">{{ fmt.pct(holding.targetPercentage) }}</template>
-                  <template v-else>
-                    <span class="has-text-muted">{{ fmt.pct(holding.targetPercentage) }}</span>
-                    <div class="is-size-7 has-text-muted">do restante</div>
-                  </template>
-                </td>
-                <td class="c-num has-text-right has-text-weight-semibold">
-                  {{ fmt.pct(holding.actualPercentage) }}
-                </td>
-                <td class="c-num has-text-right">
-                  <span class="tag" :class="driftTagType(holding.driftPercentagePoints)">
-                    {{ driftLabel(holding.driftPercentagePoints) }}
-                  </span>
-                </td>
-                <td class="c-num has-text-right">
-                  {{ moneyToTarget(holding.driftValue, currency) }}
-                </td>
-                <td class="c-num has-text-right has-text-weight-bold">
-                  {{ fmt.money(holding.value, currency) }}
-                </td>
+                <template v-if="isPhone">
+                  <ClassHoldingIdentity :holding="holding" compact>
+                    <div class="t-name phone-wrap">
+                      Meta {{ fmt.pct(holding.targetPercentage) }}
+                      <template v-if="!holding.typed">do restante</template>
+                    </div>
+                    <div class="t-name phone-wrap">
+                      Atual {{ fmt.pct(holding.actualPercentage) }} ·
+                      {{ moneyToTarget(holding.driftValue, currency) }}
+                    </div>
+                  </ClassHoldingIdentity>
+                  <td class="c-num has-text-right phone-figures">
+                    <div class="has-text-weight-bold">{{ fmt.money(holding.value, currency) }}</div>
+                    <span class="tag" :class="driftTagType(holding.driftPercentagePoints)">
+                      {{ driftLabel(holding.driftPercentagePoints) }}
+                    </span>
+                  </td>
+                </template>
+                <template v-else>
+                  <ClassHoldingIdentity :holding="holding" />
+                  <td class="c-num has-text-right">
+                    <template v-if="holding.typed">{{
+                      fmt.pct(holding.targetPercentage)
+                    }}</template>
+                    <template v-else>
+                      <span class="has-text-muted">{{ fmt.pct(holding.targetPercentage) }}</span>
+                      <div class="is-size-7 has-text-muted">do restante</div>
+                    </template>
+                  </td>
+                  <td class="c-num has-text-right has-text-weight-semibold">
+                    {{ fmt.pct(holding.actualPercentage) }}
+                  </td>
+                  <td class="c-num has-text-right">
+                    <span class="tag" :class="driftTagType(holding.driftPercentagePoints)">
+                      {{ driftLabel(holding.driftPercentagePoints) }}
+                    </span>
+                  </td>
+                  <td class="c-num has-text-right">
+                    {{ moneyToTarget(holding.driftValue, currency) }}
+                  </td>
+                  <td class="c-num has-text-right has-text-weight-bold">
+                    {{ fmt.money(holding.value, currency) }}
+                  </td>
+                </template>
               </tr>
             </tbody>
           </table>

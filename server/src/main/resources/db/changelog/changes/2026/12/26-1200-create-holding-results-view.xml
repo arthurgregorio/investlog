@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="26-1200-1" author="${claude}">
+        <comment>
+            Every result with the holding and wallet it belongs to (issue #736). It is one UNION ALL
+            branch per holding table, so a filter on wallet_id or user_id reaches each branch and its
+            indexes, which a COALESCE over three LEFT JOINs cannot do.
+        </comment>
+        <sql>
+            CREATE VIEW finances.holding_results AS
+            SELECT
+                wallets.id AS wallet_id,
+                wallets.user_id,
+                wallets.currency,
+                'STOCKS'::finances.wallet_kind AS kind,
+                stock_holdings.external_id AS holding_external_id,
+                stock_holdings.name AS holding_name,
+                stock_holdings.ticker,
+                results.*
+            FROM finances.results
+            JOIN finances.stock_holdings ON stock_holdings.id = results.stock_holding_id
+            JOIN finances.wallets ON wallets.id = stock_holdings.wallet_id
+
+            UNION ALL
+
+            SELECT
+                wallets.id,
+                wallets.user_id,
+                wallets.currency,
+                'CRYPTO'::finances.wallet_kind,
+                crypto_holdings.external_id,
+                crypto_holdings.name,
+                crypto_holdings.ticker,
+                results.*
+            FROM finances.results
+            JOIN finances.crypto_holdings ON crypto_holdings.id = results.crypto_holding_id
+            JOIN finances.wallets ON wallets.id = crypto_holdings.wallet_id
+
+            UNION ALL
+
+            SELECT
+                wallets.id,
+                wallets.user_id,
+                wallets.currency,
+                'FUNDS'::finances.wallet_kind,
+                fund_holdings.external_id,
+                fund_holdings.name,
+                NULL::TEXT,
+                results.*
+            FROM finances.results
+            JOIN finances.fund_holdings ON fund_holdings.id = results.fund_holding_id
+            JOIN finances.wallets ON wallets.id = fund_holdings.wallet_id;
+        </sql>
+        <rollback>
+            <sql>
+                DROP VIEW finances.holding_results;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="26-1200-2" author="${claude}">
+        <sqlFile path="26-1200-wallet-cash-replay-holding-results.sql"
+                 relativeToChangelogFile="true"
+                 splitStatements="false"/>
+        <rollback>
+            <sqlFile path="21-1200-wallet-cash-replay-income.sql"
+                     relativeToChangelogFile="true"
+                     splitStatements="false"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="26-1200-3" author="${claude}">
+        <sqlFile path="26-1200-capital-timeline-holding-results.sql"
+                 relativeToChangelogFile="true"
+                 splitStatements="true"/>
+        <rollback>
+            <sqlFile path="21-1200-capital-timeline-income.sql"
+                     relativeToChangelogFile="true"
+                     splitStatements="true"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -274,16 +274,23 @@ describe('useHoldingDetail', () => {
       expect(holding.loading.value).toBe(true)
       await loading
 
-      expect(kindCase.fetch).toHaveBeenCalledWith(kindCase.row.walletId, kindCase.row.id)
+      expect(kindCase.fetch).toHaveBeenCalledWith(kindCase.row.walletId, kindCase.row.id, {
+        inlineErrorStatuses: 'any',
+      })
       for (const other of otherCalls(kindCase, (other) => other.fetch)) {
         expect(other).not.toHaveBeenCalled()
       }
       expect(holding.loading.value).toBe(false)
       expect(holding.detail.value).toEqual(kindCase.detail)
-      expect(kindCase.fetchLedger).toHaveBeenCalledWith(kindCase.row.walletId, kindCase.row.id, {
-        page: 0,
-        size: 10,
-      })
+      expect(kindCase.fetchLedger).toHaveBeenCalledWith(
+        kindCase.row.walletId,
+        kindCase.row.id,
+        {
+          page: 0,
+          size: 10,
+        },
+        { inlineErrorStatuses: 'any' },
+      )
       expect(holding.hasMore.value).toBe(false)
       expect(holding.ledger.value.map((entry) => entry.id)).toEqual([kindCase.ledgerEntryId])
       expect(holding.isFund.value).toBe(kindCase.row.kind === 'FUNDS')
