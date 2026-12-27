@@ -103,7 +103,7 @@ class StrategyService(
         val classesByStrategy = strategyClassRepository.findByStrategies(strategies.map { strategy -> strategy.id })
             .groupBy { strategyClass -> strategyClass.strategyId }
         val classIds = classesByStrategy.values.flatten().map { strategyClass -> strategyClass.id }
-        val targetsByClass = holdingClassRepository.findActiveTargets(classIds)
+        val targetsByClass = holdingClassRepository.findActiveTargets(currentUserProvider.getCurrentUser().id, classIds)
             .groupBy({ holding -> holding.strategyClassId }, { holding -> holding.targetPercentage })
 
         return strategies.map { strategy ->

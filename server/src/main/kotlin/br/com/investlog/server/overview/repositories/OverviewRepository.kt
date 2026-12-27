@@ -151,6 +151,7 @@ class OverviewRepository(private val dsl: DSLContext) {
             .join(WALLETS).on(WALLETS.ID.eq(endSnapshots.WALLET_ID))
             .join(holdings).on(holdings.KIND.eq(endSnapshots.KIND)).and(holdings.HOLDING_ID.eq(endSnapshots.HOLDING_ID))
             .where(WALLETS.USER_ID.eq(userId))
+            .and(holdings.USER_ID.eq(userId))
             .and(endSnapshots.SNAPSHOT_DATE.eq(endDate))
             .and(endSnapshots.KIND.`in`(WalletKind.STOCKS, WalletKind.CRYPTO))
             .and(endSnapshots.CURRENT_PRICE.isNotNull)
