@@ -160,9 +160,10 @@ class HoldingDetailsControllerTest : BaseIntegrationTest() {
         )
 
         holdings.forEach { (walletId, kind, holdingId) ->
+            val blankName = if (kind == "fund") "O nome do fundo é obrigatório" else "nome é obrigatório"
             listOf(
-                "" to "nome é obrigatório",
-                "   " to "nome é obrigatório",
+                "" to blankName,
+                "   " to blankName,
                 "a".repeat(101) to "nome deve ter no máximo 100 caracteres",
             ).forEach { (name, error) ->
                 restTestClient.updateDetails(walletId, kind, holdingId, "name" to name).expectStatus().isBadRequest()
