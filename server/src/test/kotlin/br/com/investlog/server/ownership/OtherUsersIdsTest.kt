@@ -10,10 +10,12 @@ import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_LOTS
 import br.com.investlog.server.jooq.finances.tables.references.FUND_CONTRIBUTIONS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
+import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.postCryptoHolding
 import br.com.investlog.server.postFundHolding
 import br.com.investlog.server.postSegment
 import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.results.rest.payloads.ResultSummaryResponse
 import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.strategies.rest.payloads.StrategyResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
@@ -53,6 +55,7 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
         owner = createPortfolio("Owner", ownerCookie)
         records = createRecords(owner, ownerCookie)
         reinvest(owner, ownerCookie)
+        testDsl.update(WALLETS).set(WALLETS.CASH_RECONCILED, false).execute()
         intruderCookie = registerApproveAndLogin("intruder@example.com", "Senha123")
         intruder = createPortfolio("Intruder", intruderCookie)
         reinvest(intruder, intruderCookie)
@@ -118,6 +121,20 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
         owner.ids().forEach { id -> assertFalse(body.contains(id.toString()), "$id in $body") }
         assertFalse(body.contains("Owner"), body)
         listing.mine()?.let { mine -> assertTrue(body.contains(mine), "$mine not in $body") }
+        PAGE_TOTAL.find(body)?.let { total ->
+            assertEquals(OBJECT_ID.findAll(body).count(), total.groupValues[1].toInt(), body)
+        }
+    }
+
+    @Test
+    fun `the results summary counts only the caller's own exits and income`() {
+        val summary = exchange(GET, "/private/v1/results/summary", cookie = intruderCookie)
+            .expectStatus().isOk()
+            .returnResult<ResultSummaryResponse>()
+            .responseBody!!
+
+        assertEquals(1, summary.exitCount)
+        assertEquals(0, summary.totalIncome.signum())
     }
 
     private fun lists(): List<Listing> = listOf(
@@ -502,6 +519,8 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
     }
 
     companion object {
+        private val PAGE_TOTAL = Regex(""""totalElements":(\d+)""")
+        private val OBJECT_ID = Regex("""\{"id":""")
         private const val UNKNOWN_HOLDING = "Este investimento não existe mais"
         private const val INCOME = """{"incomeDate":"2024-05-02","type":"DIVIDEND","grossAmount":1}"""
         private const val CASH_WITHDRAWAL = """{"withdrawalDate":"2024-04-02","amount":10}"""
