@@ -6,7 +6,7 @@ import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_LOTS
 import br.com.investlog.server.jooq.finances.tables.references.FUND_CONTRIBUTIONS
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
-import br.com.investlog.server.jooq.finances.tables.references.RESULTS
+import br.com.investlog.server.jooq.finances.tables.references.HOLDING_RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
@@ -157,25 +157,22 @@ class CashRepository(private val dsl: DSLContext) {
 
     private fun findExitSources(eventIds: Collection<UUID>): List<CashSource> =
         dsl.select(
-            RESULTS.EXTERNAL_ID,
-            RESULTS.RESULT_DATE,
-            RESULTS.NET_AMOUNT,
-            DSL.coalesce(STOCK_HOLDINGS.NAME, CRYPTO_HOLDINGS.NAME, FUND_HOLDINGS.NAME).`as`("holding_name"),
-            DSL.coalesce(STOCK_HOLDINGS.TICKER, CRYPTO_HOLDINGS.TICKER).`as`("ticker"),
+            HOLDING_RESULTS.EXTERNAL_ID,
+            HOLDING_RESULTS.RESULT_DATE,
+            HOLDING_RESULTS.NET_AMOUNT,
+            HOLDING_RESULTS.HOLDING_NAME,
+            HOLDING_RESULTS.TICKER,
         )
-            .from(RESULTS)
-            .leftJoin(STOCK_HOLDINGS).on(STOCK_HOLDINGS.ID.eq(RESULTS.STOCK_HOLDING_ID))
-            .leftJoin(CRYPTO_HOLDINGS).on(CRYPTO_HOLDINGS.ID.eq(RESULTS.CRYPTO_HOLDING_ID))
-            .leftJoin(FUND_HOLDINGS).on(FUND_HOLDINGS.ID.eq(RESULTS.FUND_HOLDING_ID))
-            .where(RESULTS.EXTERNAL_ID.`in`(eventIds))
-            .orderBy(RESULTS.RESULT_DATE, RESULTS.ID)
+            .from(HOLDING_RESULTS)
+            .where(HOLDING_RESULTS.EXTERNAL_ID.`in`(eventIds))
+            .orderBy(HOLDING_RESULTS.RESULT_DATE, HOLDING_RESULTS.ID)
             .fetch { record ->
                 CashSource(
-                    resultId = record.get(RESULTS.EXTERNAL_ID)!!,
-                    resultDate = record.get(RESULTS.RESULT_DATE)!!,
-                    holdingName = record.get("holding_name", String::class.java)!!,
-                    ticker = record.get("ticker", String::class.java),
-                    amount = record.get(RESULTS.NET_AMOUNT)!!,
+                    resultId = record.get(HOLDING_RESULTS.EXTERNAL_ID)!!,
+                    resultDate = record.get(HOLDING_RESULTS.RESULT_DATE)!!,
+                    holdingName = record.get(HOLDING_RESULTS.HOLDING_NAME)!!,
+                    ticker = record.get(HOLDING_RESULTS.TICKER),
+                    amount = record.get(HOLDING_RESULTS.NET_AMOUNT)!!,
                     type = CashReplayEvent.WITHDRAWAL,
                     incomeType = null,
                 )
