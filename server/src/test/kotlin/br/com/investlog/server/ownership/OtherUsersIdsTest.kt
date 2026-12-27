@@ -11,6 +11,7 @@ import br.com.investlog.server.jooq.finances.tables.references.FUND_CONTRIBUTION
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
+import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAPSHOTS
 import br.com.investlog.server.postCryptoHolding
 import br.com.investlog.server.postFundHolding
 import br.com.investlog.server.postSegment
@@ -19,7 +20,9 @@ import br.com.investlog.server.results.rest.payloads.ResultSummaryResponse
 import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.strategies.rest.payloads.StrategyResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
+import br.com.investlog.server.walletdetail.rest.payloads.WalletDetailResponse
 import org.jooq.TableField
+import java.math.BigDecimal
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
@@ -31,6 +34,7 @@ import org.springframework.http.HttpMethod.PATCH
 import org.springframework.http.HttpMethod.POST
 import org.springframework.http.HttpMethod.PUT
 import org.springframework.test.web.servlet.client.returnResult
+import java.time.LocalDate
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,6 +60,7 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
         records = createRecords(owner, ownerCookie)
         reinvest(owner, ownerCookie)
         moveAnotherHolding(ownerCookie)
+        snapshot(owner.stocks.walletId)
         testDsl.update(WALLETS).set(WALLETS.CASH_RECONCILED, false).execute()
         intruderCookie = registerApproveAndLogin("intruder@example.com", "Senha123")
         intruder = createPortfolio("Intruder", intruderCookie)
@@ -137,6 +142,18 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
         .expectStatus().isOk()
         .returnResult<Map<String, Any?>>()
         .responseBody!!
+
+    @Test
+    fun `a wallet detail counts only that wallet's rows`() {
+        val detail = exchange(GET, "/private/v1/wallets/${intruder.stocks.walletId}/detail", cookie = intruderCookie)
+            .expectStatus().isOk()
+            .returnResult<WalletDetailResponse>()
+            .responseBody!!
+
+        assertEquals(1, detail.activity.investmentCount)
+        assertEquals(1, detail.activity.transactionCount)
+        assertTrue(detail.series.isEmpty())
+    }
 
     @Test
     fun `the results summary counts only the caller's own exits and income`() {
@@ -417,6 +434,20 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
 
         exchange(POST, "/private/v1/wallets/$origin/moves", move(owner.spare, holdingId), cookie)
             .expectStatus().is2xxSuccessful()
+    }
+
+    private fun snapshot(walletId: UUID) {
+        testDsl.insertInto(WALLET_DAILY_SNAPSHOTS)
+            .set(
+                WALLET_DAILY_SNAPSHOTS.WALLET_ID,
+                testDsl.select(WALLETS.ID).from(WALLETS).where(WALLETS.EXTERNAL_ID.eq(walletId)).fetchSingle(WALLETS.ID),
+            )
+            .set(WALLET_DAILY_SNAPSHOTS.SNAPSHOT_DATE, LocalDate.of(2024, 3, 1))
+            .set(WALLET_DAILY_SNAPSHOTS.CURRENT_VALUE, BigDecimal.TEN)
+            .set(WALLET_DAILY_SNAPSHOTS.TOTAL_INVESTED, BigDecimal.TEN)
+            .set(WALLET_DAILY_SNAPSHOTS.GAIN, BigDecimal.ZERO)
+            .set(WALLET_DAILY_SNAPSHOTS.GAIN_PCT, BigDecimal.ZERO)
+            .execute()
     }
 
     private fun reinvest(portfolio: Portfolio, cookie: String) {
