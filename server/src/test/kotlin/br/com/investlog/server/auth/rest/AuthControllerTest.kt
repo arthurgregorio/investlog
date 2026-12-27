@@ -16,7 +16,6 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTe
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
-import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.NestedTestConfiguration
 import org.springframework.test.context.NestedTestConfiguration.EnclosingConfiguration
@@ -582,7 +581,6 @@ class AuthControllerTest : BaseIntegrationTest() {
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = ["investlog.security.totp.enabled=false"],
     )
-    @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
     inner class WhenTotpIsNotRequired {
 
         @Autowired
@@ -612,7 +610,6 @@ class AuthControllerTest : BaseIntegrationTest() {
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = ["investlog.demo-mode.enabled=true"],
     )
-    @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
     inner class WhenDemoModeIsEnabled {
 
         @Autowired
@@ -640,7 +637,6 @@ class AuthControllerTest : BaseIntegrationTest() {
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = ["investlog.security.totp.lockout-max-attempts=2", "investlog.security.totp.lockout-base-duration=15s"],
     )
-    @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
     @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
     inner class WhenTotpAttemptsAreLimited {
 
@@ -774,7 +770,6 @@ class AuthControllerTest : BaseIntegrationTest() {
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = ["investlog.security.login.lockout-max-attempts=2", "investlog.security.login.lockout-base-duration=3s"],
     )
-    @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
     @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
     inner class WhenLoginAttemptsAreLimited {
 
@@ -841,7 +836,6 @@ class AuthControllerTest : BaseIntegrationTest() {
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = ["investlog.security.trusted-device.expiry=1s"],
     )
-    @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
     inner class WhenTrustedDeviceExpiryIsShort {
 
         @Autowired
