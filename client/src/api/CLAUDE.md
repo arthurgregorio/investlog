@@ -3,12 +3,12 @@
 | File | Endpoints |
 |------|-----------|
 | `wallets.ts` | `GET/POST/PATCH/DELETE /wallets` |
-| `holdings.ts` | `GET /holdings`, `GET /holdings/report`, `GET /holdings/report/pdf` (`downloadReportPdf`: a blob plus the file name from `Content-Disposition`, `null` on a `204`, cancellable through an `AbortSignal`), stock/crypto/fund CRUD + lots/contributions, `updateFundMaturityDate` (`PUT …/maturity-date`, `null` clears it), and each holding's history a page at a time (`GET …-holdings/{id}/ledger`) |
+| `holdings.ts` | `GET /holdings`, `GET /holdings/report`, `GET /holdings/report/pdf` (`downloadReportPdf`: a blob plus the file name from `Content-Disposition`, `null` on a `204`, cancellable through an `AbortSignal`), stock/crypto/fund CRUD + lots/contributions, `updateHoldingDetails` (`PUT …/details`: name, type, segment, class and, for funds, maturity date and fee rates, all replaced at once, `null` clears; the interceptor toasts nothing for it, the dialog shows the error), and each holding's history a page at a time (`GET …-holdings/{id}/ledger`) |
 | `overview.ts` | `GET /overview`, `GET /overview/series` (one point per calendar month, with `result` and `marketValued`), `GET /overview/month` (the "Neste mês" card) |
 | `walletDetail.ts` | `GET /wallets/{id}/detail` (the per-wallet dashboard payload) |
 | `walletMoves.ts` | `POST /wallets/{id}/moves` (relocate holdings) |
 | `walletLedger.ts` | `GET /wallets/{id}/ledger` (every event of a wallet, paginated) |
-| `strategies.ts` | `GET`/`POST /strategies`, `PATCH`/`DELETE /strategies/{id}`, `PUT /strategies/{id}/classes`, `GET`/`POST /strategy-classes/{id}/holdings`, `PUT /strategy-classes/{id}/targets`, `GET /strategies/{id}/allocation` and `GET /strategies/{id}/contribution-plan?amount=` (#521); a holding's own class goes through `holdingsApi.updateHoldingClass` (`PUT …/class`) |
+| `strategies.ts` | `GET`/`POST /strategies`, `PATCH`/`DELETE /strategies/{id}`, `PUT /strategies/{id}/classes`, `GET`/`POST /strategy-classes/{id}/holdings`, `PUT /strategy-classes/{id}/targets`, `GET /strategies/{id}/allocation` and `GET /strategies/{id}/contribution-plan?amount=` (#521); a holding's own class goes through `holdingsApi.updateHoldingDetails` |
 | `cash.ts` | `POST`/`DELETE /wallets/{id}/cash-transfers`, `POST`/`DELETE /wallets/{id}/cash-withdrawals`, `GET /cash-reconciliation`, `POST /wallets/{id}/cash-reconciliation` |
 | `results.ts` | `GET /results` (paginated), `GET /results/summary` (realised totals), withdrawal `POST`/`DELETE` |
 | `reinvestments.ts` | `POST /reinvestments` (exit one holding into another), `GET /reinvestments` (history) |
