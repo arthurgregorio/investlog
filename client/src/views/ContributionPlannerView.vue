@@ -155,6 +155,7 @@ watch(amount, schedulePlan)
 watch(
   () => props.id,
   async () => {
+    resetPlan()
     await loadAllocation()
     await loadPlan()
   },

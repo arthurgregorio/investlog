@@ -5,6 +5,7 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import WalletDetailView from './WalletDetailView.vue'
 import HoldingsTable from '@/components/investments/HoldingsTable.vue'
 import TransferCashModal from '@/components/wallets/TransferCashModal.vue'
+import MoveHoldingsModal from '@/components/investments/MoveHoldingsModal.vue'
 import WithdrawCashModal from '@/components/wallets/WithdrawCashModal.vue'
 import { useWalletDetailStore } from '@/stores/walletDetail'
 import { useHoldingsListStore } from '@/stores/holdingsList'
@@ -443,7 +444,11 @@ describe('WalletDetailView', () => {
     wrapper.findComponent(HoldingsTable).vm.$emit('relocated')
     await flushPromises()
 
-    expect(holdingsListStore.loadKind).not.toHaveBeenCalled()
+    expect(holdingsListStore.loadKind).toHaveBeenCalledExactlyOnceWith('all', 0, {
+      walletId: 'wallet-1',
+      size: 10,
+      sort: 'asset,asc',
+    })
     expect(holdingsListStore.loadIfStale).toHaveBeenCalledTimes(2)
   })
 
@@ -540,6 +545,23 @@ describe('WalletDetailView', () => {
     await flushPromises()
 
     expect(document.body.querySelector('[data-testid="holding-drawer"]')).toBeNull()
+  })
+
+  it('keeps the drawer when a reload empties the list but its holding is still there', async () => {
+    vi.mocked(holdingsApi.findAll).mockResolvedValue({
+      content: [mockRow],
+      page: { size: 2000, number: 0, totalElements: 1, totalPages: 1 },
+    })
+    const { wrapper, holdingsListStore } = await mountView(detailOf())
+    await wrapper.find('tr.inv-row').trigger('click')
+    await flushPromises()
+
+    holdingsListStore.rows = []
+    await flushPromises()
+
+    expect(document.body.querySelector('[data-testid="holding-drawer"]')).not.toBeNull()
+    expect(wrapper.text()).not.toContain('Adicione um investimento para começar')
+    wrapper.unmount()
   })
 
   it('swaps a frozen holding square for the snowflake badge and dims its row in the investments table', async () => {
@@ -853,5 +875,37 @@ describe('WalletDetailView', () => {
       await flushPromises()
       expect(wrapper.find('.loading-overlay').exists()).toBe(false)
     })
+  })
+
+  it('shows nothing of the previous wallet and loads the next one when the address changes', async () => {
+    const { wrapper, router, holdingsListStore, walletLedgerStore, walletDetailStore } =
+      await mountView(detailOf())
+    vi.mocked(holdingsListStore.loadKind).mockClear()
+    vi.mocked(holdingsApi.findAllForReport).mockClear()
+    await wrapper.find('[data-testid="wallet-move"]').trigger('click')
+
+    await router.push('/wallets/wallet-2')
+    await flushPromises()
+
+    expect(holdingsListStore.reset).toHaveBeenCalled()
+    expect(walletLedgerStore.reset).toHaveBeenCalled()
+    expect(walletDetailStore.load).toHaveBeenLastCalledWith('wallet-2')
+    expect(holdingsApi.findAllForReport).toHaveBeenCalledExactlyOnceWith({ walletId: 'wallet-2' })
+    expect(holdingsListStore.loadKind).toHaveBeenCalledExactlyOnceWith(
+      'all',
+      0,
+      expect.objectContaining({ walletId: 'wallet-2' }),
+    )
+    expect(wrapper.findComponent(MoveHoldingsModal).exists()).toBe(false)
+  })
+
+  it('asks for nothing when leaving for a page without a wallet', async () => {
+    const { router, walletDetailStore } = await mountView(detailOf())
+    vi.mocked(walletDetailStore.load).mockClear()
+
+    await router.push('/investments')
+    await flushPromises()
+
+    expect(walletDetailStore.load).not.toHaveBeenCalled()
   })
 })

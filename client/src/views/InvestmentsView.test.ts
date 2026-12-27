@@ -1470,6 +1470,51 @@ describe('InvestmentsView', () => {
       expect(drawerOpen()).toBe(true)
     })
 
+    function pageOf(...content: HoldingRow[]) {
+      return {
+        content,
+        page: { size: 2000, number: 0, totalElements: content.length, totalPages: 1 },
+      }
+    }
+
+    function freezeFromDrawer() {
+      document.body
+        .querySelector<HTMLElement>('[data-testid="holding-freeze"]')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      return flushPromises()
+    }
+
+    it('keeps the drawer when a change empties the filtered list, until its holding is gone', async () => {
+      vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue({ ...stockDetail, frozen: true })
+      const { wrapper, holdingsListStore } = await openStockDrawer()
+      vi.mocked(holdingsListStore.loadIfStale).mockImplementation(async () => {
+        holdingsListStore.rows = []
+      })
+      vi.mocked(holdingsApi.findAll).mockResolvedValue(pageOf({ ...stockRow, frozen: true }))
+
+      await freezeFromDrawer()
+
+      expect(drawerOpen()).toBe(true)
+      expect(wrapper.text()).not.toContain('Nenhum investimento aqui')
+
+      vi.mocked(holdingsApi.findAll).mockResolvedValue(pageOf())
+      holdingsListStore.rows = []
+      await flushPromises()
+
+      expect(drawerOpen()).toBe(false)
+      expect(wrapper.text()).toContain('Nenhum investimento aqui')
+    })
+
+    it('keeps a row modal when a reload empties the list', async () => {
+      const { wrapper, holdingsListStore } = await mountView({ rows: [stockRow] })
+      await bodyRows(wrapper)[0].get('[data-testid="row-add-position"]').trigger('click')
+
+      holdingsListStore.rows = []
+      await flushPromises()
+
+      expect(document.body.querySelector('.modal.is-active')).not.toBeNull()
+    })
+
     it('reloads the held types after a holding is removed', async () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       vi.mocked(holdingsApi.deleteStockHolding).mockResolvedValue(undefined)

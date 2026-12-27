@@ -13,6 +13,7 @@ export const useWalletDetailStore = defineStore('walletDetail', () => {
   function load(walletId: string) {
     if (walletId === requestedId) return resource.revalidate()
     requestedId = walletId
+    resource.reset()
     return resource.refresh()
   }
 
