@@ -6,6 +6,7 @@ import { holdingsApi } from '@/api/holdings'
 import { useWalletsStore } from '@/stores/wallets'
 import { useTypesListStore } from '@/stores/typesList'
 import { useHoldingsListStore } from '@/stores/holdingsList'
+import { useTypeLabelsStore } from '@/stores/typeLabels'
 import type { WalletKind, WalletResponse } from '@/types'
 
 vi.mock('@/api/holdings', () => ({
@@ -114,7 +115,8 @@ describe('AddInvestmentModal', () => {
         lot: expect.objectContaining({ quantity: 10, price: 36.5 }),
       }),
     )
-    expect(useHoldingsListStore().refresh).toHaveBeenCalled()
+    expect(useHoldingsListStore().invalidate).toHaveBeenCalled()
+    expect(useTypeLabelsStore().invalidate).toHaveBeenCalled()
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
@@ -180,6 +182,6 @@ describe('AddInvestmentModal', () => {
 
     expect(wrapper.emitted('close')).toHaveLength(1)
     expect(holdingsApi.createStockHolding).not.toHaveBeenCalled()
-    expect(useHoldingsListStore().refresh).not.toHaveBeenCalled()
+    expect(useHoldingsListStore().invalidate).not.toHaveBeenCalled()
   })
 })

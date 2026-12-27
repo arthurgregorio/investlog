@@ -66,8 +66,9 @@ describe('UserCard', () => {
 
     expect(wrapper.get('.entity-name').text()).toBe('Joao')
     expect(wrapper.get('.entity-foot').text()).toContain('joao@example.com')
-    expect(wrapper.get('.tag.is-primary').text()).toBe('ADMIN')
-    expect(wrapper.get('.tag.is-danger').text()).toBe('BLOCKED')
+    expect(wrapper.get('.tag.is-primary').text()).toBe('Administrador')
+    expect(wrapper.text()).toContain('Bloqueado')
+    expect(wrapper.get('.tag.is-danger').text()).toBe('Bloqueado')
     expect(wrapper.get('.tag.is-info').text()).toBe('2FA ativo')
   })
 

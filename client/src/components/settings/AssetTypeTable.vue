@@ -47,6 +47,7 @@ const emit = defineEmits<{
                     type="is-primary"
                     size="is-small"
                     icon-left="pencil"
+                    :aria-label="`Renomear ${type.name}`"
                     @click="emit('rename', type)"
                   />
                   <b-tooltip
@@ -59,6 +60,7 @@ const emit = defineEmits<{
                       type="is-danger"
                       size="is-small"
                       icon-left="delete"
+                      :aria-label="`Remover ${type.name}`"
                       disabled
                     />
                   </b-tooltip>
@@ -68,6 +70,7 @@ const emit = defineEmits<{
                     type="is-danger"
                     size="is-small"
                     icon-left="delete"
+                    :aria-label="`Remover ${type.name}`"
                     @click="emit('remove', type)"
                   />
                 </div>

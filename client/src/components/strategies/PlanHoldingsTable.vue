@@ -8,7 +8,7 @@ defineProps<{ rows: PlanHoldingRow[]; currency: string; emptyText: string }>()
 </script>
 
 <template>
-  <p v-if="rows.length === 0" class="card-body has-text-grey" data-testid="plan-holdings-empty">
+  <p v-if="rows.length === 0" class="card-body has-text-muted" data-testid="plan-holdings-empty">
     {{ emptyText }}
   </p>
   <div v-else class="table-wrap">
@@ -43,8 +43,8 @@ defineProps<{ rows: PlanHoldingRow[]; currency: string; emptyText: string }>()
                 fmt.pct(row.holding.targetPercentage)
               }}</template>
               <template v-else>
-                <span class="has-text-grey">{{ fmt.pct(row.holding.targetPercentage) }}</span>
-                <div class="is-size-7 has-text-grey">do restante</div>
+                <span class="has-text-muted">{{ fmt.pct(row.holding.targetPercentage) }}</span>
+                <div class="is-size-7 has-text-muted">do restante</div>
               </template>
             </td>
             <td class="c-num has-text-right">{{ fmt.pct(row.holding.actualPercentage) }}</td>

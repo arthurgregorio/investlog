@@ -1,7 +1,7 @@
 -- Resets the Railway demo database to a clean, curated state.
 --
--- Runs exclusively as the `investlog-demo-reset` Railway service (deploy.cronSchedule,
--- 3am UTC daily) — no application code in server/ triggers or depends on this. Not intended
+-- Runs exclusively as the `reset-db-job` Railway service (deploy.cronSchedule,
+-- Sundays at 00:00 UTC) — no application code in server/ triggers or depends on this. Not intended
 -- for local dev or prod: it deletes every non-admin account and reloads admin's sample data
 -- from scratch. admin@admin.com's login credentials and non-financial profile fields (name,
 -- accent color, preferred currency, avatar) are untouched — only financial/demo data resets.
@@ -36,8 +36,8 @@ DELETE FROM finances.holding_types;
 --    priced against, instead of Liquibase's default (24-1200-make-settings-global.xml,
 --    changeset 24-1200-9).
 DELETE FROM finances.currency_rates;
-INSERT INTO finances.currency_rates (currency_code, rate, is_base)
-VALUES ('BRL', 1, true), ('USD', 5.18, false);
+INSERT INTO finances.currency_rates (currency_code, rate)
+VALUES ('BRL', 1), ('USD', 5.18);
 
 -- 4. Every non-admin account. Safe now that all non-admin wallets are already gone —
 --    deleting a user with a remaining wallet would otherwise violate wallets.user_id's FK.

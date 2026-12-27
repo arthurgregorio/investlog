@@ -8,9 +8,9 @@ defineProps<{ label: string; rail: WalletHighlightRail }>()
   <div class="wd-highlight-cell is-flex is-align-items-center is-gap-3">
     <span class="wd-rail" :class="`wd-rail-${rail}`" />
     <div class="is-flex-grow-1">
-      <div class="is-size-7 has-text-weight-semibold has-text-grey">{{ label }}</div>
+      <div class="is-size-7 has-text-weight-semibold has-text-muted">{{ label }}</div>
       <slot>
-        <div class="has-text-grey mt-1">—</div>
+        <div class="has-text-muted mt-1">—</div>
       </slot>
     </div>
   </div>

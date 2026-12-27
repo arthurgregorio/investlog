@@ -8,9 +8,9 @@ export const ratesApi = {
       .then((r) => r.data.content)
   },
 
-  upsert(currencyCode: string, rate: number, isBase: boolean): Promise<CurrencyRate> {
+  upsert(currencyCode: string, rate: number): Promise<CurrencyRate> {
     return apiClient
-      .put<CurrencyRate>(`/currency-rates/${currencyCode}`, { rate, isBase })
+      .put<CurrencyRate>(`/currency-rates/${currencyCode}`, { rate })
       .then((r) => r.data)
   },
 }

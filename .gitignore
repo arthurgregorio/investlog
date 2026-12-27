@@ -1,11 +1,14 @@
-# Local environment configuration (copy from .env.example)
+# Local environment configuration (copy from build-from-source/example.env)
 .env
 
 # Database backups produced by backup.sh / backup.ps1
 backups/
 
 # Claude local settings
-.claude/*.local*
+.claude/
+
+# local code index
+.codegraph/
 
 # SonarQube CLI scratch cache (leaked by a known sonarqube-cli bug, see
 # https://community.sonarsource.com/t/sonarqube-cli-leaves-behind-empty-sonar-scratch-directories-in-project-folder/184368)
