@@ -4,6 +4,7 @@ import br.com.investlog.server.config.testConfigurations
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.rest.payloads.RegisterRequest
 import br.com.investlog.server.auth.services.AuthService
+import br.com.investlog.server.jooq.system.tables.references.USERS
 import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.UserRepository
 import org.junit.jupiter.api.AfterEach
@@ -81,7 +82,7 @@ class GoogleLoginSuccessHandlerTest : BaseIntegrationTest() {
         val principal = securityContext.authentication?.principal
         assertIs<CurrentUser>(principal)
         assertEquals("handler-success@example.com", principal.email)
-        assertEquals("https://example.com/avatar.png", userRepository.findByGoogleSub("handler-sub-success")?.avatarUrl)
+        assertEquals("https://example.com/avatar.png", testDsl.select(USERS.AVATAR_URL).from(USERS).where(USERS.GOOGLE_SUB.eq("handler-sub-success")).fetchSingle(USERS.AVATAR_URL))
     }
 
     @Test

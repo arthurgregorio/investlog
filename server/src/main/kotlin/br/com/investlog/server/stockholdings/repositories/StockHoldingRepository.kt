@@ -14,7 +14,6 @@ import br.com.investlog.server.stockholdings.rest.payloads.LotCreateRequest
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.walletsnapshots.repositories.deleteHoldingSnapshots
 import org.jooq.DSLContext
-import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
 import java.time.OffsetDateTime
@@ -135,7 +134,6 @@ class StockHoldingRepository(
             stockHoldings.EXTERNAL_ID,
             wallets.EXTERNAL_ID,
             holdingTypes.EXTERNAL_ID,
-            holdingTypes.NAME,
             segments.EXTERNAL_ID,
             segments.NAME,
             stockHoldings.TICKER,
@@ -145,7 +143,6 @@ class StockHoldingRepository(
             strategies.EXTERNAL_ID,
             strategies.NAME,
             strategyClasses.EXTERNAL_ID,
-            strategyClasses.NAME,
             figures.movementCount,
             figures.firstPurchaseDate,
             figures.realizedProfit,
@@ -165,7 +162,6 @@ class StockHoldingRepository(
                     id = record.get(stockHoldings.EXTERNAL_ID)!!,
                     walletId = record.get(wallets.EXTERNAL_ID)!!,
                     typeId = record.get(holdingTypes.EXTERNAL_ID)!!,
-                    typeName = record.get(holdingTypes.NAME)!!,
                     segmentId = record.get(segments.EXTERNAL_ID),
                     segmentName = record.get(segments.NAME),
                     ticker = record.get(stockHoldings.TICKER)!!,
@@ -175,7 +171,6 @@ class StockHoldingRepository(
                     strategyId = record.get(strategies.EXTERNAL_ID)!!,
                     strategyName = record.get(strategies.NAME)!!,
                     strategyClassId = record.get(strategyClasses.EXTERNAL_ID)!!,
-                    strategyClassName = record.get(strategyClasses.NAME)!!,
                     movementCount = record.get(figures.movementCount)!!,
                     firstPurchaseDate = record.get(figures.firstPurchaseDate),
                     realizedProfit = record.get(figures.realizedProfit),

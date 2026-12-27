@@ -6,7 +6,6 @@ import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.contributionsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.create
-import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
 import br.com.investlog.server.expectDetail
 import br.com.investlog.server.expectErrors
@@ -596,10 +595,9 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `exposes the type name and rejects a type that does not apply to funds with 400`() {
+    fun `exposes the type and rejects a type that does not apply to funds with 400`() {
         val holding = createHolding("Fundo Tipado")
         assertEquals(fundTypeId, holding.typeId)
-        assertEquals("Fundos Imobiliários", holding.typeName)
 
         val stockOnly = postHoldingType("Só Ações Fundo", "STOCKS")
 

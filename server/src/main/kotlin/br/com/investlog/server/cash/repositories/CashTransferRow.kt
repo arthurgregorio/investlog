@@ -12,5 +12,4 @@ data class CashTransferRow(
     val transferDate: LocalDate,
     val amount: BigDecimal,
     val rate: BigDecimal,
-    val destinationAmount: BigDecimal,
 )

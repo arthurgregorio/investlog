@@ -5,7 +5,6 @@ import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.createWallet
 import br.com.investlog.server.cryptoHolding
 import br.com.investlog.server.exchange
 import br.com.investlog.server.get
@@ -435,7 +434,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
         val holding = createHolding("NOTYPE")
 
         assertNull(holding.typeId)
-        assertNull(holding.typeName)
         assertNull(holding.segmentId)
         assertNull(holding.segmentName)
     }
@@ -464,7 +462,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
             .responseBody!!
 
         assertEquals(cryptoType, holding.typeId)
-        assertEquals("Cripto", holding.typeName)
         assertEquals(segment.id, holding.segmentId)
         assertEquals("Camada 1", holding.segmentName)
 
@@ -475,7 +472,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
             .responseBody!!
 
         assertEquals(stablecoin.id, patched.typeId)
-        assertEquals("Stablecoin", patched.typeName)
         assertEquals(segment.id, patched.segmentId)
 
         restTestClient.get()

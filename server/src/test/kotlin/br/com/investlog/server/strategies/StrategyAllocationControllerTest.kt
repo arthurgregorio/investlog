@@ -170,9 +170,7 @@ class StrategyAllocationControllerTest : BaseIntegrationTest() {
         assertEquals(listOf("Bancos", "Sem segmento"), shares.segments.map { segment -> segment.label })
         assertAmount("400.00", shares.segments[0].value)
         assertAmount("80.00", shares.segments[0].classPercentage)
-        assertAmount("40.00", shares.segments[0].strategyPercentage)
         assertAmount("20.00", shares.segments[1].classPercentage)
-        assertAmount("10.00", shares.segments[1].strategyPercentage)
 
         val abroad = allocation.classes[1]
         assertAmount("400.00", abroad.value)
@@ -205,13 +203,11 @@ class StrategyAllocationControllerTest : BaseIntegrationTest() {
         val plan = planContribution(strategy.id, "300")
 
         assertAmount("300.00", plan.amount)
-        assertAmount("1000.00", plan.totalValueBefore)
         assertAmount("1300.00", plan.totalValueAfter)
 
         val receiving = plan.classes.single()
         assertEquals("Ações", receiving.name)
         assertAmount("300.00", receiving.amount)
-        assertAmount("50.00", receiving.percentageBefore)
         assertAmount("61.54", receiving.percentageAfter)
         assertEquals(bbb3.id, receiving.holdings.single().id)
         assertAmount("300.00", receiving.holdings.single().amount)

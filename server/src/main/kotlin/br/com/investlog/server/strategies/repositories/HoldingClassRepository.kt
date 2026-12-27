@@ -87,8 +87,7 @@ class HoldingClassRepository(
             .orderBy(DSL.lower(DSL.coalesce(overview.TICKER, overview.NAME)).asc(), overview.EXTERNAL_ID.asc())
             .fetch()
 
-        val effective = effectiveTargets(rows.map { record -> record.get(overview.CLASS_TARGET_PERCENTAGE) })
-        return rows.mapIndexed { index, record ->
+        return rows.map { record ->
             ClassHoldingResponse(
                 kind = record.get(overview.KIND)!!.literal,
                 id = record.get(overview.EXTERNAL_ID)!!,
@@ -102,7 +101,6 @@ class HoldingClassRepository(
                 daysToMaturity = maturityCalendar.daysTo(record.get(overview.MATURITY_DATE)),
                 frozen = record.get(overview.FROZEN)!!,
                 targetPercentage = record.get(overview.CLASS_TARGET_PERCENTAGE),
-                effectiveTargetPercentage = effective[index],
             )
         }
     }

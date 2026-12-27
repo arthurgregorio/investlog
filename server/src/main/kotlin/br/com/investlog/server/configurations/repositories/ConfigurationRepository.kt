@@ -44,6 +44,5 @@ class ConfigurationRepository(private val dsl: DSLContext) {
     private fun ConfigurationsRecord.toResponse() = ConfigurationResponse(
         key = key!!,
         value = value!!,
-        updatedAt = updatedAt!!,
     )
 }

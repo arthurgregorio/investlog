@@ -55,7 +55,6 @@ class MailSettingsRepository(private val dsl: DSLContext) {
         fromAddress = fromAddress,
         fromName = fromName,
         publicUrl = publicUrl,
-        updatedAt = updatedAt!!,
     )
 
     companion object {

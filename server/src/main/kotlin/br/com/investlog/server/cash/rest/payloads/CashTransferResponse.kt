@@ -11,5 +11,4 @@ data class CashTransferResponse(
     val transferDate: LocalDate,
     val amount: BigDecimal,
     val rate: BigDecimal,
-    val destinationAmount: BigDecimal,
 )

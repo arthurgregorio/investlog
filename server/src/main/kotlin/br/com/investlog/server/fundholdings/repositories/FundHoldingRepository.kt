@@ -16,7 +16,6 @@ import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_CLASSES
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.walletsnapshots.repositories.deleteHoldingSnapshots
 import org.jooq.DSLContext
-import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -161,7 +160,6 @@ class FundHoldingRepository(
             fundHoldings.EXTERNAL_ID,
             wallets.EXTERNAL_ID,
             holdingTypes.EXTERNAL_ID,
-            holdingTypes.NAME,
             segments.EXTERNAL_ID,
             segments.NAME,
             fundHoldings.NAME,
@@ -177,7 +175,6 @@ class FundHoldingRepository(
             strategies.EXTERNAL_ID,
             strategies.NAME,
             strategyClasses.EXTERNAL_ID,
-            strategyClasses.NAME,
             figures.movementCount,
             figures.firstPurchaseDate,
             figures.realizedProfit
@@ -195,7 +192,6 @@ class FundHoldingRepository(
                     id = record.get(fundHoldings.EXTERNAL_ID)!!,
                     walletId = record.get(wallets.EXTERNAL_ID)!!,
                     typeId = record.get(holdingTypes.EXTERNAL_ID)!!,
-                    typeName = record.get(holdingTypes.NAME)!!,
                     segmentId = record.get(segments.EXTERNAL_ID),
                     segmentName = record.get(segments.NAME),
                     name = record.get(fundHoldings.NAME)!!,
@@ -213,7 +209,6 @@ class FundHoldingRepository(
                     strategyId = record.get(strategies.EXTERNAL_ID)!!,
                     strategyName = record.get(strategies.NAME)!!,
                     strategyClassId = record.get(strategyClasses.EXTERNAL_ID)!!,
-                    strategyClassName = record.get(strategyClasses.NAME)!!,
                     movementCount = record.get(figures.movementCount)!!,
                     firstPurchaseDate = record.get(figures.firstPurchaseDate),
                     realizedProfit = record.get(figures.realizedProfit),

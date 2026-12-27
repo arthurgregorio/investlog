@@ -6,7 +6,6 @@ import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.create
-import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
 import br.com.investlog.server.expectDetail
 import br.com.investlog.server.expectErrors
@@ -572,10 +571,9 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `exposes the type name and changes the type through the details request`() {
+    fun `exposes the type and changes the type through the details request`() {
         val holding = createHolding("TYPE3")
         assertEquals(stockTypeId, holding.typeId)
-        assertEquals("Ação ON", holding.typeName)
 
         val preferred = postHoldingType("Ação PN", "STOCKS")
         val patched = restTestClient.updateDetails(walletId, "stock", holding.id, "typeId" to preferred.id)
@@ -584,7 +582,6 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .responseBody!!
 
         assertEquals(preferred.id, patched.typeId)
-        assertEquals("Ação PN", patched.typeName)
     }
 
     @Test

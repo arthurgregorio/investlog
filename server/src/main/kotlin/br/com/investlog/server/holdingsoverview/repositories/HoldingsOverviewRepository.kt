@@ -65,7 +65,7 @@ class HoldingsOverviewRepository(
         }.ifEmpty { listOf(overview.COST_BASIS.desc().nullsLast()) } + overview.EXTERNAL_ID.asc()
 
         val content = dsl.select(
-            rows.fields + listOf(strategies.EXTERNAL_ID, strategies.NAME, strategyClasses.EXTERNAL_ID, strategyClasses.NAME)
+            rows.fields + listOf(strategies.EXTERNAL_ID, strategies.NAME, strategyClasses.EXTERNAL_ID)
         )
             .from(overview)
             .join(strategyClasses).on(strategyClasses.ID.eq(overview.STRATEGY_CLASS_ID))
@@ -79,7 +79,6 @@ class HoldingsOverviewRepository(
                     strategyId = record.get(strategies.EXTERNAL_ID),
                     strategyName = record.get(strategies.NAME),
                     strategyClassId = record.get(strategyClasses.EXTERNAL_ID),
-                    strategyClassName = record.get(strategyClasses.NAME),
                 )
             }
 

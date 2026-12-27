@@ -275,7 +275,6 @@ class CashService(
         transferDate = transferDate,
         amount = amount,
         rate = rate,
-        destinationAmount = destinationAmount,
     )
 
     private fun CashSource.toResponse() = CashSourceResponse(

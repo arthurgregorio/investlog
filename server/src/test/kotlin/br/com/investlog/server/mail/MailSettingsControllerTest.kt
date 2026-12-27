@@ -58,7 +58,6 @@ class MailSettingsControllerTest : IsolatedIntegrationTest() {
             .jsonPath("$.passwordSet").isEqualTo(false)
             .jsonPath("$.security").isEqualTo("STARTTLS")
             .jsonPath("$.host").doesNotExist()
-            .jsonPath("$.updatedAt").exists()
     }
 
     @Test

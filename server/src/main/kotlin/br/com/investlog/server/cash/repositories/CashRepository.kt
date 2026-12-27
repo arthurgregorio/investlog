@@ -81,7 +81,6 @@ class CashRepository(private val dsl: DSLContext) {
                     transferDate = record.transferDate!!,
                     amount = record.amount!!,
                     rate = record.rate!!,
-                    destinationAmount = record.destinationAmount!!,
                 )
             }
 
@@ -104,7 +103,6 @@ class CashRepository(private val dsl: DSLContext) {
                     transferDate = record.transferDate!!,
                     amount = record.amount!!,
                     rate = record.rate!!,
-                    destinationAmount = record.destinationAmount!!,
                 )
             }
 
