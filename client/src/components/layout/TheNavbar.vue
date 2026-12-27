@@ -120,6 +120,16 @@ async function logout() {
 
         <hr class="dropdown-divider" />
 
+        <b-dropdown-item
+          aria-role="menuitem"
+          class="currency-item"
+          data-testid="currency-item"
+          @click="cycleCurrency"
+        >
+          <b-icon icon="repeat" size="is-small" /> Moeda de exibição:
+          {{ currencyStore.displayCurrency }}
+        </b-dropdown-item>
+
         <b-dropdown-item aria-role="menuitem" @click="appearance.toggleDark()">
           <b-icon :icon="dark ? 'weather-sunny' : 'weather-night'" size="is-small" />
           {{ dark ? 'Modo claro' : 'Modo escuro' }}

@@ -284,6 +284,10 @@ a {
   color: var(--primary-d);
 }
 
+.dropdown-item.currency-item {
+  display: none;
+}
+
 .app-header-user {
   display: flex;
   align-items: center;
@@ -436,6 +440,10 @@ a {
   margin-bottom: 0;
 
   --bulma-grid-gap: 1.25rem;
+}
+
+.page > .fixed-grid > .grid > .cell {
+  min-width: 0;
 }
 
 .chart-wrap {
@@ -1853,8 +1861,8 @@ td.c-num {
     padding: 0;
   }
 
-  .topnav-total {
-    display: none;
+  .dropdown-item.currency-item {
+    display: block;
   }
 
   .nav-item .nav-label {

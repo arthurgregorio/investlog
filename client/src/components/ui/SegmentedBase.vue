@@ -33,6 +33,8 @@ const modelValue = defineModel<Value>({ required: true })
 <style scoped>
 .segmented {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 2px;
   padding: 3px;
   background: var(--surface-2);

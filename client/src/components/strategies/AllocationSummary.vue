@@ -54,6 +54,7 @@ const frozenValue = computed(() =>
       <b-button
         type="is-info"
         icon-left="swap-horizontal"
+        class="notice-action"
         data-testid="notice-distribute"
         @click="emit('distribute')"
       >
@@ -109,3 +110,10 @@ const frozenValue = computed(() =>
     </div>
   </div>
 </template>
+
+<style scoped>
+.notice-action {
+  height: auto;
+  white-space: normal;
+}
+</style>
