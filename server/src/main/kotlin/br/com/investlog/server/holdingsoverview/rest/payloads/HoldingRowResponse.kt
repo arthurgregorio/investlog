@@ -1,5 +1,7 @@
 package br.com.investlog.server.holdingsoverview.rest.payloads
 
+import br.com.investlog.server.fundholdings.rest.payloads.FgcCoverage
+import br.com.investlog.server.fundholdings.rest.payloads.FundLiquidity
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
@@ -23,6 +25,11 @@ data class HoldingRowResponse(
     val gainPct: BigDecimal?,
     val maturityDate: LocalDate?,
     val daysToMaturity: Int?,
+    val issuer: String? = null,
+    val liquidity: FundLiquidity? = null,
+    val fgcCoverage: FgcCoverage? = null,
+    val valueUpdatedOn: LocalDate? = null,
+    val daysSinceValueUpdate: Int? = null,
     val strategyId: UUID? = null,
     val strategyName: String? = null,
     val strategyClassId: UUID? = null,
