@@ -5,7 +5,7 @@ import java.time.Duration
 
 @ConfigurationProperties(prefix = "investlog")
 data class InvestlogConfigurations(
-    val demoMode: DemoMode,
+    val demoMode: DemoMode = DemoMode(),
     val security: Security,
     val googleAuth: GoogleAuth,
     val brApi: BrApi,
@@ -14,11 +14,11 @@ data class InvestlogConfigurations(
     val mail: Mail = Mail(),
 ) {
     data class DemoMode(
-        val enabled: Boolean
+        val enabled: Boolean = false,
     )
 
     data class Security(
-        val adminDefaultPassword: String,
+        val adminDefaultPassword: String = "admin",
         val totp: Totp,
         val login: Login,
         val trustedDevice: TrustedDevice,
@@ -28,7 +28,7 @@ data class InvestlogConfigurations(
         val clientIp: ClientIp = ClientIp(),
     ) {
         data class Totp(
-            val enabled: Boolean,
+            val enabled: Boolean = true,
             val lockoutMaxAttempts: Int,
             val lockoutBaseDuration: Duration
         )
@@ -66,7 +66,7 @@ data class InvestlogConfigurations(
     }
 
     data class GoogleAuth(
-        val enabled: Boolean,
+        val enabled: Boolean = false,
         val clientId: String,
         val clientSecret: String,
         val clientBaseUrl: String

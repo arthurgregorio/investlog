@@ -1,5 +1,6 @@
 package br.com.investlog.server.auth.security
 
+import br.com.investlog.server.config.testConfigurations
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.rest.payloads.RegisterRequest
 import br.com.investlog.server.auth.services.AuthService
@@ -38,7 +39,7 @@ class GoogleLoginSuccessHandlerTest : BaseIntegrationTest() {
     @Autowired
     lateinit var restTestClient: RestTestClient
 
-    private val handler by lazy { GoogleLoginSuccessHandler(authService, googleLinkTokenStore, CLIENT_BASE_URL) }
+    private val handler by lazy { GoogleLoginSuccessHandler(authService, googleLinkTokenStore, testConfigurations(clientBaseUrl = CLIENT_BASE_URL)) }
 
     @AfterEach
     fun clearSecurityContext() {

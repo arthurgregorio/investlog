@@ -1,5 +1,6 @@
 package br.com.investlog.server.auth.services
 
+import br.com.investlog.server.config.InvestlogConfigurations
 import br.com.investlog.server.auth.rest.payloads.AuthConfigResponse
 import br.com.investlog.server.auth.rest.payloads.GoogleAccountLinkRequest
 import br.com.investlog.server.auth.rest.payloads.LoginRequest
@@ -27,7 +28,6 @@ import br.com.investlog.server.shared.security.UserRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
@@ -54,13 +54,12 @@ class AuthService(
     private val trustedDeviceService: TrustedDeviceService,
     private val accountMailNotifier: AccountMailNotifier,
     private val passwordRecoveryService: PasswordRecoveryService,
-    @Value($$"${investlog.google-auth.enabled:false}")
-    private val googleAuthEnabled: Boolean,
-    @Value($$"${investlog.security.totp.enabled:true}")
-    private val totpRequired: Boolean,
-    @Value($$"${investlog.demo-mode.enabled:false}")
-    private val demoModeEnabled: Boolean,
+    investlogConfigurations: InvestlogConfigurations,
 ) {
+
+    private val googleAuthEnabled = investlogConfigurations.googleAuth.enabled
+    private val totpRequired = investlogConfigurations.security.totp.enabled
+    private val demoModeEnabled = investlogConfigurations.demoMode.enabled
 
     @Transactional
     fun login(request: LoginRequest, servletRequest: HttpServletRequest, servletResponse: HttpServletResponse): LoginResult {
