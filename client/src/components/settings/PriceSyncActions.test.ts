@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
+import { createTestingPinia } from '@pinia/testing'
 import PriceSyncActions from './PriceSyncActions.vue'
 import { stockPriceSyncApi } from '@/api/stockPriceSync'
 import { cryptoPriceSyncApi } from '@/api/cryptoPriceSync'
+import { useWalletsStore } from '@/stores/wallets'
 
 vi.mock('@/api/stockPriceSync', () => ({ stockPriceSyncApi: { forceSync: vi.fn() } }))
 vi.mock('@/api/cryptoPriceSync', () => ({ cryptoPriceSyncApi: { forceSync: vi.fn() } }))
@@ -17,7 +19,7 @@ function mountActions(disabled = false) {
   activeWrapper = mount(PriceSyncActions, {
     props: { disabled },
     attachTo: document.body,
-    global: { config: { errorHandler: () => undefined } },
+    global: { plugins: [createTestingPinia()], config: { errorHandler: () => undefined } },
   })
   return activeWrapper
 }
@@ -53,6 +55,7 @@ describe('PriceSyncActions', () => {
     expect(cryptoPriceSyncApi.forceSync).toHaveBeenCalledTimes(1)
     expect(stockPriceSyncApi.forceSync).not.toHaveBeenCalled()
     expect(document.body.textContent).toContain('Preços de criptomoedas atualizados.')
+    expect(useWalletsStore().invalidate).toHaveBeenCalledOnce()
   })
 
   it('shows the button loading while its sync runs', async () => {

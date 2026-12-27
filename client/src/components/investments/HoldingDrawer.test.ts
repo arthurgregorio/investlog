@@ -6,8 +6,8 @@ import { holdingsApi } from '@/api/holdings'
 import { resultsApi } from '@/api/results'
 import { useAuthStore } from '@/stores/auth'
 import { incomeApi } from '@/api/income'
-import { useTypesListStore } from '@/stores/typesList'
 import { useCurrencyStore } from '@/stores/currency'
+import { useOverviewStore } from '@/stores/overview'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
 import { useWalletsStore } from '@/stores/wallets'
 import { stubIntersectionObserver } from '@/test/intersectionObserver'
@@ -38,7 +38,7 @@ vi.mock('@/api/holdings', () => ({
     updateStockHolding: vi.fn(),
     updateCryptoHolding: vi.fn(),
     updateFundHolding: vi.fn(),
-    updateHoldingSegment: vi.fn(),
+    updateHoldingDetails: vi.fn(),
     deleteStockHolding: vi.fn(),
     deleteCryptoHolding: vi.fn(),
     deleteFundHolding: vi.fn(),
@@ -48,7 +48,6 @@ vi.mock('@/api/holdings', () => ({
     updateStockLot: vi.fn(),
     updateCryptoLot: vi.fn(),
     updateFundContribution: vi.fn(),
-    updateFundMaturityDate: vi.fn(),
   },
 }))
 
@@ -825,29 +824,6 @@ describe('HoldingDrawer', () => {
       expect(stat(wrapper, 'administration-fee-rate')).toBe('0,00%')
       expect(stat(wrapper, 'performance-fee-rate')).toBe('—')
     })
-
-    it('reflects the rates saved from the update modal after the detail reloads', async () => {
-      vi.mocked(holdingsApi.updateFundHolding).mockResolvedValue(fundDetail())
-      const wrapper = await mountLoadedDrawer(fundRow, fundDetail())
-      vi.mocked(holdingsApi.getFundHolding).mockResolvedValue(
-        fundDetail({ administrationFeeRate: 2, performanceFeeRate: 10 }),
-      )
-
-      await chooseAction('Atualizar valor atual')
-      const [, administrationInput, performanceInput] = modalNumberInputs(wrapper)
-      await administrationInput.setValue('2,00')
-      await performanceInput.setValue('10,00')
-      await modalButton(wrapper, 'Salvar').trigger('click')
-      await flushPromises()
-
-      expect(holdingsApi.updateFundHolding).toHaveBeenCalledWith('wallet-2', 'holding-2', {
-        currentValue: 3000,
-        administrationFeeRate: 2,
-        performanceFeeRate: 10,
-      })
-      expect(stat(wrapper, 'administration-fee-rate')).toBe('2,00%')
-      expect(stat(wrapper, 'performance-fee-rate')).toBe('10,00%')
-    })
   })
 
   describe('movements', () => {
@@ -963,101 +939,48 @@ describe('HoldingDrawer', () => {
     })
   })
 
-  describe('tags', () => {
-    it.each(kindCases)('offers Editar tags on a $label holding', async ({ row, detail }) => {
-      await mountLoadedDrawer(row, detail())
+  describe('editing the details', () => {
+    function pencil(wrapper: VueWrapper) {
+      return wrapper.get('[data-testid="drawer-edit"]')
+    }
 
-      expect(actionLabels()).toContain('Editar tags')
+    it.each(kindCases)(
+      'opens the edit dialog from the pencil of a $label holding',
+      async ({ row, detail }) => {
+        const wrapper = await mountLoadedDrawer(row, detail())
+        expect(pencil(wrapper).attributes('aria-label')).toBe('Editar investimento')
+
+        await pencil(wrapper).trigger('click')
+
+        expect(wrapper.find('.modal-card-title').text()).toBe('Editar investimento')
+      },
+    )
+
+    it('keeps the pencil disabled until the detail arrives', () => {
+      vi.mocked(holdingsApi.getStockHolding).mockReturnValue(new Promise(() => {}))
+      const wrapper = mountDrawer(stockRow)
+
+      expect(pencil(wrapper).attributes('disabled')).toBeDefined()
     })
 
-    it('edits a stock segment preselected and reloads the detail after saving', async () => {
-      vi.mocked(holdingsApi.updateHoldingSegment).mockResolvedValue(stockDetailWithoutWithdrawals())
-      const wrapper = await mountLoadedDrawer(stockRow, {
-        ...stockDetailWithoutWithdrawals(),
-        segmentId: 'segment-1',
-        segmentName: 'Energia',
-      })
-
-      useTypesListStore().holdingTypes = [
-        { id: 'type-1', name: 'Ação PN', kinds: ['STOCKS'], usageCount: 1 },
-      ]
-      useTypesListStore().segments = [{ id: 'segment-1', name: 'Energia', usageCount: 1 }]
-      await chooseAction('Editar tags')
-      const typeSelect = wrapper.find('select[data-testid="edit-tags-type"]')
-      expect((typeSelect.element as HTMLSelectElement).value).toBe('type-1')
-      const segmentSelect = wrapper.find('select[data-testid="edit-tags-segment"]')
-      expect((segmentSelect.element as HTMLSelectElement).value).toBe('segment-1')
-      await segmentSelect.setValue('')
-      await modalButton(wrapper, 'Salvar').trigger('click')
-      await flushPromises()
-
-      expect(holdingsApi.updateHoldingSegment).toHaveBeenCalledWith(
-        'STOCKS',
-        'wallet-1',
-        'holding-1',
-        null,
-      )
-      expect(holdingsApi.updateStockHolding).not.toHaveBeenCalled()
-      expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
-      expect(wrapper.emitted('positionAdded')).toHaveLength(1)
-    })
-
-    it('edits a fund type and reloads the detail after saving', async () => {
-      vi.mocked(holdingsApi.updateFundHolding).mockResolvedValue(fundDetail())
+    it('saves the details, reloads the detail and reports the change', async () => {
+      vi.mocked(holdingsApi.updateHoldingDetails).mockResolvedValue(fundDetail())
       const wrapper = await mountLoadedDrawer(fundRow, fundDetail())
 
-      useTypesListStore().holdingTypes = [
-        { id: 'type-2', name: 'Renda fixa', kinds: ['FUNDS'], usageCount: 1 },
-        { id: 'type-3', name: 'Multimercado', kinds: ['FUNDS'], usageCount: 0 },
-      ]
-      await chooseAction('Editar tags')
-      const typeSelect = wrapper.find('select[data-testid="edit-tags-type"]')
-      expect((typeSelect.element as HTMLSelectElement).value).toBe('type-2')
-      await typeSelect.setValue('type-3')
+      await pencil(wrapper).trigger('click')
+      await control(wrapper, 'edit-holding-name').setValue('Novo nome')
       await modalButton(wrapper, 'Salvar').trigger('click')
       await flushPromises()
 
-      expect(holdingsApi.updateFundHolding).toHaveBeenCalledWith(fundRow.walletId, fundRow.id, {
-        typeId: 'type-3',
-      })
+      expect(holdingsApi.updateHoldingDetails).toHaveBeenCalledWith(
+        'FUNDS',
+        fundRow.walletId,
+        fundRow.id,
+        expect.objectContaining({ name: 'Novo nome' }),
+      )
       expect(holdingsApi.getFundHolding).toHaveBeenCalledTimes(2)
-      expect(wrapper.emitted('positionAdded')).toHaveLength(1)
-    })
-
-    it('edits the type and the segment of a crypto holding without a type yet', async () => {
-      vi.mocked(holdingsApi.updateCryptoHolding).mockResolvedValue(cryptoDetail())
-      vi.mocked(holdingsApi.updateHoldingSegment).mockResolvedValue(cryptoDetail())
-      const wrapper = await mountLoadedDrawer(cryptoRow, cryptoDetail())
-
-      useTypesListStore().holdingTypes = [
-        { id: 'type-4', name: 'Moeda', kinds: ['CRYPTO'], usageCount: 0 },
-        { id: 'type-1', name: 'Ação PN', kinds: ['STOCKS'], usageCount: 1 },
-      ]
-      useTypesListStore().segments = [{ id: 'segment-1', name: 'Camada 1', usageCount: 0 }]
-      await chooseAction('Editar tags')
-      const typeSelect = wrapper.find('select[data-testid="edit-tags-type"]')
-      expect(typeSelect.findAll('option').map((option) => option.text())).toEqual([
-        'Sem tipo',
-        'Moeda',
-      ])
-      await typeSelect.setValue('type-4')
-      await wrapper.find('select[data-testid="edit-tags-segment"]').setValue('segment-1')
-      await modalButton(wrapper, 'Salvar').trigger('click')
-      await flushPromises()
-
-      expect(holdingsApi.updateCryptoHolding).toHaveBeenCalledWith(
-        cryptoRow.walletId,
-        cryptoRow.id,
-        { typeId: 'type-4' },
-      )
-      expect(holdingsApi.updateHoldingSegment).toHaveBeenCalledWith(
-        'CRYPTO',
-        cryptoRow.walletId,
-        cryptoRow.id,
-        'segment-1',
-      )
-      expect(holdingsApi.getCryptoHolding).toHaveBeenCalledTimes(2)
-      expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+      expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
+      expect(wrapper.find('.modal-card').exists()).toBe(false)
     })
   })
 
@@ -1122,13 +1045,13 @@ describe('HoldingDrawer', () => {
       'freezes an open $label holding, reloads its detail and reports the change',
       async ({ row, detail, updateHolding, getHolding }) => {
         updateHolding.mockResolvedValue(detail())
-        const wrapper = await mountLoadedDrawer(row, detail())
+        await mountLoadedDrawer(row, detail())
 
         await chooseAction('Congelar')
 
         expect(updateHolding).toHaveBeenCalledWith(row.walletId, row.id, { frozen: true })
         expect(getHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
       },
     )
 
@@ -1136,13 +1059,13 @@ describe('HoldingDrawer', () => {
       'unfreezes a frozen $label holding',
       async ({ row, detail, updateHolding, getHolding }) => {
         updateHolding.mockResolvedValue(detail())
-        const wrapper = await mountLoadedDrawer(frozenOf(row), detail())
+        await mountLoadedDrawer(frozenOf(row), detail())
 
         await chooseAction('Descongelar')
 
         expect(updateHolding).toHaveBeenCalledWith(row.walletId, row.id, { frozen: false })
         expect(getHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
       },
     )
 
@@ -1159,12 +1082,28 @@ describe('HoldingDrawer', () => {
 
     it('reports nothing and keeps the drawer as it was when the toggle is rejected', async () => {
       vi.mocked(holdingsApi.updateStockHolding).mockRejectedValue(new Error('500'))
-      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithoutWithdrawals())
+      await mountLoadedDrawer(stockRow, stockDetailWithoutWithdrawals())
 
       await chooseAction('Congelar')
 
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(1)
-      expect(wrapper.emitted('positionAdded')).toBeUndefined()
+      expect(useOverviewStore().invalidate).not.toHaveBeenCalled()
+    })
+
+    it('reports a freeze that is saved after the drawer is gone', async () => {
+      let saved = () => {}
+      vi.mocked(holdingsApi.updateStockHolding).mockReturnValue(
+        new Promise((resolve) => (saved = () => resolve(stockDetailWithoutWithdrawals()))),
+      )
+      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithoutWithdrawals())
+      await chooseAction('Congelar')
+      const { invalidate } = useOverviewStore()
+
+      wrapper.unmount()
+      saved()
+      await flushPromises()
+
+      expect(invalidate).toHaveBeenCalledOnce()
     })
 
     it('keeps every other action available on a frozen holding', async () => {
@@ -1175,12 +1114,10 @@ describe('HoldingDrawer', () => {
         'Vender / resgatar',
         'Reinvestir',
         'Mover para outra carteira',
-        'Atualizar preço',
-        'Editar tags',
         'Descongelar',
         'Remover investimento',
       ])
-      await chooseAction('Atualizar preço')
+      await wrapper.get('[data-testid="drawer-update-price"]').trigger('click')
       expect(wrapper.find('.modal-card-title').exists()).toBe(true)
     })
   })
@@ -1197,7 +1134,7 @@ describe('HoldingDrawer', () => {
 
         expect(deleteEntry).toHaveBeenCalledWith(row.walletId, row.id, entryId)
         expect(getHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
         expect(wrapper.emitted('close')).toBeUndefined()
       },
     )
@@ -1234,7 +1171,7 @@ describe('HoldingDrawer', () => {
 
       expect(holdingsApi.deleteStockLot).not.toHaveBeenCalled()
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(1)
-      expect(wrapper.emitted('positionAdded')).toBeUndefined()
+      expect(useOverviewStore().invalidate).not.toHaveBeenCalled()
     })
   })
 
@@ -1248,7 +1185,7 @@ describe('HoldingDrawer', () => {
 
       expect(resultsApi.deleteStockWithdrawal).toHaveBeenCalledWith('wallet-1', 'holding-1', 'w-2')
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
-      expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+      expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
     })
 
     it('words the stock dialog and toast as a sale', async () => {
@@ -1302,7 +1239,7 @@ describe('HoldingDrawer', () => {
 
       expect(resultsApi.deleteStockWithdrawal).toHaveBeenCalledWith('wallet-1', 'holding-1', 'w-1')
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(1)
-      expect(wrapper.emitted('positionAdded')).toBeUndefined()
+      expect(useOverviewStore().invalidate).not.toHaveBeenCalled()
     })
   })
 
@@ -1363,7 +1300,7 @@ describe('HoldingDrawer', () => {
             : { [dateField]: purchase.date, quantity: 3, price: purchase.unitPrice },
         )
         expect(getHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
         expect(wrapper.find('.modal-card').exists()).toBe(false)
         expect(document.body.textContent).toContain(
           isFund ? 'Aporte atualizado!' : 'Compra atualizada!',
@@ -1387,7 +1324,7 @@ describe('HoldingDrawer', () => {
       )
       expect(wrapper.find('.modal-card').exists()).toBe(true)
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(1)
-      expect(wrapper.emitted('positionAdded')).toBeUndefined()
+      expect(useOverviewStore().invalidate).not.toHaveBeenCalled()
     })
 
     it('discards the changes when the dialog is cancelled', async () => {
@@ -1448,8 +1385,6 @@ describe('HoldingDrawer', () => {
         'Vender / resgatar',
         'Reinvestir',
         'Mover para outra carteira',
-        'Atualizar preço',
-        'Editar tags',
         'Congelar',
         'Remover investimento',
       ])
@@ -1459,7 +1394,9 @@ describe('HoldingDrawer', () => {
       const wrapper = await mountLoadedDrawer(cryptoRow, cryptoDetail())
 
       expect(wrapper.get('[data-testid="holding-add-position"]').text()).toBe('Nova compra')
-      expect(actionLabels()).toContain('Atualizar preço')
+      expect(wrapper.get('[data-testid="drawer-update-price"]').attributes('aria-label')).toBe(
+        'Atualizar preço',
+      )
       expect(actionLabels()).toContain('Vender / resgatar')
     })
 
@@ -1471,9 +1408,6 @@ describe('HoldingDrawer', () => {
         'Resgatar',
         'Reinvestir',
         'Mover para outra carteira',
-        'Atualizar valor atual',
-        'Editar tags',
-        'Editar vencimento',
         'Congelar',
       ])
     })
@@ -1496,24 +1430,6 @@ describe('HoldingDrawer', () => {
         expect(wrapper.get('.sidebar-content .t-name').text()).toBe('Fundo de investimento')
         expect(stat(wrapper, 'stat-maturity')).toBe('—')
       })
-
-      it('saves a removed date and reports the change', async () => {
-        vi.mocked(holdingsApi.updateFundMaturityDate).mockResolvedValue(fundDetail())
-        const wrapper = await mountLoadedDrawer(maturingFund, fundDetail())
-
-        await chooseAction('Editar vencimento')
-        await wrapper.get('[data-testid="edit-maturity-remove"]').trigger('click')
-        await wrapper.get('[data-testid="edit-maturity-submit"]').trigger('click')
-        await flushPromises()
-
-        expect(holdingsApi.updateFundMaturityDate).toHaveBeenCalledWith(
-          'wallet-2',
-          'holding-2',
-          null,
-        )
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
-        expect(wrapper.find('.modal-card').exists()).toBe(false)
-      })
     })
 
     describe('register purchase', () => {
@@ -1535,7 +1451,7 @@ describe('HoldingDrawer', () => {
           expect.objectContaining({ quantity: 10, price: 30 }),
         )
         expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
         expect(wrapper.find('.modal-card').exists()).toBe(false)
       })
 
@@ -1574,7 +1490,7 @@ describe('HoldingDrawer', () => {
           expect.objectContaining({ amount: 500 }),
         )
         expect(holdingsApi.getFundHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
       })
 
       it('closes the modal without recording anything when cancelled', async () => {
@@ -1586,7 +1502,7 @@ describe('HoldingDrawer', () => {
 
         expect(wrapper.find('.modal-card').exists()).toBe(false)
         expect(holdingsApi.addStockLot).not.toHaveBeenCalled()
-        expect(wrapper.emitted('positionAdded')).toBeUndefined()
+        expect(useOverviewStore().invalidate).not.toHaveBeenCalled()
         expect(wrapper.emitted('close')).toBeUndefined()
       })
     })
@@ -1596,7 +1512,7 @@ describe('HoldingDrawer', () => {
         vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue(stockDetailWithoutWithdrawals())
         const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithoutWithdrawals())
 
-        await chooseAction('Atualizar preço')
+        await wrapper.get('[data-testid="drawer-update-price"]').trigger('click')
         const priceInput = modalNumberInputs(wrapper)[0]
         expect((priceInput.element as HTMLInputElement).value).toBe('34,80')
         await priceInput.setValue('40,00')
@@ -1607,14 +1523,14 @@ describe('HoldingDrawer', () => {
           currentPrice: 40,
         })
         expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
       })
 
       it('pre-fills the current price of a crypto and saves the new one', async () => {
         vi.mocked(holdingsApi.updateCryptoHolding).mockResolvedValue(cryptoDetail())
         const wrapper = await mountLoadedDrawer(cryptoRow, cryptoDetail())
 
-        await chooseAction('Atualizar preço')
+        await wrapper.get('[data-testid="drawer-update-price"]').trigger('click')
         const priceInput = modalNumberInputs(wrapper)[0]
         expect((priceInput.element as HTMLInputElement).value).toBe('180.000')
         await priceInput.setValue('185000,00')
@@ -1630,7 +1546,7 @@ describe('HoldingDrawer', () => {
         vi.mocked(holdingsApi.updateFundHolding).mockResolvedValue(fundDetail())
         const wrapper = await mountLoadedDrawer(fundRow, fundDetail())
 
-        await chooseAction('Atualizar valor atual')
+        await wrapper.get('[data-testid="drawer-update-price"]').trigger('click')
         const valueInput = modalNumberInputs(wrapper)[0]
         expect((valueInput.element as HTMLInputElement).value).toBe('3.000,00')
         await valueInput.setValue('3300,00')
@@ -1643,24 +1559,13 @@ describe('HoldingDrawer', () => {
         expect(holdingsApi.getFundHolding).toHaveBeenCalledTimes(2)
       })
 
-      it('pre-fills the stored rates of a fund in the update modal', async () => {
+      it('offers a single field in the update modal of a fund', async () => {
         const wrapper = await mountLoadedDrawer(
           fundRow,
           fundDetail({ administrationFeeRate: 1.5, performanceFeeRate: 20 }),
         )
 
-        await chooseAction('Atualizar valor atual')
-        const [, administrationInput, performanceInput] = modalNumberInputs(wrapper)
-
-        expect(document.body.textContent).toContain('Atualizar fundo')
-        expect((administrationInput.element as HTMLInputElement).value).toBe('1,50')
-        expect((performanceInput.element as HTMLInputElement).value).toBe('20,00')
-      })
-
-      it('offers no fee rate fields in the update modal of a stock', async () => {
-        const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithoutWithdrawals())
-
-        await chooseAction('Atualizar preço')
+        await wrapper.get('[data-testid="drawer-update-price"]').trigger('click')
 
         expect(modalNumberInputs(wrapper)).toHaveLength(1)
         expect(document.querySelector('.modal-card')?.textContent).not.toContain(
@@ -1675,7 +1580,7 @@ describe('HoldingDrawer', () => {
         const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithoutWithdrawals())
 
         await chooseAction(withdrawLabel(stockRow))
-        expect(wrapper.find('.modal-card-title').text()).toBe('Resgatar')
+        expect(wrapper.find('.modal-card-title').text()).toBe('Vender / resgatar')
         const [quantityInput, priceInput] = modalNumberInputs(wrapper)
         await quantityInput.setValue('50')
         await priceInput.setValue('40,00')
@@ -1688,7 +1593,7 @@ describe('HoldingDrawer', () => {
           expect.objectContaining({ quantity: 50, unitPrice: 40 }),
         )
         expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
         expect(wrapper.emitted('deleted')).toBeUndefined()
       })
 
@@ -1704,7 +1609,7 @@ describe('HoldingDrawer', () => {
         await flushPromises()
 
         expect(wrapper.emitted('deleted')).toHaveLength(1)
-        expect(wrapper.emitted('positionAdded')).toBeUndefined()
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
         expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(1)
       })
 
@@ -1741,7 +1646,7 @@ describe('HoldingDrawer', () => {
           'holding-3',
           expect.objectContaining({ quantity: 0.1, unitPrice: 190000 }),
         )
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
       })
     })
 
@@ -1787,7 +1692,7 @@ describe('HoldingDrawer', () => {
           createdAt: '2026-01-01T00:00:00Z',
         }
         const walletsStore = useWalletsStore()
-        walletsStore.wallets = [wallet]
+        walletsStore.wallets = [wallet, { ...wallet, id: 'wallet-2', name: 'Outra' }]
         walletsStore.walletById = (id: string) => (id === wallet.id ? wallet : undefined)
 
         await chooseAction('Mover para outra carteira')
@@ -2011,7 +1916,7 @@ describe('HoldingDrawer', () => {
       expect(actionLabels()).not.toContain('Registrar provento')
     })
 
-    it('records a payment on a frozen stock and reloads the history and the wallets', async () => {
+    it('records a payment on a frozen stock and reloads the history', async () => {
       vi.mocked(incomeApi.create).mockResolvedValue()
       const wrapper = await mountPaidDrawer({ ...stockRow, frozen: true })
 
@@ -2024,8 +1929,7 @@ describe('HoldingDrawer', () => {
         expect.objectContaining({ type: 'INTEREST_ON_EQUITY', grossAmount: 40, tax: 0 }),
       )
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
-      expect(useWalletsStore().refresh).toHaveBeenCalledTimes(1)
-      expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+      expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
       expect(document.body.querySelector('.modal-card')).toBeNull()
     })
 
@@ -2055,7 +1959,22 @@ describe('HoldingDrawer', () => {
       await confirmDialog('Remover')
 
       expect(incomeApi.remove).toHaveBeenCalledWith('wallet-1', 'holding-1', 'income-1')
-      expect(useWalletsStore().refresh).toHaveBeenCalledTimes(1)
+      expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
     })
+  })
+})
+
+describe('HoldingDrawer load failure', () => {
+  it('shows the error with a retry that asks for the holding again', async () => {
+    vi.mocked(holdingsApi.getStockHolding).mockReset()
+    vi.mocked(holdingsApi.getStockHolding).mockRejectedValue(new Error('500'))
+    mountDrawer(stockRow)
+    await flushPromises()
+    vi.mocked(holdingsApi.getStockHolding).mockClear()
+
+    document.body.querySelector<HTMLButtonElement>('[data-testid="load-error"] button')!.click()
+    await flushPromises()
+
+    expect(holdingsApi.getStockHolding).toHaveBeenCalledOnce()
   })
 })

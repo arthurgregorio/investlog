@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import FrozenBadge from '@/components/ui/FrozenBadge.vue'
@@ -10,6 +10,8 @@ import { badgeColor } from '@/utils/walletTypes'
 import { maturityDateText } from '@/utils/maturity'
 import { holdingCountLabel } from '@/utils/allocationLabels'
 import type { ClassHolding } from '@/types'
+
+const fieldId = useId()
 
 const props = defineProps<{ initialClassId?: string }>()
 const emit = defineEmits<{ moved: []; close: [] }>()
@@ -54,6 +56,14 @@ const chosen = computed(() =>
 
 const valid = computed(() => !!destinationClassId.value && chosen.value.length > 0)
 
+function pickDestinationStrategy() {
+  const candidates = destinationStrategies.value
+  if (!candidates.some((strategy) => strategy.id === destinationStrategyId.value)) {
+    destinationStrategyId.value =
+      (candidates.find((strategy) => !strategy.default) ?? candidates[0])?.id ?? ''
+  }
+}
+
 function pickDestinationClass() {
   if (
     !destinationClasses.value.some((strategyClass) => strategyClass.id === destinationClassId.value)
@@ -66,6 +76,7 @@ async function loadOrigin() {
   selected.value = {}
   moveAll.value = false
   holdings.value = []
+  pickDestinationStrategy()
   pickDestinationClass()
   if (!originClassId.value) return
   loading.value = true
@@ -82,10 +93,6 @@ watch(destinationStrategyId, pickDestinationClass)
 onMounted(async () => {
   await strategiesStore.load()
   if (!originClassId.value) originClassId.value = originOptions.value[0]?.id ?? ''
-  destinationStrategyId.value =
-    destinationStrategies.value.find((strategy) => !strategy.default)?.id ??
-    destinationStrategies.value[0]?.id ??
-    ''
   await loadOrigin()
 })
 
@@ -123,15 +130,38 @@ async function submit() {
   >
     <div class="fixed-grid has-2-cols mb-0">
       <div class="grid is-gap-2">
-        <b-field label="Classe de origem" class="cell is-col-span-2">
-          <b-select v-model="originClassId" expanded data-testid="origin-class">
+        <b-field
+          :label-for="`${fieldId}-classe-de-origem`"
+          label="Classe de origem"
+          class="cell is-col-span-2"
+        >
+          <b-select
+            :id="`${fieldId}-classe-de-origem`"
+            v-model="originClassId"
+            :compat-fallthrough="false"
+            expanded
+            data-testid="origin-class"
+          >
             <option v-for="option in originOptions" :key="option.id" :value="option.id">
               {{ option.label }}
             </option>
           </b-select>
         </b-field>
-        <b-field label="Estratégia de destino" class="cell is-col-span-2-mobile">
-          <b-select v-model="destinationStrategyId" expanded data-testid="destination-strategy">
+        <b-field
+          :label-for="`${fieldId}-estrategia-de-destino`"
+          label="Estratégia de destino"
+          class="cell is-col-span-2-mobile"
+        >
+          <b-select
+            :id="`${fieldId}-estrategia-de-destino`"
+            :model-value="destinationStrategyId || null"
+            :compat-fallthrough="false"
+            placeholder="Selecione a estratégia"
+            expanded
+            :disabled="destinationStrategies.length === 0"
+            data-testid="destination-strategy"
+            @update:model-value="(id: string) => (destinationStrategyId = id)"
+          >
             <option
               v-for="strategy in destinationStrategies"
               :key="strategy.id"
@@ -141,8 +171,21 @@ async function submit() {
             </option>
           </b-select>
         </b-field>
-        <b-field label="Classe de destino" class="cell is-col-span-2-mobile">
-          <b-select v-model="destinationClassId" expanded data-testid="destination-class">
+        <b-field
+          :label-for="`${fieldId}-classe-de-destino`"
+          label="Classe de destino"
+          class="cell is-col-span-2-mobile"
+        >
+          <b-select
+            :id="`${fieldId}-classe-de-destino`"
+            :model-value="destinationClassId || null"
+            :compat-fallthrough="false"
+            placeholder="Selecione a classe"
+            expanded
+            :disabled="destinationClasses.length === 0"
+            data-testid="destination-class"
+            @update:model-value="(id: string) => (destinationClassId = id)"
+          >
             <option
               v-for="strategyClass in destinationClasses"
               :key="strategyClass.id"
@@ -173,7 +216,9 @@ async function submit() {
         :class="{ 'is-selected': moveAll || selected[holding.id] }"
         data-testid="distribute-item"
       >
-        <b-checkbox v-model="selected[holding.id]" :disabled="moveAll" />
+        <b-checkbox v-model="selected[holding.id]" :disabled="moveAll">
+          <span class="is-sr-only">{{ displayName(holding) }}</span>
+        </b-checkbox>
         <FrozenBadge v-if="holding.frozen" />
         <TickerBadge
           v-else
@@ -192,7 +237,7 @@ async function submit() {
         Cancelar
       </b-button>
       <b-button
-        type="is-success"
+        type="is-primary"
         icon-left="swap-horizontal"
         :disabled="!valid"
         :loading="submitting"

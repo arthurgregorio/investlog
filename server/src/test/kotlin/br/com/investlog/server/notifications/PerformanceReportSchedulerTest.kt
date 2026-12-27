@@ -59,6 +59,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -79,6 +80,9 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var dsl: DSLContext
+
+    @Autowired
+    lateinit var dataSource: DataSource
 
     @Autowired
     lateinit var clock: MutableClock
@@ -308,6 +312,68 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
         assertEquals(ADMIN_EMAIL, retried.allRecipients.single().toString())
         assertEquals("Relatório diário · 03/11", retried.subject)
     }
+
+    @Test
+    @Order(5)
+    fun `a report that could not be delivered is sent once on a later day`() {
+        clock.advance(Duration.ofDays(1))
+        walletSnapshotService.captureSnapshots(LocalDate.parse("2026-11-04"))
+
+        ProbingSmtpServer(dataSource).use { smtpServer ->
+            pointMailAt(smtpServer.port)
+
+            performanceReportScheduler.sendReports()
+
+            assertEquals(listOf(0, 0), smtpServer.activeConnectionsPerConnection)
+        }
+        assertEquals(0, deliveriesEnding("2026-11-04"))
+
+        pointMailAt(greenMail.smtp.port)
+        clock.advance(Duration.ofDays(1))
+        performanceReportScheduler.sendReports()
+        performanceReportScheduler.sendReports()
+
+        assertEquals(
+            listOf("Relatório diário · 04/11", "Relatório diário · 04/11"),
+            greenMail.receivedMessages.map { message -> message.subject },
+        )
+        assertEquals(2, deliveriesEnding("2026-11-04"))
+    }
+
+    @Test
+    @Order(6)
+    fun `nothing stays recorded when the mail settings skip the report`() {
+        clock.advance(Duration.ofDays(1))
+        walletSnapshotService.captureSnapshots(LocalDate.parse("2026-11-06"))
+        mailSettingsRepository.updateEnabled(false)
+
+        performanceReportScheduler.sendReports()
+
+        assertEquals(0, deliveriesEnding("2026-11-06"))
+
+        mailSettingsRepository.updateEnabled(true)
+        performanceReportScheduler.sendReports()
+
+        assertEquals(2, greenMail.receivedMessages.count { message -> message.subject == "Relatório diário · 06/11" })
+    }
+
+    private fun pointMailAt(port: Int) {
+        mailSettingsRepository.updateServer(
+            MailServerUpdate(
+                host = "localhost",
+                port = port,
+                security = MailSecurity.NONE,
+                username = null,
+                passwordCiphertext = null,
+                fromAddress = "investlog@example.com",
+                fromName = null,
+                publicUrl = "https://investlog.example.com",
+            )
+        )
+    }
+
+    private fun deliveriesEnding(periodEnd: String): Int =
+        dsl.fetchCount(NOTIFICATION_DELIVERIES, NOTIFICATION_DELIVERIES.PERIOD_END.eq(LocalDate.parse(periodEnd)))
 
     private fun createType(name: String, kind: String): UUID =
         post("/private/v1/holding-types", """{"name":"$name","kinds":["$kind"]}""").returnResult<TypeResponse>().responseBody!!.id

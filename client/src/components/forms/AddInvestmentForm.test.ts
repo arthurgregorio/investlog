@@ -102,6 +102,17 @@ describe('AddInvestmentForm', () => {
     activeWrapper = undefined
   })
 
+  it.each<[WalletKind, string]>([
+    ['STOCKS', 'Petrobras'],
+    ['CRYPTO', 'Bitcoin'],
+    ['FUNDS', 'ex.: Tesouro Selic 2029'],
+  ])('limits the name of a %s holding to 100 characters', (kind, placeholder) => {
+    const wrapper = mountForm(buildForm({ kind }))
+
+    expect(wrapper.get(`input[placeholder="${placeholder}"]`).attributes('maxlength')).toBe('100')
+    expect(wrapper.find('.help.counter').exists()).toBe(false)
+  })
+
   describe('ticker input', () => {
     it('uppercases and strips non-alphanumeric characters as the user types', async () => {
       const form = buildForm()

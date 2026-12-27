@@ -13,9 +13,9 @@ vi.mock('@/api/stockPriceSync', () => ({ stockPriceSyncApi: { forceSync: vi.fn()
 vi.mock('@/api/cryptoPriceSync', () => ({ cryptoPriceSyncApi: { forceSync: vi.fn() } }))
 
 const rates: CurrencyRate[] = [
-  { currencyCode: 'BRL', rate: 1, isBase: true },
-  { currencyCode: 'USD', rate: 5.2, isBase: false },
-  { currencyCode: 'EUR', rate: 6.1, isBase: false },
+  { currencyCode: 'BRL', rate: 1 },
+  { currencyCode: 'USD', rate: 5.2 },
+  { currencyCode: 'EUR', rate: 6.1 },
 ]
 
 let activeWrapper: VueWrapper | undefined
@@ -89,7 +89,7 @@ describe('PriceCurrenciesView', () => {
     expect(rateRow(wrapper, 'EUR').find('input').element.value).toBe('6,1')
   })
 
-  it('upserts an edited rate as a non-base rate when the input loses focus', async () => {
+  it('upserts an edited rate when the input loses focus', async () => {
     const { wrapper, ratesStore } = await mountView()
 
     const input = rateRow(wrapper, 'USD').find('input')
@@ -97,7 +97,7 @@ describe('PriceCurrenciesView', () => {
     await input.trigger('blur')
     await flushPromises()
 
-    expect(ratesStore.upsertRate).toHaveBeenCalledWith('USD', 5.5, false)
+    expect(ratesStore.upsertRate).toHaveBeenCalledWith('USD', 5.5)
     expect(document.body.textContent).toContain('Taxa de conversão atualizada.')
   })
 
@@ -131,6 +131,7 @@ describe('PriceCurrenciesView', () => {
         stock_price_sync_enabled: 'true',
         crypto_price_sync_enabled: 'false',
         usd_price_sync_enabled: 'true',
+        ipca_sync_enabled: 'true',
         wallet_snapshot_enabled: 'false',
       },
     })
@@ -139,6 +140,7 @@ describe('PriceCurrenciesView', () => {
       true,
       false,
       true,
+      true,
       false,
     ])
   })
@@ -146,7 +148,7 @@ describe('PriceCurrenciesView', () => {
   it('reflects a stored enabled wallet snapshot value on its switch', async () => {
     const { wrapper } = await mountView({ configurations: { wallet_snapshot_enabled: 'true' } })
 
-    expect(switches(wrapper)[3].element.checked).toBe(true)
+    expect(switches(wrapper)[4].element.checked).toBe(true)
   })
 
   it('lists every automatic routine, the wallet snapshot last, under "Rotinas automáticas"', async () => {
@@ -159,6 +161,7 @@ describe('PriceCurrenciesView', () => {
       'Atualizar preços das ações brasileiras automaticamente',
       'Atualizar preços das criptomoedas automaticamente',
       'Atualizar cotação do dólar automaticamente',
+      'Atualizar o índice de inflação (IPCA) automaticamente',
       'Registrar o valor das carteiras ao fim do dia',
     ])
   })
@@ -203,10 +206,22 @@ describe('PriceCurrenciesView', () => {
     )
   })
 
-  it('turns the wallet snapshot on through the configurations store', async () => {
+  it('writes the inflation toggle through the configurations store', async () => {
     const { wrapper, configurationsStore } = await mountView()
 
     await switches(wrapper)[3].setValue(true)
+    await flushPromises()
+
+    expect(configurationsStore.updateConfiguration).toHaveBeenCalledWith(
+      'ipca_sync_enabled',
+      'true',
+    )
+  })
+
+  it('turns the wallet snapshot on through the configurations store', async () => {
+    const { wrapper, configurationsStore } = await mountView()
+
+    await switches(wrapper)[4].setValue(true)
     await flushPromises()
 
     expect(configurationsStore.updateConfiguration).toHaveBeenCalledWith(
@@ -221,7 +236,7 @@ describe('PriceCurrenciesView', () => {
       configurations: { wallet_snapshot_enabled: 'true' },
     })
 
-    await switches(wrapper)[3].setValue(false)
+    await switches(wrapper)[4].setValue(false)
     await flushPromises()
 
     expect(configurationsStore.updateConfiguration).toHaveBeenCalledWith(
@@ -271,6 +286,7 @@ describe('PriceCurrenciesView', () => {
 
     expect(wrapper.find('.message').exists()).toBe(false)
     expect(switches(wrapper).every((toggle) => !toggle.element.disabled)).toBe(true)
+    expect(wrapper.get<HTMLSelectElement>('select').element.disabled).toBe(false)
     expect(
       wrapper
         .findAll<HTMLButtonElement>('.set-action-item button')
@@ -289,6 +305,7 @@ describe('PriceCurrenciesView', () => {
     )
     expect(wrapper.findAll('.notification')).toHaveLength(0)
     expect(switches(wrapper).every((toggle) => toggle.element.disabled)).toBe(true)
+    expect(wrapper.get<HTMLSelectElement>('select').element.disabled).toBe(true)
     expect(
       wrapper
         .findAll<HTMLButtonElement>('.set-action-item button')
@@ -322,5 +339,49 @@ describe('PriceCurrenciesView', () => {
     configurationsStore.loading = false
     await flushPromises()
     expect(wrapper.find('.loading-overlay').exists()).toBe(false)
+  })
+})
+
+describe('PriceCurrenciesView rate load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper, ratesStore } = await mountView()
+    ratesStore.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+
+    vi.mocked(ratesStore.load).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(ratesStore.load).toHaveBeenCalledOnce()
+  })
+})
+
+describe('PriceCurrenciesView configuration load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper, configurationsStore } = await mountView()
+    configurationsStore.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Atualizar cotação do dólar automaticamente')
+
+    vi.mocked(configurationsStore.load).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(configurationsStore.load).toHaveBeenCalledOnce()
+  })
+})
+
+describe('PriceCurrenciesView failed save', () => {
+  it('puts a toggle that could not be saved back to the saved position', async () => {
+    const { wrapper, configurationsStore } = await mountView()
+    vi.mocked(configurationsStore.updateConfiguration).mockRejectedValue(new Error('500'))
+    const toggle = () => wrapper.get<HTMLInputElement>('.switch input[type="checkbox"]')
+
+    await toggle().setValue(true)
+    await flushPromises()
+
+    expect(toggle().element.checked).toBe(false)
   })
 })

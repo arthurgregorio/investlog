@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="26-1610-1" author="${claude}">
+        <sql>
+            CREATE TABLE finances.strategy_daily_snapshots (
+                id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                strategy_id BIGINT NOT NULL REFERENCES finances.strategies(id) ON DELETE CASCADE,
+                snapshot_date DATE NOT NULL,
+                value NUMERIC NOT NULL,
+                money_in NUMERIC NOT NULL,
+                money_out NUMERIC NOT NULL,
+                return_index NUMERIC NOT NULL,
+                UNIQUE (strategy_id, snapshot_date)
+            );
+        </sql>
+        <rollback>
+            <sql>DROP TABLE finances.strategy_daily_snapshots;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="26-1610-2" author="${claude}">
+        <sql>
+            CREATE TABLE finances.strategy_positions (
+                id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                strategy_id BIGINT NOT NULL REFERENCES finances.strategies(id) ON DELETE CASCADE,
+                kind finances.wallet_kind NOT NULL,
+                holding_external_id UUID NOT NULL,
+                value NUMERIC NOT NULL,
+                quantity NUMERIC NULL,
+                exited_quantity NUMERIC NULL,
+                cost_basis NUMERIC NOT NULL,
+                exited_cost NUMERIC NOT NULL,
+                exit_proceeds NUMERIC NOT NULL,
+                net_income NUMERIC NOT NULL,
+                valued_at_cost BOOLEAN NOT NULL,
+                captured_at TIMESTAMPTZ NOT NULL,
+                UNIQUE (kind, holding_external_id)
+            );
+            CREATE INDEX idx_strategy_positions_strategy_id ON finances.strategy_positions (strategy_id);
+        </sql>
+        <rollback>
+            <sql>DROP TABLE finances.strategy_positions;</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

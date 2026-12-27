@@ -8,9 +8,6 @@ defineProps<{
 
 const emit = defineEmits<{
   'record-income': []
-  'update-price': []
-  'edit-tags': []
-  'edit-maturity': []
   withdraw: []
   reinvest: []
   move: []
@@ -46,26 +43,6 @@ const emit = defineEmits<{
     </b-dropdown-item>
 
     <hr class="dropdown-divider" />
-    <p class="actions-group-label" aria-hidden="true">Editar</p>
-    <b-dropdown-item aria-role="listitem" @click="emit('update-price')">
-      <b-icon icon="pencil" size="is-small" />
-      {{ isFund ? 'Atualizar valor atual' : 'Atualizar preço' }}
-    </b-dropdown-item>
-    <b-dropdown-item
-      aria-role="listitem"
-      data-testid="holding-edit-tags"
-      @click="emit('edit-tags')"
-    >
-      <b-icon icon="tag-outline" size="is-small" /> Editar tags
-    </b-dropdown-item>
-    <b-dropdown-item
-      v-if="isFund"
-      aria-role="listitem"
-      data-testid="holding-edit-maturity"
-      @click="emit('edit-maturity')"
-    >
-      <b-icon icon="calendar-edit" size="is-small" /> Editar vencimento
-    </b-dropdown-item>
     <b-dropdown-item
       aria-role="listitem"
       data-testid="holding-freeze"
@@ -78,7 +55,7 @@ const emit = defineEmits<{
       <hr class="dropdown-divider" />
       <b-dropdown-item
         aria-role="listitem"
-        class="has-text-danger"
+        class="has-text-danger-on-scheme"
         data-testid="holding-remove"
         @click="emit('remove')"
       >

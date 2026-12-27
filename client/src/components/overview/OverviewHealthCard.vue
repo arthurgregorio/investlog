@@ -50,7 +50,7 @@ function signClass(isUp: boolean): string {
 </script>
 
 <template>
-  <Card class="mb-0" data-testid="overview-health-card">
+  <Card data-testid="overview-health-card">
     <CardBody>
       <div class="fixed-grid has-1-cols-mobile has-3-cols-desktop mb-0">
         <div class="grid is-gap-5">

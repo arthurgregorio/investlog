@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, useId } from 'vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { fmt } from '@/composables/useFormat'
 import { useIncomeFields } from '@/composables/useIncomeFields'
 import { INCOME_TYPE_LABELS, INCOME_TYPES } from '@/utils/incomeLabels'
 import type { IncomeHolding, IncomeValues } from '@/types'
+
+const fieldId = useId()
 
 const props = defineProps<{ holdings: IncomeHolding[] }>()
 
@@ -55,10 +57,16 @@ async function add() {
 
 <template>
   <form class="income-form" data-testid="income-form" @submit.prevent="add">
-    <b-field label="Investimento" class="mb-0 income-form-stock">
+    <b-field
+      :label-for="`${fieldId}-investimento`"
+      label="Investimento"
+      class="mb-0 income-form-stock"
+    >
       <b-select
+        :id="`${fieldId}-investimento`"
         ref="holdingSelect"
         v-model="holdingId"
+        :compat-fallthrough="false"
         placeholder="Selecione o investimento"
         expanded
         data-testid="income-holding"
@@ -70,18 +78,31 @@ async function add() {
         </optgroup>
       </b-select>
     </b-field>
-    <b-field label="Data" class="mb-0" :type="dateError ? 'is-danger' : ''" :message="dateError">
-      <DateInput ref="dateInput" v-model="date" />
+    <b-field
+      :label-for="`${fieldId}-data`"
+      label="Data"
+      class="mb-0"
+      :type="dateError ? 'is-danger' : ''"
+      :message="dateError"
+    >
+      <DateInput ref="dateInput" v-model="date" :input-id="`${fieldId}-data`" />
     </b-field>
-    <b-field label="Tipo" class="mb-0">
-      <b-select v-model="type" expanded data-testid="income-entry-type">
+    <b-field :label-for="`${fieldId}-tipo`" label="Tipo" class="mb-0">
+      <b-select
+        :id="`${fieldId}-tipo`"
+        v-model="type"
+        :compat-fallthrough="false"
+        expanded
+        data-testid="income-entry-type"
+      >
         <option v-for="incomeType in INCOME_TYPES" :key="incomeType" :value="incomeType">
           {{ INCOME_TYPE_LABELS[incomeType] }}
         </option>
       </b-select>
     </b-field>
-    <b-field label="Valor bruto" class="mb-0">
+    <b-field :label-for="`${fieldId}-valor-bruto`" label="Valor bruto" class="mb-0">
       <NumberInput
+        :id="`${fieldId}-valor-bruto`"
         v-model="grossAmount"
         :prefix="sym"
         placeholder="0,00"
@@ -89,12 +110,19 @@ async function add() {
       />
     </b-field>
     <b-field
+      :label-for="`${fieldId}-impostos`"
       label="Impostos (opcional)"
       class="mb-0"
       :type="taxError ? 'is-danger' : ''"
       :message="taxError"
     >
-      <NumberInput v-model="tax" :prefix="sym" placeholder="0,00" data-testid="income-entry-tax" />
+      <NumberInput
+        :id="`${fieldId}-impostos`"
+        v-model="tax"
+        :prefix="sym"
+        placeholder="0,00"
+        data-testid="income-entry-tax"
+      />
     </b-field>
     <b-button
       class="income-form-add"

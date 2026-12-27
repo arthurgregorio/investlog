@@ -1,3 +1,4 @@
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
@@ -155,5 +156,63 @@ describe('ClassHoldingTargets', () => {
     await flushPromises()
     expect(strategiesApi.findClassHoldings).toHaveBeenLastCalledWith('class-abroad')
     expect(wrapper.text()).toContain('Meta da classe: 0,00% da estratégia')
+  })
+
+  it('reloads its holdings after a change to the portfolio, unless a target is being typed', async () => {
+    const wrapper = await mountTargets()
+    vi.mocked(strategiesApi.findClassHoldings).mockClear()
+
+    invalidatePortfolio()
+    await flushPromises()
+    expect(strategiesApi.findClassHoldings).toHaveBeenCalledExactlyOnceWith('class-brazil')
+
+    await targetInputs(wrapper)[1].setValue('10')
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(strategiesApi.findClassHoldings).toHaveBeenCalledOnce()
+    expect((targetInputs(wrapper)[1].element as HTMLInputElement).value).toContain('10')
+  })
+})
+
+describe('ClassHoldingTargets load failure', () => {
+  it('keeps the holdings and what is typed through a failed reload and its retry', async () => {
+    vi.mocked(strategiesApi.findClassHoldings).mockReset()
+    vi.mocked(strategiesApi.findClassHoldings)
+      .mockResolvedValueOnce(HOLDINGS)
+      .mockRejectedValueOnce(new Error('500'))
+      .mockResolvedValue([{ ...HOLDINGS[0]!, targetPercentage: 40 }, ...HOLDINGS.slice(1)])
+    const wrapper = await mountTargets()
+    const typed = (index: number) =>
+      (targetInputs(wrapper)[index]!.element as HTMLInputElement).value
+
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(rows(wrapper)).toHaveLength(3)
+
+    await targetInputs(wrapper)[1]!.setValue('12,00')
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
+    expect(typed(0)).toBe('40,00')
+    expect(typed(1)).toBe('12,00')
+  })
+
+  it('shows the error in place of the empty note and retries', async () => {
+    vi.mocked(strategiesApi.findClassHoldings).mockReset()
+    vi.mocked(strategiesApi.findClassHoldings)
+      .mockRejectedValueOnce(new Error('500'))
+      .mockResolvedValue([])
+    const wrapper = await mountTargets()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="class-holdings-empty"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="class-holdings-empty"]').exists()).toBe(true)
   })
 })
