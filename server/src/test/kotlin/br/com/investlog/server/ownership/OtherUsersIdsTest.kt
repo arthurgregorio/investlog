@@ -24,7 +24,6 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
-import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpMethod.DELETE
 import org.springframework.http.HttpMethod.GET
@@ -56,6 +55,7 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
         owner = createPortfolio("Owner", ownerCookie)
         records = createRecords(owner, ownerCookie)
         reinvest(owner, ownerCookie)
+        moveAnotherHolding(ownerCookie)
         testDsl.update(WALLETS).set(WALLETS.CASH_RECONCILED, false).execute()
         intruderCookie = registerApproveAndLogin("intruder@example.com", "Senha123")
         intruder = createPortfolio("Intruder", intruderCookie)
@@ -125,10 +125,10 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = ["/wallets", "/holdings", "/results", "/reinvestments"])
-    fun `a page total counts only the caller's own rows`(path: String) {
-        val rows = page("$path?size=100")["content"] as List<*>
-        val totals = page("$path?size=1")["page"] as Map<*, *>
+    @MethodSource("pagedLists")
+    fun `a page total counts only the caller's own rows`(listing: Listing) {
+        val rows = page("${listing.path()}?size=100")["content"] as List<*>
+        val totals = page("${listing.path()}?size=1")["page"] as Map<*, *>
 
         assertEquals(rows.size, totals["totalElements"])
     }
@@ -149,17 +149,28 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
         assertEquals(0, summary.totalIncome.signum())
     }
 
-    private fun lists(): List<Listing> = listOf(
+    private fun pagedLists(): List<Listing> = listOf(
         listing("wallets", { "/wallets" }) { intruder.stocks.walletId.toString() },
         listing("holdings", { "/holdings" }) { intruder.stocks.holdingId.toString() },
+        listing("results", { "/results" }) { intruder.stocks.walletId.toString() },
+        listing("reinvestments", { "/reinvestments" }) { intruder.stocks.holdingId.toString() },
+        listing("my wallet moves", { "/wallets/${intruder.stocks.walletId}/moves" }),
+    ) + Kind.entries.map { kind ->
+        listing("my ${kind.path}", { "/wallets/${intruder.of(kind).walletId}/${kind.path}" }) {
+            intruder.of(kind).holdingId.toString()
+        }
+    }
+
+    private fun lists(): List<Listing> = listOf(
+        *pagedLists().toTypedArray(),
+        listing("my wallet ledger", { "/wallets/${intruder.stocks.walletId}/ledger" }),
+        listing("my wallet detail", { "/wallets/${intruder.stocks.walletId}/detail" }) { intruder.stocks.walletId.toString() },
         listing("holdings of their wallet", { "/holdings?walletId=${owner.stocks.walletId}" }),
         listing("holdings report", { "/holdings/report" }) { intruder.stocks.walletId.toString() },
         listing("holdings report of their wallet", { "/holdings/report?walletId=${owner.stocks.walletId}" }),
         listing("income holdings", { "/income/holdings" }) { intruder.stocks.holdingId.toString() },
         listing("income", { "/income" }),
-        listing("results", { "/results" }) { intruder.stocks.walletId.toString() },
         listing("results summary", { "/results/summary" }),
-        listing("reinvestments", { "/reinvestments" }) { intruder.stocks.holdingId.toString() },
         listing("cash reconciliation", { "/cash-reconciliation" }),
         listing("strategies", { "/strategies" }) { intruder.strategyId.toString() },
         listing("goals", { "/goals" }),
@@ -398,6 +409,14 @@ class OtherUsersIdsTest : BaseIntegrationTest() {
             transfer = onlyId(CASH_TRANSFERS.EXTERNAL_ID),
             cashWithdrawal = onlyId(CASH_WITHDRAWALS.EXTERNAL_ID),
         )
+    }
+
+    private fun moveAnotherHolding(cookie: String) {
+        val origin = createWallet("Owner extra", "stocks", cookie = cookie)
+        val holdingId = postStockHolding(origin, typeId, "VALE3", "2024-01-02", "1", "10", "11", cookie = cookie).id
+
+        exchange(POST, "/private/v1/wallets/$origin/moves", move(owner.spare, holdingId), cookie)
+            .expectStatus().is2xxSuccessful()
     }
 
     private fun reinvest(portfolio: Portfolio, cookie: String) {
