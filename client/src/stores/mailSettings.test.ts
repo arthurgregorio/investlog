@@ -51,7 +51,9 @@ describe('useMailSettingsStore', () => {
     vi.mocked(mailSettingsApi.get).mockRejectedValue(new Error('network'))
     const mailSettingsStore = useMailSettingsStore()
 
-    await expect(mailSettingsStore.load()).rejects.toThrow('network')
+    await mailSettingsStore.load()
+
+    expect(mailSettingsStore.error).toBeInstanceOf(Error)
 
     expect(mailSettingsStore.settings).toBeNull()
     expect(mailSettingsStore.loading).toBe(false)

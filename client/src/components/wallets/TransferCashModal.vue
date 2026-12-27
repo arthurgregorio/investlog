@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import DateInput from '@/components/ui/DateInput.vue'
+import FieldLabel from '@/components/ui/FieldLabel.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { cashApi } from '@/api/cash'
 import { fmt } from '@/composables/useFormat'
@@ -12,6 +13,8 @@ import { problemDetailMessage } from '@/utils/apiErrors'
 import { crossRate } from '@/utils/crossRate'
 import { toIsoDate } from '@/utils/isoDate'
 import { walletOptionLabel } from '@/utils/walletTypes'
+
+const fieldId = useId()
 
 const props = defineProps<{
   walletId: string
@@ -102,9 +105,15 @@ async function submit() {
 
     <div class="fixed-grid has-2-cols mb-3">
       <div class="grid is-gap-2">
-        <b-field label="Carteira de destino" class="cell is-col-span-2-mobile mb-0">
+        <b-field
+          :label-for="`${fieldId}-carteira-de-destino`"
+          label="Carteira de destino"
+          class="cell is-col-span-2-mobile mb-0"
+        >
           <b-select
+            :id="`${fieldId}-carteira-de-destino`"
             v-model="destinationId"
+            :compat-fallthrough="false"
             placeholder="Selecione a carteira"
             expanded
             data-testid="transfer-destination"
@@ -115,20 +124,15 @@ async function submit() {
           </b-select>
         </b-field>
 
-        <b-field class="cell is-col-span-2-mobile mb-0">
+        <b-field :label-for="`${fieldId}-cambio`" class="cell is-col-span-2-mobile mb-0">
           <template #label>
-            <span class="is-flex is-align-items-center is-gap-1">
-              Câmbio
-              <b-tooltip
-                label="Cotação atual de Preços e Moedas. Ajuste para o câmbio usado; ele fica gravado na transferência."
-                multilined
-                position="is-top"
-              >
-                <b-icon icon="information-outline" size="is-small" type="is-grey" />
-              </b-tooltip>
-            </span>
+            <FieldLabel
+              text="Câmbio"
+              tip="Cotação atual de Preços e Moedas. Ajuste para o câmbio usado; ele fica gravado na transferência."
+            />
           </template>
           <NumberInput
+            :id="`${fieldId}-cambio`"
             :model-value="crossCurrency ? rate : 1"
             mode="decimal"
             :prefix="`1 ${currency} = ${fmt.sym(destination?.currency ?? currency)}`"
@@ -139,11 +143,12 @@ async function submit() {
           />
         </b-field>
 
-        <b-field label="Data" class="cell is-col-span-2-mobile mb-0">
-          <DateInput v-model="date" />
+        <b-field :label-for="`${fieldId}-data`" label="Data" class="cell is-col-span-2-mobile mb-0">
+          <DateInput v-model="date" :input-id="`${fieldId}-data`" />
         </b-field>
 
         <b-field
+          :label-for="`${fieldId}-valor-enviado`"
           label="Valor enviado"
           class="cell is-col-span-2-mobile mb-0"
           :type="exceedsCash ? 'is-danger' : ''"
@@ -154,6 +159,7 @@ async function submit() {
           <div class="field is-grouped">
             <div class="control is-expanded">
               <NumberInput
+                :id="`${fieldId}-valor-enviado`"
                 v-model="amount"
                 :prefix="fmt.sym(currency)"
                 placeholder="0,00"

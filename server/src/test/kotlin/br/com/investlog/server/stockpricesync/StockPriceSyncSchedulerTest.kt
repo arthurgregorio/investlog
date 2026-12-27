@@ -26,6 +26,7 @@ import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
+import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,6 +45,9 @@ class StockPriceSyncSchedulerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var stockPriceSyncRepository: StockPriceSyncRepository
+
+    @Autowired
+    lateinit var transactionTemplate: TransactionTemplate
 
     lateinit var walletId: UUID
 
@@ -145,7 +149,7 @@ class StockPriceSyncSchedulerTest : BaseIntegrationTest() {
             override fun getQuote(ticker: String): BrapiQuoteResponse = throw IllegalStateException("brapi client exploded")
         }
         val scheduler = StockPriceSyncScheduler(
-            StockPriceSyncService(failingClient, stockPriceSyncRepository),
+            StockPriceSyncService(failingClient, stockPriceSyncRepository, transactionTemplate),
             configurationService,
         )
 

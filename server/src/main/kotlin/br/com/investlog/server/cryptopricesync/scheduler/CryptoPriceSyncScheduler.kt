@@ -26,11 +26,11 @@ class CryptoPriceSyncScheduler(
         }
 
         try {
-            cryptoPriceSyncService.syncPrices()
+            if (cryptoPriceSyncService.syncPrices()) {
+                logger.info { "Crypto price sync run completed at ${LocalDateTime.now().humanReadable()}" }
+            }
         } catch (exception: Exception) {
             logger.error(exception) { "Crypto price sync run failed, next scheduled run will retry" }
         }
-
-        logger.info { "Crypto price sync run completed at ${LocalDateTime.now().humanReadable()}" }
     }
 }

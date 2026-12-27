@@ -89,18 +89,18 @@ const IRREVERSIBLE = safeHtml`Esta ação <strong>não pode ser desfeita</strong
 export interface HoldingDetailCallbacks {
   onChanged: () => void
   onRemoved: () => void
-  onCashChanged: () => void
 }
 
 export function useHoldingDetail(
   row: MaybeRefOrGetter<HoldingRow>,
-  { onChanged, onRemoved, onCashChanged }: HoldingDetailCallbacks,
+  { onChanged, onRemoved }: HoldingDetailCallbacks,
 ) {
   const toast = useToast()
   const { confirm } = useConfirmDialog()
 
   const detail = ref<HoldingDetail | null>(null)
   const loading = ref(false)
+  const loadFailed = ref(false)
   const isFund = computed(() => toValue(row).kind === 'FUNDS')
 
   const entries = ref<HoldingLedgerEntry[]>([])
@@ -137,6 +137,7 @@ export function useHoldingDetail(
       entries.value = slice.content
       hasMore.value = !slice.last
       pageFailed.value = false
+      loadFailed.value = false
       loadedPages = Math.ceil(slice.content.length / LEDGER_PAGE_SIZE)
     } finally {
       if (requested === generation) reloading = false
@@ -167,21 +168,19 @@ export function useHoldingDetail(
 
   async function load() {
     loading.value = true
+    loadFailed.value = false
     try {
       await reload()
+    } catch {
+      loadFailed.value = true
     } finally {
       loading.value = false
     }
   }
 
   async function refresh() {
-    await reload()
     onChanged()
-  }
-
-  async function refreshAfterIncomeChange() {
-    onCashChanged()
-    await refresh()
+    await reload()
   }
 
   function success(message: string) {
@@ -204,6 +203,7 @@ export function useHoldingDetail(
       confirmText: 'Remover',
       onConfirm: async () => {
         await operations.removeHolding(walletId, id)
+        onChanged()
         onRemoved()
       },
     })
@@ -255,7 +255,7 @@ export function useHoldingDetail(
           return
         }
         success('Provento removido.')
-        await refreshAfterIncomeChange()
+        await refresh()
       },
     })
   }
@@ -269,6 +269,7 @@ export function useHoldingDetail(
     hasMore,
     loadingPage,
     pageFailed,
+    loadFailed,
     load,
     loadMore,
     refresh,
@@ -277,6 +278,5 @@ export function useHoldingDetail(
     confirmRemoveEntry,
     confirmRemoveWithdrawal,
     confirmRemoveIncome,
-    refreshAfterIncomeChange,
   }
 }

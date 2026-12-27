@@ -29,4 +29,13 @@ describe('TablePagination', () => {
 
     expect(wrapper.emitted('page-change')).toEqual([[2], [0]])
   })
+
+  it('names the previous and next links', () => {
+    const wrapper = mount(TablePagination, {
+      props: { page: 1, pageSize: 10, totalElements: 35 },
+    })
+
+    expect(wrapper.get('.pagination-previous').attributes('aria-label')).toBe('Página anterior')
+    expect(wrapper.get('.pagination-next').attributes('aria-label')).toBe('Próxima página')
+  })
 })

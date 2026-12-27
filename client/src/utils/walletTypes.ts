@@ -18,5 +18,5 @@ export function badgeColor(ticker: string | null | undefined, kind: WalletKind):
   }
   const kindOffset = kind === 'STOCKS' ? 0 : kind === 'CRYPTO' ? 60 : 120
   const hue = (hash % 200) + kindOffset
-  return `hsl(${hue}, 55%, 38%)`
+  return `hsl(${hue}, 55%, 30%)`
 }

@@ -38,7 +38,9 @@ describe('strategies store', () => {
     vi.mocked(strategiesApi.findAll).mockRejectedValueOnce(new Error('offline'))
     const store = useStrategiesStore()
 
-    await expect(store.load()).rejects.toThrow('offline')
+    await store.load()
+
+    expect(store.error).toEqual(new Error('offline'))
     expect(store.loading).toBe(false)
     expect(store.loaded).toBe(false)
   })
@@ -71,6 +73,10 @@ describe('strategies store', () => {
     await store.rename('strategy-long', 'Longo prazo 2')
     expect(store.strategyById('strategy-long')?.name).toBe('Longo prazo 2')
 
+    vi.mocked(strategiesApi.findAll).mockResolvedValue([
+      strategy({ name: 'Longo prazo 2', classes: [] }),
+      strategy({ id: 'strategy-default', default: true }),
+    ])
     await store.saveClasses('strategy-long', [])
     expect(strategiesApi.replaceClasses).toHaveBeenCalledWith('strategy-long', [])
     expect(store.strategyById('strategy-long')?.classes).toEqual([])

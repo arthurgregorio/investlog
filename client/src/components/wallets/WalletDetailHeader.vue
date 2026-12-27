@@ -6,13 +6,13 @@ import WalletHighlightCard, {
   type WalletHighlightRail,
 } from '@/components/wallets/WalletHighlightCard.vue'
 import { fmt } from '@/composables/useFormat'
-import { useHoldingsListStore } from '@/stores/holdingsList'
 import { WALLET_TYPES } from '@/utils/walletTypes'
-import type { WalletDetail, WalletPerformer } from '@/types'
+import type { HoldingRow, WalletDetail, WalletPerformer } from '@/types'
 
 const GAIN_EPSILON = 0.0001
 
 const props = defineProps<{
+  holdingRows: HoldingRow[]
   detail: WalletDetail
   isAdmin: boolean
 }>()
@@ -36,8 +36,6 @@ interface Highlight {
   valueClass: string
 }
 
-const holdingsListStore = useHoldingsListStore()
-
 const walletType = computed(() => WALLET_TYPES[props.detail.kind])
 
 const hasCash = computed(() => props.detail.cash > 0)
@@ -60,8 +58,8 @@ const activitySummary = computed(() => {
 })
 
 function gainTextClass(gain: number) {
-  if (gain > GAIN_EPSILON) return 'has-text-success-on-scheme'
-  if (gain < -GAIN_EPSILON) return 'has-text-danger-on-scheme'
+  if (gain > GAIN_EPSILON) return 'gl-up'
+  if (gain < -GAIN_EPSILON) return 'gl-down'
   return ''
 }
 
@@ -84,7 +82,7 @@ function performerHighlight(
 const largestHoldingTicker = computed(() => {
   const largestHoldingName = props.detail.largestHoldingName
   if (!largestHoldingName) return null
-  const match = holdingsListStore.rows.find((row) => row.name === largestHoldingName)
+  const match = props.holdingRows.find((row) => row.name === largestHoldingName)
   return match?.ticker ?? largestHoldingName
 })
 
@@ -104,7 +102,7 @@ const highlights = computed<Highlight[]>(() => [
 </script>
 
 <template>
-  <Card class="mb-0">
+  <Card>
     <CardBody>
       <div class="wd-header-row">
         <div class="wd-identity">
@@ -202,7 +200,7 @@ const highlights = computed<Highlight[]>(() => [
               <hr class="dropdown-divider" />
               <b-dropdown-item
                 aria-role="listitem"
-                class="has-text-danger"
+                class="has-text-danger-on-scheme"
                 data-testid="wallet-remove"
                 @click="emit('remove')"
               >
@@ -290,7 +288,6 @@ const highlights = computed<Highlight[]>(() => [
 
 .wd-figure-pct {
   font-weight: 600;
-  opacity: 0.85;
 }
 
 .wd-actions {
