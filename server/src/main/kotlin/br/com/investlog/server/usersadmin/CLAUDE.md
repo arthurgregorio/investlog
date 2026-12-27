@@ -14,3 +14,5 @@ notifier emails every approved admin except `AdminAccount.EMAIL`, one message ea
 with `requireApprovedCaller()`, the live `CurrentUserProvider` check, because the route's
 `ROLE_ADMIN` gate is cached at login and would otherwise let a blocked admin's open session
 unblock itself (issue #489).
+
+`delete` never removes financial data (issue #774): a user who owns a wallet, or a strategy other than the default one, gets `UserOwnsDataException` (409). It locks the user's row `FOR UPDATE` before looking, because strategies cascade and one created between the check and the delete would otherwise be lost. `finances.wallets` keeps a foreign key with no delete rule as a safety net.

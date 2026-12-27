@@ -1,7 +1,7 @@
 -- Resets the Railway demo database to a clean, curated state.
 --
--- Runs exclusively as the `investlog-demo-reset` Railway service (deploy.cronSchedule,
--- 3am UTC daily) — no application code in server/ triggers or depends on this. Not intended
+-- Runs exclusively as the `reset-db-job` Railway service (deploy.cronSchedule,
+-- Sundays at 00:00 UTC) — no application code in server/ triggers or depends on this. Not intended
 -- for local dev or prod: it deletes every non-admin account and reloads admin's sample data
 -- from scratch. admin@admin.com's login credentials and non-financial profile fields (name,
 -- accent color, preferred currency, avatar) are untouched — only financial/demo data resets.
