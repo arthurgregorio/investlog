@@ -1,6 +1,8 @@
 package br.com.investlog.server.holdingsoverview
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.postFundHolding
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
@@ -104,16 +106,7 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
     }
 
     private fun createFundHolding(name: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$fundsWalletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$fundTypeId","name":"$name",
-                   "currentValue":100.00,
-                   "contribution":{"contributionDate":"2025-01-15","amount":100.00}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
+        postFundHolding(fundsWalletId, fundTypeId, name, "2025-01-15", "100.00", "100.00")
     }
 
     private fun createStockHolding(
@@ -123,16 +116,7 @@ class HoldingsGainControllerTest : BaseIntegrationTest() {
         price: String,
         inWalletId: UUID = walletId,
     ) {
-        val currentPriceField = currentPrice?.let { """"currentPrice":$it,""" } ?: ""
-        restTestClient.post()
-            .uri("/private/v1/wallets/$inWalletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$stockTypeId","ticker":"$ticker",$currentPriceField
-                   "lot":{"lotDate":"2025-01-15","quantity":$quantity,"price":$price}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
+        postStockHolding(inWalletId, stockTypeId, ticker, "2025-01-15", quantity, price, currentPrice)
     }
 
     private fun holdingsBody(path: String, ticker: String, inWalletId: UUID = walletId): String =

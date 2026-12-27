@@ -1,19 +1,23 @@
 package br.com.investlog.server.holdingdetails
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.create
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
+import br.com.investlog.server.get
+import br.com.investlog.server.registerApproveAndLogin
+import br.com.investlog.server.stockHolding
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.ClassHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.StrategyResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
-import dev.samstevens.totp.code.DefaultCodeGenerator
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
@@ -46,12 +50,12 @@ class HoldingDetailsControllerTest : BaseIntegrationTest() {
         stockWalletId = createWallet("Detalhes Ações", "STOCKS")
         cryptoWalletId = createWallet("Detalhes Cripto", "CRYPTO")
         fundWalletId = createWallet("Detalhes Fundos", "FUNDS")
-        stockTypeId = createType("Detalhe ON", "STOCKS")
-        otherStockTypeId = createType("Detalhe PN", "STOCKS")
-        cryptoTypeId = createType("Detalhe Token", "CRYPTO")
-        fundTypeId = createType("Detalhe CDB", "FUNDS")
-        segmentId = post<TypeResponse>("/private/v1/segments", """{"name":"Detalhe Energia"}""").id
-        val strategy = post<StrategyResponse>("/private/v1/strategies", """{"name":"Detalhes"}""")
+        stockTypeId = createHoldingType("Detalhe ON", "STOCKS")
+        otherStockTypeId = createHoldingType("Detalhe PN", "STOCKS")
+        cryptoTypeId = createHoldingType("Detalhe Token", "CRYPTO")
+        fundTypeId = createHoldingType("Detalhe CDB", "FUNDS")
+        segmentId = create<TypeResponse>("/private/v1/segments", """{"name":"Detalhe Energia"}""").id
+        val strategy = create<StrategyResponse>("/private/v1/strategies", """{"name":"Detalhes"}""")
         val classes = restTestClient.put()
             .uri("/private/v1/strategies/${strategy.id}/classes")
             .contentType(MediaType.APPLICATION_JSON)
@@ -262,18 +266,21 @@ class HoldingDetailsControllerTest : BaseIntegrationTest() {
 
     private fun postStock(ticker: String, name: String, strategyClassId: UUID? = null): RestTestClient.ResponseSpec {
         val strategyClass = strategyClassId?.let { classId -> """"strategyClassId":"$classId",""" }.orEmpty()
-        return exchangePost(
+        return exchange(
+            HttpMethod.POST,
             "/private/v1/wallets/$stockWalletId/stock-holdings",
             """{"typeId":"$stockTypeId","ticker":"$ticker","name":"$name",$strategyClass"lot":{"lotDate":"2024-01-15","quantity":10,"price":9.00}}""",
         )
     }
 
-    private fun postCrypto(ticker: String, name: String): RestTestClient.ResponseSpec = exchangePost(
+    private fun postCrypto(ticker: String, name: String): RestTestClient.ResponseSpec = exchange(
+        HttpMethod.POST,
         "/private/v1/wallets/$cryptoWalletId/crypto-holdings",
         """{"ticker":"$ticker","name":"$name","lot":{"lotDate":"2024-01-15","quantity":1,"price":90.00}}""",
     )
 
-    private fun postFund(name: String): RestTestClient.ResponseSpec = exchangePost(
+    private fun postFund(name: String): RestTestClient.ResponseSpec = exchange(
+        HttpMethod.POST,
         "/private/v1/wallets/$fundWalletId/fund-holdings",
         """{"typeId":"$fundTypeId","name":"$name","currentValue":1100.00,"contribution":{"contributionDate":"2024-01-10","amount":1000.00}}""",
     )
@@ -287,82 +294,21 @@ class HoldingDetailsControllerTest : BaseIntegrationTest() {
     private fun createFund(name: String): FundHoldingResponse =
         postFund(name).expectStatus().isCreated().returnResult<FundHoldingResponse>().responseBody!!
 
-    private fun findStock(holdingId: UUID): StockHoldingResponse =
-        get("/private/v1/wallets/$stockWalletId/stock-holdings/$holdingId")
+    private fun findStock(holdingId: UUID): StockHoldingResponse = stockHolding(stockWalletId, holdingId)
 
     private fun classHolding(classId: UUID, holdingId: UUID): ClassHoldingResponse =
         get<List<ClassHoldingResponse>>("/private/v1/strategy-classes/$classId/holdings")
             .single { holding -> holding.id == holdingId }
 
     private fun putTarget(classId: UUID, holdingId: UUID, targetPercentage: Int) {
-        restTestClient.put()
-            .uri("/private/v1/strategy-classes/$classId/targets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"targets":[{"kind":"STOCKS","holdingId":"$holdingId","targetPercentage":$targetPercentage}]}""")
-            .exchange()
-            .expectStatus().isOk()
+        exchange(
+            HttpMethod.PUT,
+            "/private/v1/strategy-classes/$classId/targets",
+            """{"targets":[{"kind":"STOCKS","holdingId":"$holdingId","targetPercentage":$targetPercentage}]}""",
+        ).expectStatus().isOk()
     }
 
     private fun patch(uri: String, body: String) {
-        restTestClient.patch()
-            .uri(uri)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
-            .expectStatus().isOk()
-    }
-
-    private fun exchangePost(uri: String, body: String): RestTestClient.ResponseSpec =
-        restTestClient.post()
-            .uri(uri)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
-
-    private inline fun <reified T : Any> post(uri: String, body: String): T =
-        exchangePost(uri, body).expectStatus().isCreated().returnResult<T>().responseBody!!
-
-    private inline fun <reified T : Any> get(uri: String): T = restTestClient.get()
-        .uri(uri)
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<T>()
-        .responseBody!!
-
-    private fun createWallet(name: String, kind: String): UUID =
-        post<WalletResponse>("/private/v1/wallets", """{"name":"$name","kind":"$kind","currency":"BRL"}""").id
-
-    private fun createType(name: String, kind: String): UUID =
-        post<TypeResponse>("/private/v1/holding-types", """{"name":"$name","kinds":["$kind"]}""").id
-
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        exchangePost("/private/v1/auth/register", """{"name":"Teste","email":"$email","password":"$password"}""")
-            .expectStatus().isCreated()
-
-        val targetId = (get<Map<String, Any?>>("/private/v1/users?size=200")["content"] as List<*>)
-            .map { user -> user as Map<*, *> }
-            .single { user -> user["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = exchangePost("/private/v1/auth/totp/enroll", """{"email":"$email","password":"$password"}""")
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return exchangePost("/private/v1/auth/totp/verify", """{"email":"$email","password":"$password","code":"$code"}""")
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
+        exchange(HttpMethod.PATCH, uri, body).expectStatus().isOk()
     }
 }

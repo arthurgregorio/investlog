@@ -1,8 +1,14 @@
 package br.com.investlog.server.walletmoves
 
+import br.com.investlog.server.withdrawFromFund
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.addStockLot
+import br.com.investlog.server.assertAmountAtScale8
+import br.com.investlog.server.create
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
 import br.com.investlog.server.holdingdetails.updateDetails
-import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW
@@ -11,23 +17,22 @@ import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_MOVES
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
+import br.com.investlog.server.post
+import br.com.investlog.server.postCryptoHolding
+import br.com.investlog.server.postFundHolding
+import br.com.investlog.server.postSegment
+import br.com.investlog.server.postStockHolding
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.MediaType
+import org.springframework.http.HttpMethod
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -50,70 +55,16 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
         fundTypeId = createHoldingType("Fundos Imobiliários", "FUNDS")
     }
 
-    private fun createHoldingType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
-
-    private fun createSegment(name: String): UUID = restTestClient.post()
-        .uri("/private/v1/segments")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name"}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
-
-    private fun createWallet(name: String, kind: String, currency: String = "BRL"): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"$currency"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
+    private fun createSegment(name: String): UUID = postSegment(name).id
 
     private fun createStockHolding(walletId: UUID, ticker: String, quantity: String, price: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$stockTypeId",
-                  "ticker":"$ticker",
-                  "name":"Holding $ticker",
-                  "currentPrice":40,
-                  "lot":{"lotDate":"2024-01-15","quantity":$quantity,"price":$price}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-            .id
-
-    private fun addStockLot(walletId: UUID, holdingId: UUID, lotDate: String, quantity: String, price: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"lotDate":"$lotDate","quantity":$quantity,"price":$price}""")
-            .exchange()
-            .expectStatus().isCreated()
-    }
+        postStockHolding(walletId, stockTypeId, ticker, "2024-01-15", quantity, price, "40", "Holding $ticker").id
 
     private fun withdrawFromStock(walletId: UUID, holdingId: UUID, quantity: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"resultDate":"2024-06-01","quantity":$quantity,"unitPrice":50}""")
-            .exchange()
-            .expectStatus().isCreated()
+        post(
+            "/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals",
+            """{"resultDate":"2024-06-01","quantity":$quantity,"unitPrice":50}""",
+        )
     }
 
     private fun createFundHolding(
@@ -123,60 +74,24 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
         currentValue: String,
         maturityDate: String? = null,
     ): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$fundTypeId",
-                  "name":"$name",
-                  "currentValue":$currentValue,
-                  "maturityDate":${maturityDate?.let { date -> "\"$date\"" }},
-                  "contribution":{"contributionDate":"2024-01-10","amount":$contribution}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<FundHoldingResponse>()
-            .responseBody!!
-            .id
+        create<FundHoldingResponse>(
+            "/private/v1/wallets/$walletId/fund-holdings",
+            """
+            {
+              "typeId":"$fundTypeId",
+              "name":"$name",
+              "currentValue":$currentValue,
+              "maturityDate":${maturityDate?.let { date -> "\"$date\"" }},
+              "contribution":{"contributionDate":"2024-01-10","amount":$contribution}
+            }
+            """.trimIndent(),
+        ).id
 
     private fun createCryptoHolding(walletId: UUID, ticker: String, quantity: String, price: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "ticker":"$ticker",
-                  "name":"Holding $ticker",
-                  "currentPrice":150,
-                  "lot":{"lotDate":"2024-01-15","quantity":$quantity,"price":$price}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
-            .id
+        postCryptoHolding(walletId, ticker, "2024-01-15", quantity, price, "150", "Holding $ticker").id
 
-    private fun withdrawFromFund(walletId: UUID, holdingId: UUID, amount: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/$holdingId/withdrawals")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"resultDate":"2024-06-01","amount":$amount}""")
-            .exchange()
-            .expectStatus().isCreated()
-    }
-
-    private fun move(originWalletId: UUID, body: String) = restTestClient.post()
-        .uri("/private/v1/wallets/$originWalletId/moves")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
+    private fun move(originWalletId: UUID, body: String) =
+        exchange(HttpMethod.POST, "/private/v1/wallets/$originWalletId/moves", body)
 
     private fun positions(walletId: UUID, name: String): List<Position> {
         val overview = HOLDINGS_OVERVIEW.`as`("overview")
@@ -195,14 +110,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
 
     private fun activePosition(walletId: UUID, name: String): Position =
         positions(walletId, name).single { position -> position.status == HoldingStatus.ACTIVE }
-
-    private fun assertAmount(expected: String, actual: BigDecimal?) {
-        assertNotNull(actual)
-        assertEquals(
-            BigDecimal(expected).setScale(8, RoundingMode.HALF_UP),
-            actual.setScale(8, RoundingMode.HALF_UP),
-        )
-    }
 
     private fun countRows(table: org.jooq.Table<*>): Int = dsl.fetchCount(dsl.selectFrom(table))
 
@@ -250,8 +157,8 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
         assertEquals(0, positions(origin, "Holding vale3").size)
         val merged = positions(destination, "Holding VALE3")
         assertEquals(1, merged.size)
-        assertAmount("40", merged.single().quantity)
-        assertAmount("1800", merged.single().costBasis)
+        assertAmountAtScale8("40", merged.single().quantity)
+        assertAmountAtScale8("1800", merged.single().costBasis)
     }
 
     @Test
@@ -268,10 +175,10 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
         val kept = activePosition(origin, "Holding ITUB4")
         val moved = activePosition(destination, "Holding ITUB4")
 
-        assertAmount("20", kept.quantity)
-        assertAmount("600", kept.costBasis)
-        assertAmount("10", moved.quantity)
-        assertAmount("300", moved.costBasis)
+        assertAmountAtScale8("20", kept.quantity)
+        assertAmountAtScale8("600", kept.costBasis)
+        assertAmountAtScale8("10", moved.quantity)
+        assertAmountAtScale8("300", moved.costBasis)
     }
 
     @Test
@@ -319,7 +226,7 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
             .expectStatus().isBadRequest()
 
         assertEquals(movesBefore, countRows(WALLET_MOVES))
-        assertAmount("10", activePosition(origin, "Holding ABEV3").quantity)
+        assertAmountAtScale8("10", activePosition(origin, "Holding ABEV3").quantity)
     }
 
     @Test
@@ -375,7 +282,7 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
 
         assertEquals(0, positions(origin, "KNRI11").size)
         val merged = activePosition(destination, "KNRI11")
-        assertAmount("1500", merged.costBasis)
+        assertAmountAtScale8("1500", merged.costBasis)
 
         restTestClient.get()
             .uri("/private/v1/holdings?walletId=$destination")
@@ -401,10 +308,10 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
         val kept = activePosition(origin, "Holding SUZB3")
         val moved = activePosition(destination, "Holding SUZB3")
 
-        assertAmount("6", kept.quantity)
-        assertAmount("90", kept.costBasis)
-        assertAmount("4", moved.quantity)
-        assertAmount("60", moved.costBasis)
+        assertAmountAtScale8("6", kept.quantity)
+        assertAmountAtScale8("90", kept.costBasis)
+        assertAmountAtScale8("4", moved.quantity)
+        assertAmountAtScale8("60", moved.costBasis)
         assertEquals(resultsBefore, countRows(RESULTS))
     }
 
@@ -424,12 +331,12 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
         val origins = positions(origin, "Holding GGBR4")
         assertEquals(1, origins.size)
         assertEquals(HoldingStatus.COMPLETED, origins.single().status)
-        assertAmount("0", origins.single().quantity)
-        assertAmount("0", origins.single().costBasis)
+        assertAmountAtScale8("0", origins.single().quantity)
+        assertAmountAtScale8("0", origins.single().costBasis)
 
         val merged = activePosition(destination, "Holding GGBR4")
-        assertAmount("10", merged.quantity)
-        assertAmount("160", merged.costBasis)
+        assertAmountAtScale8("10", merged.quantity)
+        assertAmountAtScale8("160", merged.costBasis)
         assertEquals(resultsBefore, countRows(RESULTS))
     }
 
@@ -514,7 +421,7 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
         ).expectStatus().isBadRequest()
 
         assertEquals(movesBefore, countRows(WALLET_MOVES))
-        assertAmount("10", activePosition(origin, "Holding CMIG4").quantity)
+        assertAmountAtScale8("10", activePosition(origin, "Holding CMIG4").quantity)
     }
 
     @Test
@@ -539,10 +446,10 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
         val kept = activePosition(origin, "Holding BTC")
         val moved = activePosition(destination, "Holding BTC")
 
-        assertAmount("6", kept.quantity)
-        assertAmount("600", kept.costBasis)
-        assertAmount("4", moved.quantity)
-        assertAmount("400", moved.costBasis)
+        assertAmountAtScale8("6", kept.quantity)
+        assertAmountAtScale8("600", kept.costBasis)
+        assertAmountAtScale8("4", moved.quantity)
+        assertAmountAtScale8("400", moved.costBasis)
     }
 
     @Test
@@ -558,8 +465,8 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
 
         assertEquals(0, positions(origin, "Holding ETH").size)
         val merged = positions(destination, "Holding eth").single()
-        assertAmount("15", merged.quantity)
-        assertAmount("2000", merged.costBasis)
+        assertAmountAtScale8("15", merged.quantity)
+        assertAmountAtScale8("2000", merged.costBasis)
     }
 
     @Test
@@ -578,9 +485,9 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
         val origins = positions(origin, "XPML11")
         assertEquals(1, origins.size)
         assertEquals(HoldingStatus.COMPLETED, origins.single().status)
-        assertAmount("0", origins.single().costBasis)
+        assertAmountAtScale8("0", origins.single().costBasis)
 
-        assertAmount("1000", activePosition(destination, "XPML11").costBasis)
+        assertAmountAtScale8("1000", activePosition(destination, "XPML11").costBasis)
         assertEquals(resultsBefore, countRows(RESULTS))
 
         restTestClient.get()
@@ -706,8 +613,8 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
             .filter { position -> position.status == HoldingStatus.ACTIVE }
             .sortedBy { position -> position.costBasis }
         assertEquals(2, twins.size)
-        assertAmount("200", twins[0].costBasis)
-        assertAmount("1500", twins[1].costBasis)
+        assertAmountAtScale8("200", twins[0].costBasis)
+        assertAmountAtScale8("1500", twins[1].costBasis)
     }
 
     @Test
@@ -790,20 +697,6 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
     }
 
     private fun createFundHoldingOfType(walletId: UUID, name: String, typeId: UUID) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$typeId",
-                  "name":"$name",
-                  "currentValue":200,
-                  "contribution":{"contributionDate":"2024-01-10","amount":200}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
+        postFundHolding(walletId, typeId, name, "2024-01-10", "200", "200")
     }
 }

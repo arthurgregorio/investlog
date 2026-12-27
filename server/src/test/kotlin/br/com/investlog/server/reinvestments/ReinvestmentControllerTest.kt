@@ -1,10 +1,15 @@
 package br.com.investlog.server.reinvestments
 
+import br.com.investlog.server.assertAmountAtScale8
+import br.com.investlog.server.create
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
+import br.com.investlog.server.freeze
 import br.com.investlog.server.holdingledger.rest.payloads.HoldingLedgerEntryType
 import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
-import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.enums.ResultType
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_LOTS
@@ -14,24 +19,20 @@ import br.com.investlog.server.jooq.finances.tables.references.REINVESTMENTS
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
+import br.com.investlog.server.postFundHolding
+import br.com.investlog.server.postStockHolding
 import org.jooq.DSLContext
 import org.jooq.Table
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ReinvestmentControllerTest : BaseIntegrationTest() {
@@ -65,95 +66,32 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
         treasuryFundId = createFundHolding("Tesouro Selic", "1000", "1000")
     }
 
-    private fun createHoldingType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
-
-    private fun createWallet(name: String, kind: String, currency: String = "BRL"): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"$currency"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
     private fun createStockHolding(
         walletId: UUID,
         ticker: String,
         quantity: String,
         price: String,
         currentPrice: String?,
-    ): UUID = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/stock-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
+    ): UUID =
+        postStockHolding(walletId, stockTypeId, ticker, "2024-01-15", quantity, price, currentPrice, "Holding $ticker").id
+
+    private fun createCryptoHolding(ticker: String, quantity: String, price: String, currentPrice: String?): UUID =
+        create<CryptoHoldingResponse>(
+            "/private/v1/wallets/$cryptoWalletId/crypto-holdings",
             """
             {
-              "typeId":"$stockTypeId",
               "ticker":"$ticker",
               "name":"Holding $ticker",
               "currentPrice":$currentPrice,
               "lot":{"lotDate":"2024-01-15","quantity":$quantity,"price":$price}
             }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<StockHoldingResponse>()
-        .responseBody!!
-        .id
-
-    private fun createCryptoHolding(ticker: String, quantity: String, price: String, currentPrice: String?): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$cryptoWalletId/crypto-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "ticker":"$ticker",
-                  "name":"Holding $ticker",
-                  "currentPrice":$currentPrice,
-                  "lot":{"lotDate":"2024-01-15","quantity":$quantity,"price":$price}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
-            .id
+            """.trimIndent(),
+        ).id
 
     private fun createFundHolding(name: String, contribution: String, currentValue: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$fundsWalletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$fundTypeId",
-                  "name":"$name",
-                  "currentValue":$currentValue,
-                  "contribution":{"contributionDate":"2024-01-10","amount":$contribution}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<FundHoldingResponse>()
-            .responseBody!!
-            .id
+        postFundHolding(fundsWalletId, fundTypeId, name, "2024-01-10", contribution, currentValue).id
 
-    private fun reinvest(body: String) = restTestClient.post()
-        .uri("/private/v1/reinvestments")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
+    private fun reinvest(body: String) = exchange(HttpMethod.POST, "/private/v1/reinvestments", body)
 
     private fun stockReinvestment(
         sourceId: UUID,
@@ -183,14 +121,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
 
     private fun latestReinvestment() =
         dsl.selectFrom(REINVESTMENTS).orderBy(REINVESTMENTS.ID.desc()).limit(1).fetchSingle()
-
-    private fun assertAmount(expected: String, actual: BigDecimal?) {
-        assertNotNull(actual)
-        assertEquals(
-            BigDecimal(expected).setScale(8, RoundingMode.HALF_UP),
-            actual.setScale(8, RoundingMode.HALF_UP),
-        )
-    }
 
     private fun assertNothingWritten(action: () -> Unit) {
         val resultsBefore = countRows(RESULTS)
@@ -229,24 +159,24 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
 
         val result = dsl.selectFrom(RESULTS).orderBy(RESULTS.ID.desc()).limit(1).fetchSingle()
         assertEquals(ResultType.REINVESTMENT, result.resultType)
-        assertAmount("2000", result.grossAmount)
-        assertAmount("1400", result.costBasis)
-        assertAmount("1900", result.netAmount)
+        assertAmountAtScale8("2000", result.grossAmount)
+        assertAmountAtScale8("1400", result.costBasis)
+        assertAmountAtScale8("1900", result.netAmount)
 
         val reinvestment = latestReinvestment()
         assertEquals(result.id, reinvestment.resultId)
         assertEquals(fundHoldingInternalId(treasuryFundId), reinvestment.destinationFundHoldingId)
-        assertAmount("1900", reinvestment.amount)
+        assertAmountAtScale8("1900", reinvestment.amount)
 
         val contributions = dsl.selectFrom(FUND_CONTRIBUTIONS)
             .where(FUND_CONTRIBUTIONS.FUND_HOLDING_ID.eq(fundHoldingInternalId(treasuryFundId)))
             .orderBy(FUND_CONTRIBUTIONS.ID)
             .fetch()
         assertEquals(2, contributions.size)
-        assertAmount("1900", contributions.last().amount)
+        assertAmountAtScale8("1900", contributions.last().amount)
 
         val fund = dsl.selectFrom(FUND_HOLDINGS).where(FUND_HOLDINGS.EXTERNAL_ID.eq(treasuryFundId)).fetchSingle()
-        assertAmount("2900", fund.currentValue)
+        assertAmountAtScale8("2900", fund.currentValue)
     }
 
     @Test
@@ -280,9 +210,9 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
         stockReinvestment(valeId, "CRYPTO", bitcoinId, "10", "25.00").expectStatus().isCreated()
 
         val lot = dsl.selectFrom(CRYPTO_LOTS).orderBy(CRYPTO_LOTS.ID.desc()).limit(1).fetchSingle()
-        assertAmount("2.5", lot.quantity)
-        assertAmount("100", lot.price)
-        assertAmount("250", latestReinvestment().amount)
+        assertAmountAtScale8("2.5", lot.quantity)
+        assertAmountAtScale8("100", lot.price)
+        assertAmountAtScale8("250", latestReinvestment().amount)
     }
 
     @Test
@@ -392,12 +322,12 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
         ).expectStatus().isCreated()
 
         val fund = dsl.selectFrom(FUND_HOLDINGS).where(FUND_HOLDINGS.EXTERNAL_ID.eq(fundId)).fetchSingle()
-        assertAmount("600", fund.currentValue)
+        assertAmountAtScale8("600", fund.currentValue)
 
         val lot = dsl.selectFrom(STOCK_LOTS).orderBy(STOCK_LOTS.ID.desc()).limit(1).fetchSingle()
         assertEquals(stockHoldingInternalId(itauId), lot.stockHoldingId)
-        assertAmount("50", lot.quantity)
-        assertAmount("10", lot.price)
+        assertAmountAtScale8("50", lot.quantity)
+        assertAmountAtScale8("10", lot.price)
     }
 
     @Test
@@ -478,15 +408,6 @@ class ReinvestmentControllerTest : BaseIntegrationTest() {
 
         val reinvestment = dsl.selectFrom(REINVESTMENTS).where(REINVESTMENTS.ID.eq(reinvestmentId)).fetchSingle()
         assertEquals(stockHoldingInternalId(matchId), reinvestment.destinationStockHoldingId)
-    }
-
-    private fun freeze(uri: String) {
-        restTestClient.patch()
-            .uri(uri)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"frozen":true}""")
-            .exchange()
-            .expectStatus().isOk()
     }
 
     @Test

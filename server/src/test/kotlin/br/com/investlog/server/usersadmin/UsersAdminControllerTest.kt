@@ -4,6 +4,8 @@ import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.services.AuthService
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.currentTotpCode
+import br.com.investlog.server.enrollAndLogin
 import br.com.investlog.server.shared.security.UserRepository
 import br.com.investlog.server.usersadmin.rest.payloads.UserAdminResponse
 import dev.samstevens.totp.code.DefaultCodeGenerator
@@ -830,30 +832,11 @@ class UsersAdminControllerTest : BaseIntegrationTest() {
     }
 
     private fun enrollAndVerifyTotp(email: String) {
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"Senha123"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"Senha123","code":"${currentTotpCode(secret)}"}""")
-            .exchange()
-            .expectStatus().isOk()
+        enrollAndLogin(email, "Senha123")
     }
 
     private fun findTotpSecret(email: String): String =
         userRepository.findTotpSecretByEmail(email) ?: error("No TOTP secret stored for $email")
-
-    private fun currentTotpCode(secret: String): String =
-        DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
 
     private fun userByEmail(email: String): Map<*, *> =
         (

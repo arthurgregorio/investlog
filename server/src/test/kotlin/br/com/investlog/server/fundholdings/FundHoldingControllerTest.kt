@@ -5,15 +5,21 @@ import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.contributionsOf
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.create
+import br.com.investlog.server.exchange
+import br.com.investlog.server.fundHolding
+import br.com.investlog.server.postFundHolding
+import br.com.investlog.server.postHoldingType
+import br.com.investlog.server.postSegment
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.HoldingTypeResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
@@ -56,21 +62,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     private fun createHolding(name: String = "Tesouro IPCA+"): FundHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""
-                {
-                  "typeId":"$fundTypeId",
-                  "name":"$name",
-                  "currentValue":5500.00,
-                  "contribution":{"contributionDate":"2024-01-10","amount":5000.00}
-                }
-            """.trimIndent())
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<FundHoldingResponse>()
-            .responseBody!!
+        postFundHolding(walletId, fundTypeId, name, "2024-01-10", "5000.00", "5500.00")
 
     @Test
     @Order(1)
@@ -329,10 +321,9 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     private fun createHoldingWithRates(administrationFeeRate: String, performanceFeeRate: String): FundHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""
+        create(
+            "/private/v1/wallets/$walletId/fund-holdings",
+            """
                 {
                   "typeId":"$fundTypeId",
                   "name":"Fundo Multimercado",
@@ -341,11 +332,8 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
                   "performanceFeeRate":$performanceFeeRate,
                   "contribution":{"contributionDate":"2024-01-10","amount":5000.00}
                 }
-            """.trimIndent())
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<FundHoldingResponse>()
-            .responseBody!!
+            """.trimIndent(),
+        )
 
     @Test
     @Order(19)
@@ -643,7 +631,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
         assertEquals(fundTypeId, holding.typeId)
         assertEquals("Fundos Imobiliários", holding.typeName)
 
-        val stockOnly = createHoldingType("Só Ações Fundo", "STOCKS")
+        val stockOnly = postHoldingType("Só Ações Fundo", "STOCKS")
 
         restTestClient.post()
             .uri("/private/v1/wallets/$walletId/fund-holdings")
@@ -671,8 +659,8 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     @Test
     @Order(37)
     fun `creates a fund holding with a segment, then changes and clears it`() {
-        val realEstate = createSegment("Imobiliário")
-        val credit = createSegment("Crédito")
+        val realEstate = postSegment("Imobiliário")
+        val credit = postSegment("Crédito")
 
         val holding = restTestClient.post()
             .uri("/private/v1/wallets/$walletId/fund-holdings")
@@ -733,43 +721,13 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
             .jsonPath("$.detail").isEqualTo("Posição de fundo não encontrada: $unknownHoldingId")
     }
 
-    private fun createHoldingType(name: String, kind: String): HoldingTypeResponse =
-        restTestClient.post()
-            .uri("/private/v1/holding-types")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kinds":["$kind"]}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<HoldingTypeResponse>()
-            .responseBody!!
-
-    private fun createSegment(name: String): TypeResponse =
-        restTestClient.post()
-            .uri("/private/v1/segments")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name"}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<TypeResponse>()
-            .responseBody!!
-
     private fun updateSegment(holdingId: UUID, segmentId: UUID?) =
         restTestClient.updateDetails(walletId, "fund", holdingId, "segmentId" to segmentId)
 
     private fun patchContribution(holdingId: UUID, contributionId: UUID, body: String) =
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/$holdingId/contributions/$contributionId")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
+        exchange(HttpMethod.PATCH, "/private/v1/wallets/$walletId/fund-holdings/$holdingId/contributions/$contributionId", body)
 
-    private fun findHolding(holdingId: UUID): FundHoldingResponse =
-        restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/$holdingId")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<FundHoldingResponse>()
-            .responseBody!!
+    private fun findHolding(holdingId: UUID): FundHoldingResponse = fundHolding(walletId, holdingId)
 
 
     private fun contributionsOf(holdingId: UUID) = restTestClient.contributionsOf(walletId, holdingId)

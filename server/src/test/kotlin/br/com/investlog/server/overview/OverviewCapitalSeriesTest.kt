@@ -1,11 +1,14 @@
 package br.com.investlog.server.overview
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.overview.rest.payloads.PortfolioSummaryResponse
+import br.com.investlog.server.cents
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.overview
 import br.com.investlog.server.overview.rest.payloads.SeriesPointResponse
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
+import br.com.investlog.server.overviewSeries
+import br.com.investlog.server.post
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
@@ -14,7 +17,6 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.YearMonth
 import java.time.ZoneId
 import java.util.UUID
@@ -74,53 +76,10 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
         )
     }
 
-    private fun createWallet(name: String, currency: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"STOCKS","currency":"$currency"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
+    private fun createWallet(name: String, currency: String): UUID = createWallet(name, "STOCKS", currency)
 
     private fun createStock(walletId: UUID, ticker: String, lotDate: String, quantity: String, price: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$stockTypeId","ticker":"$ticker","currentPrice":50,
-                   "lot":{"lotDate":"$lotDate","quantity":$quantity,"price":$price}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-            .id
-
-    private fun post(uri: String, body: String) {
-        restTestClient.post()
-            .uri(uri)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
-            .expectStatus().isCreated()
-    }
-
-    private fun series(): List<SeriesPointResponse> = restTestClient.get()
-        .uri("/private/v1/overview/series")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<List<SeriesPointResponse>>()
-        .responseBody!!
-
-    private fun summary(): PortfolioSummaryResponse = restTestClient.get()
-        .uri("/private/v1/overview")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<PortfolioSummaryResponse>()
-        .responseBody!!
-
-    private fun cents(value: BigDecimal): BigDecimal = value.setScale(2, RoundingMode.HALF_UP)
+        postStockHolding(walletId, stockTypeId, ticker, lotDate, quantity, price, "50").id
 
     private fun assertMonth(point: SeriesPointResponse, month: String, ownMoney: String, reinvestedProfit: String) {
         assertEquals(month, point.month)
@@ -132,7 +91,7 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
     @Test
     @Order(1)
     fun `own money counts new money and transfers less bank withdrawals, and every exit adds its profit`() {
-        val points = series()
+        val points = overviewSeries()
 
         assertMonth(points[0], "2025-01", "900.00", "0.00")
         assertMonth(points[1], "2025-02", "920.00", "330.00")
@@ -142,7 +101,7 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
     @Test
     @Order(2)
     fun `the series has one point per calendar month up to the current month, repeating the totals of quiet months`() {
-        val points = series()
+        val points = overviewSeries()
         val currentMonth = YearMonth.now(ZoneId.of("America/Sao_Paulo"))
 
         assertEquals(
@@ -160,7 +119,7 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
     @Test
     @Order(3)
     fun `the lifetime result is realized profit plus the current result, and the series ends on it`() {
-        val summary = summary()
+        val summary = overview()
 
         assertEquals(BigDecimal("870.00"), cents(summary.ownMoney))
         assertEquals(BigDecimal("380.00"), cents(summary.realizedProfit))
@@ -169,22 +128,22 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
         assertEquals(cents(summary.totalCurrentValue - summary.totalCash), cents(summary.positionsValue))
         assertEquals(1, summary.cashWalletCount)
         assertEquals(0, summary.unpricedHoldingCount)
-        assertEquals(summary.lifetimeResult, series().last().result)
+        assertEquals(summary.lifetimeResult, overviewSeries().last().result)
     }
 
     @Test
     @Order(4)
     fun `the series ends at the invested cost basis plus the cash, also after a partial move`() {
-        val before = series().last()
-        val summaryBefore = summary()
+        val before = overviewSeries().last()
+        val summaryBefore = overview()
         assertEquals(cents(summaryBefore.totalCostBasis + summaryBefore.totalCash), cents(before.ownMoney + before.reinvestedProfit))
         assertEquals(BigDecimal("1250.00"), cents(before.totalInvested))
 
         val destinationWalletId = createWallet("Capital Destino", "BRL")
         post("/private/v1/wallets/$realWalletId/moves", """{"destinationWalletId":"$destinationWalletId","items":[{"holdingId":"$tradedHoldingId","quantity":3}]}""")
 
-        val after = series().last()
-        val summaryAfter = summary()
+        val after = overviewSeries().last()
+        val summaryAfter = overview()
         assertEquals(cents(summaryAfter.totalCostBasis + summaryAfter.totalCash), cents(after.ownMoney + after.reinvestedProfit))
         assertEquals(BigDecimal("1250.00"), cents(after.totalInvested))
     }

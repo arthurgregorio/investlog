@@ -1,10 +1,10 @@
 package br.com.investlog.server.holdingsoverview
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.post
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
@@ -69,27 +69,12 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
         createCryptoHolding(otherCryptoWalletId, mergedHoldingTicker, currentPrice = "100.00", quantity = "5", price = "70.00")
     }
 
-    private fun createWallet(name: String, kind: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-            .exchange()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
-
     private fun createCryptoHolding(walletId: UUID, ticker: String, currentPrice: String, quantity: String, price: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"ticker":"$ticker","name":null,"currentPrice":$currentPrice,
-                   "lot":{"lotDate":"2025-01-15","quantity":$quantity,"price":$price}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<CryptoHoldingResponse>()
+        post(
+            "/private/v1/wallets/$walletId/crypto-holdings",
+            """{"ticker":"$ticker","name":null,"currentPrice":$currentPrice,
+                   "lot":{"lotDate":"2025-01-15","quantity":$quantity,"price":$price}}""",
+        )
     }
 
     @Test
@@ -276,15 +261,11 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
 
     private fun createStockHolding(walletId: UUID, ticker: String, segmentId: UUID?) {
         val segmentJson = segmentId?.let { "\"$it\"" } ?: "null"
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$stockTypeId","segmentId":$segmentJson,"ticker":"$ticker",
+        post(
+            "/private/v1/wallets/$walletId/stock-holdings",
+            """{"typeId":"$stockTypeId","segmentId":$segmentJson,"ticker":"$ticker",
                    "currentPrice":50.00,
-                   "lot":{"lotDate":"2025-01-15","quantity":10,"price":45.00}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
+                   "lot":{"lotDate":"2025-01-15","quantity":10,"price":45.00}}""",
+        )
     }
 }

@@ -1,8 +1,9 @@
 package br.com.investlog.server.strategygoals
 
+import br.com.investlog.server.setUsdRate
+import br.com.investlog.server.assertAmount
 import br.com.investlog.server.jooq.finances.enums.GoalType
 import br.com.investlog.server.jooq.finances.enums.WalletKind
-import br.com.investlog.server.jooq.finances.tables.references.CURRENCY_RATES
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGIES
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_DAILY_SNAPSHOTS
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_GOALS
@@ -52,9 +53,9 @@ class StrategyGoalControllerTest : StrategySnapshotTestSupport() {
         val created = save(strategy, netWorth(startDate = "2026-12-26"))
 
         assertEquals(GoalType.NET_WORTH, created.type)
-        assertDecimal("500000", created.targetAmount)
-        assertDecimal("2000", created.monthlyContribution)
-        assertDecimal("4", created.realReturn)
+        assertAmount("500000", created.targetAmount)
+        assertAmount("2000", created.monthlyContribution)
+        assertAmount("4", created.realReturn)
         assertNull(created.monthlyCost)
 
         restTestClient.get()
@@ -68,7 +69,7 @@ class StrategyGoalControllerTest : StrategySnapshotTestSupport() {
         val replaced = save(strategy, """{"type":"EMERGENCY_RESERVE","monthlyCost":8000,"coverageMonths":12,"targetAmount":1}""")
 
         assertEquals(GoalType.EMERGENCY_RESERVE, replaced.type)
-        assertDecimal("8000", replaced.monthlyCost)
+        assertAmount("8000", replaced.monthlyCost)
         assertEquals(12, replaced.coverageMonths)
         assertNull(replaced.targetAmount)
         assertNull(replaced.startDate)
@@ -85,8 +86,8 @@ class StrategyGoalControllerTest : StrategySnapshotTestSupport() {
         val goal = save(portfolio.strategy(), monthlyIncome())
 
         assertEquals(GoalType.MONTHLY_INCOME, goal.type)
-        assertDecimal("1500", goal.monthlyIncome)
-        assertDecimal("6", goal.incomeYield)
+        assertAmount("1500", goal.monthlyIncome)
+        assertAmount("6", goal.incomeYield)
         assertNull(goal.targetAmount)
     }
 
@@ -141,7 +142,7 @@ class StrategyGoalControllerTest : StrategySnapshotTestSupport() {
         val goal = save(strategy, netWorth(startDate = "2026-12-26"))
 
         assertEquals(LocalDate.parse("2026-12-26"), goal.anchorDate)
-        assertDecimal("2550", goal.startValue)
+        assertAmount("2550", goal.startValue)
     }
 
     @Test
@@ -154,7 +155,7 @@ class StrategyGoalControllerTest : StrategySnapshotTestSupport() {
         val goal = save(strategy, netWorth(startDate = "2026-11-15"))
 
         assertEquals(LocalDate.parse("2026-11-01"), goal.anchorDate)
-        assertDecimal("200", goal.startValue)
+        assertAmount("200", goal.startValue)
     }
 
     @Test
@@ -166,7 +167,7 @@ class StrategyGoalControllerTest : StrategySnapshotTestSupport() {
         val goal = save(strategy, netWorth(startDate = "2026-01-15"))
 
         assertEquals(LocalDate.parse("2026-10-01"), goal.anchorDate)
-        assertDecimal("100", goal.startValue)
+        assertAmount("100", goal.startValue)
         assertEquals(LocalDate.parse("2026-01-15"), goal.startDate)
     }
 
@@ -178,7 +179,7 @@ class StrategyGoalControllerTest : StrategySnapshotTestSupport() {
         val goal = save(strategy, netWorth(startDate = "2026-01-15"))
 
         assertEquals(LocalDate.parse("2026-12-26"), goal.anchorDate)
-        assertDecimal("1000", goal.startValue)
+        assertAmount("1000", goal.startValue)
     }
 
     @Test
@@ -192,13 +193,13 @@ class StrategyGoalControllerTest : StrategySnapshotTestSupport() {
         val retyped = save(strategy, monthlyIncome(startDate = "2026-11-15"))
 
         assertEquals(LocalDate.parse("2026-10-01"), edited.anchorDate)
-        assertDecimal("100", edited.startValue)
+        assertAmount("100", edited.startValue)
         assertEquals(LocalDate.parse("2026-10-01"), retyped.anchorDate)
 
         val moved = save(strategy, netWorth(startDate = "2026-11-16"))
 
         assertEquals(LocalDate.parse("2026-11-10"), moved.anchorDate)
-        assertDecimal("500", moved.startValue)
+        assertAmount("500", moved.startValue)
     }
 
     @Test
@@ -292,17 +293,6 @@ class StrategyGoalControllerTest : StrategySnapshotTestSupport() {
             .set(STRATEGY_DAILY_SNAPSHOTS.MONEY_OUT, BigDecimal.ZERO)
             .set(STRATEGY_DAILY_SNAPSHOTS.RETURN_INDEX, BigDecimal.ONE)
             .execute()
-    }
-
-    private fun setUsdRate(rate: String) {
-        dsl.update(CURRENCY_RATES)
-            .set(CURRENCY_RATES.RATE, BigDecimal(rate))
-            .where(CURRENCY_RATES.CURRENCY_CODE.eq("USD"))
-            .execute()
-    }
-
-    private fun assertDecimal(expected: String, actual: BigDecimal?) {
-        assertEquals(0, BigDecimal(expected).compareTo(actual!!), "expected $expected, got $actual")
     }
 
     @TestConfiguration(proxyBeanMethods = false)

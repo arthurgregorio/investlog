@@ -1,10 +1,14 @@
 package br.com.investlog.server.notifications
 
+import br.com.investlog.server.createUser
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.freeze
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.htmlOf
 import br.com.investlog.server.jooq.finances.tables.references.FROZEN_HOLDING_ALERTS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
-import br.com.investlog.server.jooq.system.tables.references.USERS
 import br.com.investlog.server.mail.repositories.MailServerUpdate
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
 import br.com.investlog.server.mail.rest.payloads.MailSecurity
@@ -13,16 +17,15 @@ import br.com.investlog.server.notifications.repositories.NotificationDeliveryRe
 import br.com.investlog.server.notifications.repositories.NotificationPreferences
 import br.com.investlog.server.notifications.repositories.NotificationPreferencesRepository
 import br.com.investlog.server.notifications.scheduler.FrozenHoldingAlertScheduler
+import br.com.investlog.server.pointAtLocalServer
+import br.com.investlog.server.postFundHolding
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.MutableClock
 import br.com.investlog.server.shared.security.UserRepository
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
-import jakarta.mail.internet.MimeMessage
-import jakarta.mail.internet.MimeMultipart
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
@@ -35,7 +38,6 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.Duration
@@ -338,7 +340,7 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
         freezeFund(retried.id)
 
         ProbingSmtpServer(dataSource).use { smtpServer ->
-            pointMailAt(smtpServer.port)
+            mailSettingsRepository.pointAtLocalServer(smtpServer.port)
 
             runAt("2026-11-16T08:00")
 
@@ -346,7 +348,7 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
         }
         assertNull(alertedAt(retried.id))
 
-        pointMailAt(greenMail.smtp.port)
+        mailSettingsRepository.pointAtLocalServer(greenMail.smtp.port)
         runAt("2026-11-16T10:00")
         runAt("2026-11-16T12:00")
 
@@ -370,21 +372,6 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
         assertTrue(sent.filter { alert -> alert.green!! }.all { alert -> alertedAt(alert.holdingExternalId!!) != null })
     }
 
-    private fun pointMailAt(port: Int) {
-        mailSettingsRepository.updateServer(
-            MailServerUpdate(
-                host = "localhost",
-                port = port,
-                security = MailSecurity.NONE,
-                username = null,
-                passwordCiphertext = null,
-                fromAddress = "investlog@example.com",
-                fromName = null,
-                publicUrl = PUBLIC_URL,
-            ),
-        )
-    }
-
     private fun runAt(saoPauloTime: String) {
         val target = LocalDateTime.parse(saoPauloTime).atZone(SAO_PAULO).toInstant()
         clock.advance(Duration.between(clock.instant(), target))
@@ -405,68 +392,11 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
 
     private fun newPillsIn(html: String): Int = Regex(">Novo</span>").findAll(html).count()
 
-    private fun createUser(email: String, status: CurrentUser.Status): Long {
-        val userId = userRepository.createLocalUser(name = email.substringBefore("@"), email = email, passwordHash = "hash").id
+    private fun createStockHolding(ticker: String, name: String, currentPrice: String): StockHoldingResponse =
+        postStockHolding(stocksWalletId, stockTypeId, ticker, "2026-01-15", "100", "10.00", currentPrice = currentPrice, name = name)
 
-        dsl.update(USERS).set(USERS.STATUS, status.name).where(USERS.ID.eq(userId)).execute()
-
-        return userId
-    }
-
-    private fun createWallet(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
-    private fun createHoldingType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
-
-    private fun createStockHolding(ticker: String, name: String, currentPrice: String): StockHoldingResponse = restTestClient.post()
-        .uri("/private/v1/wallets/$stocksWalletId/stock-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {
-              "typeId":"$stockTypeId",
-              "ticker":"$ticker",
-              "name":"$name",
-              "currentPrice":$currentPrice,
-              "lot":{"lotDate":"2026-01-15","quantity":100,"price":10.00}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<StockHoldingResponse>()
-        .responseBody!!
-
-    private fun createFundHolding(name: String, currentValue: String, walletId: UUID = fundsWalletId): FundHoldingResponse = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/fund-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {
-              "typeId":"$fundTypeId",
-              "name":"$name",
-              "currentValue":$currentValue,
-              "contribution":{"contributionDate":"2026-01-10","amount":1000.00}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<FundHoldingResponse>()
-        .responseBody!!
+    private fun createFundHolding(name: String, currentValue: String, walletId: UUID = fundsWalletId): FundHoldingResponse =
+        postFundHolding(walletId, fundTypeId, name, "2026-01-10", "1000.00", currentValue)
 
     private fun patchStock(holdingId: UUID, body: String) {
         restTestClient.patch()
@@ -477,24 +407,11 @@ class FrozenHoldingAlertSchedulerTest : BaseIntegrationTest() {
             .expectStatus().isOk()
     }
 
-    private fun freezeStock(holdingId: UUID) = patchStock(holdingId, """{"frozen":true}""")
+    private fun freezeStock(holdingId: UUID) = freeze("/private/v1/wallets/$stocksWalletId/stock-holdings/$holdingId")
 
     private fun freezeFund(holdingId: UUID, walletId: UUID = fundsWalletId) {
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/$holdingId")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"frozen":true}""")
-            .exchange()
-            .expectStatus().isOk()
+        freeze("/private/v1/wallets/$walletId/fund-holdings/$holdingId")
     }
-
-    private fun htmlOf(message: MimeMessage): String =
-        generateSequence(listOf(message.content)) { contents ->
-            contents.filterIsInstance<MimeMultipart>()
-                .flatMap { multipart -> (0 until multipart.count).map { index -> multipart.getBodyPart(index) } }
-                .map { bodyPart -> bodyPart.content }
-                .ifEmpty { null }
-        }.flatten().filterIsInstance<String>().first { content -> content.contains("<html") }
 
     @TestConfiguration
     class FixedClockConfiguration {

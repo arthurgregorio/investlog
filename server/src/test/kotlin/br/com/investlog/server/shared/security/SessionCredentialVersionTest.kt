@@ -1,8 +1,9 @@
 package br.com.investlog.server.shared.security
 
+import br.com.investlog.server.profileStatus
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
-import dev.samstevens.totp.code.DefaultCodeGenerator
+import br.com.investlog.server.currentTotpCode
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.http.MediaType
@@ -117,14 +118,6 @@ class SessionCredentialVersionTest : BaseIntegrationTest() {
         assertEquals(200, profileStatus(otherAccountSession))
     }
 
-    private fun profileStatus(cookie: String): Int =
-        restTestClient.get()
-            .uri("/private/v1/profile")
-            .header("Cookie", cookie)
-            .exchange()
-            .returnResult<String>()
-            .status.value()
-
     private fun changePassword(cookie: String, currentPassword: String, newPassword: String): RestTestClient.ResponseSpec =
         restTestClient.patch()
             .uri("/private/v1/profile/password")
@@ -165,7 +158,7 @@ class SessionCredentialVersionTest : BaseIntegrationTest() {
             ?.secretKey
             ?: error("Enroll did not return a secret")
 
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
+        val code = currentTotpCode(secret)
 
         restTestClient.post()
             .uri("/private/v1/auth/totp/verify")
@@ -178,7 +171,7 @@ class SessionCredentialVersionTest : BaseIntegrationTest() {
     }
 
     private fun signIn(account: Account, password: String): String {
-        val code = DefaultCodeGenerator().generate(account.totpSecret, System.currentTimeMillis() / 1000L / 30L)
+        val code = currentTotpCode(account.totpSecret)
 
         val request = HttpRequest.newBuilder(URI("http://localhost:$port/private/v1/auth/login"))
             .header("Content-Type", "application/json")

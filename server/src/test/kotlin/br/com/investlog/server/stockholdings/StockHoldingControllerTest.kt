@@ -5,15 +5,22 @@ import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.create
+import br.com.investlog.server.exchange
+import br.com.investlog.server.post
+import br.com.investlog.server.postHoldingType
+import br.com.investlog.server.postSegment
+import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.stockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.LotResponse
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.HoldingTypeResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
@@ -56,24 +63,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     }
 
     private fun createHolding(ticker: String = "PETR4"): StockHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$stockTypeId",
-                  "ticker":"$ticker",
-                  "name":"Petrobras",
-                  "currentPrice":38.50,
-                  "lot":{"lotDate":"2024-01-15","quantity":100,"price":35.00}
-                }
-            """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
+        postStockHolding(walletId, stockTypeId, ticker, "2024-01-15", "100", "35.00", "38.50", name = "Petrobras")
 
     @Test
     @Order(1)
@@ -368,7 +358,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     @Test
     @Order(22)
     fun `creates a holding with a segment`() {
-        val segment = createSegment("Energia")
+        val segment = postSegment("Energia")
 
         val holding = restTestClient.post()
             .uri("/private/v1/wallets/$walletId/stock-holdings")
@@ -420,8 +410,8 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     @Order(24)
     fun `sets, changes and clears the segment of a holding`() {
         val holding = createHolding("WEGE3")
-        val industry = createSegment("Indústria")
-        val technology = createSegment("Tecnologia")
+        val industry = postSegment("Indústria")
+        val technology = postSegment("Tecnologia")
 
         val withIndustry = updateSegment(holding.id, industry.id)
         assertEquals(industry.id, withIndustry.segmentId)
@@ -624,7 +614,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
         assertEquals(stockTypeId, holding.typeId)
         assertEquals("Ação ON", holding.typeName)
 
-        val preferred = createHoldingType("Ação PN", "STOCKS")
+        val preferred = postHoldingType("Ação PN", "STOCKS")
         val patched = restTestClient.updateDetails(walletId, "stock", holding.id, "typeId" to preferred.id)
             .expectStatus().isOk()
             .returnResult<StockHoldingResponse>()
@@ -637,7 +627,7 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
     @Test
     @Order(36)
     fun `rejects a type that does not apply to stocks with 400`() {
-        val fundOnly = createHoldingType("Só Fundos", "FUNDS")
+        val fundOnly = postHoldingType("Só Fundos", "FUNDS")
 
         restTestClient.post()
             .uri("/private/v1/wallets/$walletId/stock-holdings")
@@ -686,59 +676,17 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
             .jsonPath("$.detail").isEqualTo("Tipo não encontrado: $unknownTypeId")
     }
 
-    private fun createHoldingType(name: String, kind: String): HoldingTypeResponse =
-        restTestClient.post()
-            .uri("/private/v1/holding-types")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kinds":["$kind"]}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<HoldingTypeResponse>()
-            .responseBody!!
-
     private fun addLot(holdingId: UUID, body: String): LotResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<LotResponse>()
-            .responseBody!!
+        create("/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots", body)
 
     private fun patchLot(holdingId: UUID, lotId: UUID, body: String) =
-        restTestClient.patch()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots/$lotId")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
+        exchange(HttpMethod.PATCH, "/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots/$lotId", body)
 
     private fun withdraw(holdingId: UUID, body: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
-            .expectStatus().isCreated()
+        post("/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals", body)
     }
 
-    private fun findHolding(holdingId: UUID): StockHoldingResponse =
-        restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-
-    private fun createSegment(name: String): TypeResponse =
-        restTestClient.post()
-            .uri("/private/v1/segments")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name"}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<TypeResponse>()
-            .responseBody!!
+    private fun findHolding(holdingId: UUID): StockHoldingResponse = stockHolding(walletId, holdingId)
 
     private fun updateSegment(holdingId: UUID, segmentId: UUID?): StockHoldingResponse =
         restTestClient.updateDetails(walletId, "stock", holdingId, "segmentId" to segmentId)

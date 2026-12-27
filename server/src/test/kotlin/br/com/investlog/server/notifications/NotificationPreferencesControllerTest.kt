@@ -1,14 +1,13 @@
 package br.com.investlog.server.notifications
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.get
 import br.com.investlog.server.mail.repositories.MailServerUpdate
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
 import br.com.investlog.server.mail.rest.payloads.MailSecurity
 import br.com.investlog.server.notifications.rest.payloads.NotificationPreferencesResponse
 import br.com.investlog.server.notifications.rest.payloads.PeriodicReportFrequency
-import dev.samstevens.totp.code.DefaultCodeGenerator
+import br.com.investlog.server.registerApproveAndLogin
 import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -215,13 +214,7 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     private fun preferencesWithDaysBefore(daysBefore: String): String =
         """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1,"maturityAlertEnabled":true,"maturityAlertDaysBefore":$daysBefore}"""
 
-    private fun findPreferences(): NotificationPreferencesResponse =
-        restTestClient.get()
-            .uri(PREFERENCES_URI)
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<NotificationPreferencesResponse>()
-            .responseBody!!
+    private fun findPreferences(): NotificationPreferencesResponse = get(PREFERENCES_URI)
 
     private fun savePreferences(body: String): NotificationPreferencesResponse =
         restTestClient.put()
@@ -251,57 +244,6 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
         @Suppress("UNCHECKED_CAST")
         val errors = response?.get("errors") as List<String>
         assertTrue(errors.any { error -> error.contains(message) })
-    }
-
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { user -> user as Map<*, *> }
-            .single { user -> user["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
     }
 
     companion object {

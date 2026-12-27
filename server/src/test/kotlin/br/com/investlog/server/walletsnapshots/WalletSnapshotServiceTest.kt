@@ -1,6 +1,7 @@
 package br.com.investlog.server.walletsnapshots
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.HOLDING_DAILY_SNAPSHOTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
@@ -8,7 +9,7 @@ import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAPSHOTS
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
+import br.com.investlog.server.wallet
 import br.com.investlog.server.walletsnapshots.services.WalletSnapshotService
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
@@ -78,22 +79,6 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
             .id
     }
 
-    private fun createWallet(name: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"stocks","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
-    private fun findWallet(walletId: UUID): WalletResponse = restTestClient.get()
-        .uri("/private/v1/wallets/$walletId")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-
     private fun countSnapshots(walletId: UUID): Int = dsl.fetchCount(
         dsl.selectFrom(WALLET_DAILY_SNAPSHOTS)
             .where(
@@ -126,7 +111,7 @@ class WalletSnapshotServiceTest : BaseIntegrationTest() {
     @Order(2)
     fun `snapshot figures match what the live wallet endpoint reports`() {
 
-        val wallet = findWallet(investedWalletId)
+        val wallet = wallet(investedWalletId)
         val snapshot = assertNotNull(findSnapshot(investedWalletId, snapshotDate))
 
         assertEquals(0, wallet.currentValue!!.compareTo(snapshot.currentValue))

@@ -1,7 +1,11 @@
 package br.com.investlog.server.notifications
 
+import br.com.investlog.server.createUser
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.htmlOf
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.mail.ScriptedSmtpServer
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
@@ -21,16 +25,14 @@ import br.com.investlog.server.notifications.repositories.NotificationRecipient
 import br.com.investlog.server.notifications.repositories.NotificationRecipientRepository
 import br.com.investlog.server.notifications.scheduler.MaturityAlertScheduler
 import br.com.investlog.server.notifications.services.MaturityAlertService
+import br.com.investlog.server.pointAtLocalServer
+import br.com.investlog.server.postFundHolding
 import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.DemoModeGuard
 import br.com.investlog.server.shared.security.MutableClock
 import br.com.investlog.server.shared.security.UserRepository
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
-import jakarta.mail.internet.MimeMessage
-import jakarta.mail.internet.MimeMultipart
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
@@ -43,7 +45,6 @@ import org.springframework.context.annotation.Primary
 import org.springframework.http.MediaType
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
 import org.springframework.transaction.support.TransactionTemplate
 import java.net.ServerSocket
 import java.time.Clock
@@ -322,7 +323,7 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
         createFund("CDB 118% CDI", maturityDate = "2026-12-21")
 
         ProbingSmtpServer(dataSource).use { smtpServer ->
-            pointMailAt(smtpServer.port)
+            mailSettingsRepository.pointAtLocalServer(smtpServer.port)
 
             runAt("2026-12-21T08:00")
 
@@ -330,7 +331,7 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
         }
         assertEquals(0, dsl.fetchCount(NOTIFICATION_DELIVERIES))
 
-        pointMailAt(greenMail.smtp.port)
+        mailSettingsRepository.pointAtLocalServer(greenMail.smtp.port)
         runAt("2026-12-21T09:00")
         runAt("2026-12-21T10:00")
 
@@ -343,7 +344,7 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
         createFund("CDB 118% CDI", maturityDate = "2026-12-21")
 
         ScriptedSmtpServer(replyToBody = null).use { smtpServer ->
-            pointMailAt(smtpServer.port)
+            mailSettingsRepository.pointAtLocalServer(smtpServer.port)
 
             runAt("2026-12-21T08:00")
             runAt("2026-12-21T09:00")
@@ -351,7 +352,7 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
             assertEquals(1, smtpServer.receivedBodies.size)
         }
 
-        pointMailAt(greenMail.smtp.port)
+        mailSettingsRepository.pointAtLocalServer(greenMail.smtp.port)
     }
 
     @Test
@@ -359,11 +360,11 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
 
         createFund("Fundo que ainda vence", maturityDate = "2027-01-20")
         createFund("Fundo já vencido", maturityDate = "2026-12-21")
-        pointMailAt(closedPort())
+        mailSettingsRepository.pointAtLocalServer(closedPort())
 
         runAt("2026-12-21T08:00")
 
-        pointMailAt(greenMail.smtp.port)
+        mailSettingsRepository.pointAtLocalServer(greenMail.smtp.port)
         runAt("2026-12-22T08:00")
         runAt("2026-12-23T08:00")
 
@@ -378,11 +379,11 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
     fun `funds of a missed day and of today with different deadlines share one email`() {
 
         createFund("Fundo atrasado", maturityDate = "2027-01-20")
-        pointMailAt(closedPort())
+        mailSettingsRepository.pointAtLocalServer(closedPort())
 
         runAt("2026-12-21T08:00")
 
-        pointMailAt(greenMail.smtp.port)
+        mailSettingsRepository.pointAtLocalServer(greenMail.smtp.port)
         createFund("Fundo do dia", maturityDate = "2027-01-21")
         runAt("2026-12-22T08:00")
 
@@ -390,21 +391,6 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
     }
 
     private fun closedPort(): Int = ServerSocket(0).use { socket -> socket.localPort }
-
-    private fun pointMailAt(port: Int) {
-        mailSettingsRepository.updateServer(
-            MailServerUpdate(
-                host = "localhost",
-                port = port,
-                security = MailSecurity.NONE,
-                username = null,
-                passwordCiphertext = null,
-                fromAddress = "investlog@example.com",
-                fromName = null,
-                publicUrl = PUBLIC_URL,
-            ),
-        )
-    }
 
     private fun runAt(saoPauloTime: String, scheduler: MaturityAlertScheduler = maturityAlertScheduler) {
         val target = LocalDateTime.parse(saoPauloTime).atZone(SAO_PAULO).toInstant()
@@ -420,31 +406,9 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
     private fun claimToday(): Boolean =
         notificationDeliveryRepository.claim(administratorId, NotificationDeliveryKind.MATURITY_ALERT, LocalDate.of(2026, 12, 21))
 
-    private fun createUser(email: String, status: CurrentUser.Status): Long {
-        val userId = userRepository.createLocalUser(name = email.substringBefore("@"), email = email, passwordHash = "hash").id
+    private fun createWallet(name: String): UUID = createWallet(name, "funds")
 
-        dsl.update(USERS).set(USERS.STATUS, status.name).where(USERS.ID.eq(userId)).execute()
-
-        return userId
-    }
-
-    private fun createWallet(name: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"funds","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
-    private fun createHoldingType(name: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["FUNDS"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
+    private fun createHoldingType(name: String): UUID = createHoldingType(name, "FUNDS")
 
     private fun createFund(
         name: String,
@@ -452,23 +416,7 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
         currentValue: String = "1000.00",
         walletId: UUID = this.walletId,
     ): FundHoldingResponse {
-        val fund = restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$fundTypeId",
-                  "name":"$name",
-                  "currentValue":$currentValue,
-                  "contribution":{"contributionDate":"2026-01-10","amount":1000.00}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<FundHoldingResponse>()
-            .responseBody!!
+        val fund = postFundHolding(walletId, fundTypeId, name, "2026-01-10", "1000.00", currentValue)
 
         dsl.update(FUND_HOLDINGS)
             .set(FUND_HOLDINGS.MATURITY_DATE, maturityDate?.let(LocalDate::parse))
@@ -477,14 +425,6 @@ class MaturityAlertSchedulerTest : BaseIntegrationTest() {
 
         return fund
     }
-
-    private fun htmlOf(message: MimeMessage): String =
-        generateSequence(listOf(message.content)) { contents ->
-            contents.filterIsInstance<MimeMultipart>()
-                .flatMap { multipart -> (0 until multipart.count).map { index -> multipart.getBodyPart(index) } }
-                .map { bodyPart -> bodyPart.content }
-                .ifEmpty { null }
-        }.flatten().filterIsInstance<String>().first { content -> content.contains("<html") }
 
     @TestConfiguration
     class FixedClockConfiguration {

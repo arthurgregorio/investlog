@@ -1,16 +1,16 @@
 package br.com.investlog.server.results
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
+import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
-import dev.samstevens.totp.code.DefaultCodeGenerator
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
@@ -68,43 +68,14 @@ class ResultListControllerTest : BaseIntegrationTest() {
         withdraw(otherWalletId, otherHoldingId, """{"resultDate":"2026-05-10","quantity":5,"unitPrice":30.00}""", otherUserCookie)
     }
 
-    private fun createWallet(name: String, cookie: String? = null): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .apply { cookie?.let { header("Cookie", it) } }
-        .body("""{"name":"$name","kind":"stocks","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
+    private fun createWallet(name: String, cookie: String? = null): UUID = createWallet(name, "stocks", "BRL", cookie)
 
-    private fun createStockHolding(walletId: UUID, ticker: String, cookie: String? = null): UUID = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/stock-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .apply { cookie?.let { header("Cookie", it) } }
-        .body(
-            """
-            {
-              "typeId":"$stockTypeId",
-              "ticker":"$ticker",
-              "currentPrice":30.00,
-              "lot":{"lotDate":"2026-01-10","quantity":100,"price":20.00}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<StockHoldingResponse>()
-        .responseBody!!
-        .id
+    private fun createStockHolding(walletId: UUID, ticker: String, cookie: String? = null): UUID =
+        postStockHolding(walletId, stockTypeId, ticker, "2026-01-10", "100", "20.00", "30.00", cookie = cookie).id
 
-    private fun withdraw(walletId: UUID, holdingId: UUID, body: String, cookie: String? = null) = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals")
-        .contentType(MediaType.APPLICATION_JSON)
-        .apply { cookie?.let { header("Cookie", it) } }
-        .body(body)
-        .exchange()
-        .expectStatus().isCreated()
+    private fun withdraw(walletId: UUID, holdingId: UUID, body: String, cookie: String? = null) =
+        exchange(HttpMethod.POST, "/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals", body, cookie)
+            .expectStatus().isCreated()
 
     private fun listResults(query: String, cookie: String? = null): Map<String, Any?> = restTestClient.get()
         .uri("/private/v1/results$query")
@@ -187,56 +158,5 @@ class ResultListControllerTest : BaseIntegrationTest() {
         assertEquals(1, otherUserResponse.totalElements())
         assertEquals(listOf("OTHR3"), otherUserResponse.rows().map { it["ticker"] })
         assertEquals(0, listResults("?resultType=REINVESTMENT", otherUserCookie).totalElements())
-    }
-
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { it as Map<*, *> }
-            .single { it["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
     }
 }

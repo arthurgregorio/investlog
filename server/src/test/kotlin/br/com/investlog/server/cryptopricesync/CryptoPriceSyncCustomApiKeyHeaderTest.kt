@@ -1,8 +1,11 @@
 package br.com.investlog.server.cryptopricesync
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.classpathResource
+import br.com.investlog.server.cryptoHolding
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.cryptopricesync.services.CryptoPriceSyncService
+import br.com.investlog.server.postCryptoHolding
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
@@ -73,30 +76,9 @@ class CryptoPriceSyncCustomApiKeyHeaderTest : BaseIntegrationTest() {
     }
 
     private fun createHolding(ticker: String, currentPrice: BigDecimal): CryptoHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "ticker":"$ticker",
-                  "name":"$ticker",
-                  "currentPrice":$currentPrice,
-                  "lot":{"lotDate":"2024-01-15","quantity":1,"price":$currentPrice}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
+        postCryptoHolding(walletId, ticker, "2024-01-15", "1", "$currentPrice", currentPrice = "$currentPrice", name = ticker)
 
-    private fun fetchHolding(holdingId: UUID): CryptoHoldingResponse =
-        restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings/$holdingId")
-            .exchange()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
+    private fun fetchHolding(holdingId: UUID): CryptoHoldingResponse = cryptoHolding(walletId, holdingId)
 
     @Test
     fun `a configured api-key-header overrides the default demo header`() {
@@ -111,9 +93,6 @@ class CryptoPriceSyncCustomApiKeyHeaderTest : BaseIntegrationTest() {
         private const val TEST_API_KEY = "test-pro-key"
         private const val CUSTOM_API_KEY_HEADER = "x-cg-pro-api-key"
         private val wireMockServer = WireMockServer(wireMockConfig().dynamicPort())
-
-        private fun classpathResource(path: String): String =
-            CryptoPriceSyncCustomApiKeyHeaderTest::class.java.classLoader.getResource(path)!!.readText()
 
         @JvmStatic
         @DynamicPropertySource

@@ -1,20 +1,24 @@
 package br.com.investlog.server.holdingsoverview
 
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
+import br.com.investlog.server.freeze
 import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.postCryptoHolding
+import br.com.investlog.server.postFundHolding
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.MediaType
+import org.springframework.http.HttpMethod
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -43,96 +47,28 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
         fundTypeId = createHoldingType("Fundo Congelado", "FUNDS")
     }
 
-    private fun createWallet(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
+    private fun createStockHolding(ticker: String, walletId: UUID = stocksWalletId): StockHoldingResponse =
+        postStockHolding(walletId, stockTypeId, ticker, "2024-01-15", "10", "8.00", "10.00", "Holding $ticker")
 
-    private fun createHoldingType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
+    private fun createCryptoHolding(ticker: String, walletId: UUID = cryptoWalletId): CryptoHoldingResponse =
+        postCryptoHolding(walletId, ticker, "2024-01-15", "2", "80.00", "100.00", "Holding $ticker")
 
-    private fun createStockHolding(ticker: String, walletId: UUID = stocksWalletId): StockHoldingResponse = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/stock-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {
-              "typeId":"$stockTypeId",
-              "ticker":"$ticker",
-              "name":"Holding $ticker",
-              "currentPrice":10.00,
-              "lot":{"lotDate":"2024-01-15","quantity":10,"price":8.00}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<StockHoldingResponse>()
-        .responseBody!!
+    private fun createFundHolding(name: String, walletId: UUID = fundsWalletId): FundHoldingResponse =
+        postFundHolding(walletId, fundTypeId, name, "2024-01-10", "1000.00", "1100.00")
 
-    private fun createCryptoHolding(ticker: String, walletId: UUID = cryptoWalletId): CryptoHoldingResponse = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/crypto-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {
-              "ticker":"$ticker",
-              "name":"Holding $ticker",
-              "currentPrice":100.00,
-              "lot":{"lotDate":"2024-01-15","quantity":2,"price":80.00}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<CryptoHoldingResponse>()
-        .responseBody!!
+    private fun patch(uri: String, body: String) = exchange(HttpMethod.PATCH, uri, body)
 
-    private fun createFundHolding(name: String, walletId: UUID = fundsWalletId): FundHoldingResponse = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/fund-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {
-              "typeId":"$fundTypeId",
-              "name":"$name",
-              "currentValue":1100.00,
-              "contribution":{"contributionDate":"2024-01-10","amount":1000.00}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<FundHoldingResponse>()
-        .responseBody!!
+    private fun postLot(holdingId: UUID, kind: String) = exchange(
+        HttpMethod.POST,
+        "/private/v1/wallets/${if (kind == "stock") stocksWalletId else cryptoWalletId}/$kind-holdings/$holdingId/lots",
+        """{"lotDate":"2024-03-10","quantity":5,"price":9.00}""",
+    )
 
-    private fun patch(uri: String, body: String) = restTestClient.patch()
-        .uri(uri)
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
-
-    private fun postLot(holdingId: UUID, kind: String) = restTestClient.post()
-        .uri("/private/v1/wallets/${if (kind == "stock") stocksWalletId else cryptoWalletId}/$kind-holdings/$holdingId/lots")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"lotDate":"2024-03-10","quantity":5,"price":9.00}""")
-        .exchange()
-
-    private fun postContribution(holdingId: UUID) = restTestClient.post()
-        .uri("/private/v1/wallets/$fundsWalletId/fund-holdings/$holdingId/contributions")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"contributionDate":"2024-03-10","amount":250.00}""")
-        .exchange()
+    private fun postContribution(holdingId: UUID) = exchange(
+        HttpMethod.POST,
+        "/private/v1/wallets/$fundsWalletId/fund-holdings/$holdingId/contributions",
+        """{"contributionDate":"2024-03-10","amount":250.00}""",
+    )
 
     @Test
     @Order(1)
@@ -396,8 +332,7 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     private fun freezeHolding(walletId: UUID, holdingsPath: String, holdingId: UUID) =
-        patch("/private/v1/wallets/$walletId/$holdingsPath/$holdingId", """{"frozen":true}""")
-            .expectStatus().isOk()
+        freeze("/private/v1/wallets/$walletId/$holdingsPath/$holdingId")
 
     private fun getHoldings(uri: String) = restTestClient.get()
         .uri(uri)

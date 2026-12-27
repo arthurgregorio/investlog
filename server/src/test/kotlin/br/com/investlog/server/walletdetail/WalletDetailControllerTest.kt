@@ -1,10 +1,11 @@
 package br.com.investlog.server.walletdetail
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.shared.security.MutableClock
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import br.com.investlog.server.walletsnapshots.services.WalletSnapshotService
@@ -63,15 +64,6 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
         createStockHolding("VALE3", "50", "20.00", "18.00", "2024-03-20")
     }
 
-    private fun createWallet(name: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"stocks","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
     private fun createStockHolding(
         ticker: String,
         quantity: String,
@@ -80,25 +72,7 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
         lotDate: String,
         targetWalletId: UUID = walletId,
     ): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$targetWalletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$stockTypeId",
-                  "ticker":"$ticker",
-                  "name":"Holding $ticker",
-                  ${currentPrice?.let { "\"currentPrice\":$it," }.orEmpty()}
-                  "lot":{"lotDate":"$lotDate","quantity":$quantity,"price":$price}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-            .id
+        postStockHolding(targetWalletId, stockTypeId, ticker, lotDate, quantity, price, currentPrice, "Holding $ticker").id
 
     @Test
     @Order(1)

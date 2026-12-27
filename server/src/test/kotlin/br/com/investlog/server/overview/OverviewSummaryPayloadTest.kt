@@ -1,8 +1,10 @@
 package br.com.investlog.server.overview
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.get
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
@@ -48,36 +50,13 @@ class OverviewSummaryPayloadTest : BaseIntegrationTest() {
         createStockHolding(usdWalletId, "SMNPR3", currentPrice = null, quantity = "3", price = "33.33")
     }
 
-    private fun createWallet(name: String, currency: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"STOCKS","currency":"$currency"}""")
-            .exchange()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
+    private fun createWallet(name: String, currency: String): UUID = createWallet(name, "STOCKS", currency)
 
     private fun createStockHolding(walletId: UUID, ticker: String, currentPrice: String?, quantity: String, price: String) {
-        val currentPriceField = currentPrice?.let { """"currentPrice":$it,""" } ?: ""
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$stockTypeId","ticker":"$ticker",$currentPriceField
-                   "lot":{"lotDate":"2025-01-15","quantity":$quantity,"price":$price}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
+        postStockHolding(walletId, stockTypeId, ticker, "2025-01-15", quantity, price, currentPrice)
     }
 
-    private fun summaryBody(): String =
-        restTestClient.get()
-            .uri("/private/v1/overview")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<String>()
-            .responseBody!!
+    private fun summaryBody(): String = get("/private/v1/overview")
 
     @Test
     @Order(1)

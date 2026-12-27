@@ -1,20 +1,24 @@
 package br.com.investlog.server.results
 
+import br.com.investlog.server.assertAmount
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
 import br.com.investlog.server.holdingledger.rest.payloads.HoldingLedgerEntryType
 import br.com.investlog.server.holdingledger.exitsOf
 import br.com.investlog.server.holdingledger.contributionsOf
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
-import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
+import br.com.investlog.server.postCryptoHolding
+import br.com.investlog.server.postFundHolding
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
@@ -64,109 +68,37 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
         petrobrasHoldingId = createStockHolding("PETR4", "100", "35.00", "38.50")
     }
 
-    private fun createWallet(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
     private fun createStockHolding(
         ticker: String,
         quantity: String,
         price: String,
         currentPrice: String,
-    ): UUID = restTestClient.post()
-        .uri("/private/v1/wallets/$stocksWalletId/stock-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {
-              "typeId":"$stockTypeId",
-              "ticker":"$ticker",
-              "name":"Holding $ticker",
-              "currentPrice":$currentPrice,
-              "lot":{"lotDate":"2024-01-15","quantity":$quantity,"price":$price}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<StockHoldingResponse>()
-        .responseBody!!
-        .id
+    ): UUID =
+        postStockHolding(stocksWalletId, stockTypeId, ticker, "2024-01-15", quantity, price, currentPrice, "Holding $ticker").id
 
     private fun createFundHolding(name: String, contribution: String, currentValue: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$fundsWalletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$fundTypeId",
-                  "name":"$name",
-                  "currentValue":$currentValue,
-                  "contribution":{"contributionDate":"2024-01-10","amount":$contribution}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<FundHoldingResponse>()
-            .responseBody!!
-            .id
+        postFundHolding(fundsWalletId, fundTypeId, name, "2024-01-10", contribution, currentValue).id
 
-    private fun withdrawFromStock(holdingId: UUID, body: String) = restTestClient.post()
-        .uri("/private/v1/wallets/$stocksWalletId/stock-holdings/$holdingId/withdrawals")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
+    private fun withdrawFromStock(holdingId: UUID, body: String) =
+        exchange(HttpMethod.POST, "/private/v1/wallets/$stocksWalletId/stock-holdings/$holdingId/withdrawals", body)
 
     private fun createCryptoHolding(walletId: UUID, ticker: String, quantity: String, price: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "ticker":"$ticker",
-                  "name":"Holding $ticker",
-                  "currentPrice":$price,
-                  "lot":{"lotDate":"2024-01-15","quantity":$quantity,"price":$price}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
-            .id
+        postCryptoHolding(walletId, ticker, "2024-01-15", quantity, price, price, "Holding $ticker").id
 
-    private fun withdrawFromCrypto(walletId: UUID, holdingId: UUID, body: String) = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/crypto-holdings/$holdingId/withdrawals")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
+    private fun withdrawFromCrypto(walletId: UUID, holdingId: UUID, body: String) =
+        exchange(HttpMethod.POST, "/private/v1/wallets/$walletId/crypto-holdings/$holdingId/withdrawals", body)
 
-    private fun deleteCryptoWithdrawal(walletId: UUID, holdingId: UUID, resultId: UUID) = restTestClient.delete()
-        .uri("/private/v1/wallets/$walletId/crypto-holdings/$holdingId/withdrawals/$resultId")
-        .exchange()
+    private fun deleteCryptoWithdrawal(walletId: UUID, holdingId: UUID, resultId: UUID) =
+        exchange(HttpMethod.DELETE, "/private/v1/wallets/$walletId/crypto-holdings/$holdingId/withdrawals/$resultId")
 
-    private fun withdrawFromFund(holdingId: UUID, body: String) = restTestClient.post()
-        .uri("/private/v1/wallets/$fundsWalletId/fund-holdings/$holdingId/withdrawals")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
+    private fun withdrawFromFund(holdingId: UUID, body: String) =
+        exchange(HttpMethod.POST, "/private/v1/wallets/$fundsWalletId/fund-holdings/$holdingId/withdrawals", body)
 
-    private fun deleteStockWithdrawal(holdingId: UUID, resultId: UUID) = restTestClient.delete()
-        .uri("/private/v1/wallets/$stocksWalletId/stock-holdings/$holdingId/withdrawals/$resultId")
-        .exchange()
+    private fun deleteStockWithdrawal(holdingId: UUID, resultId: UUID) =
+        exchange(HttpMethod.DELETE, "/private/v1/wallets/$stocksWalletId/stock-holdings/$holdingId/withdrawals/$resultId")
 
-    private fun deleteFundWithdrawal(holdingId: UUID, resultId: UUID) = restTestClient.delete()
-        .uri("/private/v1/wallets/$fundsWalletId/fund-holdings/$holdingId/withdrawals/$resultId")
-        .exchange()
+    private fun deleteFundWithdrawal(holdingId: UUID, resultId: UUID) =
+        exchange(HttpMethod.DELETE, "/private/v1/wallets/$fundsWalletId/fund-holdings/$holdingId/withdrawals/$resultId")
 
     private fun countResults(): Int = dsl.fetchCount(dsl.selectFrom(RESULTS))
 
@@ -736,8 +668,4 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
         withdrawFromCrypto(cryptoWalletId, stockHoldingId, """{"resultDate":"2026-09-19","quantity":1,"unitPrice":10.00}""")
             .expectStatus().isNotFound()
     }
-
-
-    private fun assertAmount(expected: String, actual: BigDecimal?) =
-        assertEquals(0, BigDecimal(expected).compareTo(actual), "expected $expected but was $actual")
 }

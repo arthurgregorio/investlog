@@ -1,18 +1,19 @@
 package br.com.investlog.server.strategies
 
+import br.com.investlog.server.create
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.findStrategies
+import br.com.investlog.server.get
 import br.com.investlog.server.holdingdetails.putDetails
 import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.ClassHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.StrategyResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
-import dev.samstevens.totp.code.DefaultCodeGenerator
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
@@ -52,8 +53,8 @@ class StrategyControllerTest : BaseIntegrationTest() {
         stockWalletId = createWallet("Ações Estratégia", "stocks")
         cryptoWalletId = createWallet("Cripto Estratégia", "crypto")
         fundWalletId = createWallet("Fundos Estratégia", "funds")
-        stockTypeId = createType("Ação Estratégia", "STOCKS")
-        fundTypeId = createType("Fundo Estratégia", "FUNDS")
+        stockTypeId = createHoldingType("Ação Estratégia", "STOCKS")
+        fundTypeId = createHoldingType("Fundo Estratégia", "FUNDS")
     }
 
     @Test
@@ -399,21 +400,8 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .expectStatus().isNotFound()
     }
 
-    private fun findStrategies(): List<StrategyResponse> =
-        restTestClient.get()
-            .uri("/private/v1/strategies")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<List<StrategyResponse>>()
-            .responseBody!!
-
     private fun classHoldings(classId: UUID): List<ClassHoldingResponse> =
-        restTestClient.get()
-            .uri("/private/v1/strategy-classes/$classId/holdings")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<List<ClassHoldingResponse>>()
-            .responseBody!!
+        get("/private/v1/strategy-classes/$classId/holdings")
 
     private fun putClasses(strategyId: UUID, classes: String) =
         restTestClient.put()
@@ -435,83 +423,5 @@ class StrategyControllerTest : BaseIntegrationTest() {
     }
 
     private fun createStock(ticker: String, strategyClassId: UUID? = null): StockHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$stockWalletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(stockBody(ticker, strategyClassId))
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-
-    private fun createWallet(name: String, kind: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-            .exchange()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
-
-    private fun createType(name: String, kind: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/holding-types")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kinds":["$kind"]}""")
-            .exchange()
-            .returnResult<TypeResponse>()
-            .responseBody!!
-            .id
-
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { user -> user as Map<*, *> }
-            .single { user -> user["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
-    }
+        create("/private/v1/wallets/$stockWalletId/stock-holdings", stockBody(ticker, strategyClassId))
 }

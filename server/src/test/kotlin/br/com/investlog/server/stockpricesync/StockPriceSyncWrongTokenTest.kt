@@ -1,6 +1,9 @@
 package br.com.investlog.server.stockpricesync
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.classpathResource
+import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.stockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.stockpricesync.services.StockPriceSyncService
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
@@ -77,31 +80,9 @@ class StockPriceSyncWrongTokenTest : BaseIntegrationTest() {
     }
 
     private fun createHolding(ticker: String, currentPrice: BigDecimal): StockHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$stockTypeId",
-                  "ticker":"$ticker",
-                  "name":"$ticker",
-                  "currentPrice":$currentPrice,
-                  "lot":{"lotDate":"2024-01-15","quantity":100,"price":$currentPrice}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
+        postStockHolding(walletId, stockTypeId, ticker, "2024-01-15", "100", "$currentPrice", currentPrice = "$currentPrice", name = ticker)
 
-    private fun fetchHolding(holdingId: UUID): StockHoldingResponse =
-        restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId")
-            .exchange()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
+    private fun fetchHolding(holdingId: UUID): StockHoldingResponse = stockHolding(walletId, holdingId)
 
     @Test
     fun `a misconfigured token never reaches the real quote stub, ticker keeps its last-known price`() {
@@ -114,9 +95,6 @@ class StockPriceSyncWrongTokenTest : BaseIntegrationTest() {
 
     companion object {
         private val wireMockServer = WireMockServer(wireMockConfig().dynamicPort())
-
-        private fun classpathResource(path: String): String =
-            StockPriceSyncWrongTokenTest::class.java.classLoader.getResource(path)!!.readText()
 
         @JvmStatic
         @DynamicPropertySource

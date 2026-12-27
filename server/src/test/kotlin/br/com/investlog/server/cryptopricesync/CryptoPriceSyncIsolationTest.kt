@@ -1,11 +1,13 @@
 package br.com.investlog.server.cryptopricesync
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.cryptoHolding
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.cryptopricesync.services.CryptoPriceSyncService
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
+import br.com.investlog.server.postCryptoHolding
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
@@ -18,11 +20,9 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
 import java.util.UUID
 import kotlin.test.Test
@@ -59,43 +59,13 @@ class CryptoPriceSyncIsolationTest : BaseIntegrationTest() {
     }
 
     private fun createWallet(name: String, currency: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"crypto","currency":"$currency"}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
-            .also { createdWalletIds += it }
+        createWallet(name, "crypto", currency).also { createdWalletIds += it }
 
     private fun createHolding(walletId: UUID, ticker: String, currentPrice: BigDecimal): CryptoHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "ticker":"$ticker",
-                  "name":"$ticker",
-                  "currentPrice":$currentPrice,
-                  "lot":{"lotDate":"2024-01-15","quantity":1,"price":$currentPrice}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
+        postCryptoHolding(walletId, ticker, "2024-01-15", "1", "$currentPrice", currentPrice = "$currentPrice", name = ticker)
 
     private fun fetchPrice(walletId: UUID, holdingId: UUID): BigDecimal =
-        restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings/$holdingId")
-            .exchange()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
-            .currentPrice!!
+        cryptoHolding(walletId, holdingId).currentPrice!!
 
     private fun storeAsLegacyCurrency(walletId: UUID, currency: String) {
         dsl.execute("ALTER TABLE finances.wallets DROP CONSTRAINT wallets_currency_check")

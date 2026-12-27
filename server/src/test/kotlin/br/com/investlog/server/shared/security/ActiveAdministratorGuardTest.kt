@@ -1,9 +1,8 @@
 package br.com.investlog.server.shared.security
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
-import dev.samstevens.totp.code.DefaultCodeGenerator
+import br.com.investlog.server.enrollAndLogin
+import br.com.investlog.server.exchange
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
@@ -102,15 +101,8 @@ class ActiveAdministratorGuardTest : BaseIntegrationTest() {
         AdminRoute(HttpMethod.PUT, "/private/v1/currency-rates/USD", """{"rate":5.60}"""),
     )
 
-    private fun call(cookie: String, method: HttpMethod, uri: String, body: String? = null): Int {
-        val request = restTestClient.method(method).uri(uri).header("Cookie", cookie)
-        val exchange = if (body == null) {
-            request.exchange()
-        } else {
-            request.contentType(MediaType.APPLICATION_JSON).body(body).exchange()
-        }
-        return exchange.returnResult<String>().status.value()
-    }
+    private fun call(cookie: String, method: HttpMethod, uri: String, body: String? = null): Int =
+        exchange(method, uri, body, cookie).returnResult<String>().status.value()
 
     private fun openAdministratorSession(email: String): AdministratorSession {
         restTestClient.post()
@@ -130,32 +122,7 @@ class ActiveAdministratorGuardTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isOk()
 
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"Senha123"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        val cookie = restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"Senha123","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
-
-        return AdministratorSession(externalId, cookie)
+        return AdministratorSession(externalId, enrollAndLogin(email, "Senha123"))
     }
 
     private data class AdministratorSession(val externalId: UUID, val cookie: String)

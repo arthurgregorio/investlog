@@ -1,8 +1,10 @@
 package br.com.investlog.server.stockpricesync
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.classpathResource
+import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.registerApproveAndLogin
+import br.com.investlog.server.stockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
@@ -12,7 +14,6 @@ import com.github.tomakehurst.wiremock.client.WireMock.get
 import com.github.tomakehurst.wiremock.client.WireMock.okJson
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
-import dev.samstevens.totp.code.DefaultCodeGenerator
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
@@ -71,31 +72,9 @@ class StockPriceSyncControllerTest : BaseIntegrationTest() {
     }
 
     private fun createHolding(ticker: String, currentPrice: BigDecimal): StockHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$stockTypeId",
-                  "ticker":"$ticker",
-                  "name":"$ticker",
-                  "currentPrice":$currentPrice,
-                  "lot":{"lotDate":"2024-01-15","quantity":100,"price":$currentPrice}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
+        postStockHolding(walletId, stockTypeId, ticker, "2024-01-15", "100", "$currentPrice", currentPrice = "$currentPrice", name = ticker)
 
-    private fun fetchHolding(holdingId: UUID): StockHoldingResponse =
-        restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId")
-            .exchange()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
+    private fun fetchHolding(holdingId: UUID): StockHoldingResponse = stockHolding(walletId, holdingId)
 
     @Test
     @Order(1)
@@ -129,63 +108,9 @@ class StockPriceSyncControllerTest : BaseIntegrationTest() {
             .expectStatus().isEqualTo(403)
     }
 
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { it as Map<*, *> }
-            .single { it["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
-    }
-
     companion object {
         private const val TEST_TOKEN = "test-token"
         private val wireMockServer = WireMockServer(wireMockConfig().dynamicPort())
-
-        private fun classpathResource(path: String): String =
-            StockPriceSyncControllerTest::class.java.classLoader.getResource(path)!!.readText()
 
         @JvmStatic
         @DynamicPropertySource

@@ -2,6 +2,7 @@ package br.com.investlog.server.walletsnapshots
 
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAPSHOTS
+import br.com.investlog.server.setConfiguration
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import br.com.investlog.server.walletsnapshots.scheduler.WalletSnapshotScheduler
 import org.jooq.DSLContext
@@ -39,12 +40,7 @@ class WalletSnapshotSchedulerTest : BaseIntegrationTest() {
     }
 
     private fun toggleSnapshotJob(enabled: Boolean) {
-        restTestClient.patch()
-            .uri("/private/v1/configurations/wallet_snapshot_enabled")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"value":"$enabled"}""")
-            .exchange()
-            .expectStatus().isOk()
+        setConfiguration("wallet_snapshot_enabled", "$enabled")
     }
 
     private fun countSnapshots(): Int = dsl.fetchCount(dsl.selectFrom(WALLET_DAILY_SNAPSHOTS))

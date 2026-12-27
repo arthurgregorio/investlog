@@ -1,6 +1,7 @@
 package br.com.investlog.server.wallets
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.create
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
@@ -22,14 +23,7 @@ class WalletControllerTest : BaseIntegrationTest() {
         name: String = "My Stocks",
         kind: WalletKind = WalletKind.STOCKS,
         currency: String = "BRL"
-    ): WalletResponse = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"$currency"}""")
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<WalletResponse>()
-        .responseBody!!
+    ): WalletResponse = create("/private/v1/wallets", """{"name":"$name","kind":"$kind","currency":"$currency"}""")
 
     @Test
     @Order(1)

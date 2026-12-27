@@ -1,18 +1,20 @@
 package br.com.investlog.server.overview
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.get
+import br.com.investlog.server.postCryptoHolding
+import br.com.investlog.server.postFundHolding
+import br.com.investlog.server.postStockHolding
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
 import java.util.UUID
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -48,72 +50,22 @@ class OverviewSeriesPayloadTest : BaseIntegrationTest() {
         createFundHolding(usdFundsWalletId, "Series Fund", contributionDate = "2025-03-25", amount = "321.09")
     }
 
-    private fun createHoldingType(name: String, kind: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/holding-types")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kinds":["$kind"]}""")
-            .exchange()
-            .returnResult<TypeResponse>()
-            .responseBody!!
-            .id
-
-    private fun createWallet(name: String, kind: String, currency: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"$kind","currency":"$currency"}""")
-            .exchange()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
-
     private fun createStockHolding(walletId: UUID, ticker: String, lotDate: String, quantity: String, price: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$stockTypeId","ticker":"$ticker","currentPrice":50.00,
-                   "lot":{"lotDate":"$lotDate","quantity":$quantity,"price":$price}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
+        postStockHolding(walletId, stockTypeId, ticker, lotDate, quantity, price, "50.00")
     }
 
     private fun createCryptoHolding(walletId: UUID, ticker: String, lotDate: String, quantity: String, price: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"ticker":"$ticker","name":"Series $ticker","currentPrice":$price,
-                   "lot":{"lotDate":"$lotDate","quantity":$quantity,"price":$price}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
+        postCryptoHolding(walletId, ticker, lotDate, quantity, price, price, "Series $ticker")
     }
 
     private fun createFundHolding(walletId: UUID, name: String, contributionDate: String, amount: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$fundTypeId","name":"$name","currentValue":$amount,
-                   "contribution":{"contributionDate":"$contributionDate","amount":$amount}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
+        postFundHolding(walletId, fundTypeId, name, contributionDate, amount, amount)
     }
 
     private fun assertStartsWith(expectedPrefix: String, actual: String) =
         assertTrue(actual.startsWith(expectedPrefix), "expected $actual to start with $expectedPrefix")
 
-    private fun seriesBody(): String =
-        restTestClient.get()
-            .uri("/private/v1/overview/series")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<String>()
-            .responseBody!!
+    private fun seriesBody(): String = get("/private/v1/overview/series")
 
     @Test
     @Order(1)

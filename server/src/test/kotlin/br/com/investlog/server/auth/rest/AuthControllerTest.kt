@@ -6,7 +6,7 @@ import br.com.investlog.server.TestcontainersConfiguration
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import br.com.investlog.server.auth.security.GoogleLinkTokenStore
-import dev.samstevens.totp.code.DefaultCodeGenerator
+import br.com.investlog.server.currentTotpCode
 import org.junit.jupiter.api.MethodOrderer
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Order
@@ -897,8 +897,5 @@ class AuthControllerTest : BaseIntegrationTest() {
 
     companion object {
         private lateinit var adminTotpSecret: String
-
-        private fun currentTotpCode(secret: String): String =
-            DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
     }
 }

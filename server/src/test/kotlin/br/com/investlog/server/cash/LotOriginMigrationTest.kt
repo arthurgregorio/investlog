@@ -1,6 +1,11 @@
 package br.com.investlog.server.cash
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.classpathResource
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.post
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.jooq.finances.enums.LotOrigin
 import br.com.investlog.server.jooq.finances.tables.references.FUND_CONTRIBUTIONS
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
@@ -8,9 +13,6 @@ import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
@@ -87,48 +89,11 @@ class LotOriginMigrationTest : BaseIntegrationTest() {
         dsl.update(FUND_CONTRIBUTIONS).set(FUND_CONTRIBUTIONS.ORIGIN, LotOrigin.PURCHASE).execute()
     }
 
-    private fun createHoldingType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
-
-    private fun createWallet(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
-    private fun createStock(walletId: UUID, stockTypeId: UUID, ticker: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/stock-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """{"typeId":"$stockTypeId","ticker":"$ticker","name":"Holding $ticker","currentPrice":20,
-            "lot":{"lotDate":"2024-01-10","quantity":10,"price":10}}"""
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<StockHoldingResponse>()
-        .responseBody!!
-        .id
-
-    private fun post(uri: String, body: String) {
-        restTestClient.post()
-            .uri(uri)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
-            .expectStatus().isCreated()
-    }
+    private fun createStock(walletId: UUID, stockTypeId: UUID, ticker: String): UUID =
+        postStockHolding(walletId, stockTypeId, ticker, "2024-01-10", "10", "10", "20", name = "Holding $ticker").id
 
     private fun runMigration() {
-        dsl.execute(javaClass.classLoader.getResource(MIGRATION_SQL)!!.readText())
+        dsl.execute(classpathResource(MIGRATION_SQL))
     }
 
     private fun stockOrigins(walletId: UUID): Map<String, List<LotOrigin?>> =

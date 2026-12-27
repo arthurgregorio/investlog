@@ -1,10 +1,11 @@
 package br.com.investlog.server.investmentreport
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.investmentreport.services.InvestmentReportService
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
 import org.junit.jupiter.api.BeforeAll
@@ -43,9 +44,9 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isOk()
 
-        val commaTypeId = createType(commaTypeLabel, "STOCKS")
-        val otherTypeId = createType(otherTypeLabel, "STOCKS")
-        val fundTypeId = createType("Pdf Renda Fixa", "FUNDS")
+        val commaTypeId = createHoldingType(commaTypeLabel, "STOCKS")
+        val otherTypeId = createHoldingType(otherTypeLabel, "STOCKS")
+        val fundTypeId = createHoldingType("Pdf Renda Fixa", "FUNDS")
 
         stockWalletId = createWallet("Pdf Stocks", "STOCKS", "BRL")
         val brlCryptoWalletId = createWallet("Pdf Crypto BRL", "CRYPTO", "BRL")
@@ -77,37 +78,8 @@ class InvestmentReportControllerTest : BaseIntegrationTest() {
             .expectStatus().isCreated()
     }
 
-    private fun createType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
-
-    private fun createWallet(name: String, kind: String, currency: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"$currency"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
     private fun createStockHolding(typeId: UUID, ticker: String, quantity: String, price: String, currentPrice: String): StockHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$stockWalletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$typeId","ticker":"$ticker","name":"Empresa ${ticker.first()}","currentPrice":$currentPrice,
-                   "lot":{"lotDate":"2025-01-15","quantity":$quantity,"price":$price}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
+        postStockHolding(stockWalletId, typeId, ticker, "2025-01-15", quantity, price, currentPrice = currentPrice, name = "Empresa ${ticker.first()}")
 
     private fun createCryptoHolding(walletId: UUID, quantity: String, price: String, currentPrice: String) {
         restTestClient.post()

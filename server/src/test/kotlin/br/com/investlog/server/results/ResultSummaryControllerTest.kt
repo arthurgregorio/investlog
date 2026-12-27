@@ -1,9 +1,10 @@
 package br.com.investlog.server.results
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.post
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
@@ -46,40 +47,14 @@ class ResultSummaryControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk()
     }
 
-    private fun createWallet(name: String, currency: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"stocks","currency":"$currency"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
+    private fun createWallet(name: String, currency: String): UUID = createWallet(name, "stocks", currency)
 
-    private fun createStockHolding(walletId: UUID, ticker: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/stock-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {
-              "typeId":"$stockTypeId",
-              "ticker":"$ticker",
-              "currentPrice":30.00,
-              "lot":{"lotDate":"2026-01-10","quantity":100,"price":20.00}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<StockHoldingResponse>()
-        .responseBody!!
-        .id
+    private fun createStockHolding(walletId: UUID, ticker: String): UUID =
+        postStockHolding(walletId, stockTypeId, ticker, "2026-01-10", "100", "20.00", "30.00").id
 
-    private fun withdraw(walletId: UUID, holdingId: UUID, body: String) = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
-        .expectStatus().isCreated()
+    private fun withdraw(walletId: UUID, holdingId: UUID, body: String) {
+        post("/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals", body)
+    }
 
     @Test
     @Order(1)

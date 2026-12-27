@@ -10,10 +10,10 @@ import br.com.investlog.server.mail.services.MailSendOutcome
 import br.com.investlog.server.mail.services.MailSender
 import br.com.investlog.server.profile.rest.payloads.AccentColor
 import br.com.investlog.server.shared.exceptions.MailDeliveryException
+import br.com.investlog.server.textPartsOf
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
 import jakarta.mail.internet.MimeMessage
-import jakarta.mail.internet.MimeMultipart
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
@@ -237,12 +237,7 @@ class MailSenderTest : BaseIntegrationTest() {
     }
 
     private fun partsOf(message: MimeMessage): Pair<String, String> {
-        val bodyParts = generateSequence(listOf(message.content)) { contents ->
-            contents.filterIsInstance<MimeMultipart>()
-                .flatMap { multipart -> (0 until multipart.count).map { index -> multipart.getBodyPart(index) } }
-                .map { bodyPart -> bodyPart.content }
-                .ifEmpty { null }
-        }.flatten().filterIsInstance<String>().toList()
+        val bodyParts = textPartsOf(message)
 
         return bodyParts.first { !it.contains("<html") } to bodyParts.first { it.contains("<html") }
     }

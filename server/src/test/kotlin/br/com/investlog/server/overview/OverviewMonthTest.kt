@@ -1,6 +1,9 @@
 package br.com.investlog.server.overview
 
+import br.com.investlog.server.month
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.cents
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
@@ -8,11 +11,9 @@ import br.com.investlog.server.jooq.finances.tables.references.HOLDING_DAILY_SNA
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAPSHOTS
-import br.com.investlog.server.overview.rest.payloads.MonthSummaryResponse
-import br.com.investlog.server.overview.rest.payloads.SeriesPointResponse
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
+import br.com.investlog.server.overviewSeries
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
@@ -22,7 +23,6 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -78,38 +78,8 @@ class OverviewMonthTest : BaseIntegrationTest() {
             .id
     }
 
-    private fun createWallet(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
-    private fun createStock(typeId: UUID, ticker: String, currentPrice: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets/$stocksWalletId/stock-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"typeId":"$typeId","ticker":"$ticker","currentPrice":$currentPrice,"lot":{"lotDate":"2025-01-10","quantity":10,"price":10}}""")
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<StockHoldingResponse>()
-        .responseBody!!
-        .id
-
-    private fun month(): MonthSummaryResponse = restTestClient.get()
-        .uri("/private/v1/overview/month")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<MonthSummaryResponse>()
-        .responseBody!!
-
-    private fun series(): List<SeriesPointResponse> = restTestClient.get()
-        .uri("/private/v1/overview/series")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<List<SeriesPointResponse>>()
-        .responseBody!!
+    private fun createStock(typeId: UUID, ticker: String, currentPrice: String): UUID =
+        postStockHolding(stocksWalletId, typeId, ticker, "2025-01-10", "10", "10", currentPrice).id
 
     private fun walletId(externalId: UUID): Long =
         dsl.select(WALLETS.ID).from(WALLETS).where(WALLETS.EXTERNAL_ID.eq(externalId)).fetchSingle().value1()!!
@@ -142,8 +112,6 @@ class OverviewMonthTest : BaseIntegrationTest() {
     private fun cryptoId(externalId: UUID): Long =
         dsl.select(CRYPTO_HOLDINGS.ID).from(CRYPTO_HOLDINGS).where(CRYPTO_HOLDINGS.EXTERNAL_ID.eq(externalId)).fetchSingle().value1()!!
 
-    private fun cents(value: BigDecimal): BigDecimal = value.setScale(2, RoundingMode.HALF_UP)
-
     @Test
     @Order(1)
     fun `without snapshots or movement this month the month summary is empty`() {
@@ -155,7 +123,7 @@ class OverviewMonthTest : BaseIntegrationTest() {
         assertNull(month.currentResultChange)
         assertNull(month.bestMover)
         assertNull(month.worstMover)
-        assertTrue(series().none { point -> point.marketValued })
+        assertTrue(overviewSeries().none { point -> point.marketValued })
     }
 
     @Test
@@ -176,7 +144,7 @@ class OverviewMonthTest : BaseIntegrationTest() {
         assertEquals("FALL3", month.worstMover!!.ticker)
         assertEquals(BigDecimal("-20.00"), cents(month.worstMover!!.changePct))
 
-        val previousMonth = series().single { point -> point.month == YearMonth.from(lastMonthEnd).toString() }
+        val previousMonth = overviewSeries().single { point -> point.month == YearMonth.from(lastMonthEnd).toString() }
         assertTrue(previousMonth.marketValued)
         assertEquals(BigDecimal("7.00"), cents(previousMonth.result))
     }

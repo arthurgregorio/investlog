@@ -1,9 +1,14 @@
 package br.com.investlog.server.notifications
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.currencyrates.repositories.CurrencyRateRepository
+import br.com.investlog.server.exchange
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.get
+import br.com.investlog.server.htmlOf
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
@@ -30,17 +35,14 @@ import br.com.investlog.server.notifications.services.ReportPeriod
 import br.com.investlog.server.overview.rest.payloads.MonthSummaryResponse
 import br.com.investlog.server.overview.rest.payloads.PortfolioSummaryResponse
 import br.com.investlog.server.overview.services.OverviewService
+import br.com.investlog.server.pointAtLocalServer
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.MutableClock
 import br.com.investlog.server.shared.security.UserRepository
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import br.com.investlog.server.walletsnapshots.services.WalletSnapshotService
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
-import jakarta.mail.internet.MimeMessage
-import jakarta.mail.internet.MimeMultipart
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
@@ -51,7 +53,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
-import org.springframework.http.MediaType
+import org.springframework.http.HttpMethod
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
@@ -141,8 +143,8 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
         )
         mailSettingsRepository.updateEnabled(true)
 
-        val stockTypeId = createType("Report Stocks", "STOCKS")
-        val fundTypeId = createType("Report Pension", "FUNDS")
+        val stockTypeId = createHoldingType("Report Stocks", "STOCKS")
+        val fundTypeId = createHoldingType("Report Pension", "FUNDS")
 
         stocksWalletId = createWallet("Ações Brasil", "STOCKS")
         val cryptoWalletId = createWallet("Cripto", "CRYPTO")
@@ -320,7 +322,7 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
         walletSnapshotService.captureSnapshots(LocalDate.parse("2026-11-04"))
 
         ProbingSmtpServer(dataSource).use { smtpServer ->
-            pointMailAt(smtpServer.port)
+            mailSettingsRepository.pointAtLocalServer(smtpServer.port)
 
             performanceReportScheduler.sendReports()
 
@@ -328,7 +330,7 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
         }
         assertEquals(0, deliveriesEnding("2026-11-04"))
 
-        pointMailAt(greenMail.smtp.port)
+        mailSettingsRepository.pointAtLocalServer(greenMail.smtp.port)
         clock.advance(Duration.ofDays(1))
         performanceReportScheduler.sendReports()
         performanceReportScheduler.sendReports()
@@ -357,35 +359,11 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
         assertEquals(2, greenMail.receivedMessages.count { message -> message.subject == "Relatório diário · 06/11" })
     }
 
-    private fun pointMailAt(port: Int) {
-        mailSettingsRepository.updateServer(
-            MailServerUpdate(
-                host = "localhost",
-                port = port,
-                security = MailSecurity.NONE,
-                username = null,
-                passwordCiphertext = null,
-                fromAddress = "investlog@example.com",
-                fromName = null,
-                publicUrl = "https://investlog.example.com",
-            )
-        )
-    }
-
     private fun deliveriesEnding(periodEnd: String): Int =
         dsl.fetchCount(NOTIFICATION_DELIVERIES, NOTIFICATION_DELIVERIES.PERIOD_END.eq(LocalDate.parse(periodEnd)))
 
-    private fun createType(name: String, kind: String): UUID =
-        post("/private/v1/holding-types", """{"name":"$name","kinds":["$kind"]}""").returnResult<TypeResponse>().responseBody!!.id
-
-    private fun createWallet(name: String, kind: String): UUID =
-        post("/private/v1/wallets", """{"name":"$name","kind":"$kind","currency":"BRL"}""").returnResult<WalletResponse>().responseBody!!.id
-
     private fun createStock(typeId: UUID, ticker: String): UUID =
-        post(
-            "/private/v1/wallets/$stocksWalletId/stock-holdings",
-            """{"typeId":"$typeId","ticker":"$ticker","currentPrice":10,"lot":{"lotDate":"2026-09-10","quantity":10,"price":10}}""",
-        ).returnResult<StockHoldingResponse>().responseBody!!.id
+        postStockHolding(stocksWalletId, typeId, ticker, "2026-09-10", "10", "10", currentPrice = "10").id
 
     private fun withdraw(holdingId: UUID, date: String, quantity: Int, unitPrice: Int) {
         post(
@@ -398,19 +376,7 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
         dsl.update(STOCK_HOLDINGS).set(STOCK_HOLDINGS.CURRENT_PRICE, BigDecimal(price)).where(STOCK_HOLDINGS.EXTERNAL_ID.eq(holdingId)).execute()
     }
 
-    private fun post(uri: String, body: String) = restTestClient.post()
-        .uri(uri)
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
-        .expectStatus().is2xxSuccessful()
-
-    private inline fun <reified T : Any> get(uri: String): T = restTestClient.get()
-        .uri(uri)
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<T>()
-        .responseBody!!
+    private fun post(uri: String, body: String) = exchange(HttpMethod.POST, uri, body).expectStatus().is2xxSuccessful()
 
     private fun createUser(
         email: String,
@@ -442,13 +408,6 @@ class PerformanceReportSchedulerTest : BaseIntegrationTest() {
 
     private fun deliveriesOf(userId: Long): Int =
         dsl.fetchCount(NOTIFICATION_DELIVERIES, NOTIFICATION_DELIVERIES.USER_ID.eq(userId))
-
-    private fun htmlOf(message: MimeMessage): String =
-        generateSequence(listOf(message.content)) { contents ->
-            contents.filterIsInstance<MimeMultipart>()
-                .flatMap { multipart -> (0 until multipart.count).map { index -> multipart.getBodyPart(index).content } }
-                .ifEmpty { null }
-        }.flatten().filterIsInstance<String>().first { content -> content.contains("<html") }
 
     private fun assertContainsInOrder(html: String, vararg fragments: String) {
         fragments.fold(0) { position, fragment ->

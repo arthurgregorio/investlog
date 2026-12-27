@@ -1,7 +1,7 @@
 package br.com.investlog.server.strategygoals
 
+import br.com.investlog.server.setUsdRate
 import br.com.investlog.server.jooq.finances.enums.WalletKind
-import br.com.investlog.server.jooq.finances.tables.references.CURRENCY_RATES
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_DAILY_SNAPSHOTS
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_POSITIONS
 import br.com.investlog.server.jooq.system.tables.references.USERS
@@ -379,13 +379,6 @@ class StrategySnapshotFlowTest : StrategySnapshotTestSupport() {
 
         assertDay(strategy, value = "2000", moneyIn = "0", moneyOut = "0", factor = "1")
         assertDay(otherStrategy, value = "3000", moneyIn = "0", moneyOut = "0", factor = "1")
-    }
-
-    private fun setUsdRate(rate: String) {
-        dsl.update(CURRENCY_RATES)
-            .set(CURRENCY_RATES.RATE, BigDecimal(rate))
-            .where(CURRENCY_RATES.CURRENCY_CODE.eq("USD"))
-            .execute()
     }
 
     private fun registerUser(email: String): Long {

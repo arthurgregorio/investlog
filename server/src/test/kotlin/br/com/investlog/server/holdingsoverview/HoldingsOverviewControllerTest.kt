@@ -1,6 +1,9 @@
 package br.com.investlog.server.holdingsoverview
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
@@ -354,33 +357,10 @@ class HoldingsOverviewControllerTest : BaseIntegrationTest() {
     }
 
     private fun createSecondWalletHolding() {
-        secondWalletId = restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Overview Second Wallet","kind":"STOCKS","currency":"BRL"}""")
-            .exchange()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
+        secondWalletId = createWallet("Overview Second Wallet", "STOCKS")
 
-        val secondStockTypeId = restTestClient.post()
-            .uri("/private/v1/holding-types")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Overview Second Type","kinds":["STOCKS"]}""")
-            .exchange()
-            .returnResult<TypeResponse>()
-            .responseBody!!
-            .id
+        val secondStockTypeId = createHoldingType("Overview Second Type", "STOCKS")
 
-        restTestClient.post()
-            .uri("/private/v1/wallets/$secondWalletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$secondStockTypeId","ticker":"OVSEC3",
-                   "currentPrice":20.00,
-                   "lot":{"lotDate":"2025-03-01","quantity":5,"price":18.00}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
+        postStockHolding(secondWalletId, secondStockTypeId, "OVSEC3", "2025-03-01", "5", "18.00", "20.00")
     }
 }

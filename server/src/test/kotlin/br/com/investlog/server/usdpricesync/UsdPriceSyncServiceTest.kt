@@ -1,8 +1,8 @@
 package br.com.investlog.server.usdpricesync
 
+import br.com.investlog.server.usdRate
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.shared.activeConnections
-import br.com.investlog.server.currencyrates.rest.payloads.CurrencyCode
 import br.com.investlog.server.currencyrates.services.CurrencyRateService
 import br.com.investlog.server.usdpricesync.services.UsdPriceSyncService
 import com.github.tomakehurst.wiremock.WireMockServer
@@ -17,7 +17,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.data.domain.PageRequest
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import java.math.BigDecimal
@@ -47,11 +46,6 @@ class UsdPriceSyncServiceTest : BaseIntegrationTest() {
     fun tearDown() {
         wireMockServer.stop()
     }
-
-    private fun usdRate(): BigDecimal =
-        currencyRateService.findAll(PageRequest.of(0, 10)).content
-            .single { it.currencyCode == CurrencyCode.USD }
-            .rate
 
     @Test
     @Order(1)

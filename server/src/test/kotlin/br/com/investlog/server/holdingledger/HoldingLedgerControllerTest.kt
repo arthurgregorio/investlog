@@ -1,25 +1,28 @@
 package br.com.investlog.server.holdingledger
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.assertAmount
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
+import br.com.investlog.server.post
+import br.com.investlog.server.postCryptoHolding
+import br.com.investlog.server.postFundHolding
+import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.holdingledger.rest.payloads.HoldingLedgerEntryType
 import br.com.investlog.server.jooq.finances.enums.IncomeType
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
-import dev.samstevens.totp.code.DefaultCodeGenerator
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
-import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -333,136 +336,27 @@ class HoldingLedgerControllerTest : BaseIntegrationTest() {
     }
 
     private fun assertNotFound(path: String, cookie: String? = null) {
-        restTestClient.get()
-            .uri("/private/v1/wallets/$path/ledger")
-            .apply { cookie?.let { header("Cookie", it) } }
-            .exchange()
+        exchange(HttpMethod.GET, "/private/v1/wallets/$path/ledger", cookie = cookie)
             .expectStatus().isNotFound()
             .expectBody()
             .jsonPath("$.detail").isEqualTo("Investimento não encontrado")
     }
 
-    private fun assertAmount(expected: String, actual: BigDecimal?) =
-        assertEquals(0, BigDecimal(expected).compareTo(actual), "expected $expected but was $actual")
-
-    private fun detail(kind: String, walletId: UUID, holdingId: UUID) = restTestClient.get()
-        .uri("/private/v1/wallets/$walletId/$kind-holdings/$holdingId")
-        .exchange()
-        .expectStatus().isOk()
-        .expectBody()
+    private fun detail(kind: String, walletId: UUID, holdingId: UUID) =
+        exchange(HttpMethod.GET, "/private/v1/wallets/$walletId/$kind-holdings/$holdingId")
+            .expectStatus().isOk()
+            .expectBody()
 
     private fun post(kind: String, walletId: UUID, holdingId: UUID, child: String, body: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/$kind-holdings/$holdingId/$child")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
-            .expectStatus().isCreated()
+        post("/private/v1/wallets/$walletId/$kind-holdings/$holdingId/$child", body)
     }
-
-    private fun createWallet(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
-    private fun createHoldingType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
 
     private fun createStockHolding(ticker: String, date: String, quantity: String, price: String): UUID =
-        createHolding(
-            "stock",
-            stocksWalletId,
-            """{"typeId":"$stockTypeId","ticker":"$ticker","currentPrice":$price,
-                "lot":{"lotDate":"${LocalDate.parse(date)}","quantity":$quantity,"price":$price}}""",
-        )
+        postStockHolding(stocksWalletId, stockTypeId, ticker, LocalDate.parse(date).toString(), quantity, price, price).id
 
     private fun createCryptoHolding(ticker: String): UUID =
-        createHolding(
-            "crypto",
-            cryptoWalletId,
-            """{"ticker":"$ticker","name":"$ticker","currentPrice":100.00,
-                "lot":{"lotDate":"2024-01-15","quantity":2,"price":100.00}}""",
-        )
+        postCryptoHolding(cryptoWalletId, ticker, "2024-01-15", "2", "100.00", "100.00", name = ticker).id
 
     private fun createFundHolding(name: String, contribution: String, currentValue: String): UUID =
-        createHolding(
-            "fund",
-            fundsWalletId,
-            """{"typeId":"$fundTypeId","name":"$name","currentValue":$currentValue,
-                "contribution":{"contributionDate":"2024-01-10","amount":$contribution}}""",
-        )
-
-    private fun createHolding(kind: String, walletId: UUID, body: String): UUID {
-        val response = restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/$kind-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(body)
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<Map<String, Any?>>()
-            .responseBody!!
-
-        return UUID.fromString(response["id"] as String)
-    }
-
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { it as Map<*, *> }
-            .single { it["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
-    }
+        postFundHolding(fundsWalletId, fundTypeId, name, "2024-01-10", contribution, currentValue).id
 }

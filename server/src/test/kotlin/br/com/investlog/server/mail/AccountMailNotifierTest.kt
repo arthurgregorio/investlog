@@ -3,19 +3,18 @@ package br.com.investlog.server.mail
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.services.AuthService
 import br.com.investlog.server.jooq.system.tables.references.USERS
-import br.com.investlog.server.mail.repositories.MailServerUpdate
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
-import br.com.investlog.server.mail.rest.payloads.MailSecurity
 import br.com.investlog.server.mail.services.MailMessage
 import br.com.investlog.server.mail.services.MailRequested
+import br.com.investlog.server.pointAtLocalServer
 import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.UserRepository
 import br.com.investlog.server.shared.security.UserRole
+import br.com.investlog.server.textPartsOf
 import br.com.investlog.server.usersadmin.rest.payloads.UserAdminResponse
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
 import jakarta.mail.internet.MimeMessage
-import jakarta.mail.internet.MimeMultipart
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
@@ -62,7 +61,7 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     @Test
     @Order(1)
     fun `a registration sends nothing while the default admin is the only admin`() {
-        mailSettingsRepository.updateServer(serverUpdate())
+        mailSettingsRepository.pointAtLocalServer(greenMail.smtp.port)
         mailSettingsRepository.updateEnabled(true)
 
         register("Primeiro Cadastro", "primeiro-cadastro@example.com")
@@ -211,7 +210,7 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
         assertEquals(referenceRegistration, register("Envio Desligado", "envio-desligado@example.com"))
         approve(userIdOf("envio-desligado@example.com")).expectStatus().isOk()
 
-        mailSettingsRepository.updateServer(serverUpdate(port = ServerSocket(0).use { socket -> socket.localPort }))
+        mailSettingsRepository.pointAtLocalServer(ServerSocket(0).use { socket -> socket.localPort })
         mailSettingsRepository.updateEnabled(true)
 
         assertEquals(referenceRegistration, register("Envio Falhando", "envio-falhando@example.com"))
@@ -289,12 +288,7 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     private fun singleRecipientOf(message: MimeMessage): String = message.allRecipients.single().toString()
 
     private fun partsOf(message: MimeMessage): Pair<String, String> {
-        val bodyParts = generateSequence(listOf(message.content)) { contents ->
-            contents.filterIsInstance<MimeMultipart>()
-                .flatMap { multipart -> (0 until multipart.count).map { index -> multipart.getBodyPart(index) } }
-                .map { bodyPart -> bodyPart.content }
-                .ifEmpty { null }
-        }.flatten().filterIsInstance<String>().toList()
+        val bodyParts = textPartsOf(message)
 
         val html = bodyParts.first { it.contains("<html") }
 
@@ -305,17 +299,6 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
 
         return plainText to html
     }
-
-    private fun serverUpdate(port: Int = greenMail.smtp.port) = MailServerUpdate(
-        host = "localhost",
-        port = port,
-        security = MailSecurity.NONE,
-        username = null,
-        passwordCiphertext = null,
-        fromAddress = "investlog@example.com",
-        fromName = null,
-        publicUrl = PUBLIC_URL,
-    )
 
     private data class RegistrationResponse(
         val status: Int,
