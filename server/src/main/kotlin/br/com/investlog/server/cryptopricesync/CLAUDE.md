@@ -29,9 +29,10 @@ isolates its inputs: tickers and wallet currencies that do not match `^[A-Za-z0-
 400/404/414/422 the service retries one ticker (resolve) or one currency (prices) at a time and
 skips only the one that fails, while a 5xx, 429 or network error still skips the run. A run where no
 resolve or no price request succeeded is logged once as failed and `syncPrices()` returns `false`, so
-the scheduler logs no completion; the manual trigger still answers 204. The wallet
-`currency` and the crypto `ticker` carry the same patterns plus `@Size` at the API boundary
-(`WalletCreateRequest`, `CryptoHoldingCreateRequest`, `CryptoHoldingUpdateRequest`).
+the scheduler logs no completion; the manual trigger still answers 204. At the API
+boundary the wallet `currency` is the `CurrencyCode` enum (`WalletCreateRequest`), and the crypto
+`ticker` carries the same pattern plus `@Size` (`CryptoHoldingCreateRequest`,
+`CryptoHoldingUpdateRequest`). Wallets stored before that can still hold another currency.
 `CoinGeckoClient` lives in `cryptopricesync/http` (not `shared/`,
 unlike `StocksClient` — CoinGecko has no other consumer in this codebase) and is registered via
 `@ImportHttpServices(group = "coingecko")` in `config/http/CoinGeckoHttpClientsConfiguration`, base URL
