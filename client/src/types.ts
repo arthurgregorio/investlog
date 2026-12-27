@@ -31,7 +31,19 @@ export interface WalletResponse {
   createdAt: string
 }
 
-export interface HoldingRow {
+export type FundLiquidity = 'DAILY' | 'AT_MATURITY'
+
+export type FgcCoverage = 'COVERED' | 'NOT_COVERED' | 'TREASURY'
+
+export interface FundAttributes {
+  issuer?: string | null
+  liquidity?: FundLiquidity | null
+  fgcCoverage?: FgcCoverage | null
+  valueUpdatedOn?: string | null
+  daysSinceValueUpdate?: number | null
+}
+
+export interface HoldingRow extends FundAttributes {
   id: string
   maturityDate: string | null
   daysToMaturity: number | null
@@ -196,7 +208,8 @@ export interface CryptoHoldingDetail extends Partial<HoldingStrategyTags>, Holdi
   frozen: boolean
 }
 
-export interface FundHoldingDetail extends Partial<HoldingStrategyTags>, HoldingHistorySummary {
+export interface FundHoldingDetail
+  extends Partial<HoldingStrategyTags>, HoldingHistorySummary, FundAttributes {
   id: string
   walletId: string
   typeId: string
