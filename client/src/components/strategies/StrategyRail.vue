@@ -29,7 +29,7 @@ const selectedOption = computed(() =>
 </script>
 
 <template>
-  <div v-if="isPhone">
+  <div v-if="isPhone" class="is-flex-grow-1">
     <b-dropdown aria-role="list" expanded class="phone-dropdown">
       <template #trigger>
         <b-button
