@@ -43,14 +43,40 @@ class AttemptLockoutTrackerTest {
     }
 
     @Test
-    fun `without a window failures never expire`() {
+    fun `without a window failures add up for twice the longest lockout`() {
         val tracker = trackerWith(failureWindow = null)
 
         repeat(2) { tracker.recordFailure("someone@example.com|203.0.113.9") }
-        clock.advance(Duration.ofDays(30))
+        clock.advance(Duration.ofMinutes(63))
         tracker.recordFailure("someone@example.com|203.0.113.9")
 
         assertNotNull(tracker.lockedUntil("someone@example.com|203.0.113.9"))
+    }
+
+    @Test
+    fun `a key that stays quiet is forgotten`() {
+        val tracker = trackerWith(failureWindow = null)
+
+        repeat(2) { tracker.recordFailure("someone@example.com|203.0.113.9") }
+        clock.advance(Duration.ofMinutes(65))
+        tracker.recordFailure("someone@example.com|203.0.113.9")
+
+        assertNull(tracker.lockedUntil("someone@example.com|203.0.113.9"))
+    }
+
+    @Test
+    fun `the number of remembered keys has a maximum`() {
+        val tracker = AttemptLockoutTracker(
+            maxAttempts = 1,
+            baseDuration = Duration.ofMinutes(1),
+            clock = clock,
+            maximumEntries = 2,
+        )
+        val keys = (1..50).map { number -> "attempt$number@example.com|203.0.113.9" }
+
+        keys.forEach(tracker::recordFailure)
+
+        assertEquals(2, keys.count { key -> tracker.lockedUntil(key) != null })
     }
 
     @Test

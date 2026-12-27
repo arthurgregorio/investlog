@@ -293,3 +293,32 @@ describe('apiClient holding ledger errors', () => {
     expect(toastOpen).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('apiClient holding details errors', () => {
+  beforeEach(() => {
+    toastOpen.mockClear()
+  })
+
+  it.each(['stock', 'crypto', 'fund'])(
+    'leaves a failed save of a %s holding to the edit dialog',
+    async (kind) => {
+      apiClient.defaults.adapter = rejectWith(400, { errors: ['O nome é obrigatório'] })
+
+      await expect(
+        apiClient.put(`/wallets/w-1/${kind}-holdings/h-1/details`, {}),
+      ).rejects.toBeInstanceOf(AxiosError)
+
+      expect(toastOpen).not.toHaveBeenCalled()
+    },
+  )
+
+  it('still toasts a failed request for another part of a holding', async () => {
+    apiClient.defaults.adapter = rejectWith(500, {})
+
+    await expect(apiClient.get('/wallets/w-1/stock-holdings/h-1')).rejects.toBeInstanceOf(
+      AxiosError,
+    )
+
+    expect(toastOpen).toHaveBeenCalledTimes(1)
+  })
+})

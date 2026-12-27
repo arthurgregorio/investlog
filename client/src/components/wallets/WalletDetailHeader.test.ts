@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import WalletDetailHeader from './WalletDetailHeader.vue'
-import { useHoldingsListStore } from '@/stores/holdingsList'
 import { walletDetailOf } from '@/test/walletDetailFixture'
 import type { HoldingRow, WalletDetail } from '@/types'
 
 function mountHeader(detail: WalletDetail, isAdmin = true, rows: Partial<HoldingRow>[] = []) {
   const pinia = createTestingPinia()
-  useHoldingsListStore().rows = rows as HoldingRow[]
   return mount(WalletDetailHeader, {
-    props: { detail, isAdmin },
+    props: {
+      holdingRows: rows as HoldingRow[],
+      detail,
+      isAdmin,
+    },
     global: { plugins: [pinia] },
   })
 }
@@ -132,13 +134,13 @@ describe('WalletDetailHeader', () => {
     const best = wrapper.get('[data-testid="highlight-best"]')
     expect(best.text()).toContain('Itau')
     expect(best.text()).toContain('+0,00%')
-    expect(best.find('.has-text-success-on-scheme').exists()).toBe(false)
+    expect(best.find('.gl-up').exists()).toBe(false)
     const worst = wrapper.get('[data-testid="highlight-worst"]')
     expect(worst.text()).toContain('TRXF11')
-    expect(worst.get('.has-text-danger-on-scheme').text()).toBe('−11,22%')
+    expect(worst.get('.gl-down').text()).toBe('−11,22%')
   })
 
-  it('names the largest position by the ticker of its loaded row', () => {
+  it('names the largest position by the ticker of its row among all the wallet holdings', () => {
     const wrapper = mountHeader(
       walletDetailOf({ largestHoldingName: 'Petrobras', largestHoldingShare: 41.1 }),
       true,
@@ -150,7 +152,7 @@ describe('WalletDetailHeader', () => {
     expect(largest.text()).toContain('41,10%')
   })
 
-  it('falls back to the largest position name when its row is not on the loaded page', () => {
+  it('falls back to the largest position name until the holdings arrive', () => {
     const wrapper = mountHeader(
       walletDetailOf({ largestHoldingName: 'Petrobras', largestHoldingShare: null }),
     )

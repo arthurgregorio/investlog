@@ -4,8 +4,7 @@ import AddPositionModal, { type PositionEntry } from '@/components/investments/A
 import UpdatePriceModal from '@/components/investments/UpdatePriceModal.vue'
 import WithdrawModal from '@/components/investments/WithdrawModal.vue'
 import ReinvestModal from '@/components/investments/ReinvestModal.vue'
-import EditHoldingTagsModal from '@/components/investments/EditHoldingTagsModal.vue'
-import EditMaturityModal from '@/components/investments/EditMaturityModal.vue'
+import EditHoldingModal from '@/components/investments/EditHoldingModal.vue'
 import IncomeModal from '@/components/investments/IncomeModal.vue'
 import MoveHoldingsModal from '@/components/investments/MoveHoldingsModal.vue'
 import HoldingActionsDropdown from '@/components/investments/HoldingActionsDropdown.vue'
@@ -18,11 +17,12 @@ import { useDisplayMoney } from '@/composables/useDisplayMoney'
 import { fmt } from '@/composables/useFormat'
 import { useHoldingDetail } from '@/composables/useHoldingDetail'
 import { useAuthStore } from '@/stores/auth'
-import { useWalletsStore } from '@/stores/wallets'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { holdingTypeLabel } from '@/utils/holdingLabels'
 import { badgeColor } from '@/utils/walletTypes'
 import type { LedgerRow } from '@/utils/holdingLedger'
 import type { FundHoldingDetail, HoldingRow, IncomeValues, StockHoldingDetail } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 type HoldingModal =
   | 'addPosition'
@@ -30,8 +30,7 @@ type HoldingModal =
   | 'recordIncome'
   | 'editIncome'
   | 'updatePrice'
-  | 'editTags'
-  | 'editMaturity'
+  | 'editDetails'
   | 'withdraw'
   | 'reinvest'
   | 'move'
@@ -48,12 +47,10 @@ const props = defineProps<{ row: HoldingRow; convertToDisplayCurrency: boolean }
 const emit = defineEmits<{
   close: []
   deleted: []
-  positionAdded: []
   relocated: []
 }>()
 
 const auth = useAuthStore()
-const walletsStore = useWalletsStore()
 const { displayAmount, formatDisplayAmount } = useDisplayMoney()
 const {
   detail,
@@ -63,6 +60,7 @@ const {
   hasMore,
   loadingPage,
   pageFailed,
+  loadFailed,
   load,
   loadMore,
   refresh,
@@ -71,11 +69,9 @@ const {
   confirmRemoveEntry,
   confirmRemoveWithdrawal,
   confirmRemoveIncome,
-  refreshAfterIncomeChange,
 } = useHoldingDetail(() => props.row, {
-  onChanged: () => emit('positionAdded'),
+  onChanged: invalidatePortfolio,
   onRemoved: () => emit('deleted'),
-  onCashChanged: () => void walletsStore.refresh(),
 })
 
 const titleId = useId()
@@ -229,6 +225,7 @@ function editIncome(entry: LedgerRow) {
 // through the same signal a removal uses.
 async function onWithdrawn(completed: boolean) {
   if (completed) {
+    invalidatePortfolio()
     emit('deleted')
     return
   }
@@ -273,7 +270,18 @@ onMounted(() => {
             :size="46"
           />
           <div class="drawer-identity">
-            <h2 :id="titleId" class="drawer-title">{{ displayName }}</h2>
+            <div class="is-flex is-align-items-center is-gap-0.5">
+              <h2 :id="titleId" class="drawer-title">{{ displayName }}</h2>
+              <b-button
+                type="is-ghost"
+                size="is-small"
+                icon-left="pencil"
+                aria-label="Editar investimento"
+                :disabled="!detail"
+                data-testid="drawer-edit"
+                @click="activeModal = 'editDetails'"
+              />
+            </div>
             <HoldingSubtitle :holding="row" />
             <div class="is-flex is-flex-wrap-wrap is-gap-0.5 mt-2">
               <span
@@ -295,12 +303,27 @@ onMounted(() => {
           />
         </div>
 
-        <div class="is-flex is-justify-content-space-between is-align-items-flex-end is-gap-1.5">
+        <div
+          class="is-flex is-flex-wrap-wrap is-justify-content-space-between is-align-items-flex-end is-gap-1.5"
+        >
           <div>
             <p class="drawer-label">Valor atual</p>
-            <p class="drawer-value c-num" data-testid="drawer-value">
-              {{ row.currentValue == null ? '—' : money(row.currentValue) }}
-            </p>
+            <div class="is-flex is-align-items-center is-gap-0.5">
+              <p class="drawer-value c-num" data-testid="drawer-value">
+                {{ row.currentValue == null ? '—' : money(row.currentValue) }}
+              </p>
+              <b-button
+                v-if="isFund"
+                type="is-ghost"
+                size="is-small"
+                icon-left="currency-usd"
+                aria-label="Atualizar valor atual"
+                data-testid="drawer-update-price"
+                @click="activeModal = 'updatePrice'"
+              >
+                Atualizar
+              </b-button>
+            </div>
             <GainChip
               :value="gain?.amount ?? null"
               :pct="row.gainPct"
@@ -308,11 +331,23 @@ onMounted(() => {
               data-testid="drawer-gain"
             />
           </div>
-          <div v-if="!isFund" class="has-text-right">
+          <div v-if="!isFund" class="has-text-right ml-auto">
             <p class="drawer-label">Preço atual</p>
-            <p class="has-text-weight-bold c-num" data-testid="drawer-price">
-              {{ row.currentPrice == null ? '—' : money(row.currentPrice) }}
-            </p>
+            <div class="is-flex is-align-items-center is-justify-content-flex-end is-gap-0.5">
+              <p class="has-text-weight-bold c-num" data-testid="drawer-price">
+                {{ row.currentPrice == null ? '—' : money(row.currentPrice) }}
+              </p>
+              <b-button
+                type="is-ghost"
+                size="is-small"
+                icon-left="currency-usd"
+                aria-label="Atualizar preço"
+                data-testid="drawer-update-price"
+                @click="activeModal = 'updatePrice'"
+              >
+                Atualizar
+              </b-button>
+            </div>
           </div>
         </div>
 
@@ -338,9 +373,6 @@ onMounted(() => {
             :is-admin="auth.isAdmin"
             :takes-income="row.kind === 'STOCKS'"
             @record-income="activeModal = 'recordIncome'"
-            @update-price="activeModal = 'updatePrice'"
-            @edit-tags="activeModal = 'editTags'"
-            @edit-maturity="activeModal = 'editMaturity'"
             @withdraw="activeModal = 'withdraw'"
             @reinvest="activeModal = 'reinvest'"
             @move="activeModal = 'move'"
@@ -350,7 +382,8 @@ onMounted(() => {
         </div>
       </header>
 
-      <template v-if="detail">
+      <LoadError v-if="loadFailed" class="drawer-section" @retry="load" />
+      <template v-else-if="detail">
         <dl class="drawer-section drawer-stats" data-testid="drawer-stats">
           <div v-for="stat in stats" :key="stat.label" class="drawer-stat">
             <dt class="drawer-label">{{ stat.label }}</dt>
@@ -409,7 +442,7 @@ onMounted(() => {
     :holding-label="displayName"
     :entry="editedIncome ?? undefined"
     :initial-type="stockDetail?.lastIncomeType ?? undefined"
-    @saved="refreshAfterIncomeChange"
+    @saved="refresh"
     @close="closeModal"
   />
 
@@ -420,31 +453,16 @@ onMounted(() => {
     :kind="row.kind"
     :wallet-currency="row.walletCurrency"
     :initial-value="currentAmount"
-    :initial-administration-fee-rate="fundDetail?.administrationFeeRate ?? null"
-    :initial-performance-fee-rate="fundDetail?.performanceFeeRate ?? null"
     @updated="refresh"
     @close="closeModal"
   />
 
-  <EditHoldingTagsModal
-    v-if="activeModal === 'editTags' && detail"
-    :holding-id="row.id"
+  <EditHoldingModal
+    v-if="activeModal === 'editDetails' && detail"
     :wallet-id="row.walletId"
-    :kind="row.kind"
-    :initial-type-id="detail.typeId"
-    :initial-segment-id="detail.segmentId"
-    :initial-strategy-class-id="detail.strategyClassId ?? null"
-    @updated="refresh"
-    @close="closeModal"
-  />
-
-  <EditMaturityModal
-    v-if="activeModal === 'editMaturity'"
-    :holding-id="row.id"
-    :wallet-id="row.walletId"
-    :holding-name="displayName"
     :wallet-name="row.walletName"
-    :initial-maturity-date="row.maturityDate"
+    :kind="row.kind"
+    :detail="detail"
     @updated="refresh"
     @close="closeModal"
   />
@@ -457,6 +475,7 @@ onMounted(() => {
     :wallet-currency="row.walletCurrency"
     :remaining-quantity="row.quantity"
     :current-value="row.currentValue"
+    :current-price="row.currentPrice"
     @withdrawn="onWithdrawn"
     @close="closeModal"
   />

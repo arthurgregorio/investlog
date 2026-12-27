@@ -77,5 +77,10 @@ investlog:
     connect-timeout: ${AWESOMEAPI_CONNECT_TIMEOUT:5s}
     read-timeout: ${AWESOMEAPI_READ_TIMEOUT:15s}
 
+  bcb:
+    base-url: https://api.bcb.gov.br
+    connect-timeout: ${BCB_CONNECT_TIMEOUT:5s}
+    read-timeout: ${BCB_READ_TIMEOUT:15s}
+
   mail:
     encryption-key: ${MAIL_ENCRYPTION_KEY:}

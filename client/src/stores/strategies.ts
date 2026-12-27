@@ -1,17 +1,30 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import {
   strategiesApi,
   type HoldingReferencePayload,
   type HoldingTargetPayload,
   type StrategyClassPayload,
 } from '@/api/strategies'
+import { useLazyResource } from '@/composables/useLazyResource'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import type { ClassHolding, Strategy } from '@/types'
 
 export const useStrategiesStore = defineStore('strategies', () => {
-  const strategies = ref<Strategy[]>([])
-  const loaded = ref(false)
-  const loading = ref(false)
+  const {
+    data: strategies,
+    loaded,
+    loading,
+    error,
+    load,
+    revalidate,
+    refresh,
+    invalidate,
+    reset,
+  } = useLazyResource<Strategy[]>(
+    () => strategiesApi.findAll(),
+    () => [],
+  )
 
   const defaultStrategy = computed(() => strategies.value.find((strategy) => strategy.default))
 
@@ -19,26 +32,15 @@ export const useStrategiesStore = defineStore('strategies', () => {
     () => (id: string) => strategies.value.find((strategy) => strategy.id === id),
   )
 
-  async function load() {
-    if (loaded.value) return
-    loading.value = true
-    try {
-      strategies.value = await strategiesApi.findAll()
-      loaded.value = true
-    } finally {
-      loading.value = false
-    }
-  }
-
-  async function refresh() {
-    loaded.value = false
-    await load()
-  }
-
   function replace(updated: Strategy) {
     strategies.value = strategies.value.map((strategy) =>
       strategy.id === updated.id ? updated : strategy,
     )
+  }
+
+  async function reloadAfterHoldingsMoved() {
+    invalidatePortfolio()
+    await load()
   }
 
   async function create(name: string): Promise<Strategy> {
@@ -55,16 +57,17 @@ export const useStrategiesStore = defineStore('strategies', () => {
 
   async function remove(id: string) {
     await strategiesApi.remove(id)
-    await refresh()
+    await reloadAfterHoldingsMoved()
   }
 
   async function saveClasses(id: string, classes: StrategyClassPayload[]) {
     replace(await strategiesApi.replaceClasses(id, classes))
+    await reloadAfterHoldingsMoved()
   }
 
   async function assignHoldings(classId: string, holdings: HoldingReferencePayload[]) {
     await strategiesApi.assignHoldings(classId, holdings)
-    await refresh()
+    await reloadAfterHoldingsMoved()
   }
 
   async function saveTargets(
@@ -72,24 +75,21 @@ export const useStrategiesStore = defineStore('strategies', () => {
     targets: HoldingTargetPayload[],
   ): Promise<ClassHolding[]> {
     const holdings = await strategiesApi.updateTargets(classId, targets)
-    await refresh()
+    await reloadAfterHoldingsMoved()
     return holdings
-  }
-
-  function reset() {
-    strategies.value = []
-    loaded.value = false
-    loading.value = false
   }
 
   return {
     strategies,
     loaded,
     loading,
+    error,
     defaultStrategy,
     strategyById,
     load,
+    revalidate,
     refresh,
+    invalidate,
     create,
     rename,
     remove,

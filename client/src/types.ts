@@ -120,7 +120,6 @@ export type HoldingType = AssetType & { kinds: WalletKind[] }
 export interface CurrencyRate {
   currencyCode: string
   rate: number
-  isBase: boolean
 }
 
 export interface LotDetail {
@@ -687,4 +686,84 @@ export interface IncomeHolding {
 export interface IncomeLineError {
   index: number
   message: string
+}
+
+export type GoalType = 'NET_WORTH' | 'MONTHLY_INCOME' | 'EMERGENCY_RESERVE'
+
+export type GoalStatus =
+  'REACHED' | 'MISSING' | 'UNREACHABLE' | 'NONE' | 'ON_TRACK' | 'AHEAD' | 'BEHIND'
+
+export interface Goal {
+  type: GoalType
+  targetAmount: number | null
+  monthlyIncome: number | null
+  incomeYield: number | null
+  monthlyCost: number | null
+  coverageMonths: number | null
+  monthlyContribution: number | null
+  realReturn: number | null
+  startDate: string | null
+  anchorDate: string | null
+  startValue: number | null
+}
+
+export interface GoalPayload {
+  type: GoalType
+  targetAmount?: number
+  monthlyIncome?: number
+  incomeYield?: number
+  monthlyCost?: number
+  coverageMonths?: number
+  monthlyContribution?: number
+  realReturn?: number
+  startDate?: string
+}
+
+export interface GoalPoint {
+  date: string
+  real: number | null
+  nominal: number | null
+}
+
+export interface GoalProgress {
+  currentValue: number
+  percentage: number
+  status: GoalStatus
+  requiredAmount: number | null
+  averageMonthlyIncome: number | null
+  coveredMonths: number | null
+  missingMonths: number | null
+  missingAmount: number | null
+  forecastMonth: string | null
+  plannedMonth: string | null
+  plannedToday: number | null
+  nominalReturn: number | null
+  inflation: number | null
+  realReturn: number | null
+  returnSince: string | null
+  recording: boolean
+  firstRecordDate: string | null
+  ipca: { syncEnabled: boolean; lastMonth: string | null }
+  actual: GoalPoint[]
+  planned: GoalPoint[]
+  projection: GoalPoint[]
+}
+
+export type GoalDetail = GoalProgress & { goal: Goal }
+
+export type StrategyGoal = GoalDetail | { goal: null }
+
+export interface GoalListEntry {
+  strategyId: string
+  type: GoalType
+  percentage: number
+  status: GoalStatus
+  currentValue: number
+  targetAmount: number | null
+  requiredAmount: number | null
+  monthlyIncome: number | null
+  coveredMonths: number | null
+  coverageMonths: number | null
+  missingMonths: number | null
+  forecastMonth: string | null
 }
