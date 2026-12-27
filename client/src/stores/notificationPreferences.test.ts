@@ -18,6 +18,8 @@ const defaults: NotificationPreferencesResponse = {
   frozenAlertMinimumGainPercentage: 1,
   maturityAlertEnabled: true,
   maturityAlertDaysBefore: 30,
+  concentrationAlertEnabled: true,
+  concentrationAlertLimitPercentage: 10,
   emailConfigured: true,
 }
 
@@ -91,6 +93,8 @@ describe('notificationPreferences store', () => {
       frozenAlertMinimumGainPercentage: 1,
       maturityAlertEnabled: true,
       maturityAlertDaysBefore: 30,
+      concentrationAlertEnabled: true,
+      concentrationAlertLimitPercentage: 10,
     })
 
     expect(profileApi.updateNotificationPreferences).toHaveBeenCalledWith(
@@ -101,6 +105,8 @@ describe('notificationPreferences store', () => {
         frozenAlertMinimumGainPercentage: 1,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
+        concentrationAlertEnabled: true,
+        concentrationAlertLimitPercentage: 10,
       },
       undefined,
     )
@@ -121,6 +127,8 @@ describe('notificationPreferences store', () => {
         frozenAlertMinimumGainPercentage: 5,
         maturityAlertEnabled: true,
         maturityAlertDaysBefore: 30,
+        concentrationAlertEnabled: true,
+        concentrationAlertLimitPercentage: 10,
       }),
     ).rejects.toThrow('boom')
 

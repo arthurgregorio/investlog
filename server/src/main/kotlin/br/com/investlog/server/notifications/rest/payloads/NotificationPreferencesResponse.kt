@@ -9,5 +9,7 @@ data class NotificationPreferencesResponse(
     val frozenAlertMinimumGainPercentage: BigDecimal,
     val maturityAlertEnabled: Boolean,
     val maturityAlertDaysBefore: Int,
+    val concentrationAlertEnabled: Boolean,
+    val concentrationAlertLimitPercentage: BigDecimal,
     val emailConfigured: Boolean,
 )

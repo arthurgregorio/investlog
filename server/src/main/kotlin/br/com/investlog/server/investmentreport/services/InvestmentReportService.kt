@@ -95,7 +95,7 @@ class InvestmentReportService(
 
         private fun HoldingRowResponse.mergeKey(): MergeKey {
             val identity = if (kind == WalletKind.FUNDS.text) name else (ticker ?: name).uppercase()
-            return MergeKey(kind, typeLabel, identity, maturityDate)
+            return MergeKey(kind, typeLabel, identity, maturityDate, issuer)
         }
 
         private fun merge(rows: List<HoldingRowResponse>): InvestmentReportPosition {
@@ -110,6 +110,7 @@ class InvestmentReportService(
                 name = rows.map { row -> row.name }.firstOrNull { name -> name.isNotBlank() } ?: rows.first().name,
                 segment = rows.firstNotNullOfOrNull { row -> row.segmentLabel },
                 maturityDate = rows.first().maturityDate,
+                issuer = rows.first().issuer,
                 quantity = quantity,
                 averagePrice = unitPriceOf(costBasis, quantity),
                 currentPrice = currentValue?.let { unitPriceOf(it, quantity) },
@@ -135,6 +136,7 @@ class InvestmentReportService(
                         .sortedWith(
                             compareBy<InvestmentReportPosition, String>(collator) { position -> sortKey(kind, position) }
                                 .thenBy(nullsLast()) { position -> position.maturityDate }
+                                .thenBy(nullsLast(collator)) { position -> position.issuer }
                         )
                     InvestmentReportTypeGroup(typeLabel, positions, totals(positions, reportCurrentValue))
                 }
@@ -169,7 +171,13 @@ class InvestmentReportService(
             if (whole.signum() != 0) part.divide(whole, CALCULATION_SCALE, RoundingMode.HALF_UP).multiply(ONE_HUNDRED) else null
     }
 
-    private data class MergeKey(val kind: String, val typeLabel: String?, val identity: String, val maturityDate: LocalDate?)
+    private data class MergeKey(
+        val kind: String,
+        val typeLabel: String?,
+        val identity: String,
+        val maturityDate: LocalDate?,
+        val issuer: String?,
+    )
 
     private data class MergedPosition(val kind: String, val typeLabel: String?, val position: InvestmentReportPosition)
 }

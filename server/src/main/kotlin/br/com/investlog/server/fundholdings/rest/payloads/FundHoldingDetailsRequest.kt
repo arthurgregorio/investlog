@@ -29,4 +29,9 @@ data class FundHoldingDetailsRequest(
     @field:PositiveOrZero(message = "A taxa de performance não pode ser negativa")
     @field:BoundedAmount
     val performanceFeeRate: BigDecimal? = null,
+    @field:JsonDeserialize(using = TrimmedStringDeserializer::class)
+    @field:Size(max = MAXIMUM_ISSUER_LENGTH, message = ISSUER_TOO_LONG)
+    val issuer: String? = null,
+    val liquidity: FundLiquidity? = null,
+    val fgcCoverage: FgcCoverage? = null,
 )

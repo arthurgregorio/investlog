@@ -1,4 +1,5 @@
 import {
+  Autocomplete,
   Button,
   Checkbox,
   ConfigProgrammatic,
@@ -25,6 +26,7 @@ import {
 import type { App } from 'vue'
 
 const plugins = [
+  Autocomplete,
   Button,
   Checkbox,
   Datepicker,

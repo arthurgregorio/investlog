@@ -13,6 +13,7 @@ Split domain stores — each loads lazily. Their load state comes from `useLazyR
 | `strategies` | `GET /strategies` | `strategies[]` (the default "Sem estratégia" last), `defaultStrategy`, `strategyById(id)`, `create`/`rename`/`remove`/`saveClasses`, and `assignHoldings`/`saveTargets`, which reload the list so the counts stay right |
 | `goals` | `GET /goals`, `GET /strategies/{id}/goal` | `list` (every strategy's goal, `loadList`), `current` (of `strategyId`, `load`), `save` and `remove`, which reload the list and, only while that strategy is still open, its goal; a failed reload does not fail the write, and a late answer is dropped |
 | `results` | `GET /results?resultType=WITHDRAWAL`, `GET /results/summary` | `rows[]` (withdrawals only), `summary`, `load(page, size)`, `loadSummary()` |
+| `fixedIncome` | `GET /fixed-income` | `summary` (null until loaded), `load()`, `revalidate()`; in both `invalidatePortfolio()` and `invalidateConvertedAmounts()` |
 | `reinvestments` | `GET/POST /reinvestments` | `rows[]`, `load(page, size)` — a small `size` serves a recent list, the default the full history — and `reinvest(payload)` |
 | `income` | `GET /income` | `rows[]` (ten a page), `totalElements`, `load(page, size)`, `refresh()` (serves the last page when the current one no longer exists, as every paged store does), `reset()` |
 | `typesList` | `GET /holding-types` + `/segments` | `holdingTypes[]`, `segments[]`, `typesForKind(kind)` (the types whose `kinds` include a wallet kind), CRUD actions |

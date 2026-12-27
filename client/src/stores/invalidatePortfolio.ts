@@ -1,4 +1,5 @@
 import { onScopeDispose } from 'vue'
+import { useFixedIncomeStore } from '@/stores/fixedIncome'
 import { useHoldingsListStore } from '@/stores/holdingsList'
 import { useIncomeStore } from '@/stores/income'
 import { useOverviewStore } from '@/stores/overview'
@@ -35,6 +36,7 @@ export function invalidatePortfolio() {
     useStrategiesStore(),
     useTypesListStore(),
     useTypeLabelsStore(),
+    useFixedIncomeStore(),
   ]
   storesDerivedFromHoldings.forEach((store) => store.invalidate())
   reloadScreen()
@@ -43,5 +45,6 @@ export function invalidatePortfolio() {
 export function invalidateConvertedAmounts() {
   useOverviewStore().invalidate()
   useResultsStore().invalidate()
+  useFixedIncomeStore().invalidate()
   reloadScreen()
 }

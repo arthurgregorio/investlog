@@ -14,6 +14,7 @@ vi.mock('@/api/holdings', () => ({
     createStockHolding: vi.fn(),
     createCryptoHolding: vi.fn(),
     createFundHolding: vi.fn(),
+    getIssuers: vi.fn().mockResolvedValue([]),
   },
 }))
 
@@ -164,6 +165,31 @@ describe('AddInvestmentModal', () => {
       }),
     )
     expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  it('sends the issuer, liquidity and FGC coverage of a fund when they are filled', async () => {
+    vi.mocked(holdingsApi.createFundHolding).mockResolvedValue({} as never)
+    const wrapper = mountModal({
+      initialKind: 'FUNDS',
+      wallets: [wallet('funds-1', 'FUNDS')],
+    })
+
+    await wrapper.find('input[placeholder="ex.: Tesouro Selic 2029"]').setValue('CDB')
+    await wrapper.findAll('input[inputmode]:not([inputmode="none"])')[2].setValue('1500,00')
+    await wrapper.find('input[placeholder="ex.: Banco Aurora"]').setValue('  Banco Aurora ')
+    await wrapper.find('select[data-testid="liquidity-select"]').setValue('AT_MATURITY')
+    await wrapper.find('select[data-testid="fgc-coverage-select"]').setValue('COVERED')
+    await buttonLabelled(wrapper, 'Adicionar').trigger('click')
+    await flushPromises()
+
+    expect(holdingsApi.createFundHolding).toHaveBeenCalledWith(
+      'funds-1',
+      expect.objectContaining({
+        issuer: 'Banco Aurora',
+        liquidity: 'AT_MATURITY',
+        fgcCoverage: 'COVERED',
+      }),
+    )
   })
 
   it('forwards the create-wallet request of the form when no wallet fits the kind', async () => {

@@ -80,6 +80,18 @@ function rowEmitted(wrapper: ReturnType<typeof mountRow>, event: string) {
 }
 
 describe('HoldingsTableRow', () => {
+  it('dates the value of a fund, and nothing on a stock', () => {
+    const fund = mountRow({
+      row: { ...fundRow, valueUpdatedOn: '2026-11-10', daysSinceValueUpdate: 45 },
+    })
+
+    const note = fund.get('[data-testid="row-value-date"]')
+    expect(note.text()).toBe('10/11/2026')
+    expect(note.classes()).toContain('has-text-warning-on-scheme')
+    expect(fund.text()).toContain('Valor atualizado pela última vez em 10/11/2026, há 45 dias')
+    expect(mountRow().find('[data-testid="row-value-date"]').exists()).toBe(false)
+  })
+
   it('shows the ticker as the drawer button, the holding name and the type tag', () => {
     const wrapper = mountRow()
 
@@ -256,6 +268,16 @@ describe('HoldingsTableRow on a phone', () => {
 
     expect(wrapper.get('.phone-figures').attributes('colspan')).toBe('2')
     expect(wrapper.get('.phone-figures').text()).toBe('——')
+  })
+
+  it('dates the value of a fund under it, and warns once it is over 30 days old', () => {
+    const dated = { ...fundRow, valueUpdatedOn: '2026-11-01', daysSinceValueUpdate: 31 }
+    const wrapper = mountRow({ phone: true, row: dated })
+
+    const note = wrapper.get('.phone-figures [data-testid="row-value-date"]')
+    expect(note.text()).toBe(fmt.date('2026-11-01'))
+    expect(note.classes()).toContain('has-text-warning-on-scheme')
+    expect(mountRow({ phone: true }).find('[data-testid="row-value-date"]').exists()).toBe(false)
   })
 
   it('opens the drawer from anywhere on the row', async () => {

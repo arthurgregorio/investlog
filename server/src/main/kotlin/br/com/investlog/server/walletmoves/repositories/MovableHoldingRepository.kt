@@ -74,6 +74,7 @@ class MovableHoldingRepository(private val dsl: DSLContext) {
             overview.QUANTITY,
             overview.COST_BASIS,
             overview.MATURITY_DATE,
+            overview.ISSUER,
             columns.typeId,
             columns.segmentId,
             hasResults,
@@ -95,6 +96,7 @@ class MovableHoldingRepository(private val dsl: DSLContext) {
                     typeId = record.get(columns.typeId),
                     segmentId = record.get(columns.segmentId),
                     maturityDate = record.get(overview.MATURITY_DATE),
+                    issuer = record.get(overview.ISSUER),
                     currentPrice = record.get(overview.CURRENT_PRICE),
                     currentValue = record.get(overview.CURRENT_VALUE),
                     quantity = record.get(overview.QUANTITY),
@@ -126,15 +128,23 @@ class MovableHoldingRepository(private val dsl: DSLContext) {
         }
         val maturityDate: Field<LocalDate?> =
             if (kind == WalletKind.FUNDS) FUND_HOLDINGS.MATURITY_DATE else DSL.inline(null, FUND_HOLDINGS.MATURITY_DATE)
+        val issuer: Field<String?> =
+            if (kind == WalletKind.FUNDS) FUND_HOLDINGS.ISSUER else DSL.inline(null, FUND_HOLDINGS.ISSUER)
 
-        return dsl.select(columns.id, columns.externalId, identifier, columns.typeId, maturityDate)
+        return dsl.select(columns.id, columns.externalId, identifier, columns.typeId, maturityDate, issuer)
             .from(columns.table)
             .where(columns.walletId.eq(walletInternalId))
             .and(columns.status.eq(HoldingStatus.ACTIVE))
             .and(sameIdentifier)
             .orderBy(columns.id)
             .fetch { record ->
-                val asset = AssetKey.of(kind, record.get(identifier)!!, record.get(columns.typeId), record.get(maturityDate))
+                val asset = AssetKey.of(
+                    kind,
+                    record.get(identifier)!!,
+                    record.get(columns.typeId),
+                    record.get(maturityDate),
+                    record.get(issuer),
+                )
                 asset to HoldingReference(record.get(columns.id)!!, record.get(columns.externalId)!!)
             }
             .distinctBy { (asset, _) -> asset }

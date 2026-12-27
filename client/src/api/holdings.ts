@@ -2,7 +2,9 @@ import { apiClient } from './client'
 import type {
   ContributionDetail,
   CryptoHoldingDetail,
+  FgcCoverage,
   FundHoldingDetail,
+  FundLiquidity,
   HoldingDetail,
   HoldingLedgerEntry,
   HoldingRow,
@@ -40,6 +42,9 @@ export interface HoldingDetailsPayload {
   maturityDate?: string | null
   administrationFeeRate?: number | null
   performanceFeeRate?: number | null
+  issuer?: string | null
+  liquidity?: FundLiquidity | null
+  fgcCoverage?: FgcCoverage | null
 }
 
 export interface ReportPdf {
@@ -127,6 +132,10 @@ export const holdingsApi = {
         ...display,
       })
       .then((r) => r.data)
+  },
+
+  getIssuers(): Promise<string[]> {
+    return apiClient.get<string[]>('/holdings/issuers').then((r) => r.data)
   },
 
   findAllForReport(params: HoldingsFilterParams, display?: ErrorDisplay): Promise<HoldingRow[]> {
@@ -314,6 +323,9 @@ export const holdingsApi = {
       administrationFeeRate?: number
       performanceFeeRate?: number
       maturityDate?: string
+      issuer?: string
+      liquidity?: FundLiquidity
+      fgcCoverage?: FgcCoverage
       contribution: { contributionDate: string; amount: number }
     },
   ): Promise<FundHoldingDetail> {
