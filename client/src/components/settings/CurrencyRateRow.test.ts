@@ -3,15 +3,15 @@ import { mount } from '@vue/test-utils'
 import CurrencyRateRow from './CurrencyRateRow.vue'
 import type { CurrencyRate } from '@/types'
 
-const dollar: CurrencyRate = { currencyCode: 'USD', rate: 5.2, isBase: false }
+const dollar: CurrencyRate = { currencyCode: 'USD', rate: 5.2 }
 
 function mountRow(rate: CurrencyRate = dollar) {
-  return mount(CurrencyRateRow, { props: { rate, baseCurrency: 'BRL' } })
+  return mount(CurrencyRateRow, { props: { rate } })
 }
 
 describe('CurrencyRateRow', () => {
   it('marks the base currency instead of offering an input', () => {
-    const wrapper = mountRow({ currencyCode: 'BRL', rate: 1, isBase: true })
+    const wrapper = mountRow({ currencyCode: 'BRL', rate: 1 })
 
     expect(wrapper.get('.cur-chip').text()).toBe('BRL')
     expect(wrapper.get('.rate-base').text()).toContain('Moeda base')

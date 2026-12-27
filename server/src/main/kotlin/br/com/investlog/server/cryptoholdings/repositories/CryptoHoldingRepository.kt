@@ -125,18 +125,6 @@ class CryptoHoldingRepository(
         return findByInternalId(holdingId, walletInternalId)!!
     }
 
-    fun updateSegment(walletInternalId: Long, externalId: UUID, segmentInternalId: Long?): CryptoHoldingResponse? {
-        val holdingId = dsl.update(CRYPTO_HOLDINGS)
-            .set(CRYPTO_HOLDINGS.SEGMENT_ID, segmentInternalId)
-            .set(CRYPTO_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
-            .where(CRYPTO_HOLDINGS.WALLET_ID.eq(walletInternalId))
-            .and(CRYPTO_HOLDINGS.EXTERNAL_ID.eq(externalId))
-            .returning(CRYPTO_HOLDINGS.ID)
-            .fetchOne(CRYPTO_HOLDINGS.ID) ?: return null
-
-        return findByInternalId(holdingId, walletInternalId)
-    }
-
     fun findByExternalId(walletInternalId: Long, externalId: UUID): CryptoHoldingResponse? {
         val internalId = findInternalId(walletInternalId, externalId) ?: return null
         return findByInternalId(internalId, walletInternalId)
@@ -155,12 +143,24 @@ class CryptoHoldingRepository(
             .where(CRYPTO_HOLDINGS.ID.eq(internalId))
             .fetchSingle(CRYPTO_HOLDINGS.FROZEN)!!
 
+    fun updateDetails(
+        holdingInternalId: Long,
+        typeInternalId: Long?,
+        segmentInternalId: Long?,
+        name: String,
+    ) {
+        dsl.update(CRYPTO_HOLDINGS)
+            .set(CRYPTO_HOLDINGS.HOLDING_TYPE_ID, typeInternalId)
+            .set(CRYPTO_HOLDINGS.SEGMENT_ID, segmentInternalId)
+            .set(CRYPTO_HOLDINGS.NAME, name)
+            .set(CRYPTO_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
+            .where(CRYPTO_HOLDINGS.ID.eq(holdingInternalId))
+            .execute()
+    }
+
     fun update(
         walletInternalId: Long,
         externalId: UUID,
-        typeInternalId: Long?,
-        ticker: String?,
-        name: String?,
         currentPrice: BigDecimal?,
         frozen: Boolean?,
     ): CryptoHoldingResponse? {
@@ -170,9 +170,6 @@ class CryptoHoldingRepository(
             .fetchOne() ?: return null
 
         dsl.update(CRYPTO_HOLDINGS)
-            .set(CRYPTO_HOLDINGS.HOLDING_TYPE_ID, typeInternalId ?: existing.holdingTypeId)
-            .set(CRYPTO_HOLDINGS.TICKER, (ticker ?: existing.ticker!!).uppercase())
-            .set(CRYPTO_HOLDINGS.NAME, name ?: existing.name!!)
             .set(CRYPTO_HOLDINGS.CURRENT_PRICE, currentPrice ?: existing.currentPrice)
             .set(CRYPTO_HOLDINGS.FROZEN, frozen ?: existing.frozen!!)
             .set(CRYPTO_HOLDINGS.UPDATED_AT, OffsetDateTime.now())

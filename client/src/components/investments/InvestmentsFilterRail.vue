@@ -42,7 +42,7 @@ function classDot(filter: InvestmentKindFilter) {
 </script>
 
 <template>
-  <aside class="card filter-rail" aria-label="Filtros">
+  <aside class="card filter-rail mb-0" aria-label="Filtros">
     <div class="is-flex is-justify-content-space-between is-align-items-center px-4 py-3">
       <h2 class="is-flex is-align-items-center is-gap-1 has-text-weight-bold">
         Filtros

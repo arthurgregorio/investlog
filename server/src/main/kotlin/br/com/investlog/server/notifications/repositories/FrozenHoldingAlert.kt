@@ -13,6 +13,9 @@ data class FrozenHoldingAlert(
 
     fun alerted(alertedAt: OffsetDateTime): FrozenHoldingAlert = copy(alertedAt = alertedAt)
 
+    fun includedIn(sentAt: OffsetDateTime?): FrozenHoldingAlert =
+        if (isNew && sentAt != null && !greenSince!!.isAfter(sentAt)) alerted(sentAt) else this
+
     companion object {
         fun after(previous: FrozenHoldingAlert?, green: Boolean, checkedAt: OffsetDateTime): FrozenHoldingAlert =
             when {

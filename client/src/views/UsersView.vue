@@ -5,6 +5,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import UserCard from '@/components/users/UserCard.vue'
 import { useUsersAdminStore } from '@/stores/usersAdmin'
 import type { UserAdminResponse } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const usersAdminStore = useUsersAdminStore()
 
@@ -24,7 +25,9 @@ onMounted(() => {
       description="Aprove, bloqueie ou gerencie o acesso de usuários locais."
     />
 
-    <div class="entity-grid">
+    <LoadError v-if="usersAdminStore.error" @retry="usersAdminStore.load()" />
+
+    <div v-else class="entity-grid">
       <UserCard
         v-for="user in usersAdminStore.users"
         :key="user.id"

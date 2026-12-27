@@ -244,6 +244,18 @@ describe('StrategyClassesEditor', () => {
     expect(inputValue(wrapper, 'class-name')).toBe('Ações do Brasil')
   })
 
+  it('follows a refreshed strategy while nothing was edited', async () => {
+    const wrapper = mountEditor()
+    const [first, ...others] = strategy().classes
+
+    await wrapper.setProps({
+      strategy: strategy({ classes: [{ ...first!, name: 'Ações do Brasil' }, ...others] }),
+    })
+
+    expect(inputValue(wrapper, 'class-name')).toBe('Ações do Brasil')
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
+  })
+
   it('starts a strategy without classes with one empty row to fill in', async () => {
     const wrapper = mountEditor(strategy({ classes: [] }))
     const store = useStrategiesStore()
