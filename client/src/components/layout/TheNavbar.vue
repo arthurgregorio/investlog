@@ -172,3 +172,165 @@ async function logout() {
     </div>
   </header>
 </template>
+
+<style scoped>
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.app-header {
+  height: 64px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.app-header-inner {
+  width: 100%;
+  max-width: 1920px;
+  margin: 0 auto;
+  height: 100%;
+  padding: 0 30px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-header-spacer {
+  flex: 1;
+}
+
+.currency-toggle {
+  cursor: pointer;
+  font-family: inherit;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.currency-toggle:hover {
+  --base-chip-emphasis: var(--primary-d);
+
+  border-color: var(--primary);
+  color: var(--primary-d);
+}
+
+.dropdown-item.currency-item {
+  display: none;
+}
+
+.app-header-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 4px 12px;
+  margin-left: 4px;
+  border-left: 1px solid var(--border-2);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background 0.13s;
+}
+
+.app-header-user:hover {
+  background: var(--surface-hover);
+}
+
+.nu-meta {
+  line-height: 1.25;
+}
+
+.nu-name {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.nu-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.user-menu-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.version-line {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.accent-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 200px;
+}
+
+.accent-row {
+  display: flex;
+  gap: 8px;
+}
+
+.accent-swatch {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: 0.13s;
+  padding: 0;
+  flex: none;
+  background: var(--primary);
+}
+
+.accent-swatch:hover {
+  transform: translateY(-1px);
+}
+
+.accent-swatch.active {
+  border-color: var(--text);
+}
+
+.accent-swatch .sw-check {
+  color: var(--bulma-white);
+  position: absolute;
+}
+
+@media (width <= 680px) {
+  .app-header-inner {
+    padding: 0 16px;
+  }
+
+  .app-header {
+    gap: 8px;
+  }
+
+  .app-header .base-chip {
+    display: none;
+  }
+
+  .app-header-user .nu-meta {
+    display: none;
+  }
+
+  .dropdown-item.currency-item {
+    display: block;
+  }
+}
+</style>

@@ -191,3 +191,13 @@ function classCaption(strategyClass: ClassAllocation): string {
     </div>
   </div>
 </template>
+
+<style scoped>
+@media (width <= 768px) {
+  .touch-chevron {
+    min-width: 32px;
+    min-height: 44px;
+    padding-inline: 4px;
+  }
+}
+</style>

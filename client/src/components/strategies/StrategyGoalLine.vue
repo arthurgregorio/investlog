@@ -21,3 +21,9 @@ defineProps<{ goal: GoalListEntry }>()
     :value="goalBarValue(goal.percentage)"
   />
 </template>
+
+<style scoped>
+.progress.rail-progress {
+  height: 6px;
+}
+</style>

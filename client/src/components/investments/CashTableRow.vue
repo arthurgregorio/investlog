@@ -92,3 +92,11 @@ const emit = defineEmits<{ transfer: []; 'withdraw-to-bank': [] }>()
     </template>
   </tr>
 </template>
+
+<style scoped>
+.ticker-badge.cash-badge {
+  width: 36px;
+  height: 36px;
+  background: var(--neutral-fill);
+}
+</style>

@@ -15,3 +15,10 @@ defineProps<{ compact?: boolean }>()
     data-testid="frozen-tag"
   />
 </template>
+
+<style scoped>
+.ticker-badge.frozen-badge {
+  width: 36px;
+  height: 36px;
+}
+</style>

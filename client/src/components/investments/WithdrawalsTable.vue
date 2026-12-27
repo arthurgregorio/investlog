@@ -183,3 +183,17 @@ function details(withdrawal: ResultRow) {
     </table>
   </div>
 </template>
+
+<style scoped>
+.inv-table.phone-table > tbody > tr.phone-open > td {
+  border-bottom: none;
+}
+
+.inv-table.phone-table > tbody > tr.phone-detail > td {
+  padding-top: 0;
+}
+
+.phone-detail .drawer-stat:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+</style>
