@@ -6,6 +6,7 @@ import { useLazyResource } from '@/composables/useLazyResource'
 import { holdingCountLabel } from '@/utils/allocationLabels'
 import type { ClassHolding, Strategy } from '@/types'
 import LoadError from '@/components/ui/LoadError.vue'
+import { FAILURE_SHOWN_ON_SCREEN } from '@/api/errorDisplay'
 
 const fieldId = useId()
 
@@ -21,7 +22,7 @@ const {
   refresh,
   reset,
 } = useLazyResource<ClassHolding[]>(
-  () => strategiesApi.findClassHoldings(undefinedClass.value!.id),
+  () => strategiesApi.findClassHoldings(undefinedClass.value!.id, FAILURE_SHOWN_ON_SCREEN),
   () => [],
 )
 

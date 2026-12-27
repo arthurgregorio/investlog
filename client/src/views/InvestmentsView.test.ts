@@ -1290,7 +1290,9 @@ describe('InvestmentsView', () => {
       expect(drawerOpen()).toBe(true)
       expect(bodyRows(wrapper)[0].classes()).toContain('is-current')
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(1)
-      expect(holdingsApi.getStockHolding).toHaveBeenCalledWith('wallet-1', 'holding-1')
+      expect(holdingsApi.getStockHolding).toHaveBeenCalledWith('wallet-1', 'holding-1', {
+        inlineErrorStatuses: 'any',
+      })
       expect(drawerText()).toContain('Movimentações')
     })
 
@@ -1325,11 +1327,15 @@ describe('InvestmentsView', () => {
 
       await bodyRows(wrapper)[1].trigger('click')
       await flushPromises()
-      expect(holdingsApi.getCryptoHolding).toHaveBeenCalledWith('wallet-2', 'holding-2')
+      expect(holdingsApi.getCryptoHolding).toHaveBeenCalledWith('wallet-2', 'holding-2', {
+        inlineErrorStatuses: 'any',
+      })
 
       await bodyRows(wrapper)[2].trigger('click')
       await flushPromises()
-      expect(holdingsApi.getFundHolding).toHaveBeenCalledWith('wallet-3', 'holding-3')
+      expect(holdingsApi.getFundHolding).toHaveBeenCalledWith('wallet-3', 'holding-3', {
+        inlineErrorStatuses: 'any',
+      })
     })
 
     it('keeps a single drawer open at a time', async () => {

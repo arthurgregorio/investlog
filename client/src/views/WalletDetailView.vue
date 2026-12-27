@@ -25,6 +25,7 @@ import type { HoldingRow } from '@/types'
 import { DEFAULT_SORT, nextSort, sortParam, type InvestmentSort } from '@/utils/investmentSort'
 import LoadError from '@/components/ui/LoadError.vue'
 import { useLazyResource } from '@/composables/useLazyResource'
+import { FAILURE_SHOWN_ON_SCREEN } from '@/api/errorDisplay'
 
 const PAGE_SIZE = 10
 
@@ -48,7 +49,7 @@ const {
   refresh: loadAllocationRows,
   reset: resetAllocationRows,
 } = useLazyResource<HoldingRow[]>(
-  () => holdingsApi.findAllForReport({ walletId: walletId.value }),
+  () => holdingsApi.findAllForReport({ walletId: walletId.value }, FAILURE_SHOWN_ON_SCREEN),
   () => [],
 )
 const sort = ref<InvestmentSort>({ ...DEFAULT_SORT })
@@ -62,6 +63,11 @@ function loadHoldingsPage(page: number) {
   })
 }
 
+async function loadUnlessUnknown(loadDetail: Promise<void>, loadSections: () => unknown[]) {
+  await loadDetail
+  if (!walletDetailStore.notFound) await Promise.all(loadSections())
+}
+
 async function showWallet() {
   holdingsTable.value?.closeDrawer()
   moveModalOpen.value = false
@@ -72,9 +78,8 @@ async function showWallet() {
   sort.value = { ...DEFAULT_SORT }
   holdingsListStore.reset()
   walletLedgerStore.reset()
-  await Promise.all([
+  await loadUnlessUnknown(walletDetailStore.load(walletId.value), () => [
     loadAllocationRows(),
-    walletDetailStore.load(walletId.value),
     loadHoldingsPage(0),
     walletLedgerStore.load(walletId.value, 0),
   ])
@@ -86,9 +91,8 @@ watch(walletId, (shownWalletId) => {
 })
 
 reloadWhenPortfolioChanges(() =>
-  Promise.all([
+  loadUnlessUnknown(walletDetailStore.loadIfStale(), () => [
     loadAllocationRows(),
-    walletDetailStore.loadIfStale(),
     holdingsListStore.loadIfStale(),
     walletLedgerStore.loadIfStale(),
   ]),
@@ -124,7 +128,15 @@ function goToWallets() {
 
     <LoadError v-if="walletDetailStore.error" @retry="retryDetail" />
 
-    <template v-if="detail">
+    <Card v-if="walletDetailStore.notFound">
+      <EmptyState icon="wallet-outline" title="Carteira não encontrada">
+        <template #action>
+          <b-button type="is-primary" class="mt-4" @click="goToWallets">Carteiras</b-button>
+        </template>
+      </EmptyState>
+    </Card>
+
+    <template v-else-if="detail">
       <div>
         <b-button type="is-ghost" icon-left="arrow-left" size="is-small" @click="goToWallets">
           Carteiras
