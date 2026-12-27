@@ -4,14 +4,16 @@ import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
 
 data class MailSettingsRequest(
     @field:NotBlank(message = "O servidor é obrigatório")
     val host: String,
+    @field:NotNull(message = "A porta deve ser um número entre 1 e 65535")
     @field:Min(value = 1, message = "A porta deve estar entre 1 e 65535")
     @field:Max(value = 65535, message = "A porta deve estar entre 1 e 65535")
-    val port: Int,
+    val port: Int?,
     val security: MailSecurity,
     val username: String? = null,
     val password: String? = null,
