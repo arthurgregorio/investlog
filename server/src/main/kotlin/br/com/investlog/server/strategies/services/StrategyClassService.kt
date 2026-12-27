@@ -45,21 +45,22 @@ class StrategyClassService(
         val targets = holdings.map { holding -> requestedTargets[holding.kind to holding.holdingExternalId] }
         ClassTargets.validate(targets)
 
-        holdings.zip(targets).forEach { (holding, target) ->
-            holdingClassRepository.setTarget(holding.kind, holding.holdingId, target)
-        }
-        return findHoldings(classExternalId)
+        holdingClassRepository.setTargets(holdings.zip(targets))
+        return holdingClassRepository.findClassHoldings(userId, strategyClass.id, ClassTargets::effective)
     }
 
     @Transactional
     fun assign(classExternalId: UUID, request: ClassAssignmentRequest) {
         val strategyClass = findClass(classExternalId)
         val userId = currentUserProvider.getCurrentUser().id
-        request.holdings.forEach { holding ->
-            val holdingId = holdingClassRepository.findInternalId(userId, holding.kind.jooqWalletKind, holding.id)
-                ?: throw NotFoundException("Investimento não encontrado: ${holding.id}")
-            holdingClassRepository.assign(holding.kind.jooqWalletKind, holdingId, strategyClass.id)
+        val requested = request.holdings.map { holding -> holding.kind.jooqWalletKind to holding.id }
+        val holdingIds = holdingClassRepository.findInternalIds(userId, requested)
+        requested.firstOrNull { reference -> reference !in holdingIds }?.let { (_, externalId) ->
+            throw NotFoundException("Investimento não encontrado: $externalId")
         }
+
+        requested.groupBy({ (kind, _) -> kind }, { reference -> holdingIds.getValue(reference) })
+            .forEach { (kind, ids) -> holdingClassRepository.assign(kind, ids, strategyClass.id) }
     }
 
     @Transactional
@@ -72,7 +73,7 @@ class StrategyClassService(
         val requestedClassId = resolveId(requestedClassExternalId)
             ?: strategyClassRepository.findDefaultClassId(currentUserProvider.getCurrentUser().id)
         if (requestedClassId != findClass(currentClassExternalId).id) {
-            holdingClassRepository.assign(kind, holdingId, requestedClassId)
+            holdingClassRepository.assign(kind, listOf(holdingId), requestedClassId)
         }
     }
 

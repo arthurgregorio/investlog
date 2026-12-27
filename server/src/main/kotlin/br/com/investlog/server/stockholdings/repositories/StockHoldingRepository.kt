@@ -192,7 +192,7 @@ class StockHoldingRepository(
             .and(STOCK_HOLDINGS.EXTERNAL_ID.eq(externalId))
             .returning(STOCK_HOLDINGS.ID)
             .fetchOne(STOCK_HOLDINGS.ID) ?: return 0
-        dsl.deleteHoldingSnapshots(WalletKind.STOCKS, holdingId)
+        dsl.deleteHoldingSnapshots(WalletKind.STOCKS, listOf(holdingId))
         return 1
     }
 

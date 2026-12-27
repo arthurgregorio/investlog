@@ -186,7 +186,7 @@ class CryptoHoldingRepository(
             .and(CRYPTO_HOLDINGS.EXTERNAL_ID.eq(externalId))
             .returning(CRYPTO_HOLDINGS.ID)
             .fetchOne(CRYPTO_HOLDINGS.ID) ?: return 0
-        dsl.deleteHoldingSnapshots(WalletKind.CRYPTO, holdingId)
+        dsl.deleteHoldingSnapshots(WalletKind.CRYPTO, listOf(holdingId))
         return 1
     }
 

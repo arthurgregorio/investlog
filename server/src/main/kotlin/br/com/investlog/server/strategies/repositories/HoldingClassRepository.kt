@@ -107,29 +107,42 @@ class HoldingClassRepository(
         }
     }
 
-    fun findInternalId(userId: Long, kind: WalletKind, externalId: UUID): Long? =
-        dsl.select(HOLDING_STRATEGY_CLASSES.HOLDING_ID)
+    fun findInternalIds(userId: Long, references: List<Pair<WalletKind, UUID>>): Map<Pair<WalletKind, UUID>, Long> =
+        dsl.select(
+            HOLDING_STRATEGY_CLASSES.KIND,
+            HOLDING_STRATEGY_CLASSES.HOLDING_EXTERNAL_ID,
+            HOLDING_STRATEGY_CLASSES.HOLDING_ID,
+        )
             .from(HOLDING_STRATEGY_CLASSES)
             .where(HOLDING_STRATEGY_CLASSES.USER_ID.eq(userId))
-            .and(HOLDING_STRATEGY_CLASSES.KIND.eq(kind))
-            .and(HOLDING_STRATEGY_CLASSES.HOLDING_EXTERNAL_ID.eq(externalId))
-            .fetchOne(HOLDING_STRATEGY_CLASSES.HOLDING_ID)
+            .and(
+                DSL.row(HOLDING_STRATEGY_CLASSES.KIND, HOLDING_STRATEGY_CLASSES.HOLDING_EXTERNAL_ID)
+                    .`in`(references.map { (kind, externalId) -> DSL.row(kind, externalId) })
+            )
+            .fetch()
+            .associate { record ->
+                (record.get(HOLDING_STRATEGY_CLASSES.KIND)!! to record.get(HOLDING_STRATEGY_CLASSES.HOLDING_EXTERNAL_ID)!!) to
+                    record.get(HOLDING_STRATEGY_CLASSES.HOLDING_ID)!!
+            }
 
-    fun assign(kind: WalletKind, holdingId: Long, strategyClassId: Long) {
+    fun assign(kind: WalletKind, holdingIds: Collection<Long>, strategyClassId: Long) {
         val holdingTable = tables.getValue(kind)
         dsl.update(holdingTable.table)
             .set(holdingTable.strategyClassId, strategyClassId)
             .set(holdingTable.classTargetPercentage, null as BigDecimal?)
-            .where(holdingTable.id.eq(holdingId))
+            .where(holdingTable.id.`in`(holdingIds))
             .execute()
     }
 
-    fun setTarget(kind: WalletKind, holdingId: Long, targetPercentage: BigDecimal?) {
-        val holdingTable = tables.getValue(kind)
-        dsl.update(holdingTable.table)
-            .set(holdingTable.classTargetPercentage, targetPercentage)
-            .where(holdingTable.id.eq(holdingId))
-            .execute()
+    fun setTargets(targets: List<Pair<HoldingTargetRow, BigDecimal?>>) {
+        dsl.batch(
+            targets.map { (holding, targetPercentage) ->
+                val holdingTable = tables.getValue(holding.kind)
+                dsl.update(holdingTable.table)
+                    .set(holdingTable.classTargetPercentage, targetPercentage)
+                    .where(holdingTable.id.eq(holding.holdingId))
+            }
+        ).execute()
     }
 
     fun moveAll(fromStrategyClassIds: Collection<Long>, toStrategyClassId: Long) {

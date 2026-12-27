@@ -34,22 +34,12 @@ class StrategyClassRepository(private val dsl: DSLContext) {
             .and(STRATEGY_CLASSES.IS_DEFAULT.isTrue)
             .fetchSingle(STRATEGY_CLASSES.ID)!!
 
-    fun insert(strategyId: Long, name: String, targetPercentage: BigDecimal, position: Int) {
-        dsl.insertInto(STRATEGY_CLASSES)
-            .set(STRATEGY_CLASSES.STRATEGY_ID, strategyId)
-            .set(STRATEGY_CLASSES.NAME, name)
-            .set(STRATEGY_CLASSES.TARGET_PERCENTAGE, targetPercentage)
-            .set(STRATEGY_CLASSES.POSITION, position)
-            .execute()
-    }
-
-    fun update(id: Long, name: String, targetPercentage: BigDecimal, position: Int) {
-        dsl.update(STRATEGY_CLASSES)
-            .set(STRATEGY_CLASSES.NAME, name)
-            .set(STRATEGY_CLASSES.TARGET_PERCENTAGE, targetPercentage)
-            .set(STRATEGY_CLASSES.POSITION, position)
-            .where(STRATEGY_CLASSES.ID.eq(id))
-            .execute()
+    fun save(strategyId: Long, classes: List<StrategyClassDraft>) {
+        dsl.batch(
+            classes.map { strategyClass ->
+                strategyClass.id?.let { id -> updateOf(id, strategyClass) } ?: insertOf(strategyId, strategyClass)
+            }
+        ).execute()
     }
 
     fun releaseNames(ids: Collection<Long>) {
@@ -64,6 +54,20 @@ class StrategyClassRepository(private val dsl: DSLContext) {
         if (ids.isEmpty()) return
         dsl.deleteFrom(STRATEGY_CLASSES).where(STRATEGY_CLASSES.ID.`in`(ids)).execute()
     }
+
+    private fun insertOf(strategyId: Long, strategyClass: StrategyClassDraft) =
+        dsl.insertInto(STRATEGY_CLASSES)
+            .set(STRATEGY_CLASSES.STRATEGY_ID, strategyId)
+            .set(STRATEGY_CLASSES.NAME, strategyClass.name)
+            .set(STRATEGY_CLASSES.TARGET_PERCENTAGE, strategyClass.targetPercentage)
+            .set(STRATEGY_CLASSES.POSITION, strategyClass.position)
+
+    private fun updateOf(id: Long, strategyClass: StrategyClassDraft) =
+        dsl.update(STRATEGY_CLASSES)
+            .set(STRATEGY_CLASSES.NAME, strategyClass.name)
+            .set(STRATEGY_CLASSES.TARGET_PERCENTAGE, strategyClass.targetPercentage)
+            .set(STRATEGY_CLASSES.POSITION, strategyClass.position)
+            .where(STRATEGY_CLASSES.ID.eq(id))
 
     private fun toRow(record: Record): StrategyClassRow =
         StrategyClassRow(

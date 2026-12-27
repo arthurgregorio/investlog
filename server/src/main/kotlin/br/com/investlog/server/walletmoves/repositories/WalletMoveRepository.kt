@@ -29,24 +29,33 @@ class WalletMoveRepository(private val dsl: DSLContext) {
                 )
             }
 
-    fun insert(
-        origin: MoveWallet,
-        destination: MoveWallet,
-        holding: MovableHolding,
-        destinationHolding: HoldingReference,
-        quantity: BigDecimal?,
-        movedAt: LocalDate,
-    ) {
-        dsl.insertInto(WALLET_MOVES)
-            .set(WALLET_MOVES.ORIGIN_WALLET_ID, origin.id)
-            .set(WALLET_MOVES.DESTINATION_WALLET_ID, destination.id)
-            .set(WALLET_MOVES.KIND, holding.kind)
-            .set(WALLET_MOVES.ORIGIN_HOLDING_EXTERNAL_ID, holding.externalId)
-            .set(WALLET_MOVES.DESTINATION_HOLDING_EXTERNAL_ID, destinationHolding.externalId)
-            .set(WALLET_MOVES.HOLDING_NAME, holding.name)
-            .set(WALLET_MOVES.TICKER, holding.ticker)
-            .set(WALLET_MOVES.QUANTITY, quantity)
-            .set(WALLET_MOVES.MOVED_AT, movedAt)
+    fun insertAll(origin: MoveWallet, destination: MoveWallet, moves: List<WalletMoveRecord>, movedAt: LocalDate) {
+        moves.fold(
+            dsl.insertInto(
+                WALLET_MOVES,
+                WALLET_MOVES.ORIGIN_WALLET_ID,
+                WALLET_MOVES.DESTINATION_WALLET_ID,
+                WALLET_MOVES.KIND,
+                WALLET_MOVES.ORIGIN_HOLDING_EXTERNAL_ID,
+                WALLET_MOVES.DESTINATION_HOLDING_EXTERNAL_ID,
+                WALLET_MOVES.HOLDING_NAME,
+                WALLET_MOVES.TICKER,
+                WALLET_MOVES.QUANTITY,
+                WALLET_MOVES.MOVED_AT,
+            )
+        ) { insert, move ->
+            insert.values(
+                origin.id,
+                destination.id,
+                move.holding.kind,
+                move.holding.externalId,
+                move.destinationHolding.externalId,
+                move.holding.name,
+                move.holding.ticker,
+                move.quantity,
+                movedAt,
+            )
+        }
             .execute()
     }
 

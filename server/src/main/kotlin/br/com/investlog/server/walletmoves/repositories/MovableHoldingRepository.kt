@@ -49,11 +49,23 @@ class MovableHoldingRepository(private val dsl: DSLContext) {
         val origin: Field<LotOrigin?>,
     )
 
-    fun findHolding(walletInternalId: Long, kind: WalletKind, externalId: UUID): MovableHolding? {
+    fun findHoldings(walletInternalId: Long, kind: WalletKind, externalIds: Collection<UUID>): Map<UUID, MovableHolding> {
         val overview = HOLDINGS_OVERVIEW.`as`("overview")
+        val columns = holdingColumnsOf(kind)
+        val hasResults = DSL.field(
+            DSL.exists(DSL.selectOne().from(RESULTS).where(resultHoldingColumnOf(kind).eq(overview.HOLDING_ID)))
+        ).`as`("has_results")
+        val hasIncome = DSL.field(
+            if (kind == WalletKind.STOCKS) {
+                DSL.exists(DSL.selectOne().from(STOCK_INCOME).where(STOCK_INCOME.STOCK_HOLDING_ID.eq(overview.HOLDING_ID)))
+            } else {
+                DSL.falseCondition()
+            }
+        ).`as`("has_income")
 
-        val position = dsl.select(
+        return dsl.select(
             overview.HOLDING_ID,
+            overview.EXTERNAL_ID,
             overview.STATUS,
             overview.NAME,
             overview.TICKER,
@@ -62,226 +74,287 @@ class MovableHoldingRepository(private val dsl: DSLContext) {
             overview.QUANTITY,
             overview.COST_BASIS,
             overview.MATURITY_DATE,
+            columns.typeId,
+            columns.segmentId,
+            hasResults,
+            hasIncome,
         )
             .from(overview)
+            .join(columns.table).on(columns.id.eq(overview.HOLDING_ID))
             .where(overview.WALLET_ID.eq(walletInternalId))
             .and(overview.KIND.eq(kind))
-            .and(overview.EXTERNAL_ID.eq(externalId))
-            .fetchOne() ?: return null
-
-        val holdingId = position.get(overview.HOLDING_ID)!!
-        val columns = holdingColumnsOf(kind)
-        val classification = dsl.select(columns.typeId, columns.segmentId)
-            .from(columns.table)
-            .where(columns.id.eq(holdingId))
-            .fetchSingle()
-
-        return MovableHolding(
-            id = holdingId,
-            externalId = externalId,
-            kind = kind,
-            status = position.get(overview.STATUS)!!,
-            name = position.get(overview.NAME)!!,
-            ticker = position.get(overview.TICKER),
-            typeId = classification.get(columns.typeId),
-            segmentId = classification.get(columns.segmentId),
-            maturityDate = position.get(overview.MATURITY_DATE),
-            currentPrice = position.get(overview.CURRENT_PRICE),
-            currentValue = position.get(overview.CURRENT_VALUE),
-            quantity = position.get(overview.QUANTITY),
-            costBasis = position.get(overview.COST_BASIS) ?: BigDecimal.ZERO,
-            hasResults = dsl.fetchExists(
-                dsl.selectOne().from(RESULTS).where(resultHoldingColumnOf(kind).eq(holdingId))
-            ),
-            hasIncome = kind == WalletKind.STOCKS && dsl.fetchExists(
-                dsl.selectOne().from(STOCK_INCOME).where(STOCK_INCOME.STOCK_HOLDING_ID.eq(holdingId))
-            ),
-        )
+            .and(overview.EXTERNAL_ID.`in`(externalIds))
+            .fetch { record ->
+                MovableHolding(
+                    id = record.get(overview.HOLDING_ID)!!,
+                    externalId = record.get(overview.EXTERNAL_ID)!!,
+                    kind = kind,
+                    status = record.get(overview.STATUS)!!,
+                    name = record.get(overview.NAME)!!,
+                    ticker = record.get(overview.TICKER),
+                    typeId = record.get(columns.typeId),
+                    segmentId = record.get(columns.segmentId),
+                    maturityDate = record.get(overview.MATURITY_DATE),
+                    currentPrice = record.get(overview.CURRENT_PRICE),
+                    currentValue = record.get(overview.CURRENT_VALUE),
+                    quantity = record.get(overview.QUANTITY),
+                    costBasis = record.get(overview.COST_BASIS) ?: BigDecimal.ZERO,
+                    hasResults = record.get(hasResults)!!,
+                    hasIncome = record.get(hasIncome)!!,
+                )
+            }
+            .associateBy { holding -> holding.externalId }
     }
 
-    fun findMatchingActiveHolding(walletInternalId: Long, holding: MovableHolding): HoldingReference? {
-        val columns = holdingColumnsOf(holding.kind)
+    fun findActiveHoldingsByAsset(
+        walletInternalId: Long,
+        kind: WalletKind,
+        holdings: Collection<MovableHolding>,
+    ): Map<AssetKey, HoldingReference> {
+        val columns = holdingColumnsOf(kind)
+        val identifiers = holdings.map { holding -> holding.asset.identifier }
 
-        val sameAsset = when (holding.kind) {
-            WalletKind.STOCKS -> DSL.upper(STOCK_HOLDINGS.TICKER).eq(holding.ticker!!.uppercase())
-            WalletKind.CRYPTO -> DSL.upper(CRYPTO_HOLDINGS.TICKER).eq(holding.ticker!!.uppercase())
-            WalletKind.FUNDS -> FUND_HOLDINGS.NAME.eq(holding.name)
-                .and(FUND_HOLDINGS.HOLDING_TYPE_ID.eq(holding.typeId))
-                .and(FUND_HOLDINGS.MATURITY_DATE.isNotDistinctFrom(holding.maturityDate))
+        val identifier: Field<String?> = when (kind) {
+            WalletKind.STOCKS -> STOCK_HOLDINGS.TICKER
+            WalletKind.CRYPTO -> CRYPTO_HOLDINGS.TICKER
+            WalletKind.FUNDS -> FUND_HOLDINGS.NAME
         }
+        val sameIdentifier = if (kind == WalletKind.FUNDS) {
+            identifier.`in`(identifiers)
+        } else {
+            DSL.upper(identifier).`in`(identifiers)
+        }
+        val maturityDate: Field<LocalDate?> =
+            if (kind == WalletKind.FUNDS) FUND_HOLDINGS.MATURITY_DATE else DSL.inline(null, FUND_HOLDINGS.MATURITY_DATE)
 
-        return dsl.select(columns.id, columns.externalId)
+        return dsl.select(columns.id, columns.externalId, identifier, columns.typeId, maturityDate)
             .from(columns.table)
             .where(columns.walletId.eq(walletInternalId))
             .and(columns.status.eq(HoldingStatus.ACTIVE))
-            .and(sameAsset)
+            .and(sameIdentifier)
             .orderBy(columns.id)
-            .limit(1)
-            .fetchOne { record -> HoldingReference(record.get(columns.id)!!, record.get(columns.externalId)!!) }
+            .fetch { record ->
+                val asset = AssetKey.of(kind, record.get(identifier)!!, record.get(columns.typeId), record.get(maturityDate))
+                asset to HoldingReference(record.get(columns.id)!!, record.get(columns.externalId)!!)
+            }
+            .distinctBy { (asset, _) -> asset }
+            .toMap()
     }
 
-    fun reassign(holding: MovableHolding, walletInternalId: Long) {
-        val columns = holdingColumnsOf(holding.kind)
+    fun reassign(kind: WalletKind, holdingIds: Collection<Long>, walletInternalId: Long) {
+        if (holdingIds.isEmpty()) return
+        val columns = holdingColumnsOf(kind)
 
         dsl.update(columns.table)
             .set(columns.walletId, walletInternalId)
             .set(columns.updatedAt, OffsetDateTime.now())
-            .where(columns.id.eq(holding.id))
+            .where(columns.id.`in`(holdingIds))
             .execute()
-        dsl.reassignHoldingSnapshots(holding.kind, holding.id, walletInternalId)
+        dsl.reassignHoldingSnapshots(kind, holdingIds, walletInternalId)
     }
 
-    fun createCopy(holding: MovableHolding, walletInternalId: Long): HoldingReference = when (holding.kind) {
-        WalletKind.STOCKS -> dsl.insertInto(STOCK_HOLDINGS)
-            .set(STOCK_HOLDINGS.WALLET_ID, walletInternalId)
-            .set(STOCK_HOLDINGS.HOLDING_TYPE_ID, holding.typeId)
-            .set(STOCK_HOLDINGS.SEGMENT_ID, holding.segmentId)
-            .set(STOCK_HOLDINGS.TICKER, holding.ticker)
-            .set(STOCK_HOLDINGS.NAME, holding.name)
-            .set(STOCK_HOLDINGS.CURRENT_PRICE, holding.currentPrice)
-            .returning(STOCK_HOLDINGS.ID, STOCK_HOLDINGS.EXTERNAL_ID)
-            .fetchSingle { record -> HoldingReference(record.id!!, record.externalId!!) }
+    fun createCopies(holdings: List<MovableHolding>, walletInternalId: Long): Map<AssetKey, HoldingReference> {
+        if (holdings.isEmpty()) return emptyMap()
 
-        WalletKind.CRYPTO -> dsl.insertInto(CRYPTO_HOLDINGS)
-            .set(CRYPTO_HOLDINGS.WALLET_ID, walletInternalId)
-            .set(CRYPTO_HOLDINGS.HOLDING_TYPE_ID, holding.typeId)
-            .set(CRYPTO_HOLDINGS.SEGMENT_ID, holding.segmentId)
-            .set(CRYPTO_HOLDINGS.TICKER, holding.ticker)
-            .set(CRYPTO_HOLDINGS.NAME, holding.name)
-            .set(CRYPTO_HOLDINGS.CURRENT_PRICE, holding.currentPrice)
-            .returning(CRYPTO_HOLDINGS.ID, CRYPTO_HOLDINGS.EXTERNAL_ID)
-            .fetchSingle { record -> HoldingReference(record.id!!, record.externalId!!) }
+        return when (val kind = holdings.first().kind) {
+            WalletKind.STOCKS -> holdings.fold(
+                dsl.insertInto(
+                    STOCK_HOLDINGS,
+                    STOCK_HOLDINGS.WALLET_ID,
+                    STOCK_HOLDINGS.HOLDING_TYPE_ID,
+                    STOCK_HOLDINGS.SEGMENT_ID,
+                    STOCK_HOLDINGS.TICKER,
+                    STOCK_HOLDINGS.NAME,
+                    STOCK_HOLDINGS.CURRENT_PRICE,
+                )
+            ) { insert, holding ->
+                insert.values(walletInternalId, holding.typeId, holding.segmentId, holding.ticker, holding.name, holding.currentPrice)
+            }
+                .returning(STOCK_HOLDINGS.ID, STOCK_HOLDINGS.EXTERNAL_ID, STOCK_HOLDINGS.TICKER)
+                .fetch()
+                .associate { record -> AssetKey.of(kind, record.ticker!!) to HoldingReference(record.id!!, record.externalId!!) }
 
-        WalletKind.FUNDS -> throw IllegalArgumentException("Fund holdings only move whole")
+            WalletKind.CRYPTO -> holdings.fold(
+                dsl.insertInto(
+                    CRYPTO_HOLDINGS,
+                    CRYPTO_HOLDINGS.WALLET_ID,
+                    CRYPTO_HOLDINGS.HOLDING_TYPE_ID,
+                    CRYPTO_HOLDINGS.SEGMENT_ID,
+                    CRYPTO_HOLDINGS.TICKER,
+                    CRYPTO_HOLDINGS.NAME,
+                    CRYPTO_HOLDINGS.CURRENT_PRICE,
+                )
+            ) { insert, holding ->
+                insert.values(walletInternalId, holding.typeId, holding.segmentId, holding.ticker, holding.name, holding.currentPrice)
+            }
+                .returning(CRYPTO_HOLDINGS.ID, CRYPTO_HOLDINGS.EXTERNAL_ID, CRYPTO_HOLDINGS.TICKER)
+                .fetch()
+                .associate { record -> AssetKey.of(kind, record.ticker!!) to HoldingReference(record.id!!, record.externalId!!) }
+
+            WalletKind.FUNDS -> throw IllegalArgumentException("Fund holdings only move whole")
+        }
     }
 
-    fun reattachChildren(holding: MovableHolding, target: HoldingReference) {
-        when (holding.kind) {
-            WalletKind.FUNDS -> dsl.update(FUND_CONTRIBUTIONS)
-                .set(FUND_CONTRIBUTIONS.FUND_HOLDING_ID, target.id)
-                .where(FUND_CONTRIBUTIONS.FUND_HOLDING_ID.eq(holding.id))
-                .execute()
+    fun reattachChildren(kind: WalletKind, targetIdsByOriginId: Map<Long, Long>) {
+        if (targetIdsByOriginId.isEmpty()) return
 
-            else -> {
-                val lots = lotColumnsOf(holding.kind)
+        val childUpdates = targetIdsByOriginId.map { (originId, targetId) ->
+            if (kind == WalletKind.FUNDS) {
+                dsl.update(FUND_CONTRIBUTIONS)
+                    .set(FUND_CONTRIBUTIONS.FUND_HOLDING_ID, targetId)
+                    .where(FUND_CONTRIBUTIONS.FUND_HOLDING_ID.eq(originId))
+            } else {
+                val lots = lotColumnsOf(kind)
                 dsl.update(lots.table)
-                    .set(lots.holdingId, target.id)
-                    .where(lots.holdingId.eq(holding.id))
-                    .execute()
+                    .set(lots.holdingId, targetId)
+                    .where(lots.holdingId.eq(originId))
             }
         }
+        dsl.batch(childUpdates).execute()
 
-        val reinvestmentDestination = reinvestmentDestinationColumnOf(holding.kind)
-        dsl.update(REINVESTMENTS)
-            .set(reinvestmentDestination, target.id)
-            .where(reinvestmentDestination.eq(holding.id))
-            .execute()
+        val reinvestmentDestination = reinvestmentDestinationColumnOf(kind)
+        val reinvestmentUpdates = targetIdsByOriginId.map { (originId, targetId) ->
+            dsl.update(REINVESTMENTS)
+                .set(reinvestmentDestination, targetId)
+                .where(reinvestmentDestination.eq(originId))
+        }
+        dsl.batch(reinvestmentUpdates).execute()
     }
 
-    fun delete(holding: MovableHolding) {
-        val columns = holdingColumnsOf(holding.kind)
+    fun delete(kind: WalletKind, holdingIds: Collection<Long>) {
+        if (holdingIds.isEmpty()) return
+        val columns = holdingColumnsOf(kind)
 
         dsl.deleteFrom(columns.table)
-            .where(columns.id.eq(holding.id))
+            .where(columns.id.`in`(holdingIds))
             .execute()
-        dsl.deleteHoldingSnapshots(holding.kind, holding.id)
+        dsl.deleteHoldingSnapshots(kind, holdingIds)
     }
 
-    fun markCompleted(holding: MovableHolding) {
-        val columns = holdingColumnsOf(holding.kind)
+    fun markCompleted(kind: WalletKind, holdingIds: Collection<Long>) {
+        if (holdingIds.isEmpty()) return
+        val columns = holdingColumnsOf(kind)
 
         dsl.update(columns.table)
             .set(columns.status, HoldingStatus.COMPLETED)
             .set(columns.updatedAt, OffsetDateTime.now())
-            .where(columns.id.eq(holding.id))
+            .where(columns.id.`in`(holdingIds))
             .execute()
     }
 
-    fun findLots(holding: MovableHolding): List<HoldingLot> {
-        val lots = lotColumnsOf(holding.kind)
+    fun findLots(kind: WalletKind, holdingIds: Collection<Long>): Map<Long, List<HoldingLot>> {
+        if (holdingIds.isEmpty()) return emptyMap()
+        val lots = lotColumnsOf(kind)
 
-        return dsl.select(lots.id, lots.quantity, lots.price)
+        return dsl.select(lots.holdingId, lots.id, lots.quantity, lots.price)
             .from(lots.table)
-            .where(lots.holdingId.eq(holding.id))
+            .where(lots.holdingId.`in`(holdingIds))
             .orderBy(lots.lotDate, lots.id)
             .fetch { record ->
-                HoldingLot(
+                record.get(lots.holdingId)!! to HoldingLot(
                     id = record.get(lots.id)!!,
                     quantity = record.get(lots.quantity)!!,
                     price = record.get(lots.price)!!,
                 )
             }
+            .groupBy({ (holdingId, _) -> holdingId }, { (_, lot) -> lot })
     }
 
-    fun updateLot(kind: WalletKind, lotId: Long, quantity: BigDecimal, price: BigDecimal) {
+    fun updateLots(kind: WalletKind, changedLots: List<HoldingLot>) {
+        if (changedLots.isEmpty()) return
         val lots = lotColumnsOf(kind)
 
-        dsl.update(lots.table)
-            .set(lots.quantity, quantity)
-            .set(lots.price, price)
-            .where(lots.id.eq(lotId))
+        dsl.batch(
+            changedLots.map { lot ->
+                dsl.update(lots.table)
+                    .set(lots.quantity, lot.quantity)
+                    .set(lots.price, lot.price)
+                    .where(lots.id.eq(lot.id))
+            }
+        ).execute()
+    }
+
+    fun insertLots(kind: WalletKind, lotDate: LocalDate, newLots: List<NewHoldingLot>) {
+        if (newLots.isEmpty()) return
+        val lots = lotColumnsOf(kind)
+
+        newLots.fold(
+            dsl.insertInto(lots.table, lots.holdingId, lots.lotDate, lots.quantity, lots.price, lots.origin)
+        ) { insert, lot -> insert.values(lot.holdingId, lotDate, lot.quantity, lot.price, LotOrigin.MOVE) }
             .execute()
     }
 
-    fun insertLot(kind: WalletKind, holding: HoldingReference, lotDate: LocalDate, quantity: BigDecimal, price: BigDecimal) {
-        val lots = lotColumnsOf(kind)
+    fun findContributions(holdingIds: Collection<Long>): Map<Long, List<HoldingContribution>> {
+        if (holdingIds.isEmpty()) return emptyMap()
 
-        dsl.insertInto(lots.table)
-            .set(lots.holdingId, holding.id)
-            .set(lots.lotDate, lotDate)
-            .set(lots.quantity, quantity)
-            .set(lots.price, price)
-            .set(lots.origin, LotOrigin.MOVE)
-            .execute()
-    }
-
-    fun findContributions(holding: MovableHolding): List<HoldingContribution> =
-        dsl.select(FUND_CONTRIBUTIONS.ID, FUND_CONTRIBUTIONS.AMOUNT)
+        return dsl.select(FUND_CONTRIBUTIONS.FUND_HOLDING_ID, FUND_CONTRIBUTIONS.ID, FUND_CONTRIBUTIONS.AMOUNT)
             .from(FUND_CONTRIBUTIONS)
-            .where(FUND_CONTRIBUTIONS.FUND_HOLDING_ID.eq(holding.id))
+            .where(FUND_CONTRIBUTIONS.FUND_HOLDING_ID.`in`(holdingIds))
             .orderBy(FUND_CONTRIBUTIONS.CONTRIBUTION_DATE, FUND_CONTRIBUTIONS.ID)
             .fetch { record ->
-                HoldingContribution(
+                record.get(FUND_CONTRIBUTIONS.FUND_HOLDING_ID)!! to HoldingContribution(
                     id = record.get(FUND_CONTRIBUTIONS.ID)!!,
                     amount = record.get(FUND_CONTRIBUTIONS.AMOUNT)!!,
                 )
             }
-
-    fun updateContributionAmount(contributionId: Long, amount: BigDecimal) {
-        dsl.update(FUND_CONTRIBUTIONS)
-            .set(FUND_CONTRIBUTIONS.AMOUNT, amount)
-            .where(FUND_CONTRIBUTIONS.ID.eq(contributionId))
-            .execute()
+            .groupBy({ (holdingId, _) -> holdingId }, { (_, contribution) -> contribution })
     }
 
-    fun deleteContributions(holding: MovableHolding) {
+    fun updateContributionAmounts(contributions: List<HoldingContribution>) {
+        if (contributions.isEmpty()) return
+
+        dsl.batch(
+            contributions.map { contribution ->
+                dsl.update(FUND_CONTRIBUTIONS)
+                    .set(FUND_CONTRIBUTIONS.AMOUNT, contribution.amount)
+                    .where(FUND_CONTRIBUTIONS.ID.eq(contribution.id))
+            }
+        ).execute()
+    }
+
+    fun deleteContributions(holdingIds: Collection<Long>) {
+        if (holdingIds.isEmpty()) return
+
         dsl.deleteFrom(FUND_CONTRIBUTIONS)
-            .where(FUND_CONTRIBUTIONS.FUND_HOLDING_ID.eq(holding.id))
+            .where(FUND_CONTRIBUTIONS.FUND_HOLDING_ID.`in`(holdingIds))
             .execute()
     }
 
-    fun insertContribution(holding: HoldingReference, contributionDate: LocalDate, amount: BigDecimal) {
-        dsl.insertInto(FUND_CONTRIBUTIONS)
-            .set(FUND_CONTRIBUTIONS.FUND_HOLDING_ID, holding.id)
-            .set(FUND_CONTRIBUTIONS.CONTRIBUTION_DATE, contributionDate)
-            .set(FUND_CONTRIBUTIONS.AMOUNT, amount)
-            .set(FUND_CONTRIBUTIONS.ORIGIN, LotOrigin.MOVE)
+    fun insertContributions(contributionDate: LocalDate, newContributions: List<NewHoldingContribution>) {
+        if (newContributions.isEmpty()) return
+
+        newContributions.fold(
+            dsl.insertInto(
+                FUND_CONTRIBUTIONS,
+                FUND_CONTRIBUTIONS.FUND_HOLDING_ID,
+                FUND_CONTRIBUTIONS.CONTRIBUTION_DATE,
+                FUND_CONTRIBUTIONS.AMOUNT,
+                FUND_CONTRIBUTIONS.ORIGIN,
+            )
+        ) { insert, contribution -> insert.values(contribution.holdingId, contributionDate, contribution.amount, LotOrigin.MOVE) }
             .execute()
     }
 
-    fun transferFundCurrentValue(holding: MovableHolding, target: HoldingReference) {
-        val currentValue = holding.currentValue ?: return
+    fun transferFundCurrentValues(originHoldings: List<MovableHolding>, targetIdsByOriginId: Map<Long, Long>) {
+        val valued = originHoldings.filter { holding -> holding.currentValue != null }
+        if (valued.isEmpty()) return
 
-        dsl.update(FUND_HOLDINGS)
-            .set(FUND_HOLDINGS.CURRENT_VALUE, DSL.coalesce(FUND_HOLDINGS.CURRENT_VALUE, BigDecimal.ZERO).plus(currentValue))
-            .set(FUND_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
-            .where(FUND_HOLDINGS.ID.eq(target.id))
-            .execute()
+        val valueByTargetId = valued.groupBy { holding -> targetIdsByOriginId.getValue(holding.id) }
+            .mapValues { (_, holdings) -> holdings.sumOf { holding -> holding.currentValue!! } }
+
+        dsl.batch(
+            valueByTargetId.map { (targetId, value) ->
+                dsl.update(FUND_HOLDINGS)
+                    .set(FUND_HOLDINGS.CURRENT_VALUE, DSL.coalesce(FUND_HOLDINGS.CURRENT_VALUE, BigDecimal.ZERO).plus(value))
+                    .set(FUND_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
+                    .where(FUND_HOLDINGS.ID.eq(targetId))
+            }
+        ).execute()
 
         dsl.update(FUND_HOLDINGS)
             .set(FUND_HOLDINGS.CURRENT_VALUE, BigDecimal.ZERO)
             .set(FUND_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
-            .where(FUND_HOLDINGS.ID.eq(holding.id))
+            .where(FUND_HOLDINGS.ID.`in`(valued.map { holding -> holding.id }))
             .execute()
     }
 

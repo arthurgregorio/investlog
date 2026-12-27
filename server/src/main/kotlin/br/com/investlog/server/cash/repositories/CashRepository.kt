@@ -1,5 +1,6 @@
 package br.com.investlog.server.cash.repositories
 
+import br.com.investlog.server.jooq.finances.tables.records.WalletCashReplayRecord
 import br.com.investlog.server.jooq.finances.tables.references.CASH_TRANSFERS
 import br.com.investlog.server.jooq.finances.tables.references.CASH_WITHDRAWALS
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
@@ -46,19 +47,19 @@ class CashRepository(private val dsl: DSLContext) {
 
         return dsl.selectFrom(replay)
             .orderBy(replay.SEQUENCE)
-            .fetch { record ->
-                CashReplayEvent(
-                    sequence = record.sequence!!,
-                    eventType = record.eventType!!,
-                    eventId = record.eventId!!,
-                    eventDate = record.eventDate!!,
-                    createdAt = record.createdAt!!,
-                    amount = record.amount!!,
-                    cashUsed = record.cashUsed,
-                    newMoney = record.newMoney,
-                    balance = record.balance!!,
-                )
-            }
+            .fetch { record -> record.toCashReplayEvent() }
+    }
+
+    fun replayOfWallets(userId: Long): Map<Long, List<CashReplayEvent>> {
+        val replay = WALLET_CASH_REPLAY(WALLETS.ID).`as`("replay")
+
+        return dsl.select(listOf(WALLETS.ID) + replay.fields())
+            .from(WALLETS)
+            .crossJoin(DSL.lateral(replay))
+            .where(WALLETS.USER_ID.eq(userId))
+            .orderBy(WALLETS.ID, replay.SEQUENCE)
+            .fetch { record -> record.get(WALLETS.ID)!! to record.into(replay).toCashReplayEvent() }
+            .groupBy({ (walletId, _) -> walletId }, { (_, event) -> event })
     }
 
     fun insertTransfer(
@@ -245,6 +246,18 @@ class CashRepository(private val dsl: DSLContext) {
     private fun selectWallets() =
         dsl.select(WALLETS.ID, WALLETS.EXTERNAL_ID, WALLETS.NAME, WALLETS.KIND, WALLETS.CURRENCY, WALLETS.CASH_RECONCILED)
             .from(WALLETS)
+
+    private fun WalletCashReplayRecord.toCashReplayEvent() = CashReplayEvent(
+        sequence = sequence!!,
+        eventType = eventType!!,
+        eventId = eventId!!,
+        eventDate = eventDate!!,
+        createdAt = createdAt!!,
+        amount = amount!!,
+        cashUsed = cashUsed,
+        newMoney = newMoney,
+        balance = balance!!,
+    )
 
     private fun Record.toCashWallet() = CashWallet(
         id = get(WALLETS.ID)!!,

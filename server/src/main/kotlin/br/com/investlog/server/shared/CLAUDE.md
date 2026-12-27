@@ -4,7 +4,7 @@
 nested `CurrentUser.Status` enum — `PENDING`/`APPROVED`/`BLOCKED`), `UserRole`, `AuthProvider`,
 `UserRepository` (queries/updates `system.users` via the generated jOOQ `USERS` table),
 `AdminBootstrapRunner` (seeds the admin account from `ADMIN_DEFAULT_PASSWORD` on first boot),
-and `CurrentUserProvider`/`SecurityContextCurrentUserProvider` — see `auth/CLAUDE.md`, this is more load-bearing than it looks.
+and `CurrentUserProvider`/`SecurityContextCurrentUserProvider` — see `auth/CLAUDE.md`, this is more load-bearing than it looks. The provider reads the user row once per request and session principal and keeps it as a request attribute, so the method-security guard and the service share it while a block or a password change still applies on the next request.
 
 `shared/utils` — `pagedModelOf(content, pageable, total)`, the single place jOOQ page results become `org.springframework.data.web.PagedModel<T>` for collection endpoints.
 
