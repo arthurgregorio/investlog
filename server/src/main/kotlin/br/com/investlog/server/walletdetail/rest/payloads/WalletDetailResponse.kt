@@ -11,7 +11,7 @@ data class WalletDetailResponse(
     val currentValue: BigDecimal,
     val cash: BigDecimal,
     val totalInvested: BigDecimal,
-    val gain: BigDecimal,
+    val gain: BigDecimal?,
     val gainPct: BigDecimal?,
     val series: List<WalletSnapshotPointResponse>,
     val dayChange: BigDecimal?,

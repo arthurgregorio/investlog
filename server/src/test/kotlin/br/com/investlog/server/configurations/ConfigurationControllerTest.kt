@@ -3,18 +3,27 @@ package br.com.investlog.server.configurations
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.configurations.services.ConfigurationService
 import dev.samstevens.totp.code.DefaultCodeGenerator
 import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
+import org.springframework.transaction.support.TransactionTemplate
 import kotlin.test.Test
+import kotlin.test.assertFalse
 
 class ConfigurationControllerTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
+
+    @Autowired
+    lateinit var configurationService: ConfigurationService
+
+    @Autowired
+    lateinit var transactionTemplate: TransactionTemplate
 
     @Test
     @Order(1)
@@ -93,6 +102,17 @@ class ConfigurationControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk()
             .expectBody()
             .jsonPath("$.content[?(@.key=='usd_price_sync_enabled')].value").isEqualTo("false")
+    }
+
+    @Test
+    @Order(7)
+    fun `an update that does not commit leaves the running value unchanged`() {
+        transactionTemplate.executeWithoutResult { status ->
+            configurationService.update(ConfigurationKey.CRYPTO_PRICE_SYNC_ENABLED.key, "true")
+            status.setRollbackOnly()
+        }
+
+        assertFalse(configurationService.isEnabled(ConfigurationKey.CRYPTO_PRICE_SYNC_ENABLED))
     }
 
     private fun registerApproveAndLogin(email: String, password: String): String {
