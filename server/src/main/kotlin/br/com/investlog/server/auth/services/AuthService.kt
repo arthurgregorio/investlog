@@ -36,6 +36,7 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.util.UUID
 
 private val logger = KotlinLogging.logger {}
 
@@ -60,6 +61,7 @@ class AuthService(
     private val googleAuthEnabled = investlogConfigurations.googleAuth.enabled
     private val totpRequired = investlogConfigurations.security.totp.enabled
     private val demoModeEnabled = investlogConfigurations.demoMode.enabled
+    private val unknownAccountPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString())!!
 
     @Transactional
     fun login(request: LoginRequest, servletRequest: HttpServletRequest, servletResponse: HttpServletResponse): LoginResult {
@@ -258,13 +260,9 @@ class AuthService(
 
         val user = userRepository.findByEmail(email)
         val passwordHash = userRepository.findPasswordHashByEmail(email)
+        val passwordMatches = passwordEncoder.matches(password, passwordHash ?: unknownAccountPasswordHash)
 
-        if (user == null || passwordHash == null) {
-            ipAttemptLimiter.recordFailure(clientIp)
-            throw InvalidCredentialsException(INVALID_CREDENTIALS_MESSAGE)
-        }
-
-        if (!passwordEncoder.matches(password, passwordHash)) {
+        if (user == null || passwordHash == null || !passwordMatches) {
             loginAttemptLimiter.recordFailure(attemptKey)
             ipAttemptLimiter.recordFailure(clientIp)
             throw InvalidCredentialsException(INVALID_CREDENTIALS_MESSAGE)

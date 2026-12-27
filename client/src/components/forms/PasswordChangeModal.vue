@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import PasswordRequirementHint from '@/components/forms/PasswordRequirementHint.vue'
 import { profileApi } from '@/api/profile'
 import { fieldValidationMessage } from '@/utils/apiErrors'
 import { meetsPasswordRequirements } from '@/utils/passwordRules'
+
+const fieldId = useId()
 
 const emit = defineEmits<{ close: [] }>()
 
@@ -67,28 +69,50 @@ async function submit() {
   >
     <div class="form-stack">
       <b-field
+        :label-for="`${fieldId}-senha-atual`"
         label="Senha atual"
         :type="currentPasswordError ? 'is-danger' : undefined"
         :message="currentPasswordError || undefined"
       >
-        <b-input v-model="currentPassword" type="password" password-reveal autofocus />
+        <b-input
+          :id="`${fieldId}-senha-atual`"
+          v-model="currentPassword"
+          :compat-fallthrough="false"
+          type="password"
+          password-reveal
+          autofocus
+        />
       </b-field>
       <div class="field-with-hint">
         <b-field
+          :label-for="`${fieldId}-nova-senha`"
           label="Nova senha"
           :type="newPasswordError ? 'is-danger' : undefined"
           :message="newPasswordError || undefined"
         >
-          <b-input v-model="newPassword" type="password" password-reveal />
+          <b-input
+            :id="`${fieldId}-nova-senha`"
+            v-model="newPassword"
+            :compat-fallthrough="false"
+            type="password"
+            password-reveal
+          />
         </b-field>
         <PasswordRequirementHint :password="newPassword" />
       </div>
       <b-field
+        :label-for="`${fieldId}-confirmar-nova-senha`"
         label="Confirmar nova senha"
         :type="passwordsMatch ? undefined : 'is-danger'"
         :message="passwordsMatch ? undefined : 'As senhas não coincidem.'"
       >
-        <b-input v-model="confirmPassword" type="password" password-reveal />
+        <b-input
+          :id="`${fieldId}-confirmar-nova-senha`"
+          v-model="confirmPassword"
+          :compat-fallthrough="false"
+          type="password"
+          password-reveal
+        />
       </b-field>
     </div>
     <template #footer>

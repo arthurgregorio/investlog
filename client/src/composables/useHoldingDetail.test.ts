@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
 import { useHoldingDetail } from './useHoldingDetail'
 import { holdingsApi } from '@/api/holdings'
 import { incomeApi } from '@/api/income'
@@ -246,9 +247,8 @@ const otherCalls = (kindCase: KindCase, pick: (other: KindCase) => ApiMock) =>
 function setup(row: HoldingRow) {
   const onChanged = vi.fn()
   const onRemoved = vi.fn()
-  const onCashChanged = vi.fn()
-  const holding = useHoldingDetail(row, { onChanged, onRemoved, onCashChanged })
-  return { onChanged, onRemoved, onCashChanged, holding }
+  const holding = useHoldingDetail(row, { onChanged, onRemoved })
+  return { onChanged, onRemoved, holding }
 }
 
 function lastConfirm() {
@@ -257,6 +257,7 @@ function lastConfirm() {
 
 describe('useHoldingDetail', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
     vi.clearAllMocks()
   })
 
@@ -321,7 +322,7 @@ describe('useHoldingDetail', () => {
         expect(other).not.toHaveBeenCalled()
       }
       expect(onRemoved).toHaveBeenCalledTimes(1)
-      expect(onChanged).not.toHaveBeenCalled()
+      expect(onChanged).toHaveBeenCalledTimes(1)
       expect(toastOpen).not.toHaveBeenCalled()
     })
 
@@ -382,18 +383,19 @@ describe('useHoldingDetail', () => {
     vi.mocked(holdingsApi.getStockHolding).mockRejectedValue(new Error('500'))
     const { holding } = setup(stockRow)
 
-    await expect(holding.load()).rejects.toThrow('500')
+    await holding.load()
 
+    expect(holding.loadFailed.value).toBe(true)
     expect(holding.loading.value).toBe(false)
     expect(holding.detail.value).toBeNull()
     expect(holding.ledger.value).toEqual([])
   })
 
-  it('removes a payment, then reports the cash and the holding as changed', async () => {
+  it('removes a payment, then reports the holding as changed', async () => {
     vi.mocked(incomeApi.remove).mockResolvedValue()
     vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
     vi.mocked(holdingsApi.getStockLedger).mockResolvedValue(sliceOf([]))
-    const { holding, onChanged, onCashChanged } = setup(stockRow)
+    const { holding, onChanged } = setup(stockRow)
 
     holding.confirmRemoveIncome('income-1')
     expect(lastConfirm().title).toBe('Remover provento')
@@ -401,19 +403,17 @@ describe('useHoldingDetail', () => {
 
     expect(incomeApi.remove).toHaveBeenCalledWith('wallet-1', 'holding-1', 'income-1')
     expect(toastOpen).toHaveBeenCalledWith({ message: 'Provento removido.', type: 'is-success' })
-    expect(onCashChanged).toHaveBeenCalledTimes(1)
     expect(onChanged).toHaveBeenCalledTimes(1)
   })
 
   it('changes nothing when the server refuses to remove a payment', async () => {
     vi.mocked(incomeApi.remove).mockRejectedValue(new Error('409'))
-    const { holding, onChanged, onCashChanged } = setup(stockRow)
+    const { holding, onChanged } = setup(stockRow)
 
     holding.confirmRemoveIncome('income-1')
     await lastConfirm().onConfirm()
 
     expect(toastOpen).not.toHaveBeenCalled()
-    expect(onCashChanged).not.toHaveBeenCalled()
     expect(onChanged).not.toHaveBeenCalled()
     expect(holdingsApi.getStockHolding).not.toHaveBeenCalled()
   })
@@ -426,7 +426,6 @@ describe('useHoldingDetail', () => {
     const holding = useHoldingDetail(row, {
       onChanged: vi.fn(),
       onRemoved: vi.fn(),
-      onCashChanged: vi.fn(),
     })
 
     row.value = { ...stockRow, frozen: true }
@@ -439,6 +438,17 @@ describe('useHoldingDetail', () => {
       message: 'Investimento descongelado.',
       type: 'is-success',
     })
+  })
+
+  it('reports the change even when the detail cannot be read back', async () => {
+    vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue(stockDetail)
+    vi.mocked(holdingsApi.getStockHolding).mockRejectedValue(new Error('500'))
+    vi.mocked(holdingsApi.getStockLedger).mockResolvedValue(sliceOf([]))
+    const { holding, onChanged } = setup(stockRow)
+
+    await expect(holding.toggleFrozen()).rejects.toThrow('500')
+
+    expect(onChanged).toHaveBeenCalledTimes(1)
   })
 
   it('reports nothing when freezing is rejected', async () => {

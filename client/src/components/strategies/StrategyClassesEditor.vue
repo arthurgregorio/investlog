@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useToast } from 'buefy'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { useStrategiesStore } from '@/stores/strategies'
@@ -12,6 +12,8 @@ import {
   type PercentageDraft,
 } from '@/utils/strategyTargets'
 import type { Strategy } from '@/types'
+
+const fieldId = useId()
 
 interface ClassDraft {
   key: string
@@ -53,7 +55,13 @@ function resetDraft() {
     : [blankClass()]
 }
 
-watch(() => props.strategy, resetDraft, { immediate: true })
+watch(
+  () => props.strategy,
+  (strategy, previous) => {
+    if (strategy.id !== previous?.id || !differsFrom(previous)) resetDraft()
+  },
+  { immediate: true },
+)
 
 const savedClasses = computed(
   () => new Map(props.strategy.classes.map((strategyClass) => [strategyClass.id, strategyClass])),
@@ -67,19 +75,21 @@ const namesFilled = computed(
   () => !!name.value.trim() && classes.value.every((strategyClass) => !!strategyClass.name.trim()),
 )
 
-const dirty = computed(() => {
-  if (name.value.trim() !== props.strategy.name) return true
-  if (props.strategy.classes.length === 0) return !classes.value.every(isBlank)
-  if (classes.value.length !== props.strategy.classes.length) return true
+function differsFrom(strategy: Strategy): boolean {
+  if (name.value.trim() !== strategy.name) return true
+  if (strategy.classes.length === 0) return !classes.value.every(isBlank)
+  if (classes.value.length !== strategy.classes.length) return true
   return classes.value.some((draft, index) => {
-    const saved = props.strategy.classes[index]
+    const saved = strategy.classes[index]
     return (
       draft.id !== saved.id ||
       draft.name.trim() !== saved.name ||
       Number(draft.targetPercentage) !== Number(saved.targetPercentage)
     )
   })
-})
+}
+
+const dirty = computed(() => differsFrom(props.strategy))
 
 const canSave = computed(() => dirty.value && sumReached.value && namesFilled.value)
 
@@ -103,18 +113,20 @@ function toggleFromRow(event: MouseEvent, classId?: string) {
 async function save() {
   if (!canSave.value) return
   saving.value = true
+  const strategyId = props.strategy.id
+  const newName = name.value.trim()
+  const typedClasses = classes.value.map((strategyClass) => ({
+    id: strategyClass.id,
+    name: strategyClass.name.trim(),
+    targetPercentage: Number(strategyClass.targetPercentage),
+  }))
   try {
-    if (name.value.trim() !== props.strategy.name) {
-      await strategiesStore.rename(props.strategy.id, name.value.trim())
+    if (newName !== props.strategy.name) {
+      await strategiesStore.rename(strategyId, newName)
     }
-    await strategiesStore.saveClasses(
-      props.strategy.id,
-      classes.value.map((strategyClass) => ({
-        id: strategyClass.id,
-        name: strategyClass.name.trim(),
-        targetPercentage: Number(strategyClass.targetPercentage),
-      })),
-    )
+    await strategiesStore.saveClasses(strategyId, typedClasses)
+    await nextTick()
+    if (props.strategy.id === strategyId) resetDraft()
     toast.open({ message: 'Estratégia salva.', type: 'is-success' })
   } finally {
     saving.value = false
@@ -128,8 +140,17 @@ async function save() {
       class="card-body is-flex is-flex-wrap-wrap is-align-items-flex-end is-justify-content-space-between is-gap-3"
     >
       <div class="is-flex is-flex-wrap-wrap is-align-items-flex-end is-gap-3">
-        <b-field label="Nome da estratégia" class="mb-0">
-          <b-input v-model="name" data-testid="strategy-name" />
+        <b-field
+          :label-for="`${fieldId}-nome-da-estrategia`"
+          label="Nome da estratégia"
+          class="mb-0"
+        >
+          <b-input
+            :id="`${fieldId}-nome-da-estrategia`"
+            v-model="name"
+            :compat-fallthrough="false"
+            data-testid="strategy-name"
+          />
         </b-field>
         <b-button
           type="is-danger"
@@ -224,7 +245,7 @@ async function save() {
                 {{ strategyClass.id ? (savedClasses.get(strategyClass.id)?.holdingCount ?? 0) : 0 }}
               </td>
               <td>
-                <span class="is-size-7 has-text-grey">{{
+                <span class="is-size-7 has-text-muted">{{
                   strategyClass.id && savedClasses.get(strategyClass.id)
                     ? classTargetSummary(savedClasses.get(strategyClass.id)!)
                     : 'Salve para adicionar investimentos'

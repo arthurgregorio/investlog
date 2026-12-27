@@ -1,5 +1,7 @@
 package br.com.investlog.server.fundholdings
 
+import br.com.investlog.server.holdingdetails.putDetails
+import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.holdingledger.exitsOf
@@ -63,11 +65,11 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `the maturity date is changed and cleared through its own endpoint and kept by the holding patch`() {
+    fun `the maturity date is changed and cleared through the details request and kept by the holding patch`() {
         val walletId = createWallet("Edição", "FUNDS")
         val fund = createFund(walletId, "Editável", null)
 
-        assertEquals(Maturity(LocalDate.parse("2026-12-31"), 10), putMaturityDate(walletId, fund.id, "\"2026-12-31\"").maturity())
+        assertEquals(Maturity(LocalDate.parse("2026-12-31"), 10), putMaturityDate(walletId, fund.id, "2026-12-31").maturity())
 
         restTestClient.patch()
             .uri("/private/v1/wallets/$walletId/fund-holdings/${fund.id}")
@@ -77,7 +79,7 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk()
         assertEquals(Maturity(LocalDate.parse("2026-12-31"), 10), findFund(walletId, fund.id).maturity())
 
-        assertEquals(Maturity(null, null), putMaturityDate(walletId, fund.id, "null").maturity())
+        assertEquals(Maturity(null, null), putMaturityDate(walletId, fund.id, null).maturity())
         assertEquals(Maturity(null, null), findFund(walletId, fund.id).maturity())
     }
 
@@ -85,11 +87,7 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
     fun `changing the maturity date of an unknown fund is a 404`() {
         val walletId = createWallet("Desconhecido", "FUNDS")
 
-        restTestClient.put()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/${UUID.randomUUID()}/maturity-date")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"maturityDate":"2027-05-18"}""")
-            .exchange()
+        restTestClient.putDetails(walletId, "fund", UUID.randomUUID(), mapOf("name" to "Fundo", "typeId" to fundTypeId))
             .expectStatus().isNotFound()
     }
 
@@ -229,11 +227,7 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
         val walletId = createWallet("Inválido", "FUNDS")
         val fund = createFund(walletId, "Data inválida", null)
 
-        restTestClient.put()
-            .uri("/private/v1/wallets/$walletId/fund-holdings/${fund.id}/maturity-date")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"maturityDate":"2027-02-30"}""")
-            .exchange()
+        restTestClient.updateDetails(walletId, "fund", fund.id, "maturityDate" to "2027-02-30")
             .expectStatus().isBadRequest()
 
         assertNull(findFund(walletId, fund.id).maturityDate)
@@ -269,14 +263,11 @@ class FundMaturityControllerTest : BaseIntegrationTest() {
         .returnResult<T>()
         .responseBody!!
 
-    private fun putMaturityDate(walletId: UUID, holdingId: UUID, maturityDate: String): FundHoldingResponse = restTestClient.put()
-        .uri("/private/v1/wallets/$walletId/fund-holdings/$holdingId/maturity-date")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"maturityDate":$maturityDate}""")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<FundHoldingResponse>()
-        .responseBody!!
+    private fun putMaturityDate(walletId: UUID, holdingId: UUID, maturityDate: String?): FundHoldingResponse =
+        restTestClient.updateDetails(walletId, "fund", holdingId, "maturityDate" to maturityDate)
+            .expectStatus().isOk()
+            .returnResult<FundHoldingResponse>()
+            .responseBody!!
 
     private fun createType(name: String, kind: String): UUID =
         post<TypeResponse>("/private/v1/holding-types", """{"name":"$name","kinds":["$kind"]}""").id

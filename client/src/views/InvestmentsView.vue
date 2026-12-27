@@ -6,17 +6,19 @@ import HoldingsTable from '@/components/investments/HoldingsTable.vue'
 import InvestmentsFilterRail from '@/components/investments/InvestmentsFilterRail.vue'
 import ExportReportModal from '@/components/investments/ExportReportModal.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
-import { holdingsApi, type HoldingsFilterParams } from '@/api/holdings'
+import type { HoldingsFilterParams } from '@/api/holdings'
 import { useHoldingsListStore } from '@/stores/holdingsList'
 import { useOverviewStore } from '@/stores/overview'
 import { useWalletsStore } from '@/stores/wallets'
 import { useCurrencyStore } from '@/stores/currency'
+import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useRatesStore } from '@/stores/rates'
+import { useTypeLabelsStore } from '@/stores/typeLabels'
 import { useModals } from '@/composables/useModals'
 import { fmt } from '@/composables/useFormat'
 import { useInvestmentFilters, type InvestmentKindFilter } from '@/composables/useInvestmentFilters'
 import { WALLET_TYPES } from '@/utils/walletTypes'
-import { compareDisplayNames } from '@/utils/sortHoldingsByDisplayName'
+import LoadError from '@/components/ui/LoadError.vue'
 
 interface FilterChip {
   key: string
@@ -29,6 +31,7 @@ const overviewStore = useOverviewStore()
 const walletsStore = useWalletsStore()
 const currencyStore = useCurrencyStore()
 const ratesStore = useRatesStore()
+const typeLabelsStore = useTypeLabelsStore()
 const modals = useModals()
 const holdingsTable = useTemplateRef('holdingsTable')
 
@@ -36,7 +39,7 @@ onMounted(() => {
   walletsStore.load()
   currencyStore.load()
   ratesStore.load()
-  overviewStore.refresh()
+  overviewStore.revalidateSummary()
 })
 
 const filters = useInvestmentFilters({
@@ -74,25 +77,15 @@ const classCounts = computed(() => {
   return counts
 })
 
-const typeOptions = ref<string[]>([])
-let typeOptionsRequest = 0
+const typeOptions = computed(() =>
+  activeFilter.value === 'all'
+    ? []
+    : typeLabelsStore.labelsOf(activeFilter.value, hideFrozenFilter.value),
+)
 
-async function loadTypeOptions() {
-  const request = ++typeOptionsRequest
-  const kind = activeFilter.value
-  if (kind === 'all') {
-    typeOptions.value = []
-    return
-  }
-  const rows = await holdingsApi.findAllForReport({
-    kind,
-    hideFrozen: hideFrozenFilter.value || undefined,
-  })
-  if (request !== typeOptionsRequest) return
-  const heldTypeLabels = rows
-    .map((row) => row.typeLabel)
-    .filter((typeLabel): typeLabel is string => typeLabel !== null)
-  typeOptions.value = [...new Set(heldTypeLabels)].sort(compareDisplayNames)
+function loadTypeOptions() {
+  if (activeFilter.value === 'all') return
+  return typeLabelsStore.load(activeFilter.value, hideFrozenFilter.value)
 }
 
 watch([activeFilter, hideFrozenFilter], loadTypeOptions, { immediate: true })
@@ -168,11 +161,14 @@ function openReport() {
   exportReportParams.value = filters.reportParams()
 }
 
-function onHoldingsChanged() {
-  holdingsListStore.refresh()
-  overviewStore.refresh()
-  loadTypeOptions()
-}
+reloadWhenPortfolioChanges(() =>
+  Promise.all([
+    overviewStore.loadSummary(),
+    walletsStore.load(),
+    holdingsListStore.loadIfStale(),
+    loadTypeOptions(),
+  ]),
+)
 </script>
 
 <template>
@@ -228,11 +224,14 @@ function onHoldingsChanged() {
           <span class="investments-count" data-testid="result-count">{{ resultCount }}</span>
         </div>
 
+        <LoadError v-if="holdingsListStore.error" @retry="holdingsListStore.loadIfStale()" />
+
         <EmptyState
           v-if="
             holdingsListStore.loaded &&
             !holdingsListStore.loading &&
-            holdingsListStore.rows.length === 0
+            holdingsListStore.rows.length === 0 &&
+            !holdingsTable?.overlayOpen
           "
           icon="layers-outline"
           title="Nenhum investimento aqui"
@@ -246,7 +245,11 @@ function onHoldingsChanged() {
         </EmptyState>
 
         <HoldingsTable
-          v-else
+          v-else-if="
+            !holdingsListStore.error ||
+            holdingsListStore.rows.length > 0 ||
+            holdingsTable?.overlayOpen
+          "
           ref="holdingsTable"
           :rows="holdingsListStore.rows"
           :loading="holdingsListStore.loading"
@@ -260,9 +263,8 @@ function onHoldingsChanged() {
           :sort-direction="sortDirection"
           @sort="filters.toggleSort"
           @page-change="filters.reload"
-          @holding-changed="onHoldingsChanged"
-          @position-added="onHoldingsChanged"
-          @relocated="onHoldingsChanged"
+          @position-added="invalidatePortfolio"
+          @relocated="invalidatePortfolio"
         />
       </Card>
     </div>

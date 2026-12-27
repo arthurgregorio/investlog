@@ -3,7 +3,6 @@ name: investlog
 # Single-file orchestration for the full InvestLog stack, built from source.
 # Build the images first with ./build.sh (or build.ps1), then: docker compose up -d
 # The app is served at http://localhost:${WEB_PORT:-8081}
-# For a no-build quick start using published images instead, see the root compose.yaml.
 
 services:
 
@@ -42,6 +41,16 @@ services:
       TOTP_REQUIRED: ${TOTP_REQUIRED:-true}
       TOTP_LOCKOUT_MAX_ATTEMPTS: ${TOTP_LOCKOUT_MAX_ATTEMPTS:-5}
       TOTP_LOCKOUT_BASE_DURATION: ${TOTP_LOCKOUT_BASE_DURATION:-60s}
+      LOGIN_LOCKOUT_MAX_ATTEMPTS: ${LOGIN_LOCKOUT_MAX_ATTEMPTS:-5}
+      LOGIN_LOCKOUT_BASE_DURATION: ${LOGIN_LOCKOUT_BASE_DURATION:-60s}
+      TRUSTED_DEVICE_EXPIRY: ${TRUSTED_DEVICE_EXPIRY:-30d}
+      IP_LOCKOUT_MAX_ATTEMPTS: ${IP_LOCKOUT_MAX_ATTEMPTS:-20}
+      IP_LOCKOUT_BASE_DURATION: ${IP_LOCKOUT_BASE_DURATION:-60s}
+      IP_LOCKOUT_FAILURE_WINDOW: ${IP_LOCKOUT_FAILURE_WINDOW:-15m}
+      REGISTRATION_LIMIT_MAX_ATTEMPTS: ${REGISTRATION_LIMIT_MAX_ATTEMPTS:-10}
+      REGISTRATION_LIMIT_BASE_DURATION: ${REGISTRATION_LIMIT_BASE_DURATION:-15m}
+      REGISTRATION_LIMIT_FAILURE_WINDOW: ${REGISTRATION_LIMIT_FAILURE_WINDOW:-1h}
+      CLIENT_IP_TRUSTED_PROXY_COUNT: ${CLIENT_IP_TRUSTED_PROXY_COUNT:-0}
       RECOVERY_LIMIT_MAX_ATTEMPTS: ${RECOVERY_LIMIT_MAX_ATTEMPTS:-10}
       RECOVERY_LIMIT_BASE_DURATION: ${RECOVERY_LIMIT_BASE_DURATION:-15m}
       RECOVERY_LIMIT_FAILURE_WINDOW: ${RECOVERY_LIMIT_FAILURE_WINDOW:-1h}
@@ -51,6 +60,12 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
     networks:
       - investlog
 
@@ -60,7 +75,8 @@ services:
     ports:
       - "${WEB_PORT:-8081}:80"
     depends_on:
-      - server
+      server:
+        condition: service_healthy
     networks:
       - investlog
 

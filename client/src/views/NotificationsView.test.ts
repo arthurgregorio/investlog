@@ -583,3 +583,19 @@ describe('NotificationsView', () => {
     })
   })
 })
+
+describe('NotificationsView load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper, store } = await mountView(null)
+    store.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Relatório de fim de mês')
+
+    vi.mocked(store.load).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(store.load).toHaveBeenCalledOnce()
+  })
+})

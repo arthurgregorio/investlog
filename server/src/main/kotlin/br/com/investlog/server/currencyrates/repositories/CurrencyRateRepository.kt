@@ -28,29 +28,17 @@ class CurrencyRateRepository(private val dsl: DSLContext) {
         return pagedModelOf(content, pageable, total.toLong())
     }
 
-    fun upsert(currencyCode: String, rate: BigDecimal, isBase: Boolean): CurrencyRateResponse {
-
-        if (isBase) {
-            dsl.update(CURRENCY_RATES)
-                .set(CURRENCY_RATES.IS_BASE, false)
-                .where(CURRENCY_RATES.IS_BASE.isTrue())
-                .and(CURRENCY_RATES.CURRENCY_CODE.ne(currencyCode))
-                .execute()
-        }
-
-        return dsl.insertInto(CURRENCY_RATES)
+    fun upsert(currencyCode: String, rate: BigDecimal): CurrencyRateResponse =
+        dsl.insertInto(CURRENCY_RATES)
             .set(CURRENCY_RATES.CURRENCY_CODE, currencyCode)
             .set(CURRENCY_RATES.RATE, rate)
-            .set(CURRENCY_RATES.IS_BASE, isBase)
             .onConflict(CURRENCY_RATES.CURRENCY_CODE)
             .doUpdate()
             .set(CURRENCY_RATES.RATE, rate)
-            .set(CURRENCY_RATES.IS_BASE, isBase)
             .set(CURRENCY_RATES.UPDATED_AT, OffsetDateTime.now())
             .returning()
             .fetchSingle()
             .toResponse()
-    }
 
     fun findRateOrAnchor(currencyCode: String): BigDecimal =
         dsl.select(CURRENCY_RATES.RATE)
@@ -61,6 +49,5 @@ class CurrencyRateRepository(private val dsl: DSLContext) {
     private fun CurrencyRatesRecord.toResponse() = CurrencyRateResponse(
         currencyCode = CurrencyCode.fromText(currencyCode),
         rate = rate!!,
-        isBase = isBase!!,
     )
 }

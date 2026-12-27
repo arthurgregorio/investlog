@@ -49,4 +49,22 @@ describe('SortTh', () => {
     expect(mountHeader().classes()).toContain('c-num')
     expect(mountHeader({ align: 'left' }).classes()).not.toContain('c-num')
   })
+
+  it('offers a button for the keyboard and announces the sorted column', () => {
+    const sorted = mountHeader({ activeKey: 'ticker', direction: 'desc' })
+    const idle = mountHeader({ activeKey: 'quantity' })
+
+    expect(sorted.get('button').text()).toContain('Ticker')
+    expect(sorted.attributes('aria-sort')).toBe('descending')
+    expect(mountHeader({ activeKey: 'ticker' }).attributes('aria-sort')).toBe('ascending')
+    expect(idle.attributes('aria-sort')).toBeUndefined()
+  })
+
+  it('toggles once when the button is activated', async () => {
+    const wrapper = mountHeader()
+
+    await wrapper.get('button').trigger('click')
+
+    expect(wrapper.emitted('toggle')).toEqual([['ticker']])
+  })
 })

@@ -101,7 +101,7 @@ function control(wrapper: ModalWrapper, testId: string) {
 
 function optionTexts(wrapper: ModalWrapper, testId: string) {
   return wrapper
-    .findAll(`[data-testid="${testId}"] option`)
+    .findAll(`[data-testid="${testId}"] option:not([disabled])`)
     .map((option) => option.text())
     .filter((text) => text.length > 0)
 }
@@ -133,7 +133,7 @@ describe('ReinvestModal', () => {
   it('offers the wallet holdings as sources when opened without one', async () => {
     const { wrapper } = await mountModal({ walletId: 'wallet-stocks' })
 
-    expect(holdingsApi.findAll).toHaveBeenCalledWith({ walletId: 'wallet-stocks', size: 500 })
+    expect(holdingsApi.findAll).toHaveBeenCalledWith({ size: 500 })
     expect(optionTexts(wrapper, 'reinvest-source')).toEqual([
       'PETR4 · 100 disponíveis',
       'VALE3 · 100 disponíveis',

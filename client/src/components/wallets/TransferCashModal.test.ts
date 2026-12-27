@@ -37,8 +37,8 @@ function mountModal() {
     walletOf('wallet-reserve', 'Reserva', 'USD'),
   ]
   useRatesStore().rates = [
-    { currencyCode: 'BRL', rate: 1, isBase: true },
-    { currencyCode: 'USD', rate: 5.32, isBase: false },
+    { currencyCode: 'BRL', rate: 1 },
+    { currencyCode: 'USD', rate: 5.32 },
   ]
   activeWrapper = mount(TransferCashModal, {
     props: { walletId: 'wallet-us', walletName: 'Ações EUA', currency: 'USD', cash: 800 },

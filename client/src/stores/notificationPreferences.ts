@@ -1,29 +1,24 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
 import { profileApi } from '@/api/profile'
+import { useLazyResource } from '@/composables/useLazyResource'
 import type { NotificationPreferencesRequest, NotificationPreferencesResponse } from '@/types'
 
 export const useNotificationPreferencesStore = defineStore('notificationPreferences', () => {
-  const preferences = ref<NotificationPreferencesResponse | null>(null)
-  const loading = ref(false)
-
-  async function load() {
-    loading.value = true
-    try {
-      preferences.value = await profileApi.getNotificationPreferences()
-    } finally {
-      loading.value = false
-    }
-  }
+  const {
+    data: preferences,
+    loading,
+    error,
+    refresh: load,
+    set,
+    reset,
+  } = useLazyResource<NotificationPreferencesResponse | null>(
+    () => profileApi.getNotificationPreferences(),
+    () => null,
+  )
 
   async function save(request: NotificationPreferencesRequest) {
-    preferences.value = await profileApi.updateNotificationPreferences(request)
+    set(await profileApi.updateNotificationPreferences(request))
   }
 
-  function reset() {
-    preferences.value = null
-    loading.value = false
-  }
-
-  return { preferences, loading, load, save, reset }
+  return { preferences, loading, error, load, save, reset }
 })

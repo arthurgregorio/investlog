@@ -80,7 +80,10 @@ describe('TheNavbar', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(profileApi.getProfile).mockResolvedValue(profile)
-    pinia = createTestingPinia({ initialState: { appearance: { dark: false, accent: 'blue' } } })
+    pinia = createTestingPinia({
+      initialState: { appearance: { dark: false, accent: 'blue' } },
+      stubActions: (_actionName, store) => store.$id !== 'profile',
+    })
     useAuthStore().session = sessionWith()
   })
 
@@ -137,11 +140,23 @@ describe('TheNavbar', () => {
       expect(wrapper.get('.currency-toggle').text()).toBe('EUR')
     })
 
-    it('cycles to the next available currency, then refreshes the overview', async () => {
+    it('leaves the figures alone when there is no other currency to change to', async () => {
+      useRatesStore().rates = [{ currencyCode: 'BRL', rate: 1 }]
+      useCurrencyStore().displayCurrency = 'BRL'
+      const wrapper = await mountNavbar()
+
+      await wrapper.get('.currency-toggle').trigger('click')
+      await flushPromises()
+
+      expect(useCurrencyStore().setDisplayCurrency).not.toHaveBeenCalled()
+      expect(useOverviewStore().invalidate).not.toHaveBeenCalled()
+    })
+
+    it('cycles to the next available currency, then drops the converted amounts', async () => {
       useRatesStore().rates = [
-        { currencyCode: 'BRL', rate: 1, isBase: true },
-        { currencyCode: 'USD', rate: 5, isBase: false },
-        { currencyCode: 'EUR', rate: 6, isBase: false },
+        { currencyCode: 'BRL', rate: 1 },
+        { currencyCode: 'USD', rate: 5 },
+        { currencyCode: 'EUR', rate: 6 },
       ]
       useCurrencyStore().displayCurrency = 'BRL'
       const wrapper = await mountNavbar()
@@ -150,13 +165,13 @@ describe('TheNavbar', () => {
       await flushPromises()
 
       expect(useCurrencyStore().setDisplayCurrency).toHaveBeenCalledWith('USD')
-      expect(useOverviewStore().refresh).toHaveBeenCalledOnce()
+      expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
     })
 
     it('wraps around to the first currency after the last one', async () => {
       useRatesStore().rates = [
-        { currencyCode: 'BRL', rate: 1, isBase: true },
-        { currencyCode: 'USD', rate: 5, isBase: false },
+        { currencyCode: 'BRL', rate: 1 },
+        { currencyCode: 'USD', rate: 5 },
       ]
       useCurrencyStore().displayCurrency = 'USD'
       const wrapper = await mountNavbar()
@@ -164,6 +179,18 @@ describe('TheNavbar', () => {
       await wrapper.get('.currency-toggle').trigger('click')
 
       expect(useCurrencyStore().setDisplayCurrency).toHaveBeenCalledWith('BRL')
+    })
+
+    it('cycles the currency from the user menu, where phones have no chip', async () => {
+      useCurrencyStore().displayCurrency = 'BRL'
+      await mountNavbar()
+
+      const item = dropdownItem('Moeda de exibição')
+      expect(item.textContent).toContain('BRL')
+      item.click()
+      await flushPromises()
+
+      expect(useCurrencyStore().setDisplayCurrency).toHaveBeenCalledWith('USD')
     })
 
     it('falls back to BRL and USD when no rates are loaded', async () => {

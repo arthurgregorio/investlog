@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useAuthStore } from './auth'
 import { authApi } from '@/api/auth'
@@ -19,7 +19,11 @@ vi.mock('@/api/auth', () => ({
 }))
 
 vi.mock('@/router', () => ({
-  router: { replace: vi.fn(), currentRoute: { value: { fullPath: '/wallets/42?tab=ledger' } } },
+  router: {
+    replace: vi.fn(),
+    resolve: vi.fn(() => ({ href: '/login?reason=expired' })),
+    currentRoute: { value: { fullPath: '/wallets/42?tab=ledger' } },
+  },
 }))
 
 vi.mock('@/router/postLoginRedirect', () => ({
@@ -35,6 +39,10 @@ describe('auth store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('sets the session after a successful login', async () => {
@@ -121,7 +129,8 @@ describe('auth store', () => {
     expect(rememberPostLoginRedirect).not.toHaveBeenCalled()
   })
 
-  it('still clears the session and the user stores when the logout navigation fails', async () => {
+  it('loads the login page in full when its view cannot be opened', async () => {
+    vi.stubGlobal('location', { replace: vi.fn() })
     vi.mocked(authApi.logout).mockResolvedValue(undefined)
     vi.mocked(router.replace).mockRejectedValueOnce(new Error('navigation aborted'))
     const store = useAuthStore()
@@ -134,8 +143,9 @@ describe('auth store', () => {
       demoModeEnabled: false,
     }
 
-    await expect(store.logout()).rejects.toThrow('navigation aborted')
+    await store.logout()
 
+    expect(window.location.replace).toHaveBeenCalledWith('/login?reason=expired')
     expect(store.session).toBeNull()
     expect(store.endingSession).toBe(false)
     expect(resetUserStores).toHaveBeenCalledOnce()

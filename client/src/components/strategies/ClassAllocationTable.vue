@@ -29,7 +29,7 @@ function classCaption(strategyClass: ClassAllocation): string {
   <div class="table-wrap">
     <p
       v-if="allocation.classes.length === 0"
-      class="card-body has-text-grey"
+      class="card-body has-text-muted"
       data-testid="allocation-no-classes"
     >
       Esta estratégia ainda não tem classes. Crie-as na aba Classes e metas.
