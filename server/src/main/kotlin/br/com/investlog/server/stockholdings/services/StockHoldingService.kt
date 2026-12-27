@@ -10,11 +10,10 @@ import br.com.investlog.server.stockholdings.rest.payloads.LotCreateRequest
 import br.com.investlog.server.stockholdings.rest.payloads.LotResponse
 import br.com.investlog.server.stockholdings.rest.payloads.LotUpdateRequest
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingCreateRequest
+import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingDetailsRequest
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingUpdateRequest
-import br.com.investlog.server.strategies.rest.payloads.HoldingClassRequest
 import br.com.investlog.server.strategies.services.StrategyClassService
-import br.com.investlog.server.typelists.rest.payloads.HoldingSegmentRequest
 import br.com.investlog.server.typelists.services.HoldingTypeService
 import br.com.investlog.server.typelists.services.SegmentService
 import br.com.investlog.server.wallets.services.WalletService
@@ -55,7 +54,7 @@ class StockHoldingService(
             segmentInternalId = request.segmentId?.let(segmentService::resolveId),
             strategyClassInternalId = strategyClassService.resolveId(request.strategyClassId),
             ticker = request.ticker,
-            name = request.name ?: request.ticker.uppercase(),
+            name = request.name?.takeIf(String::isNotEmpty) ?: request.ticker.uppercase(),
             currentPrice = request.currentPrice,
             lot = request.lot,
         )
@@ -71,38 +70,32 @@ class StockHoldingService(
         return holdingRepo.update(
             walletInternalId = walletId,
             externalId = holdingExternalId,
-            typeInternalId = request.typeId?.let { typeId -> holdingTypeService.resolveId(typeId, WalletKind.STOCKS) },
-            ticker = request.ticker,
-            name = request.name,
             currentPrice = request.currentPrice,
             frozen = request.frozen,
         ) ?: throw NotFoundException("Posição de ação não encontrada: $holdingExternalId")
     }
 
     @Transactional
-    fun updateSegment(
+    fun updateDetails(
         walletExternalId: UUID,
         holdingExternalId: UUID,
-        request: HoldingSegmentRequest,
-    ): StockHoldingResponse {
-        val walletId = walletService.resolveId(walletExternalId)
-        return holdingRepo.updateSegment(
-            walletInternalId = walletId,
-            externalId = holdingExternalId,
-            segmentInternalId = request.segmentId?.let(segmentService::resolveId),
-        ) ?: throw NotFoundException("Posição de ação não encontrada: $holdingExternalId")
-    }
-
-    @Transactional
-    fun updateClass(
-        walletExternalId: UUID,
-        holdingExternalId: UUID,
-        request: HoldingClassRequest,
+        request: StockHoldingDetailsRequest,
     ): StockHoldingResponse {
         val walletId = walletService.resolveId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de ação não encontrada: $holdingExternalId")
-        strategyClassService.assignHolding(WalletKind.STOCKS, holdingId, request.strategyClassId)
+        strategyClassService.changeHoldingClass(
+            kind = WalletKind.STOCKS,
+            holdingId = holdingId,
+            currentClassExternalId = findById(walletExternalId, holdingExternalId).strategyClassId,
+            requestedClassExternalId = request.strategyClassId,
+        )
+        holdingRepo.updateDetails(
+            holdingInternalId = holdingId,
+            typeInternalId = holdingTypeService.resolveId(request.typeId, WalletKind.STOCKS),
+            segmentInternalId = request.segmentId?.let(segmentService::resolveId),
+            name = request.name,
+        )
         return findById(walletExternalId, holdingExternalId)
     }
 
