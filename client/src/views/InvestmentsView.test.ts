@@ -19,6 +19,7 @@ import type {
   StockHoldingDetail,
   WalletResponse,
 } from '@/types'
+import { setPhoneViewport } from '@/test/viewport'
 
 vi.mock('@/api/holdings', () => ({
   holdingsApi: {
@@ -1731,5 +1732,35 @@ describe('InvestmentsView load failure', () => {
     await wrapper.get('[data-testid="load-error"] button').trigger('click')
 
     expect(holdingsListStore.loadIfStale).toHaveBeenCalledOnce()
+  })
+})
+
+describe('InvestmentsView on a phone', () => {
+  afterEach(() => {
+    activeWrapper?.unmount()
+    activeWrapper = undefined
+  })
+
+  it('sorts from the menu and shows the current key on its button', async () => {
+    setPhoneViewport(true)
+    const { wrapper, holdingsListStore } = await mountView()
+    const trigger = wrapper.get('[data-testid="sort-menu-trigger"]')
+    expect(trigger.attributes('aria-label')).toBe('Ordenar por Resultado')
+
+    await wrapper.get('[data-testid="sort-wallet"]').trigger('click')
+    await flushPromises()
+
+    expect(trigger.attributes('aria-label')).toBe('Ordenar por Carteira · tipo')
+    expect(holdingsListStore.loadKind).toHaveBeenCalledWith(
+      'all',
+      0,
+      expect.objectContaining({ sort: 'wallet,asc' }),
+    )
+  })
+
+  it('has no sort menu on a wide screen', async () => {
+    const { wrapper } = await mountView()
+
+    expect(wrapper.find('[data-testid="sort-menu-trigger"]').exists()).toBe(false)
   })
 })

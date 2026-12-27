@@ -10,6 +10,7 @@ import WithdrawCashModal from '@/components/wallets/WithdrawCashModal.vue'
 import Card from '@/components/ui/Card.vue'
 import CardBody from '@/components/ui/CardBody.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import SortMenu from '@/components/ui/SortMenu.vue'
 import WalletDetailHeader from '@/components/wallets/WalletDetailHeader.vue'
 import WalletDetailTabs from '@/components/wallets/WalletDetailTabs.vue'
 import WalletPerformanceCard from '@/components/wallets/WalletPerformanceCard.vue'
@@ -25,12 +26,14 @@ import type { HoldingRow } from '@/types'
 import { DEFAULT_SORT, nextSort, sortParam, type InvestmentSort } from '@/utils/investmentSort'
 import LoadError from '@/components/ui/LoadError.vue'
 import { useLazyResource } from '@/composables/useLazyResource'
+import { useIsPhone } from '@/composables/useIsPhone'
 
 const PAGE_SIZE = 10
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const isPhone = useIsPhone()
 const walletDetailStore = useWalletDetailStore()
 const holdingsListStore = useHoldingsListStore()
 const walletLedgerStore = useWalletLedgerStore()
@@ -176,30 +179,36 @@ function goToWallets() {
           title="Nenhum investimento nesta carteira"
           text="Adicione um investimento para começar a acompanhar esta carteira."
         />
-        <HoldingsTable
+        <template
           v-else-if="
             !holdingsListStore.error ||
             holdingsListStore.rows.length > 0 ||
             holdingsTable?.overlayOpen
           "
-          ref="holdingsTable"
-          :rows="holdingsListStore.rows"
-          :loading="holdingsListStore.loading"
-          :page="holdingsListStore.page"
-          :page-size="holdingsListStore.pageSize"
-          :total-elements="holdingsListStore.totalElements"
-          sortable
-          :sort-key="sort.key"
-          :sort-direction="sort.direction"
-          :cash="detail.cash"
-          :cash-currency="detail.currency"
-          @sort="changeSort"
-          @page-change="loadHoldingsPage"
-          @position-added="invalidatePortfolio"
-          @relocated="onPositionsRelocated"
-          @transfer-cash="transferModalOpen = true"
-          @withdraw-cash="withdrawCashModalOpen = true"
-        />
+        >
+          <div v-if="isPhone" class="investments-main-head">
+            <SortMenu :active-key="sort.key" :direction="sort.direction" @sort="changeSort" />
+          </div>
+          <HoldingsTable
+            ref="holdingsTable"
+            :rows="holdingsListStore.rows"
+            :loading="holdingsListStore.loading"
+            :page="holdingsListStore.page"
+            :page-size="holdingsListStore.pageSize"
+            :total-elements="holdingsListStore.totalElements"
+            sortable
+            :sort-key="sort.key"
+            :sort-direction="sort.direction"
+            :cash="detail.cash"
+            :cash-currency="detail.currency"
+            @sort="changeSort"
+            @page-change="loadHoldingsPage"
+            @position-added="invalidatePortfolio"
+            @relocated="onPositionsRelocated"
+            @transfer-cash="transferModalOpen = true"
+            @withdraw-cash="withdrawCashModalOpen = true"
+          />
+        </template>
       </WalletDetailTabs>
 
       <MoveHoldingsModal
