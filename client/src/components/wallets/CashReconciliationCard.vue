@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
+import { isAxiosError } from 'axios'
 import EntityCard from '@/components/ui/EntityCard.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
@@ -15,9 +16,12 @@ import { INCOME_TYPE_LABELS } from '@/utils/incomeLabels'
 import { WALLET_TYPES, walletOptionLabel } from '@/utils/walletTypes'
 import type { CashReconciliation, CashSource, CashSuggestion } from '@/types'
 
+const fieldId = useId()
+
 type Destination = 'wallet' | 'bank' | 'keep'
 
 interface ReconciliationLine {
+  key: number
   destination: Destination
   walletId: string | null
   date: Date | null
@@ -34,9 +38,12 @@ const DESTINATIONS: { value: Destination; label: string }[] = [
 
 const BANK_NAME_MAX_LENGTH = 60
 
-const props = defineProps<{ reconciliation: CashReconciliation }>()
+const props = defineProps<{ reconciliation: CashReconciliation; awaitingReload?: boolean }>()
 
-const emit = defineEmits<{ registered: [descriptions: string[]] }>()
+const emit = defineEmits<{
+  registered: [descriptions: string[]]
+  interrupted: [descriptions: string[], registeredAmount: number, unconfirmed: boolean]
+}>()
 
 const walletsStore = useWalletsStore()
 const ratesStore = useRatesStore()
@@ -46,9 +53,18 @@ const firstSourceDate = computed(() => {
   return dates.length > 0 ? parseIsoDate(dates[0]!) : new Date()
 })
 
+let lineCount = 0
+
 const lines = ref<ReconciliationLine[]>([newLine()])
 const submitting = ref(false)
 const error = ref('')
+const registeredCount = ref(0)
+
+const registeredNotice = computed(() =>
+  registeredCount.value === 1
+    ? '1 destino já foi registrado e saiu do formulário.'
+    : `${registeredCount.value} destinos já foram registrados e saíram do formulário.`,
+)
 
 const destinationWallets = computed(() =>
   walletsStore.wallets.filter((wallet) => wallet.id !== props.reconciliation.walletId),
@@ -62,9 +78,11 @@ function parseIsoDate(isoDate: string): Date {
   return new Date(`${isoDate}T12:00:00`)
 }
 
-function newLine(): ReconciliationLine {
+function newLine(destination: Destination = 'wallet'): ReconciliationLine {
+  lineCount += 1
   return {
-    destination: 'wallet',
+    key: lineCount,
+    destination,
     walletId: null,
     date: firstSourceDate.value,
     amount: '',
@@ -128,9 +146,8 @@ function removeLine(index: number) {
   lines.value.splice(index, 1)
 }
 
-async function register(line: ReconciliationLine): Promise<string | null> {
+async function register(line: ReconciliationLine, amount: number): Promise<string | null> {
   const { walletId, currency } = props.reconciliation
-  const amount = amountOf(line)
   if (line.destination === 'keep') return null
   const date = toIsoDate(line.date!)
   if (line.destination === 'bank') {
@@ -153,23 +170,38 @@ async function register(line: ReconciliationLine): Promise<string | null> {
 }
 
 async function submit() {
-  if (!valid.value) return
+  if (!valid.value || props.awaitingReload) return
   error.value = ''
+  registeredCount.value = 0
   submitting.value = true
   const { walletName, currency } = props.reconciliation
+  const leftInCash = remaining.value
   const descriptions: string[] = []
+  let registeredAmount = 0
   try {
-    for (const line of lines.value) {
-      const description = await register(line)
-      if (description) descriptions.push(`${walletName}: ${description}`)
+    for (const line of [...lines.value]) {
+      const amount = amountOf(line)
+      const description = await register(line, amount)
+      if (!description) continue
+      descriptions.push(`${walletName}: ${description}`)
+      registeredAmount += amount
+      lines.value = lines.value.filter((candidate) => candidate.key !== line.key)
     }
     await cashApi.markReconciled(props.reconciliation.walletId)
-    if (remaining.value > 0.005) {
-      descriptions.push(`${walletName}: ${fmt.money(remaining.value, currency)} continuam em caixa`)
+    if (leftInCash > 0.005) {
+      descriptions.push(`${walletName}: ${fmt.money(leftInCash, currency)} continuam em caixa`)
     }
     emit('registered', descriptions)
   } catch (caughtError) {
-    error.value = failureMessage(caughtError) ?? 'Não foi possível registrar a conciliação.'
+    const unconfirmed = isAxiosError(caughtError) && !caughtError.response
+    error.value =
+      failureMessage(caughtError) ??
+      (unconfirmed
+        ? 'Não foi possível confirmar se o registro foi feito. Confira o caixa da carteira antes de tentar novamente.'
+        : 'Não foi possível registrar a conciliação.')
+    registeredCount.value = descriptions.length
+    if (lines.value.length === 0) lines.value = [newLine('keep')]
+    emit('interrupted', descriptions, registeredAmount, unconfirmed)
   } finally {
     submitting.value = false
   }
@@ -216,7 +248,7 @@ async function submit() {
           type="is-grey"
         />
         <span class="has-text-weight-semibold">{{ source.ticker ?? source.holdingName }}</span>
-        <span class="has-text-grey">{{ sourceLabel(source) }} · {{ fmt.date(source.date) }}</span>
+        <span class="has-text-muted">{{ sourceLabel(source) }} · {{ fmt.date(source.date) }}</span>
       </span>
       <strong>{{ fmt.money(source.amount, reconciliation.currency) }}</strong>
     </div>
@@ -254,11 +286,12 @@ async function submit() {
 
     <b-message v-if="error" type="is-danger" size="is-small" data-testid="reconciliation-error">
       {{ error }}
+      <p v-if="registeredCount > 0">{{ registeredNotice }}</p>
     </b-message>
 
     <div
       v-for="(line, index) in lines"
-      :key="index"
+      :key="line.key"
       class="reconciliation-line mt-3"
       data-testid="reconciliation-line"
     >
@@ -289,22 +322,29 @@ async function submit() {
         />
       </div>
 
-      <p v-if="line.destination === 'keep'" class="is-size-7 has-text-grey">
+      <p v-if="line.destination === 'keep'" class="is-size-7 has-text-muted">
         O valor continua no caixa desta carteira, disponível para compras.
       </p>
 
       <div v-else class="columns is-variable is-2 is-multiline">
-        <b-field label="Data" class="column is-2-desktop is-6-tablet mb-0">
-          <DateInput v-model="line.date" />
+        <b-field
+          :label-for="`${fieldId}-data-${index}`"
+          label="Data"
+          class="column is-2-desktop is-6-tablet mb-0"
+        >
+          <DateInput v-model="line.date" :input-id="`${fieldId}-data-${index}`" />
         </b-field>
 
         <b-field
           v-if="line.destination === 'wallet'"
+          :label-for="`${fieldId}-carteira-de-destino-${index}`"
           label="Carteira de destino"
           class="column is-4-desktop is-6-tablet mb-0"
         >
           <b-select
+            :id="`${fieldId}-carteira-de-destino-${index}`"
             v-model="line.walletId"
+            :compat-fallthrough="false"
             placeholder="Selecione a carteira"
             expanded
             data-testid="reconciliation-destination"
@@ -315,9 +355,16 @@ async function submit() {
             </option>
           </b-select>
         </b-field>
-        <b-field v-else label="Banco (opcional)" class="column is-4-desktop is-6-tablet mb-0">
+        <b-field
+          v-else
+          :label-for="`${fieldId}-banco-${index}`"
+          label="Banco (opcional)"
+          class="column is-4-desktop is-6-tablet mb-0"
+        >
           <b-input
+            :id="`${fieldId}-banco-${index}`"
             v-model="line.bankName"
+            :compat-fallthrough="false"
             :maxlength="BANK_NAME_MAX_LENGTH"
             :has-counter="false"
             placeholder="Ex.: Itaú, Nubank"
@@ -325,8 +372,13 @@ async function submit() {
           />
         </b-field>
 
-        <b-field label="Valor" class="column is-3-desktop is-6-tablet mb-0">
+        <b-field
+          :label-for="`${fieldId}-valor-${index}`"
+          label="Valor"
+          class="column is-3-desktop is-6-tablet mb-0"
+        >
           <NumberInput
+            :id="`${fieldId}-valor-${index}`"
             v-model="line.amount"
             :prefix="fmt.sym(reconciliation.currency)"
             placeholder="0,00"
@@ -334,8 +386,13 @@ async function submit() {
           />
         </b-field>
 
-        <b-field label="Câmbio" class="column is-3-desktop is-6-tablet mb-0">
+        <b-field
+          :label-for="`${fieldId}-cambio-${index}`"
+          label="Câmbio"
+          class="column is-3-desktop is-6-tablet mb-0"
+        >
           <NumberInput
+            :id="`${fieldId}-cambio-${index}`"
             :model-value="isCrossCurrency(line) ? line.rate : 1"
             mode="decimal"
             :prefix="`1 ${reconciliation.currency} = ${fmt.sym(targetCurrencyOf(line))}`"
@@ -363,7 +420,7 @@ async function submit() {
       <div class="is-flex is-align-items-center is-gap-2">
         <span
           class="is-size-7"
-          :class="exceedsCash ? 'has-text-danger' : 'has-text-grey'"
+          :class="exceedsCash ? 'has-text-danger-on-scheme' : 'has-text-muted'"
           data-testid="reconciliation-remaining"
         >
           {{
@@ -375,7 +432,7 @@ async function submit() {
         <b-button
           type="is-success"
           icon-left="check"
-          :disabled="!valid"
+          :disabled="!valid || awaitingReload"
           :loading="submitting"
           data-testid="reconciliation-submit"
           @click="submit"

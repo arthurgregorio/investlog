@@ -20,6 +20,9 @@ $serverTag = if ($envVars.ContainsKey('SERVER_IMAGE_TAG')) { $envVars['SERVER_IM
 $clientTag = if ($envVars.ContainsKey('CLIENT_IMAGE_TAG')) { $envVars['CLIENT_IMAGE_TAG'] } else { 'latest' }
 $webPort   = if ($envVars.ContainsKey('WEB_PORT'))         { $envVars['WEB_PORT'] }         else { '8081' }
 
+$appVersion = try { git describe --tags --always 2>$null } catch { $null }
+if (-not $appVersion) { $appVersion = 'dev' }
+
 Write-Host "==> Building server image (Gradle bootBuildImage) -> investlog/server:$serverTag"
 Push-Location ..\server
 try {
@@ -28,8 +31,8 @@ try {
 }
 finally { Pop-Location }
 
-Write-Host "==> Building client image (docker build) -> investlog/client:$clientTag"
-docker build -t "investlog/client:$clientTag" ..\client
+Write-Host "==> Building client image (docker build) -> investlog/client:$clientTag ($appVersion)"
+docker build --build-arg "VITE_APP_VERSION=$appVersion" -t "investlog/client:$clientTag" ..\client
 if ($LASTEXITCODE -ne 0) { throw "docker build failed" }
 
 Write-Host ""

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="26-1300-1" author="${claude}">
+        <comment>
+            Stop before anything changes when two accounts have the same e-mail once case and
+            surrounding spaces are ignored (issue #773). Merging accounts cannot be automated safely.
+        </comment>
+        <sql splitStatements="false">
+            DO $guard$
+            DECLARE
+                duplicated_ids TEXT;
+            BEGIN
+                SELECT string_agg('[' || duplicated.ids || ']', ' ' ORDER BY duplicated.first_id)
+                INTO duplicated_ids
+                FROM (
+                    SELECT min(id) AS first_id, string_agg(id::text, ', ' ORDER BY id) AS ids
+                    FROM system.users
+                    GROUP BY lower(btrim(email, E' \t\r\n'))
+                    HAVING count(*) > 1
+                ) AS duplicated;
+
+                IF duplicated_ids IS NOT NULL THEN
+                    RAISE EXCEPTION 'Cannot make e-mails unique: rows of system.users differ only by letter case or surrounding spaces in their e-mail. Ids, one group per account: %. Change the e-mail of all but one row of each group, or remove the extra rows, then start the application again.', duplicated_ids;
+                END IF;
+            END
+            $guard$;
+        </sql>
+        <rollback/>
+    </changeSet>
+
+    <changeSet id="26-1300-2" author="${claude}">
+        <comment>
+            Login now trims what the user types, so an e-mail stored with surrounding spaces could no
+            longer be matched. There is no rollback: the spaces were never part of the address.
+        </comment>
+        <sql>
+            UPDATE system.users
+            SET email = btrim(email, E' \t\r\n')
+            WHERE email &lt;&gt; btrim(email, E' \t\r\n');
+        </sql>
+        <rollback/>
+    </changeSet>
+
+    <changeSet id="26-1300-3" author="${claude}">
+        <sql>CREATE UNIQUE INDEX users_lower_email_key ON system.users (lower(email));</sql>
+        <rollback>
+            <sql>DROP INDEX system.users_lower_email_key;</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import Card from '@/components/ui/Card.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
@@ -7,11 +7,16 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import PlanHoldingsTable from '@/components/strategies/PlanHoldingsTable.vue'
 import { strategiesApi } from '@/api/strategies'
 import { fmt } from '@/composables/useFormat'
+import { useLazyResource } from '@/composables/useLazyResource'
+import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useStrategiesStore } from '@/stores/strategies'
 import { failureMessage } from '@/utils/apiErrors'
 import { chartColor } from '@/utils/allocation'
 import { holdingCountLabel, targetLabel, type PlanHoldingRow } from '@/utils/allocationLabels'
 import type { ContributionPlan, HoldingAllocation, StrategyAllocation } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
+
+const fieldId = useId()
 
 const DEBOUNCE_MS = 300
 
@@ -21,10 +26,32 @@ const router = useRouter()
 const strategiesStore = useStrategiesStore()
 
 const amount = ref<number | ''>('')
-const allocation = ref<StrategyAllocation | null>(null)
-const plan = ref<ContributionPlan | null>(null)
-const planError = ref<string | null>(null)
-const planning = ref(false)
+const {
+  data: allocation,
+  error: allocationFailure,
+  load: fetchAllocation,
+  refresh: refetchAllocation,
+  reset: resetAllocation,
+} = useLazyResource<StrategyAllocation | null>(
+  () => strategiesApi.findAllocation(props.id),
+  () => null,
+)
+const {
+  data: latestPlan,
+  loading: planning,
+  error: planFailure,
+  refresh: fetchPlan,
+  reset: resetPlan,
+} = useLazyResource<ContributionPlan | null>(
+  () => strategiesApi.planContribution(props.id, Number(amount.value)),
+  () => null,
+)
+const plan = computed(() => (planFailure.value ? null : latestPlan.value))
+const planError = computed(() =>
+  planFailure.value
+    ? (failureMessage(planFailure.value) ?? 'Não foi possível calcular a sugestão.')
+    : null,
+)
 const activeTab = ref(0)
 let debounceTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -112,27 +139,21 @@ const headline = computed(() => {
     : strategyName.value
 })
 
-async function loadAllocation() {
-  allocation.value = null
-  allocation.value = await strategiesApi.findAllocation(props.id)
+const loadFailure = computed(() => strategiesStore.error ?? allocationFailure.value)
+
+async function retry() {
+  await Promise.all([strategiesStore.load(), fetchAllocation()])
+  await loadPlan()
+}
+
+function loadAllocation() {
+  resetAllocation()
+  return fetchAllocation()
 }
 
 async function loadPlan() {
-  const value = Number(amount.value)
-  planError.value = null
-  if (!(value > 0)) {
-    plan.value = null
-    return
-  }
-  planning.value = true
-  try {
-    plan.value = await strategiesApi.planContribution(props.id, value)
-  } catch (error) {
-    plan.value = null
-    planError.value = failureMessage(error) ?? 'Não foi possível calcular a sugestão.'
-  } finally {
-    planning.value = false
-  }
+  if (Number(amount.value) > 0) await fetchPlan()
+  else resetPlan()
 }
 
 function schedulePlan() {
@@ -145,10 +166,16 @@ watch(amount, schedulePlan)
 watch(
   () => props.id,
   async () => {
+    resetPlan()
     await loadAllocation()
     await loadPlan()
   },
 )
+
+reloadWhenPortfolioChanges(async () => {
+  await Promise.all([strategiesStore.load(), refetchAllocation()])
+  await loadPlan()
+})
 
 onMounted(async () => {
   await Promise.all([strategiesStore.load(), loadAllocation()])
@@ -175,13 +202,15 @@ function goBack() {
     <PageHeader title="Planejar aporte" :description="headline" />
 
     <div class="investments-body">
-      <aside class="card filter-rail">
+      <aside class="card filter-rail mb-0">
         <div class="is-flex is-justify-content-space-between is-align-items-center px-4 py-3">
           <h2 class="is-flex is-align-items-center is-gap-1 has-text-weight-bold">Aporte</h2>
         </div>
         <div class="px-4 pb-4 is-flex is-flex-direction-column is-gap-1.5">
-          <b-field label="Estratégia" class="mb-0">
+          <b-field :label-for="`${fieldId}-estrategia`" label="Estratégia" class="mb-0">
             <b-select
+              :id="`${fieldId}-estrategia`"
+              :compat-fallthrough="false"
               :model-value="id"
               expanded
               data-testid="plan-strategy"
@@ -192,8 +221,9 @@ function goBack() {
               </option>
             </b-select>
           </b-field>
-          <b-field label="Valor do aporte" class="mb-0">
+          <b-field :label-for="`${fieldId}-valor-do-aporte`" label="Valor do aporte" class="mb-0">
             <NumberInput
+              :id="`${fieldId}-valor-do-aporte`"
               v-model="amount"
               :prefix="fmt.sym(currency)"
               placeholder="0,00"
@@ -206,7 +236,7 @@ function goBack() {
             </div>
             <div class="is-flex is-justify-content-space-between mt-1">
               <span>Distribuído</span>
-              <strong class="has-text-success">{{ fmt.money(distributed, currency) }}</strong>
+              <strong class="gl-up">{{ fmt.money(distributed, currency) }}</strong>
             </div>
             <div class="is-flex is-justify-content-space-between mt-1">
               <span>Classes</span>
@@ -217,7 +247,7 @@ function goBack() {
               <strong>{{ suggested.length }} de {{ holdingCount }}</strong>
             </div>
           </div>
-          <p class="is-size-7 has-text-grey">
+          <p class="is-size-7 has-text-muted">
             Só recebe aporte o que está abaixo da meta: primeiro entre as classes, depois entre os
             investimentos da classe, na proporção do que falta para cada um. Congelados nunca
             recebem, e Sem estratégia fica de fora. Nada é registrado.
@@ -225,7 +255,10 @@ function goBack() {
         </div>
       </aside>
 
-      <div class="investments-main is-flex is-flex-direction-column is-gap-2.5">
+      <div v-if="loadFailure" class="investments-main">
+        <LoadError @retry="retry" />
+      </div>
+      <div v-else class="investments-main is-flex is-flex-direction-column is-gap-2.5">
         <b-message
           v-if="planError"
           type="is-warning"
@@ -236,7 +269,7 @@ function goBack() {
           {{ planError }}
         </b-message>
 
-        <Card class="table-card mb-0 is-relative">
+        <Card class="table-card is-relative">
           <b-loading :is-full-page="false" :model-value="!allocation || planning" />
           <div class="card-body">
             <div class="chart-title">Por classe</div>
@@ -293,7 +326,7 @@ function goBack() {
                         acima da meta
                       </span>
                       <span v-else-if="plan" class="tag is-light">nenhum investimento recebe</span>
-                      <span v-else class="has-text-grey">—</span>
+                      <span v-else class="has-text-muted">—</span>
                     </td>
                   </tr>
                   <tr class="inv-row" data-testid="plan-total-row">
@@ -311,7 +344,7 @@ function goBack() {
           </div>
         </Card>
 
-        <Card class="table-card mb-0">
+        <Card class="table-card">
           <b-tabs v-model="activeTab" class="wd-tabs" :animated="false">
             <b-tab-item>
               <template #header>

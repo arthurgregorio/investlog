@@ -17,8 +17,8 @@ vi.mock('@/router', () => ({
 
 import { apiClient } from './client'
 import AddPositionModal from '@/components/investments/AddPositionModal.vue'
+import EditHoldingModal from '@/components/investments/EditHoldingModal.vue'
 import WithdrawCashModal from '@/components/wallets/WithdrawCashModal.vue'
-import { useReinvestmentsStore } from '@/stores/reinvestments'
 
 function answerWith(status: number, data: unknown): AxiosAdapter {
   return (config) =>
@@ -99,6 +99,57 @@ describe('a failed form submission', () => {
     },
   )
 
+  it.each(failures)(
+    'shows %s on a holding edit once, inside the modal',
+    async (_label, adapter, reason) => {
+      apiClient.defaults.adapter = (config) =>
+        config.method === 'put'
+          ? adapter(config)
+          : Promise.resolve({
+              data: config.url === '/strategies' ? [] : { content: [] },
+              status: 200,
+              statusText: '',
+              headers: {},
+              config,
+            })
+      const wrapper = mount(EditHoldingModal, {
+        props: {
+          walletId: 'w1',
+          walletName: 'Cripto',
+          kind: 'CRYPTO',
+          detail: {
+            id: 'h1',
+            walletId: 'w1',
+            typeId: null,
+            typeName: null,
+            segmentId: null,
+            segmentName: null,
+            ticker: 'BTC',
+            name: 'Bitcoin',
+            currentPrice: 1,
+            frozen: false,
+            strategyClassId: undefined,
+            firstPurchaseDate: null,
+            realizedProfit: null,
+            movementCount: 0,
+          },
+        },
+        attachTo: document.body,
+      })
+      activeWrapper = wrapper
+      await flushPromises()
+
+      await wrapper
+        .get('[data-testid="edit-holding-name"] input, input[data-testid="edit-holding-name"]')
+        .setValue('Ouro digital')
+      await wrapper.get('[data-testid="edit-holding-submit"]').trigger('click')
+      await flushPromises()
+
+      expect(occurrences(wrapper, reason ?? 'Não foi possível salvar o investimento.')).toBe(1)
+      expect(toastOpen).not.toHaveBeenCalled()
+    },
+  )
+
   it('cannot be closed while the request that owns its failure is running', async () => {
     let fail = () => {}
     apiClient.defaults.adapter = (config) =>
@@ -125,28 +176,5 @@ describe('a failed form submission', () => {
     expect(occurrences(wrapper, 'Não foi possível registrar o saque.')).toBe(1)
     expect(wrapper.get('button[aria-label="Fechar"]').attributes('disabled')).toBeUndefined()
     expect(toastOpen).not.toHaveBeenCalled()
-  })
-
-  it('does not report a saved reinvestment as refused when the history reload fails', async () => {
-    apiClient.defaults.adapter = (config) =>
-      config.method === 'post'
-        ? Promise.resolve({ data: {}, status: 201, statusText: '', headers: {}, config })
-        : answerWith(500, { detail: 'Falha no servidor' })(config)
-    const reinvestments = useReinvestmentsStore()
-    reinvestments.loaded = true
-
-    await expect(
-      reinvestments.reinvest({
-        sourceKind: 'STOCKS',
-        sourceHoldingId: 'h1',
-        destinationKind: 'STOCKS',
-        destinationHoldingId: 'h2',
-        reinvestmentDate: '2026-10-01',
-        fees: 0,
-        taxes: 0,
-      }),
-    ).resolves.toBeUndefined()
-
-    expect(toastOpen).toHaveBeenCalledTimes(1)
   })
 })

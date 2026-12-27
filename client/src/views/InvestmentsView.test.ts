@@ -220,7 +220,9 @@ async function mountView(options: MountOptions = {}) {
   router.push(`/investments${options.query ?? ''}`)
   await router.isReady()
 
-  const pinia = createTestingPinia()
+  const pinia = createTestingPinia({
+    stubActions: (_actionName, store) => store.$id !== 'typeLabels',
+  })
   vi.mocked(useCurrencyStore().convert).mockImplementation((amount) => amount)
   useAuthStore().session = {
     name: 'Admin',
@@ -589,13 +591,15 @@ describe('InvestmentsView', () => {
 
     it('refreshes the summary when it mounts and after the holdings change', async () => {
       const { wrapper } = await mountView({ rows: [stockRow] })
-      expect(useOverviewStore().refresh).toHaveBeenCalledTimes(1)
+      expect(useOverviewStore().revalidateSummary).toHaveBeenCalledTimes(1)
 
       wrapper.getComponent({ name: 'HoldingsTable' }).vm.$emit('position-added')
       await flushPromises()
 
-      expect(useOverviewStore().refresh).toHaveBeenCalledTimes(2)
-      expect(useHoldingsListStore().refresh).toHaveBeenCalledTimes(1)
+      expect(useOverviewStore().invalidate).toHaveBeenCalledTimes(1)
+      expect(useOverviewStore().loadSummary).toHaveBeenCalledTimes(1)
+      expect(useWalletsStore().invalidate).toHaveBeenCalledTimes(1)
+      expect(useHoldingsListStore().loadIfStale).toHaveBeenCalledTimes(1)
     })
 
     it('shows no summary line before the overview has loaded', async () => {
@@ -1419,14 +1423,14 @@ describe('InvestmentsView', () => {
       await flushPromises()
 
       expect(holdingsApi.deleteStockHolding).toHaveBeenCalledWith('wallet-1', 'holding-1')
-      expect(holdingsListStore.refresh).toHaveBeenCalledTimes(1)
+      expect(holdingsListStore.loadIfStale).toHaveBeenCalledTimes(1)
       expect(drawerOpen()).toBe(false)
     })
 
     it('freezes the holding from the drawer and shows the new state once the list reloads', async () => {
       vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue({ ...stockDetail, frozen: true })
       const { wrapper, holdingsListStore } = await openStockDrawer()
-      vi.mocked(holdingsListStore.refresh).mockImplementation(async () => {
+      vi.mocked(holdingsListStore.loadIfStale).mockImplementation(async () => {
         holdingsListStore.rows = [{ ...stockRow, frozen: true }]
       })
       expect(wrapper.find('[data-testid="frozen-tag"]').exists()).toBe(false)
@@ -1439,7 +1443,7 @@ describe('InvestmentsView', () => {
       expect(holdingsApi.updateStockHolding).toHaveBeenCalledWith('wallet-1', 'holding-1', {
         frozen: true,
       })
-      expect(holdingsListStore.refresh).toHaveBeenCalledTimes(1)
+      expect(holdingsListStore.loadIfStale).toHaveBeenCalledTimes(1)
       expect(drawerOpen()).toBe(true)
       expect(bodyRows(wrapper)[0].find('[data-testid="frozen-tag"]').exists()).toBe(true)
       expect(
@@ -1462,18 +1466,96 @@ describe('InvestmentsView', () => {
       await flushPromises()
 
       expect(holdingsApi.deleteStockLot).toHaveBeenCalledWith('wallet-1', 'holding-1', 'lot-1')
-      expect(holdingsListStore.refresh).toHaveBeenCalledTimes(1)
+      expect(holdingsListStore.loadIfStale).toHaveBeenCalledTimes(1)
       expect(drawerOpen()).toBe(true)
     })
 
-    it('reloads the held types after a position changes', async () => {
+    function pageOf(...content: HoldingRow[]) {
+      return {
+        content,
+        page: { size: 2000, number: 0, totalElements: content.length, totalPages: 1 },
+      }
+    }
+
+    function freezeFromDrawer() {
+      document.body
+        .querySelector<HTMLElement>('[data-testid="holding-freeze"]')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      return flushPromises()
+    }
+
+    it('keeps the drawer when a change empties the filtered list, until its holding is gone', async () => {
+      vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue({ ...stockDetail, frozen: true })
+      const { wrapper, holdingsListStore } = await openStockDrawer()
+      vi.mocked(holdingsListStore.loadIfStale).mockImplementation(async () => {
+        holdingsListStore.rows = []
+      })
+      vi.mocked(holdingsApi.findAll).mockResolvedValue(pageOf({ ...stockRow, frozen: true }))
+
+      await freezeFromDrawer()
+
+      expect(drawerOpen()).toBe(true)
+      expect(wrapper.text()).not.toContain('Nenhum investimento aqui')
+
+      vi.mocked(holdingsApi.findAll).mockResolvedValue(pageOf())
+      holdingsListStore.rows = []
+      await flushPromises()
+
+      expect(drawerOpen()).toBe(false)
+      expect(wrapper.text()).toContain('Nenhum investimento aqui')
+    })
+
+    it('keeps a row modal when a reload empties the list', async () => {
+      const { wrapper, holdingsListStore } = await mountView({ rows: [stockRow] })
+      await bodyRows(wrapper)[0].get('[data-testid="row-add-position"]').trigger('click')
+
+      holdingsListStore.rows = []
+      await flushPromises()
+
+      expect(document.body.querySelector('.modal.is-active')).not.toBeNull()
+    })
+
+    it('keeps the list and the drawer when the reload after a change fails', async () => {
+      vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue({ ...stockDetail, frozen: true })
+      const { wrapper, holdingsListStore } = await openStockDrawer()
+      vi.mocked(holdingsListStore.loadIfStale).mockImplementation(async () => {
+        holdingsListStore.error = new Error('500')
+        holdingsListStore.loaded = false
+      })
+
+      await freezeFromDrawer()
+
+      expect(drawerOpen()).toBe(true)
+      expect(bodyRows(wrapper)).toHaveLength(1)
+      expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    })
+
+    it('reloads the held types after a holding is removed', async () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
-      vi.mocked(holdingsApi.deleteStockLot).mockResolvedValue(undefined)
+      vi.mocked(holdingsApi.deleteStockHolding).mockResolvedValue(undefined)
       const { wrapper } = await mountView({ query: '?filter=STOCKS', rows: [stockRow] })
       await bodyRows(wrapper)[0].trigger('click')
       await flushPromises()
       expect(typeLabels(wrapper)).toEqual(['Ação PN', 'FII'])
       vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([stockRow])
+
+      document.body
+        .querySelector<HTMLElement>('[data-testid="holding-remove"]')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await flushPromises()
+      dialogButton('Remover').click()
+      await flushPromises()
+
+      expect(typeLabels(wrapper)).toEqual(['Ação PN'])
+    })
+
+    it('reads the held types again after a lot is removed', async () => {
+      vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
+      vi.mocked(holdingsApi.deleteStockLot).mockResolvedValue(undefined)
+      const { wrapper } = await mountView({ query: '?filter=STOCKS', rows: [stockRow] })
+      await bodyRows(wrapper)[0].trigger('click')
+      await flushPromises()
+      vi.mocked(holdingsApi.findAllForReport).mockClear()
 
       document.body
         .querySelector<HTMLElement>('[data-testid="ledger-delete"]')!
@@ -1482,7 +1564,7 @@ describe('InvestmentsView', () => {
       dialogButton('Remover').click()
       await flushPromises()
 
-      expect(typeLabels(wrapper)).toEqual(['Ação PN'])
+      expect(holdingsApi.findAllForReport).toHaveBeenCalledOnce()
     })
 
     it('opens the purchase modal from the row without opening the drawer', async () => {
@@ -1493,7 +1575,7 @@ describe('InvestmentsView', () => {
 
       expect(drawerOpen()).toBe(false)
       expect(document.body.querySelector('.modal-card-title')?.textContent).toBe('Registrar compra')
-      expect(holdingsListStore.refresh).not.toHaveBeenCalled()
+      expect(holdingsListStore.loadIfStale).not.toHaveBeenCalled()
     })
   })
 
@@ -1630,5 +1712,24 @@ describe('InvestmentsView', () => {
 
       expect(wrapper.find('.loading-overlay').exists()).toBe(false)
     })
+  })
+})
+
+describe('InvestmentsView load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper } = await mountView({ rows: [] })
+    const holdingsListStore = useHoldingsListStore()
+    holdingsListStore.error = new Error('500')
+    holdingsListStore.loaded = false
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.find('table.inv-table').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Nenhum investimento aqui')
+
+    vi.mocked(holdingsListStore.loadIfStale).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(holdingsListStore.loadIfStale).toHaveBeenCalledOnce()
   })
 })

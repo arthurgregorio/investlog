@@ -1,6 +1,7 @@
 package br.com.investlog.server.results.services
 
 import br.com.investlog.server.cash.services.CashService
+import br.com.investlog.server.cash.services.CashShortfall
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.enums.ResultType
 import br.com.investlog.server.jooq.finances.enums.WalletKind
@@ -8,9 +9,11 @@ import br.com.investlog.server.results.repositories.HoldingPosition
 import br.com.investlog.server.results.repositories.ResultRepository
 import br.com.investlog.server.results.rest.payloads.FundWithdrawalRequest
 import br.com.investlog.server.results.rest.payloads.HoldingWithdrawalRequest
+import br.com.investlog.server.shared.exceptions.CashNotCoveredException
 import br.com.investlog.server.shared.exceptions.InvalidWithdrawalException
 import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.shared.exceptions.WithdrawalNotDeletableException
+import br.com.investlog.server.wallets.repositories.WalletRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -22,6 +25,7 @@ class WithdrawalService(
     private val resultRepository: ResultRepository,
     private val positionExitService: PositionExitService,
     private val cashService: CashService,
+    private val walletRepository: WalletRepository,
 ) {
 
     @Transactional
@@ -32,6 +36,7 @@ class WithdrawalService(
         kind: WalletKind,
         request: HoldingWithdrawalRequest,
     ) {
+        walletRepository.lockByExternalId(userId, walletId)
         val position = activePosition(userId, walletId, holdingId, kind)
 
         val quantity = request.quantity!!
@@ -61,6 +66,7 @@ class WithdrawalService(
         holdingId: UUID,
         request: FundWithdrawalRequest,
     ) {
+        walletRepository.lockByExternalId(userId, walletId)
         val position = activePosition(userId, walletId, holdingId, WalletKind.FUNDS)
 
         val amount = request.amount!!
@@ -90,6 +96,8 @@ class WithdrawalService(
         kind: WalletKind,
         resultId: UUID,
     ) {
+        val walletInternalId = walletRepository.lockByExternalId(userId, walletId)
+            ?: throw NotFoundException("Investimento não encontrado")
         val position = resultRepository.findPosition(userId, walletId, holdingId)
             ?: throw NotFoundException("Investimento não encontrado")
 
@@ -109,19 +117,23 @@ class WithdrawalService(
             throw WithdrawalNotDeletableException("Apenas o resgate mais recente pode ser desfeito.")
         }
 
-        resultRepository.delete(result.id)
-
-        if (position.status == HoldingStatus.COMPLETED) {
-            resultRepository.markActive(position)
+        val alreadySpent = { shortfall: CashShortfall ->
+            CashNotCoveredException(
+                "O caixa deste resgate já saiu da carteira em ${shortfall.formattedDate}. " +
+                    "Exclua a transferência ou o saque antes de desfazer o resgate."
+            )
         }
 
-        if (position.kind == WalletKind.FUNDS) {
-            resultRepository.increaseFundCurrentValue(position.holdingId, result.grossAmount)
-        }
+        cashService.keepingCashCovered(listOf(walletInternalId), alreadySpent) {
+            resultRepository.delete(result.id)
 
-        cashService.requireCoveredAfterUndo(userId, walletId) { date ->
-            "O caixa deste resgate já saiu da carteira em $date. " +
-                "Exclua a transferência ou o saque antes de desfazer o resgate."
+            if (position.status == HoldingStatus.COMPLETED) {
+                resultRepository.markActive(position)
+            }
+
+            if (position.kind == WalletKind.FUNDS) {
+                resultRepository.increaseFundCurrentValue(position.holdingId, result.grossAmount)
+            }
         }
     }
 

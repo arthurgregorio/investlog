@@ -19,6 +19,12 @@ data class CashReplayEvent(
     val isFixedDebit: Boolean
         get() = eventType == TRANSFER_OUT || eventType == CASH_WITHDRAWAL
 
+    val deficit: BigDecimal
+        get() = balance.negate().max(BigDecimal.ZERO)
+
+    val isOverdrawn: Boolean
+        get() = isFixedDebit && balance.signum() < 0
+
     companion object {
         const val WITHDRAWAL = "WITHDRAWAL"
         const val INCOME = "INCOME"

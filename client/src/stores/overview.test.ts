@@ -108,6 +108,19 @@ describe('useOverviewStore', () => {
     expect(overviewApiModule.overviewApi.getSummary).toHaveBeenCalledTimes(1)
   })
 
+  it('loadSummary() and revalidateSummary() ask for the summary alone', async () => {
+    const store = useOverviewStore()
+
+    await store.loadSummary()
+    await store.loadSummary()
+    await store.revalidateSummary()
+
+    expect(store.summary).toEqual(mockSummary)
+    expect(overviewApiModule.overviewApi.getSummary).toHaveBeenCalledTimes(2)
+    expect(overviewApiModule.overviewApi.getSeries).not.toHaveBeenCalled()
+    expect(overviewApiModule.overviewApi.getMonth).not.toHaveBeenCalled()
+  })
+
   it('refresh() re-fetches even when already loaded', async () => {
     const store = useOverviewStore()
     await store.load()

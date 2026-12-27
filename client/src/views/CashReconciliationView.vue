@@ -6,40 +6,88 @@ import CardBody from '@/components/ui/CardBody.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import CashReconciliationCard from '@/components/wallets/CashReconciliationCard.vue'
 import { cashApi } from '@/api/cash'
+import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
 import type { CashReconciliation } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
+import { useLazyResource } from '@/composables/useLazyResource'
 
 const router = useRouter()
 const walletsStore = useWalletsStore()
 const ratesStore = useRatesStore()
 
-const reconciliations = ref<CashReconciliation[]>([])
-const initialCount = ref(0)
-const loading = ref(false)
-const loaded = ref(false)
 const registered = ref<string[]>([])
+const interruptedWallets = new Set<string>()
+const walletsAwaitingReload = ref(new Set<string>())
+
+const {
+  data: reconciliations,
+  loading,
+  error,
+  refresh: loadReconciliations,
+} = useLazyResource<CashReconciliation[]>(
+  () => cashApi.findReconciliation().then(keepingInterrupted),
+  () => [],
+)
+const initialCount = ref(0)
+const ready = ref(false)
 
 const reconciledCount = computed(() => initialCount.value - reconciliations.value.length)
 
-async function loadReconciliations() {
-  loading.value = true
-  try {
-    reconciliations.value = await cashApi.findReconciliation()
-    loaded.value = true
-  } finally {
-    loading.value = false
-  }
+const loadFailure = computed(() => error.value ?? walletsStore.error ?? ratesStore.error)
+
+function keepingInterrupted(latest: CashReconciliation[]): CashReconciliation[] {
+  const emptied = reconciliations.value
+    .filter(
+      (current) =>
+        interruptedWallets.has(current.walletId) &&
+        latest.every((reconciliation) => reconciliation.walletId !== current.walletId),
+    )
+    .map((current) => ({ ...current, cash: 0, sources: [], suggestion: null }))
+  return [...latest, ...emptied]
 }
 
-onMounted(async () => {
+async function loadScreen() {
   await Promise.all([loadReconciliations(), walletsStore.load(), ratesStore.load()])
-  initialCount.value = reconciliations.value.length
-})
+  if (!error.value) walletsAwaitingReload.value.clear()
+  initialCount.value ||= reconciliations.value.length
+  ready.value ||= !loadFailure.value
+}
 
-async function onRegistered(descriptions: string[]) {
+reloadWhenPortfolioChanges(loadScreen)
+
+onMounted(loadScreen)
+
+function onRegistered(walletId: string, descriptions: string[]) {
+  interruptedWallets.delete(walletId)
+  reconciliations.value = reconciliations.value.filter(
+    (reconciliation) => reconciliation.walletId !== walletId,
+  )
   registered.value.push(...descriptions)
-  await Promise.all([loadReconciliations(), walletsStore.refresh()])
+  invalidatePortfolio()
+}
+
+function deductRegistered(walletId: string, registeredAmount: number) {
+  if (registeredAmount === 0) return
+  reconciliations.value = reconciliations.value.map((current) => {
+    if (current.walletId !== walletId) return current
+    const cash = Number((current.cash - registeredAmount).toFixed(2))
+    return { ...current, cash, suggestion: null }
+  })
+}
+
+function onInterrupted(
+  walletId: string,
+  descriptions: string[],
+  registeredAmount: number,
+  unconfirmed: boolean,
+) {
+  interruptedWallets.add(walletId)
+  registered.value.push(...descriptions)
+  deductRegistered(walletId, registeredAmount)
+  if (unconfirmed) walletsAwaitingReload.value.add(walletId)
+  if (unconfirmed || registeredAmount > 0) invalidatePortfolio()
 }
 </script>
 
@@ -63,8 +111,10 @@ async function onRegistered(descriptions: string[]) {
       description="Informe para onde foi o dinheiro dos resgates e proventos"
     />
 
-    <template v-if="loaded">
-      <Card v-if="initialCount > 0" class="mb-0" data-testid="reconciliation-progress">
+    <LoadError v-if="loadFailure" @retry="loadScreen" />
+
+    <template v-if="ready">
+      <Card v-if="initialCount > 0" data-testid="reconciliation-progress">
         <CardBody>
           <div class="is-flex is-justify-content-space-between is-size-7 mb-2">
             <strong>{{ reconciledCount }} de {{ initialCount }} carteiras conciliadas</strong>
@@ -81,7 +131,12 @@ async function onRegistered(descriptions: string[]) {
         v-for="reconciliation in reconciliations"
         :key="reconciliation.walletId"
         :reconciliation="reconciliation"
-        @registered="onRegistered"
+        :awaiting-reload="walletsAwaitingReload.has(reconciliation.walletId)"
+        @registered="onRegistered(reconciliation.walletId, $event)"
+        @interrupted="
+          (descriptions, registeredAmount, unconfirmed) =>
+            onInterrupted(reconciliation.walletId, descriptions, registeredAmount, unconfirmed)
+        "
       />
 
       <b-message

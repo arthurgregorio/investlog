@@ -59,8 +59,8 @@ Pinia has one rule that decides itself:
 
 `createTestingPinia()` stubs every action by default, which is what a component test wants — the
 actions become spies to assert on and no API call escapes. Pass `{ stubActions: false }` only when
-the component's behaviour under test *is* the real action running (`TrustedDevicesModal.test.ts`
-and `LoginView.test.ts` are the two cases).
+the component's behaviour under test *is* the real action running (`TrustedDevicesModal.test.ts`,
+`LoginView.test.ts` and `StrategyClassesEditor.test.ts` are the cases).
 
 Assert on rendered output, emitted events and user interactions — never on `wrapper.vm` or private
 methods, which couple the test to the implementation and break on refactor. No snapshot-only tests:
@@ -91,7 +91,7 @@ and composable locals. Examples:
 
 ## Styling
 
-**Prefer Bulma classes and helpers; add custom CSS to `styles.css` only for what Bulma cannot express, and keep it minimal.** Reach for the Bulma 1.x helpers first: flex and alignment (`is-flex`, `is-justify-content-center`, `is-align-items-center`), colour (`has-text-info`, `has-text-grey`, `has-background-info-light`, and `has-text-info-on-scheme` for text that must stay readable on the page background in both themes), typography, size and spacing, plus the Buefy props that map onto them (`b-icon`'s `type="is-info"` and `size`). Colour custom rules with Bulma's CSS variables (`--bulma-info-on-scheme`, `--bulma-border`) rather than new hard-coded hex values, so they follow the theme without a dark-mode override.
+**Prefer Bulma classes and helpers; add custom CSS to `styles.css` only for what Bulma cannot express, and keep it minimal.** Reach for the Bulma 1.x helpers first: flex and alignment (`is-flex`, `is-justify-content-center`, `is-align-items-center`), colour (`has-text-info`, `has-text-muted` (the app's own muted text, never `has-text-grey`, which does not follow the theme), `has-background-info-light`, and `has-text-info-on-scheme` for text that must stay readable on the page background in both themes), typography, size and spacing, plus the Buefy props that map onto them (`b-icon`'s `type="is-info"` and `size`). Colour custom rules with Bulma's CSS variables (`--bulma-info-on-scheme`, `--bulma-border`) rather than new hard-coded hex values, so they follow the theme without a dark-mode override.
 
 **No inline `style` for static values.** A `style="…"` attribute or a `:style` binding whose value never changes belongs in a class: a Bulma helper first (`is-flex`, `is-gap-1`, `m-0`, `is-relative`, `has-text-weight-bold`), otherwise a modifier class in `styles.css` (`.modal-card.is-wide`). Modal forms lay out with Bulma's Smart Grid: `fixed-grid has-2-cols` around a `grid is-gap-2`, with `cell is-col-span-2` on full-width fields and `cell is-col-span-2-mobile` on half-width ones so they stack on phones. The fixed grid's own `-mobile` column counts are container queries, so they would always fire inside a modal. A `:style` binding is only for values computed at runtime: accent colours from data and chart dimensions from props.
 
@@ -170,7 +170,7 @@ All HTTP calls go through axios — `src/api/client.ts` creates the instance wit
 
 ## Routes and their views (`src/router/index.ts`)
 
-`/overview`, `/overview/resultados` (`ResultsDashboardView.vue`), `/overview/resultados/proventos` (`IncomeEntryView.vue`, see `views/CLAUDE.md`), `/wallets`, `/wallets/conciliar` (`CashReconciliationView.vue`, declared before `/wallets/:id` so it is not read as an id), `/wallets/:id` (`WalletDetailView.vue`), `/investments`, `/strategies` (`StrategiesView.vue`, #519, which opens on the strategy in `?strategy=`) and `/strategies/:id/plan` (`ContributionPlannerView.vue`, #521: the contribution planner, recomputed 300 ms after the amount changes and never recorded) are the main app; `/notifications` (`NotificationsView.vue`, #543) is reached from the avatar menu's "Notificações" item, shown for every auth provider, highlights no top-nav item, and saves each change at once with the whole preferences object, pessimistically (a failed switch is remounted so it shows the saved value again, and the "Ganho mínimo" field saves on blur or Enter and shows a 400 inline); `/settings` redirects to `/settings/price-currencies` (`PriceCurrenciesView.vue`) and
+`/overview`, `/overview/resultados` (`ResultsDashboardView.vue`), `/overview/resultados/proventos` (`IncomeEntryView.vue`, see `views/CLAUDE.md`), `/wallets`, `/wallets/conciliar` (`CashReconciliationView.vue`, declared before `/wallets/:id` so it is not read as an id), `/wallets/:id` (`WalletDetailView.vue`), `/investments`, `/strategies` (`StrategiesView.vue`, #519, which opens on the strategy in `?strategy=`, and on its goal with `&tab=goal`) and `/strategies/:id/plan` (`ContributionPlannerView.vue`, #521: the contribution planner, recomputed 300 ms after the amount changes and never recorded) are the main app; `/notifications` (`NotificationsView.vue`, #543) is reached from the avatar menu's "Notificações" item, shown for every auth provider, highlights no top-nav item, and saves each change at once with the whole preferences object, pessimistically (a failed switch is remounted so it shows the saved value again, and the "Ganho mínimo" field saves on blur or Enter and shows a 400 inline); `/settings` redirects to `/settings/price-currencies` (`PriceCurrenciesView.vue`) and
 covers `/settings/types`, `/settings/users` and `/settings/email` (`EmailSettingsView.vue`, #537: the "Enviar e-mails" switch saves on its own and stays disabled until the SMTP settings are `configured`; the SMTP form saves with Salvar and shows a 400 below the grid; the test send shows its 422 SMTP message under the recipient row; the api client does not toast those two errors) — the whole `/settings/*` subtree is admin-only.
 `/login` and `/pending-approval` are the two public routes.
 
@@ -187,6 +187,8 @@ UX for a legitimate user; it does nothing against a client that calls the API di
 about client-side gating as if it were access control.
 
 ## Buefy/Bulma gotchas
+
+- **Every `b-field` label is paired with its input**: `:label-for` on the field and the same id on the control, built from one `const fieldId = useId()` per component. Buefy puts `id` on the wrapper of `b-input` and `b-select`, so those also need `:compat-fallthrough="false"`; `NumberInput` handles that itself and `DateInput` takes `input-id`. A radio or checkbox group has no single input, so it takes `role` and `aria-label` instead. An icon-only button and a checkbox without visible text need a name (`aria-label`, or an `is-sr-only` span inside the checkbox).
 
 - **Never write a global `.button { }` rule in `styles.css`.** Bulma 1.x button types
   (`is-success`, `is-danger`, etc.) set `--bulma-button-h/s/l` HSL variables that modifiers like

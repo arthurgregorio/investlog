@@ -54,4 +54,17 @@ describe('AssetTypeTable', () => {
 
     expect(wrapper.emitted('remove')).toBeUndefined()
   })
+
+  it('names the icon buttons after the type they act on', () => {
+    const labels = mountTable()
+      .findAll('tbody button')
+      .map((button) => button.attributes('aria-label'))
+
+    expect(labels).toEqual([
+      'Renomear Ordinária',
+      'Remover Ordinária',
+      'Renomear Preferencial',
+      'Remover Preferencial',
+    ])
+  })
 })

@@ -42,6 +42,7 @@ export function useLoginFlow() {
   const googleAuthEnabled = ref(false)
   const passwordRecoveryEnabled = ref(false)
   const qrCodeDataUri = ref('')
+  const secretKey = ref('')
   const linkToken = ref('')
   const linkEmail = ref('')
   const notice = ref(loginNotice(route.query.reason))
@@ -128,6 +129,7 @@ export function useLoginFlow() {
         if (status === 'needs_enrollment') {
           const enrollment = await auth.enrollTotp(email.value, password.value)
           qrCodeDataUri.value = enrollment.qrCodeDataUri
+          secretKey.value = enrollment.secretKey
           step.value = 'enroll'
           return
         }
@@ -199,6 +201,7 @@ export function useLoginFlow() {
     googleAuthEnabled,
     passwordRecoveryEnabled,
     qrCodeDataUri,
+    secretKey,
     title,
     subtitle,
     toggleRegister,

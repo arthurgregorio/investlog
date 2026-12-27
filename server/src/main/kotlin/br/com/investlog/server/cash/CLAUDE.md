@@ -6,11 +6,13 @@
 
 **The replay reads `purchase_amount`, not quantity × price.** A partial move rescales the origin's lots down by the cost it carries away, and replaying the rescaled amounts would hand back cash those purchases really spent. So every lot and contribution keeps what it cost when made, in `purchase_amount`. A `BEFORE INSERT` trigger fills it on every insert path except a move's destination lot, which stays null because the origin still accounts for that money. A user edit through the three lot and contribution repositories shifts it by the change in amount.
 
-**A replay that ends below zero is a refusal, not a state.** Purchases adapt, so only a fixed debit can overdraw. `CashService.shortfallOf` finds the first one, and every write that can strand one checks it inside its transaction:
-- a new transfer or bank withdrawal (400, "Maior que o caixa disponível em …");
+**A replay that ends below zero is a refusal, not a state.** Purchases adapt, so only a fixed debit can overdraw. Every write that can strand one checks it inside its transaction, after locking the wallet. A new transfer or bank withdrawal uses `CashService.shortfallOf`, which refuses on any overdrawn debit (400, "Maior que o caixa disponível em …"). Every other write runs inside `CashService.keepingCashCovered`, which replays before and after and refuses only a shortfall the write created or made worse, so a wallet that is already short stays editable:
 - deleting a transfer the destination already spent (409);
 - undoing a resgate whose cash left (`WithdrawalService.deleteWithdrawal`, 409);
 - editing or deleting a payment whose cash left (`StockIncomeService`, 409);
-- a move that carries a holding's results or payments away from cash that was already sent on (`WalletMoveService`, 400).
+- a move that carries a holding's results or payments away from cash that was already sent on (`WalletMoveService`, 400 for the origin), or whose purchases would spend it in the destination (409);
+- creating or deleting a holding, adding or editing a lot or contribution, and deleting a wallet that sent transfers to others (409).
+
+Deleting a lot or contribution needs no check, because removing a purchase can only leave more cash.
 
 `GET /cash-reconciliation` lists the wallets with `cash_reconciled = FALSE` and cash above zero. Each entry carries the resgates and payments credited since the balance was last zero (`type` tells them apart, and `resultId` is the payment's id for an `INCOME` source), and a suggestion: the purchase in another wallet, 0–30 days after the first source, whose new money converted at current rates is closest to the cash, within 25%. The migration flagged every wallet holding cash on release. `POST /wallets/{id}/cash-reconciliation` ("Continua em caixa") clears the flag, and a wallet whose cash reaches zero simply drops off the list.

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useCurrencyStore } from './currency'
+import { useProfileStore } from './profile'
 import { useRatesStore } from './rates'
 import { profileApi } from '@/api/profile'
 
@@ -12,6 +13,23 @@ describe('useCurrencyStore', () => {
     vi.clearAllMocks()
   })
 
+  it('reads the preference from the profile already loaded for the navbar', async () => {
+    vi.mocked(profileApi.getProfile).mockResolvedValue({
+      name: 'Arthur',
+      email: 'arthur@example.com',
+      avatarUrl: null,
+      accentColor: 'teal',
+      preferredCurrency: 'USD',
+    })
+    await useProfileStore().load()
+
+    const currencyStore = useCurrencyStore()
+    await currencyStore.load()
+
+    expect(currencyStore.displayCurrency).toBe('USD')
+    expect(profileApi.getProfile).toHaveBeenCalledOnce()
+  })
+
   it('returns the amount unchanged when the source currency matches the display currency', () => {
     const currencyStore = useCurrencyStore()
     currencyStore.displayCurrency = 'BRL'
@@ -21,8 +39,8 @@ describe('useCurrencyStore', () => {
   it('converts from the rates-anchor currency into a non-anchor display currency', () => {
     const ratesStore = useRatesStore()
     ratesStore.rates = [
-      { currencyCode: 'BRL', rate: 1, isBase: true },
-      { currencyCode: 'USD', rate: 5, isBase: false },
+      { currencyCode: 'BRL', rate: 1 },
+      { currencyCode: 'USD', rate: 5 },
     ]
     const currencyStore = useCurrencyStore()
     currencyStore.displayCurrency = 'USD'
@@ -32,8 +50,8 @@ describe('useCurrencyStore', () => {
   it('converts from a non-anchor currency into the rates-anchor display currency', () => {
     const ratesStore = useRatesStore()
     ratesStore.rates = [
-      { currencyCode: 'BRL', rate: 1, isBase: true },
-      { currencyCode: 'USD', rate: 5, isBase: false },
+      { currencyCode: 'BRL', rate: 1 },
+      { currencyCode: 'USD', rate: 5 },
     ]
     const currencyStore = useCurrencyStore()
     currencyStore.displayCurrency = 'BRL'
@@ -42,7 +60,7 @@ describe('useCurrencyStore', () => {
 
   it('falls back to a 1:1 rate when the currency has no configured row', () => {
     const ratesStore = useRatesStore()
-    ratesStore.rates = [{ currencyCode: 'BRL', rate: 1, isBase: true }]
+    ratesStore.rates = [{ currencyCode: 'BRL', rate: 1 }]
     const currencyStore = useCurrencyStore()
     currencyStore.displayCurrency = 'EUR'
     expect(currencyStore.convert(100, 'BRL')).toBe(100)
@@ -93,7 +111,9 @@ describe('useCurrencyStore', () => {
   it('load() clears the loading flag when the profile request fails', async () => {
     vi.mocked(profileApi.getProfile).mockRejectedValue(new Error('network'))
     const currencyStore = useCurrencyStore()
-    await expect(currencyStore.load()).rejects.toThrow('network')
+    await currencyStore.load()
+
+    expect(currencyStore.error).toEqual(new Error('network'))
     expect(currencyStore.loading).toBe(false)
     expect(currencyStore.loaded).toBe(false)
   })

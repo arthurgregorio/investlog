@@ -6,10 +6,10 @@ import { cashApi } from '@/api/cash'
 import { fmt } from '@/composables/useFormat'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { INCOME_TYPE_LABELS } from '@/utils/incomeLabels'
-import { useWalletDetailStore } from '@/stores/walletDetail'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { useWalletLedgerStore } from '@/stores/walletLedger'
-import { useWalletsStore } from '@/stores/wallets'
 import type { WalletLedgerEntry, WalletLedgerEventType } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 interface EventTypeMeta {
   label: string
@@ -35,8 +35,6 @@ const CASH_EVENTS: WalletLedgerEventType[] = ['TRANSFER_IN', 'TRANSFER_OUT', 'CA
 const props = defineProps<{ walletId: string; currency: string }>()
 
 const walletLedgerStore = useWalletLedgerStore()
-const walletDetailStore = useWalletDetailStore()
-const walletsStore = useWalletsStore()
 const { confirm } = useConfirmDialog()
 
 function isMove(entry: WalletLedgerEntry): boolean {
@@ -123,11 +121,7 @@ function deleteCashEvent(entry: WalletLedgerEntry) {
       } else {
         await cashApi.deleteTransfer(props.walletId, entry.id)
       }
-      await Promise.all([
-        walletLedgerStore.refresh(),
-        walletDetailStore.refresh(),
-        walletsStore.refresh(),
-      ])
+      invalidatePortfolio()
     },
   })
 }
@@ -139,7 +133,8 @@ async function onPageChange(page: number) {
 
 <template>
   <div data-testid="wallet-ledger">
-    <div v-if="walletLedgerStore.rows.length > 0" class="table-wrap">
+    <LoadError v-if="walletLedgerStore.error" @retry="walletLedgerStore.loadIfStale()" />
+    <div v-else-if="walletLedgerStore.rows.length > 0" class="table-wrap">
       <b-loading :is-full-page="false" :model-value="walletLedgerStore.loading" />
       <div class="table-scroll">
         <table class="inv-table">
