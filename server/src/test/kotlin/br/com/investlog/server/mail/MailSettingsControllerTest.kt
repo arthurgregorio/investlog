@@ -1,22 +1,21 @@
 package br.com.investlog.server.mail
 
-import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.IsolatedIntegrationTest
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
+import br.com.investlog.server.htmlOf
 import br.com.investlog.server.jooq.system.tables.references.MAIL_SETTINGS
 import br.com.investlog.server.jooq.system.tables.references.USERS
 import br.com.investlog.server.mail.services.MailPasswordCipher
+import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.shared.security.AdminAccount
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.GreenMailUtil
 import com.icegreen.greenmail.util.ServerSetupTest
-import dev.samstevens.totp.code.DefaultCodeGenerator
-import jakarta.mail.Part
 import jakarta.mail.internet.MimeMultipart
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.context.TestPropertySource
@@ -31,7 +30,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @TestPropertySource(properties = ["investlog.mail.encryption-key=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="])
-class MailSettingsControllerTest : BaseIntegrationTest() {
+class MailSettingsControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -43,12 +42,11 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     lateinit var mailPasswordCipher: MailPasswordCipher
 
     @BeforeEach
-    fun purgeMailboxes() {
+    fun prepareMail() {
         greenMail.purgeEmailFromAllMailboxes()
     }
 
     @Test
-    @Order(1)
     fun `starts disabled and not configured`() {
         restTestClient.get()
             .uri(SETTINGS_URI)
@@ -64,7 +62,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `refuses to enable sending before the server is saved`() {
         restTestClient.patch()
             .uri("$SETTINGS_URI/enabled")
@@ -77,7 +74,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `refuses a test send before the server is saved`() {
         restTestClient.post()
             .uri("$SETTINGS_URI/test")
@@ -90,7 +86,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `rejects settings without the required fields`() {
         restTestClient.put()
             .uri(SETTINGS_URI)
@@ -100,10 +95,13 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
             .expectStatus().isBadRequest()
             .expectBody()
             .jsonPath("$.errors.length()").isEqualTo(4)
+            .jsonPath("$.errors[?(@ == 'host não pode estar em branco')]").exists()
+            .jsonPath("$.errors[?(@ == 'port deve estar entre 1 e 65535')]").exists()
+            .jsonPath("$.errors[?(@ == 'fromAddress deve ser um e-mail válido')]").exists()
+            .jsonPath("$.errors[?(@ == 'publicUrl deve ser um endereço http ou https absoluto')]").exists()
     }
 
     @Test
-    @Order(5)
     fun `rejects a port above the valid range and an unknown security mode`() {
         restTestClient.put()
             .uri(SETTINGS_URI)
@@ -111,6 +109,7 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
             .body(settingsBody(port = 65536))
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("port deve estar entre 1 e 65535")
 
         restTestClient.put()
             .uri(SETTINGS_URI)
@@ -118,10 +117,10 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
             .body(settingsBody(security = "TLS"))
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
     }
 
     @Test
-    @Order(6)
     fun `saves the server and stores the password encrypted`() {
         val body = restTestClient.put()
             .uri(SETTINGS_URI)
@@ -163,8 +162,9 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `saving with a blank password keeps the stored one`() {
+        saveServerWithPassword()
+
         val ciphertextBefore = storedPasswordCiphertext()
 
         restTestClient.put()
@@ -192,8 +192,9 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `sends the test email to the typed recipient`() {
+        saveServerWithPassword()
+
         dsl.update(USERS).set(USERS.ACCENT_COLOR, "indigo").where(USERS.EMAIL.eq(AdminAccount.EMAIL)).execute()
 
         restTestClient.post()
@@ -217,8 +218,9 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `toggles sending on and off once the server is saved`() {
+        saveServerWithPassword()
+
         restTestClient.patch()
             .uri("$SETTINGS_URI/enabled")
             .contentType(MediaType.APPLICATION_JSON)
@@ -239,18 +241,19 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `rejects a test send to an invalid recipient`() {
+        saveServerWithPassword()
+
         restTestClient.post()
             .uri("$SETTINGS_URI/test")
             .contentType(MediaType.APPLICATION_JSON)
             .body("""{"recipient":"not-an-email"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("recipient deve ser um e-mail válido")
     }
 
     @Test
-    @Order(11)
     fun `reports the SMTP error when the server cannot be reached`() {
         val closedPort = ServerSocket(0).use { socket -> socket.localPort }
 
@@ -274,7 +277,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `a non-admin is forbidden from every mail settings endpoint`() {
         val cookie = registerApproveAndLogin("mail-settings-user@example.com", "Senha123")
 
@@ -309,6 +311,15 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
             .expectStatus().isEqualTo(403)
     }
 
+    private fun saveServerWithPassword() {
+        restTestClient.put()
+            .uri(SETTINGS_URI)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(settingsBody(password = SMTP_PASSWORD))
+            .exchange()
+            .expectStatus().isOk()
+    }
+
     private fun storedPasswordCiphertext(): String? =
         dsl.select(MAIL_SETTINGS.PASSWORD_CIPHERTEXT).from(MAIL_SETTINGS).fetchSingle().value1()
 
@@ -322,67 +333,6 @@ class MailSettingsControllerTest : BaseIntegrationTest() {
         val passwordField = password?.let { """"password":"$it",""" } ?: ""
 
         return """{"host":"localhost","port":$port,"security":"$security","username":"$SMTP_USERNAME",$passwordField"fromAddress":"investlog@example.com","fromName":"$fromName","publicUrl":"$publicUrl"}"""
-    }
-
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { it as Map<*, *> }
-            .single { it["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
-    }
-
-    private fun htmlOf(part: Part): String {
-        val content = part.content
-
-        return when {
-            content is String && part.isMimeType("text/html") -> content
-            content is MimeMultipart -> (0 until content.count).joinToString("") { index -> htmlOf(content.getBodyPart(index)) }
-            else -> ""
-        }
     }
 
     companion object {

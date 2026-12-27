@@ -1,11 +1,13 @@
 package br.com.investlog.server.results
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.jooq.finances.tables.references.RESULTS
+import br.com.investlog.server.post
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -46,43 +48,28 @@ class ResultSummaryControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk()
     }
 
-    private fun createWallet(name: String, currency: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"stocks","currency":"$currency"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
+    @BeforeEach
+    fun removeEveryResult() {
+        testDsl.deleteFrom(RESULTS).execute()
+    }
 
-    private fun createStockHolding(walletId: UUID, ticker: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/stock-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {
-              "typeId":"$stockTypeId",
-              "ticker":"$ticker",
-              "currentPrice":30.00,
-              "lot":{"lotDate":"2026-01-10","quantity":100,"price":20.00}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<StockHoldingResponse>()
-        .responseBody!!
-        .id
+    private fun recordResultsInReais() {
+        val holdingId = createStockHolding(brlWalletId, "SUMM3")
 
-    private fun withdraw(walletId: UUID, holdingId: UUID, body: String) = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
-        .expectStatus().isCreated()
+        withdraw(brlWalletId, holdingId, """{"resultDate":"2026-03-10","quantity":10,"unitPrice":30.00,"fees":2,"taxes":3}""")
+        withdraw(brlWalletId, holdingId, """{"resultDate":"2026-06-10","quantity":20,"unitPrice":25.00,"fees":5,"taxes":0}""")
+    }
+
+    private fun createWallet(name: String, currency: String): UUID = createWallet(name, "stocks", currency)
+
+    private fun createStockHolding(walletId: UUID, ticker: String): UUID =
+        postStockHolding(walletId, stockTypeId, ticker, "2026-01-10", "100", "20.00", "30.00").id
+
+    private fun withdraw(walletId: UUID, holdingId: UUID, body: String) {
+        post("/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals", body)
+    }
 
     @Test
-    @Order(1)
     fun `a user with no results gets zeroed totals rather than an error`() {
 
         restTestClient.get()
@@ -100,13 +87,9 @@ class ResultSummaryControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `totals add up the recorded results`() {
 
-        val holdingId = createStockHolding(brlWalletId, "SUMM3")
-
-        withdraw(brlWalletId, holdingId, """{"resultDate":"2026-03-10","quantity":10,"unitPrice":30.00,"fees":2,"taxes":3}""")
-        withdraw(brlWalletId, holdingId, """{"resultDate":"2026-06-10","quantity":20,"unitPrice":25.00,"fees":5,"taxes":0}""")
+        recordResultsInReais()
 
         restTestClient.get()
             .uri("/private/v1/results/summary")
@@ -122,8 +105,9 @@ class ResultSummaryControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a date range keeps only the results dated inside it`() {
+
+        recordResultsInReais()
 
         restTestClient.get()
             .uri("/private/v1/results/summary?from=2026-06-01&to=2026-06-30")
@@ -152,9 +136,9 @@ class ResultSummaryControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `results in another currency are converted with the configured rate`() {
 
+        recordResultsInReais()
         val holdingId = createStockHolding(usdWalletId, "USDS3")
 
         withdraw(usdWalletId, holdingId, """{"resultDate":"2026-06-15","quantity":10,"unitPrice":30.00,"fees":1,"taxes":0}""")

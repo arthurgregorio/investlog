@@ -1,25 +1,23 @@
 package br.com.investlog.server.mail
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.auth.services.AuthService
 import br.com.investlog.server.jooq.system.tables.references.USERS
-import br.com.investlog.server.mail.repositories.MailServerUpdate
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
-import br.com.investlog.server.mail.rest.payloads.MailSecurity
 import br.com.investlog.server.mail.services.MailMessage
 import br.com.investlog.server.mail.services.MailRequested
+import br.com.investlog.server.pointAtLocalServer
 import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.UserRepository
 import br.com.investlog.server.shared.security.UserRole
+import br.com.investlog.server.textPartsOf
 import br.com.investlog.server.usersadmin.rest.payloads.UserAdminResponse
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
 import jakarta.mail.internet.MimeMessage
-import jakarta.mail.internet.MimeMultipart
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.MediaType
@@ -34,7 +32,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-class AccountMailNotifierTest : BaseIntegrationTest() {
+class AccountMailNotifierTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -55,30 +53,22 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     lateinit var dsl: DSLContext
 
     @BeforeEach
-    fun purgeMailboxes() {
+    fun prepareMail() {
+        mailSettingsRepository.pointAtLocalServer(greenMail.smtp.port)
+        mailSettingsRepository.updateEnabled(true)
         greenMail.purgeEmailFromAllMailboxes()
     }
 
     @Test
-    @Order(1)
     fun `a registration sends nothing while the default admin is the only admin`() {
-        mailSettingsRepository.updateServer(serverUpdate())
-        mailSettingsRepository.updateEnabled(true)
-
         register("Primeiro Cadastro", "primeiro-cadastro@example.com")
 
         assertOnlySentinelArrives()
     }
 
     @Test
-    @Order(2)
     fun `a local registration emails every approved admin except the default admin, one message each`() {
-        createUser("Ana Admin", "ana-admin@example.com", UserRole.ADMIN, CurrentUser.Status.APPROVED)
-        createUser("Bruno Admin", "bruno-admin@example.com", UserRole.ADMIN, CurrentUser.Status.APPROVED)
-        createUser("Carla Pendente", "carla-pendente@example.com", UserRole.ADMIN, CurrentUser.Status.PENDING)
-        createUser("Diego Bloqueado", "diego-bloqueado@example.com", UserRole.ADMIN, CurrentUser.Status.BLOCKED)
-        createUser("Elisa Usuária", "elisa-usuaria@example.com", UserRole.USER, CurrentUser.Status.APPROVED)
-        setAccentColor(ANA_EMAIL, "indigo")
+        createAdministratorsAndUsers()
 
         register("Maria Souza", MARIA_EMAIL)
 
@@ -109,8 +99,9 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a duplicate registration sends nothing and answers exactly like a new one`() {
+        createAdministratorsAndUsers()
+
         val newRegistration = register("Registro Novo", "registro-duplicado@example.com")
         awaitMessages(2)
         greenMail.purgeEmailFromAllMailboxes()
@@ -122,8 +113,9 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `a first Google sign-in emails every approved admin, and a later sign-in sends nothing`() {
+        createAdministratorsAndUsers()
+
         googleSignIn()
 
         val messages = awaitMessages(2)
@@ -145,8 +137,9 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `approving a pending user emails them the login link`() {
+        createAdministratorsAndUsers()
+        createUser("Maria Souza", MARIA_EMAIL, UserRole.USER, CurrentUser.Status.PENDING)
         setAccentColor(MARIA_EMAIL, "yellow")
 
         val response = approve(userIdOf(MARIA_EMAIL))
@@ -171,8 +164,10 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `approving a user who is not pending is refused and sends nothing`() {
+        createAdministratorsAndUsers()
+        createUser("Maria Souza", MARIA_EMAIL, UserRole.USER, CurrentUser.Status.APPROVED)
+
         approve(userIdOf(MARIA_EMAIL))
             .expectStatus().isEqualTo(409)
             .expectBody()
@@ -185,8 +180,10 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `unblocking a user sends nothing`() {
+        createAdministratorsAndUsers()
+        createUser("Maria Souza", MARIA_EMAIL, UserRole.USER, CurrentUser.Status.APPROVED)
+
         restTestClient.patch()
             .uri("/private/v1/users/${userIdOf(MARIA_EMAIL)}/block")
             .exchange()
@@ -201,8 +198,9 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `registration and approval answer the same while sending is disabled or failing`() {
+        createAdministratorsAndUsers()
+
         val referenceRegistration = register("Referência", "referencia@example.com")
         awaitMessages(2)
 
@@ -211,7 +209,7 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
         assertEquals(referenceRegistration, register("Envio Desligado", "envio-desligado@example.com"))
         approve(userIdOf("envio-desligado@example.com")).expectStatus().isOk()
 
-        mailSettingsRepository.updateServer(serverUpdate(port = ServerSocket(0).use { socket -> socket.localPort }))
+        mailSettingsRepository.pointAtLocalServer(ServerSocket(0).use { socket -> socket.localPort })
         mailSettingsRepository.updateEnabled(true)
 
         assertEquals(referenceRegistration, register("Envio Falhando", "envio-falhando@example.com"))
@@ -255,6 +253,15 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
         )
     }
 
+    private fun createAdministratorsAndUsers() {
+        createUser("Ana Admin", ANA_EMAIL, UserRole.ADMIN, CurrentUser.Status.APPROVED)
+        createUser("Bruno Admin", BRUNO_EMAIL, UserRole.ADMIN, CurrentUser.Status.APPROVED)
+        createUser("Carla Pendente", "carla-pendente@example.com", UserRole.ADMIN, CurrentUser.Status.PENDING)
+        createUser("Diego Bloqueado", "diego-bloqueado@example.com", UserRole.ADMIN, CurrentUser.Status.BLOCKED)
+        createUser("Elisa Usuária", "elisa-usuaria@example.com", UserRole.USER, CurrentUser.Status.APPROVED)
+        setAccentColor(ANA_EMAIL, "indigo")
+    }
+
     private fun createUser(name: String, email: String, role: UserRole, status: CurrentUser.Status) {
         val user = userRepository.createLocalUser(name, email, "not-a-real-hash")
 
@@ -289,12 +296,7 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
     private fun singleRecipientOf(message: MimeMessage): String = message.allRecipients.single().toString()
 
     private fun partsOf(message: MimeMessage): Pair<String, String> {
-        val bodyParts = generateSequence(listOf(message.content)) { contents ->
-            contents.filterIsInstance<MimeMultipart>()
-                .flatMap { multipart -> (0 until multipart.count).map { index -> multipart.getBodyPart(index) } }
-                .map { bodyPart -> bodyPart.content }
-                .ifEmpty { null }
-        }.flatten().filterIsInstance<String>().toList()
+        val bodyParts = textPartsOf(message)
 
         val html = bodyParts.first { it.contains("<html") }
 
@@ -305,17 +307,6 @@ class AccountMailNotifierTest : BaseIntegrationTest() {
 
         return plainText to html
     }
-
-    private fun serverUpdate(port: Int = greenMail.smtp.port) = MailServerUpdate(
-        host = "localhost",
-        port = port,
-        security = MailSecurity.NONE,
-        username = null,
-        passwordCiphertext = null,
-        fromAddress = "investlog@example.com",
-        fromName = null,
-        publicUrl = PUBLIC_URL,
-    )
 
     private data class RegistrationResponse(
         val status: Int,

@@ -2,28 +2,27 @@ package br.com.investlog.server.auth.rest
 
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.services.TotpService
+import br.com.investlog.server.currentTotpCode
 import br.com.investlog.server.jooq.system.tables.references.MAIL_SETTINGS
 import br.com.investlog.server.jooq.system.tables.references.PASSWORD_RECOVERY_ATTEMPTS
 import br.com.investlog.server.jooq.system.tables.references.TRUSTED_DEVICES
 import br.com.investlog.server.jooq.system.tables.references.USERS
-import br.com.investlog.server.mail.repositories.MailServerUpdate
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
-import br.com.investlog.server.mail.rest.payloads.MailSecurity
 import br.com.investlog.server.mail.services.MailMessage
 import br.com.investlog.server.mail.services.MailRequested
+import br.com.investlog.server.pointAtLocalServer
 import br.com.investlog.server.shared.security.AdminAccount
 import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.SecureTokens
 import br.com.investlog.server.shared.security.UserRepository
+import br.com.investlog.server.textPartsOf
 import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.AppenderBase
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
-import dev.samstevens.totp.code.DefaultCodeGenerator
 import jakarta.mail.internet.MimeMessage
-import jakarta.mail.internet.MimeMultipart
 import org.awaitility.Awaitility.await
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
@@ -81,7 +80,7 @@ class PasswordRecoveryTest : BaseIntegrationTest() {
 
     @BeforeEach
     fun prepareMail() {
-        mailSettingsRepository.updateServer(serverUpdate())
+        mailSettingsRepository.pointAtLocalServer(greenMail.smtp.port)
         mailSettingsRepository.updateEnabled(true)
     }
 
@@ -263,8 +262,15 @@ class PasswordRecoveryTest : BaseIntegrationTest() {
 
     @Test
     fun `a blank or oversized email is refused by validation`() {
-        assertEquals(400, forgotPassword(" ").statusCode())
-        assertEquals(400, forgotPassword("a".repeat(255)).statusCode())
+        listOf(
+            " " to "email não pode estar em branco",
+            "a".repeat(255) to "email deve ter no máximo 254 caracteres",
+        ).forEach { (email, error) ->
+            val response = forgotPassword(email)
+
+            assertEquals(400, response.statusCode())
+            assertTrue(response.body().contains(""""errors":["$error"]"""), response.body())
+        }
     }
 
     @Test
@@ -486,7 +492,7 @@ class PasswordRecoveryTest : BaseIntegrationTest() {
         post("recover-password", """{"token":"$token","email":"$email","password":"$password"}""")
 
     private fun login(account: Account, password: String, clientIp: String = nextClientIp()): HttpResponse<String> {
-        val code = DefaultCodeGenerator().generate(account.totpSecret, System.currentTimeMillis() / 1000L / 30L)
+        val code = currentTotpCode(account.totpSecret)
         return post("login", """{"email":"${account.email}","password":"$password","totpCode":"$code"}""", clientIp)
     }
 
@@ -573,28 +579,12 @@ class PasswordRecoveryTest : BaseIntegrationTest() {
     }
 
     private fun partsOf(message: MimeMessage): Pair<String, String> {
-        val bodyParts = generateSequence(listOf(message.content)) { contents ->
-            contents.filterIsInstance<MimeMultipart>()
-                .flatMap { multipart -> (0 until multipart.count).map { index -> multipart.getBodyPart(index) } }
-                .map { bodyPart -> bodyPart.content }
-                .ifEmpty { null }
-        }.flatten().filterIsInstance<String>().toList()
+        val bodyParts = textPartsOf(message)
 
         val plainText = bodyParts.first { !it.contains("<html") }.replace(WHITESPACE, " ")
 
         return plainText to bodyParts.first { it.contains("<html") }
     }
-
-    private fun serverUpdate() = MailServerUpdate(
-        host = "localhost",
-        port = greenMail.smtp.port,
-        security = MailSecurity.NONE,
-        username = null,
-        passwordCiphertext = null,
-        fromAddress = "investlog@example.com",
-        fromName = null,
-        publicUrl = PUBLIC_URL,
-    )
 
     private data class Account(val id: Long, val email: String, val totpSecret: String)
 

@@ -1,9 +1,10 @@
 package br.com.investlog.server.usdpricesync
 
+import br.com.investlog.server.usdRate
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.configurations.services.ConfigurationService
-import br.com.investlog.server.currencyrates.rest.payloads.CurrencyCode
 import br.com.investlog.server.currencyrates.services.CurrencyRateService
+import br.com.investlog.server.setConfiguration
 import br.com.investlog.server.shared.http.awesomeapi.AwesomeApiRateEntry
 import br.com.investlog.server.shared.http.awesomeapi.LastQuoteClient
 import br.com.investlog.server.usdpricesync.scheduler.UsdPriceSyncScheduler
@@ -18,20 +19,14 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.data.domain.PageRequest
-import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
-import org.springframework.test.web.servlet.client.RestTestClient
 import java.math.BigDecimal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class UsdPriceSyncSchedulerTest : BaseIntegrationTest() {
-
-    @Autowired
-    lateinit var restTestClient: RestTestClient
 
     @Autowired
     lateinit var usdPriceSyncScheduler: UsdPriceSyncScheduler
@@ -53,18 +48,8 @@ class UsdPriceSyncSchedulerTest : BaseIntegrationTest() {
     }
 
     private fun setSyncEnabled(enabled: Boolean) {
-        restTestClient.patch()
-            .uri("/private/v1/configurations/usd_price_sync_enabled")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"value":"$enabled"}""")
-            .exchange()
-            .expectStatus().isOk()
+        setConfiguration("usd_price_sync_enabled", "$enabled")
     }
-
-    private fun usdRate(): BigDecimal =
-        currencyRateService.findAll(PageRequest.of(0, 10)).content
-            .single { it.currencyCode == CurrencyCode.USD }
-            .rate
 
     @Test
     fun `scheduler skips the sync run when usd_price_sync_enabled is false`() {

@@ -1,8 +1,9 @@
 package br.com.investlog.server.wallets
 
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
+import br.com.investlog.server.wallet
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
@@ -79,19 +80,5 @@ class WalletKindControllerTest : BaseIntegrationTest() {
         }
     }
 
-    private fun createWallet(kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"Tipo $kind","kind":"$kind","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
-    private fun wallet(walletId: UUID): WalletResponse = restTestClient.get()
-        .uri("/private/v1/wallets/$walletId")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<WalletResponse>()
-        .responseBody!!
+    private fun createWallet(kind: String): UUID = createWallet("Tipo $kind", kind)
 }

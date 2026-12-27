@@ -1,5 +1,6 @@
 package br.com.investlog.server.notifications.services
 
+import br.com.investlog.server.period
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.mail.MailTemplateConfiguration
 import br.com.investlog.server.mail.services.MailTheme
@@ -332,9 +333,6 @@ class PerformanceReportViewTest {
 
         return MailTemplateConfiguration().mailTemplateEngine().process("performance-report", context)
     }
-
-    private fun period(kind: PerformanceReportKind, startDate: String, endDate: String) =
-        ReportPeriod(kind, LocalDate.parse(startDate), LocalDate.parse(endDate))
 
     private fun snapshot(
         walletId: Long,

@@ -1,20 +1,25 @@
 package br.com.investlog.server.cash
 
+import br.com.investlog.server.cashOf
+import br.com.investlog.server.status
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.assertAmount
+import br.com.investlog.server.create
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
+import br.com.investlog.server.ledger
+import br.com.investlog.server.wallet
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.jooq.finances.tables.references.CASH_WITHDRAWALS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpMethod
-import org.springframework.http.MediaType
-import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -24,9 +29,6 @@ import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CashGuardControllerTest : BaseIntegrationTest() {
-
-    @Autowired
-    lateinit var restTestClient: RestTestClient
 
     @Autowired
     lateinit var dsl: DSLContext
@@ -283,19 +285,6 @@ class CashGuardControllerTest : BaseIntegrationTest() {
         return problem["detail"] as String
     }
 
-    private fun status(method: HttpMethod, uri: String, body: String? = null): Int =
-        exchange(method, uri, body).returnResult<String>().status.value()
-
-    private fun exchange(method: HttpMethod, uri: String, body: String?): RestTestClient.ResponseSpec {
-        val request = restTestClient.method(method).uri(uri)
-
-        return if (body == null) {
-            request.exchange()
-        } else {
-            request.contentType(MediaType.APPLICATION_JSON).body(body).exchange()
-        }
-    }
-
     private fun spendSaleMoney(walletId: UUID, holdingPath: String, holdingId: UUID) {
         sell(walletId, holdingPath, holdingId)
         assertEquals(201, withdrawToBank(walletId, "2024-03-02", "80"))
@@ -343,24 +332,6 @@ class CashGuardControllerTest : BaseIntegrationTest() {
     private fun moveBody(destinationId: UUID, holdingId: UUID) =
         """{"destinationWalletId":"$destinationId","items":[{"holdingId":"$holdingId"}]}"""
 
-    private fun createHoldingType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
-
-    private fun createWallet(name: String, kind: String = "stocks"): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
     private fun stockBody(ticker: String, lotDate: String, quantity: String, price: String) =
         """{"typeId":"$stockTypeId","ticker":"$ticker","currentPrice":10,"lot":{"lotDate":"$lotDate","quantity":$quantity,"price":$price}}"""
 
@@ -371,25 +342,13 @@ class CashGuardControllerTest : BaseIntegrationTest() {
         """{"typeId":"$fundTypeId","name":"$name","currentValue":$amount,"contribution":{"contributionDate":"$date","amount":$amount}}"""
 
     private fun createStockHolding(walletId: UUID, ticker: String, lotDate: String, quantity: String, price: String): UUID =
-        exchange(HttpMethod.POST, "/private/v1/wallets/$walletId/stock-holdings", stockBody(ticker, lotDate, quantity, price))
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-            .id
+        create<StockHoldingResponse>("/private/v1/wallets/$walletId/stock-holdings", stockBody(ticker, lotDate, quantity, price)).id
 
     private fun createCryptoHolding(walletId: UUID, ticker: String, lotDate: String, quantity: String, price: String): UUID =
-        exchange(HttpMethod.POST, "/private/v1/wallets/$walletId/crypto-holdings", cryptoBody(ticker, lotDate, quantity, price))
-            .expectStatus().isCreated()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
-            .id
+        create<CryptoHoldingResponse>("/private/v1/wallets/$walletId/crypto-holdings", cryptoBody(ticker, lotDate, quantity, price)).id
 
     private fun createFundHolding(walletId: UUID, name: String, date: String, amount: String): UUID =
-        exchange(HttpMethod.POST, "/private/v1/wallets/$walletId/fund-holdings", fundBody(name, date, amount))
-            .expectStatus().isCreated()
-            .returnResult<FundHoldingResponse>()
-            .responseBody!!
-            .id
+        create<FundHoldingResponse>("/private/v1/wallets/$walletId/fund-holdings", fundBody(name, date, amount)).id
 
     private fun addLot(
         walletId: UUID,
@@ -408,23 +367,8 @@ class CashGuardControllerTest : BaseIntegrationTest() {
         """{"contributionDate":"$date","amount":$amount}""",
     )
 
-    private fun childIdOf(uri: String, body: String): UUID {
-        val created = exchange(HttpMethod.POST, uri, body)
-            .expectStatus().isCreated()
-            .returnResult<Map<String, Any?>>()
-            .responseBody!!
-
-        return UUID.fromString(created["id"] as String)
-    }
-
-    private fun wallet(walletId: UUID): WalletResponse = restTestClient.get()
-        .uri("/private/v1/wallets/$walletId")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-
-    private fun cashOf(walletId: UUID): BigDecimal = wallet(walletId).cash
+    private fun childIdOf(uri: String, body: String): UUID =
+        UUID.fromString(create<Map<String, Any?>>(uri, body)["id"] as String)
 
     private fun holdingCount(walletId: UUID): Int = dsl.fetchCount(
         dsl.selectFrom(br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW)
@@ -434,19 +378,4 @@ class CashGuardControllerTest : BaseIntegrationTest() {
                 )
             )
     )
-
-    private fun ledger(walletId: UUID): List<Map<*, *>> {
-        val body = restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/ledger?size=100")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<Map<String, Any?>>()
-            .responseBody!!
-
-        return (body["content"] as List<*>).map { row -> row as Map<*, *> }
-    }
-
-    private fun assertAmount(expected: String, actual: BigDecimal) {
-        assertEquals(0, BigDecimal(expected).compareTo(actual), "expected $expected but was $actual")
-    }
 }

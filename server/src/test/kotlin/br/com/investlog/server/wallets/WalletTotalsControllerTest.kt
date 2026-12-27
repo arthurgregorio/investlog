@@ -1,11 +1,12 @@
 package br.com.investlog.server.wallets
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.get
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -61,42 +62,14 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
             .expectStatus().isCreated()
     }
 
-    private fun createWallet(name: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"STOCKS","currency":"BRL"}""")
-            .exchange()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
+    private fun createWallet(name: String): UUID = createWallet(name, "STOCKS")
 
-    private fun createStockHolding(walletId: UUID, ticker: String, currentPrice: String?): UUID {
-        val currentPriceField = currentPrice?.let { """"currentPrice":$it,""" } ?: ""
-        return restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$stockTypeId","ticker":"$ticker",$currentPriceField
-                   "lot":{"lotDate":"2025-01-15","quantity":10,"price":45.00}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-            .id
-    }
+    private fun createStockHolding(walletId: UUID, ticker: String, currentPrice: String?): UUID =
+        postStockHolding(walletId, stockTypeId, ticker, "2025-01-15", "10", "45.00", currentPrice).id
 
-    private fun walletBody(walletId: UUID): String =
-        restTestClient.get()
-            .uri("/private/v1/wallets/{walletId}", walletId)
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<String>()
-            .responseBody!!
+    private fun walletBody(walletId: UUID): String = get("/private/v1/wallets/$walletId")
 
     @Test
-    @Order(1)
     fun `an empty wallet reports no holdings, nothing invested and no value`() {
         val body = walletBody(emptyWalletId)
 
@@ -108,7 +81,6 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `a priced wallet reports exact totals, gain and gainPct`() {
         val body = walletBody(pricedWalletId)
 
@@ -120,7 +92,6 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `a wallet holding only unpriced holdings reports a null value and a null gain`() {
         val body = walletBody(unpricedWalletId)
 
@@ -132,7 +103,6 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `a wallet with priced and unpriced holdings sums the priced value against every cost`() {
         val body = walletBody(mixedWalletId)
 
@@ -144,7 +114,6 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `a wallet whose holdings are all completed reports no positions and its exits as cash`() {
         val body = walletBody(completedWalletId)
 
@@ -156,7 +125,6 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `listing, creating and renaming a wallet return the same figures as fetching it`() {
         val listed = restTestClient.get()
             .uri("/private/v1/wallets?size=100")
@@ -188,13 +156,17 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
             .returnResult<WalletResponse>()
             .responseBody!!
         assertEquals(0, created.holdingCount)
+
+        restTestClient.delete()
+            .uri("/private/v1/wallets/{walletId}", created.id)
+            .exchange()
+            .expectStatus().isNoContent()
     }
 
     @Test
-    @Order(7)
     fun `a later page lists only its own wallet, newest first, with that wallet's figures`() {
         val page = restTestClient.get()
-            .uri("/private/v1/wallets?size=1&page=2")
+            .uri("/private/v1/wallets?size=1&page=1")
             .exchange()
             .expectStatus().isOk()
             .returnResult<String>()
@@ -203,7 +175,7 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
         assertContains(page, """"name":"Totals Mixed"""")
         assertContains(page, """"holdingCount":2""")
         assertContains(page, """"gainPct":-44.4444444400""")
-        assertContains(page, """"totalElements":6""")
+        assertContains(page, """"totalElements":5""")
         assertFalse(page.contains("Totals Completed"))
     }
 }

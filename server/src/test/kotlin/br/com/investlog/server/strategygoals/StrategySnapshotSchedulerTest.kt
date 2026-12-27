@@ -3,9 +3,9 @@ package br.com.investlog.server.strategygoals
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGIES
 import br.com.investlog.server.jooq.finances.tables.references.STRATEGY_DAILY_SNAPSHOTS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAPSHOTS
+import br.com.investlog.server.setConfiguration
 import br.com.investlog.server.walletsnapshots.scheduler.WalletSnapshotScheduler
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -60,11 +60,6 @@ class StrategySnapshotSchedulerTest : StrategySnapshotTestSupport() {
     }
 
     private fun setSnapshotEnabled(enabled: Boolean) {
-        restTestClient.patch()
-            .uri("/private/v1/configurations/wallet_snapshot_enabled")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"value":"$enabled"}""")
-            .exchange()
-            .expectStatus().isOk()
+        setConfiguration("wallet_snapshot_enabled", "$enabled")
     }
 }
