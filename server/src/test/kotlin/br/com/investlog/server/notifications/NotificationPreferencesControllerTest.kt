@@ -40,6 +40,8 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
         assertEquals("1.00", response.frozenAlertMinimumGainPercentage.toPlainString())
         assertTrue(response.maturityAlertEnabled)
         assertEquals(30, response.maturityAlertDaysBefore)
+        assertTrue(response.concentrationAlertEnabled)
+        assertEquals("10.00", response.concentrationAlertLimitPercentage.toPlainString())
         assertFalse(response.emailConfigured)
     }
 
@@ -48,7 +50,7 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     fun `saving the preferences returns and persists them`() {
 
         val saved = savePreferences(
-            """{"periodicReportFrequency":"WEEKLY","monthEndReportEnabled":false,"frozenAlertEnabled":false,"frozenAlertMinimumGainPercentage":5,"maturityAlertEnabled":false,"maturityAlertDaysBefore":15}"""
+            """{"periodicReportFrequency":"WEEKLY","monthEndReportEnabled":false,"frozenAlertEnabled":false,"frozenAlertMinimumGainPercentage":5,"maturityAlertEnabled":false,"maturityAlertDaysBefore":15,"concentrationAlertEnabled":false,"concentrationAlertLimitPercentage":25}"""
         )
 
         assertEquals(PeriodicReportFrequency.WEEKLY, saved.periodicReportFrequency)
@@ -57,6 +59,8 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
         assertEquals("5.00", saved.frozenAlertMinimumGainPercentage.toPlainString())
         assertFalse(saved.maturityAlertEnabled)
         assertEquals(15, saved.maturityAlertDaysBefore)
+        assertFalse(saved.concentrationAlertEnabled)
+        assertEquals("25.00", saved.concentrationAlertLimitPercentage.toPlainString())
         assertEquals(saved, findPreferences())
     }
 
@@ -65,7 +69,7 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     fun `saving again replaces the previous preferences`() {
 
         savePreferences(
-            """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":0,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}"""
+            """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":0,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30,"concentrationAlertEnabled":true,"concentrationAlertLimitPercentage":10}"""
         )
 
         val response = findPreferences()
@@ -83,13 +87,13 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
     fun `the minimum gain accepts both ends of the range with two decimals`() {
 
         val highest = savePreferences(
-            """{"periodicReportFrequency":"BIWEEKLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":100.00,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}"""
+            """{"periodicReportFrequency":"BIWEEKLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":100.00,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30,"concentrationAlertEnabled":true,"concentrationAlertLimitPercentage":10}"""
         )
 
         assertEquals("100.00", highest.frozenAlertMinimumGainPercentage.toPlainString())
 
         val withTwoDecimals = savePreferences(
-            """{"periodicReportFrequency":"BIWEEKLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":2.35,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}"""
+            """{"periodicReportFrequency":"BIWEEKLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":2.35,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30,"concentrationAlertEnabled":true,"concentrationAlertLimitPercentage":10}"""
         )
 
         assertEquals("2.35", withTwoDecimals.frozenAlertMinimumGainPercentage.toPlainString())
@@ -119,7 +123,7 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
         restTestClient.put()
             .uri(PREFERENCES_URI)
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"periodicReportFrequency":"HOURLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}""")
+            .body("""{"periodicReportFrequency":"HOURLY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30,"concentrationAlertEnabled":true,"concentrationAlertLimitPercentage":10}""")
             .exchange()
             .expectStatus().isBadRequest()
     }
@@ -152,7 +156,7 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
             .uri(PREFERENCES_URI)
             .header("Cookie", cookie)
             .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"periodicReportFrequency":"DAILY","monthEndReportEnabled":false,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":3.5,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}""")
+            .body("""{"periodicReportFrequency":"DAILY","monthEndReportEnabled":false,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":3.5,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30,"concentrationAlertEnabled":true,"concentrationAlertLimitPercentage":10}""")
             .exchange()
             .expectStatus().isOk()
             .expectBody()
@@ -212,8 +216,30 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
         assertEquals(365, findPreferences().maturityAlertDaysBefore)
     }
 
+    @Test
+    @Order(14)
+    fun `the concentration limit accepts both ends of the range`() {
+        assertEquals("1.00", savePreferences(preferencesWithLimit("1")).concentrationAlertLimitPercentage.toPlainString())
+        assertEquals("100.00", savePreferences(preferencesWithLimit("100")).concentrationAlertLimitPercentage.toPlainString())
+    }
+
+    @Test
+    @Order(15)
+    fun `a concentration limit outside 1 to 100 or with three decimals is rejected and keeps the saved value`() {
+
+        for (limit in listOf("0", "0.99", "100.01")) {
+            reject(preferencesWithLimit(limit), "concentrationAlertLimitPercentage deve estar entre 1 e 100")
+        }
+        reject(preferencesWithLimit("1.234"), "concentrationAlertLimitPercentage deve ter no máximo duas casas decimais")
+
+        assertEquals("100.00", findPreferences().concentrationAlertLimitPercentage.toPlainString())
+    }
+
+    private fun preferencesWithLimit(limit: String): String =
+        """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30,"concentrationAlertEnabled":true,"concentrationAlertLimitPercentage":$limit}"""
+
     private fun preferencesWithDaysBefore(daysBefore: String): String =
-        """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1,"maturityAlertEnabled":true,"maturityAlertDaysBefore":$daysBefore}"""
+        """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":1,"maturityAlertEnabled":true,"maturityAlertDaysBefore":$daysBefore,"concentrationAlertEnabled":true,"concentrationAlertLimitPercentage":10}"""
 
     private fun findPreferences(): NotificationPreferencesResponse =
         restTestClient.get()
@@ -234,7 +260,7 @@ class NotificationPreferencesControllerTest : BaseIntegrationTest() {
             .responseBody!!
 
     private fun rejectMinimumGain(minimumGain: String, message: String) = reject(
-        """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":$minimumGain,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30}""",
+        """{"periodicReportFrequency":"DAILY","monthEndReportEnabled":true,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":$minimumGain,"maturityAlertEnabled":true,"maturityAlertDaysBefore":30,"concentrationAlertEnabled":true,"concentrationAlertLimitPercentage":10}""",
         message,
     )
 

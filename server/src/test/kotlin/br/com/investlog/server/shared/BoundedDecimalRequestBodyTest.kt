@@ -164,6 +164,9 @@ class BoundedDecimalRequestBodyTest : BaseIntegrationTest() {
         DecimalField("notification minimum gain", HttpMethod.PUT, "/private/v1/profile/notifications") {
             """{"periodicReportFrequency":"NONE","monthEndReportEnabled":false,"frozenAlertEnabled":true,"frozenAlertMinimumGainPercentage":$it}"""
         },
+        DecimalField("notification concentration limit", HttpMethod.PUT, "/private/v1/profile/notifications") {
+            """{"periodicReportFrequency":"NONE","monthEndReportEnabled":false,"frozenAlertEnabled":true,"concentrationAlertLimitPercentage":$it}"""
+        },
     )
 
     private fun goalField(name: String) =

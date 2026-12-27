@@ -54,6 +54,8 @@ class NotificationRecipientAndDeliveryRepositoryTest : BaseIntegrationTest() {
             frozenAlertMinimumGainPercentage = BigDecimal("5.25"),
             maturityAlertEnabled = false,
             maturityAlertDaysBefore = 45,
+            concentrationAlertEnabled = false,
+            concentrationAlertLimitPercentage = BigDecimal("25.00"),
         )
         notificationPreferencesRepository.save(approved, savedPreferences)
         notificationPreferencesRepository.save(blocked, savedPreferences)
