@@ -22,14 +22,14 @@ data class CryptoHoldingCreateRequest(
     @field:Valid
     @field:NotNull
     val lot: LotCreateRequest,
-    @field:NotBlank
+    @field:NotBlank(message = "O ticker é obrigatório")
     @field:Size(max = 20, message = "ticker deve ter no máximo 20 caracteres")
     @field:Pattern(regexp = "^[A-Za-z0-9]+$", message = "ticker deve conter apenas letras e números")
     val ticker: String,
     @field:JsonDeserialize(using = TrimmedStringDeserializer::class)
     @field:Size(max = MAXIMUM_HOLDING_NAME_LENGTH, message = HOLDING_NAME_TOO_LONG)
     val name: String?,
-    @field:PositiveOrZero
+    @field:PositiveOrZero(message = "O preço atual não pode ser negativo")
     @field:BoundedUnitValue
     val currentPrice: BigDecimal?,
 )

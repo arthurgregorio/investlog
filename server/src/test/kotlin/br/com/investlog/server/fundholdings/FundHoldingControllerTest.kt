@@ -451,7 +451,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
             """.trimIndent())
             .exchange()
             .expectStatus().isBadRequest()
-            .expectErrors("must be greater than or equal to 0")
+            .expectErrors("A taxa de administração não pode ser negativa")
     }
 
     @Test
@@ -469,7 +469,7 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
             """.trimIndent())
             .exchange()
             .expectStatus().isBadRequest()
-            .expectErrors("must be greater than or equal to 0")
+            .expectErrors("A taxa de performance não pode ser negativa")
     }
 
     @Test
@@ -478,11 +478,11 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
 
         restTestClient.updateDetails(walletId, "fund", holding.id, "administrationFeeRate" to -1)
             .expectStatus().isBadRequest()
-            .expectErrors("must be greater than or equal to 0")
+            .expectErrors("A taxa de administração não pode ser negativa")
 
         restTestClient.updateDetails(walletId, "fund", holding.id, "performanceFeeRate" to -1)
             .expectStatus().isBadRequest()
-            .expectErrors("must be greater than or equal to 0")
+            .expectErrors("A taxa de performance não pode ser negativa")
 
         restTestClient.get()
             .uri("/private/v1/wallets/$walletId/fund-holdings/${holding.id}")
@@ -544,11 +544,11 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
 
         patchContribution(holding.id, contribution.id, """{"contributionDate":"2024-01-10","amount":0}""")
             .expectStatus().isBadRequest()
-            .expectErrors("must be greater than 0")
+            .expectErrors("O valor do aporte deve ser maior que zero")
 
         patchContribution(holding.id, contribution.id, """{"contributionDate":"2024-01-10","amount":-10}""")
             .expectStatus().isBadRequest()
-            .expectErrors("must be greater than 0")
+            .expectErrors("O valor do aporte deve ser maior que zero")
 
         assertEquals(0, contributionsOf(holding.id).single().amount.compareTo(BigDecimal("5000")))
     }

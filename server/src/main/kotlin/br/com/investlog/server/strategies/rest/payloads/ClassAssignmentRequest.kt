@@ -4,5 +4,5 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.NotEmpty
 
 data class ClassAssignmentRequest(
-    @field:NotEmpty val holdings: List<@Valid HoldingReferenceRequest>,
+    @field:NotEmpty(message = "Selecione ao menos um investimento") val holdings: List<@Valid HoldingReferenceRequest>,
 )

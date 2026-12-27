@@ -9,7 +9,7 @@ import java.time.LocalDate
 data class ContributionUpdateRequest(
     @field:NotNull
     val contributionDate: LocalDate,
-    @field:Positive
+    @field:Positive(message = "O valor do aporte deve ser maior que zero")
     @field:BoundedAmount
     val amount: BigDecimal? = null,
 )

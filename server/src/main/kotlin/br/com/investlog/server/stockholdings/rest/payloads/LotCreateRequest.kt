@@ -9,6 +9,12 @@ import java.time.LocalDate
 
 data class LotCreateRequest(
     @field:NotNull val lotDate: LocalDate,
-    @field:NotNull @field:Positive @field:BoundedUnitValue val quantity: BigDecimal,
-    @field:NotNull @field:PositiveOrZero @field:BoundedUnitValue val price: BigDecimal,
+    @field:NotNull
+    @field:Positive(message = "A quantidade deve ser maior que zero")
+    @field:BoundedUnitValue
+    val quantity: BigDecimal,
+    @field:NotNull
+    @field:PositiveOrZero(message = "O preço unitário não pode ser negativo")
+    @field:BoundedUnitValue
+    val price: BigDecimal,
 )

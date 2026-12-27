@@ -186,7 +186,7 @@ class HoldingDetailsControllerTest : BaseIntegrationTest() {
         postFund(longName).expectStatus().isBadRequest()
             .expectErrors("nome deve ter no máximo 100 caracteres")
         postFund("   ").expectStatus().isBadRequest()
-            .expectErrors("must not be blank")
+            .expectErrors("O nome do fundo é obrigatório")
 
         assertEquals("VAZI3", createStock("VAZI3", "   ").name)
         assertEquals("VAZIC", createCrypto("VAZIC", "").name)

@@ -20,18 +20,18 @@ data class FundHoldingCreateRequest(
     val segmentId: UUID? = null,
     val strategyClassId: UUID? = null,
     @field:JsonDeserialize(using = TrimmedStringDeserializer::class)
-    @field:NotBlank
+    @field:NotBlank(message = "O nome do fundo é obrigatório")
     @field:Size(max = MAXIMUM_HOLDING_NAME_LENGTH, message = HOLDING_NAME_TOO_LONG)
     val name: String,
     @field:Valid @field:NotNull
     val contribution: ContributionCreateRequest,
-    @field:PositiveOrZero
+    @field:PositiveOrZero(message = "O valor atual não pode ser negativo")
     @field:BoundedAmount
     val currentValue: BigDecimal? = null,
-    @field:PositiveOrZero
+    @field:PositiveOrZero(message = "A taxa de administração não pode ser negativa")
     @field:BoundedAmount
     val administrationFeeRate: BigDecimal? = null,
-    @field:PositiveOrZero
+    @field:PositiveOrZero(message = "A taxa de performance não pode ser negativa")
     @field:BoundedAmount
     val performanceFeeRate: BigDecimal? = null,
     val maturityDate: LocalDate? = null,
