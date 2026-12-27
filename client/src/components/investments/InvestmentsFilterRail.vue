@@ -152,4 +152,10 @@ function classDot(filter: InvestmentKindFilter) {
   font-size: 12.5px;
   color: var(--text-muted);
 }
+
+.rail-side {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
 </style>

@@ -324,3 +324,26 @@ const kindLabelPt = computed(() =>
     </div>
   </div>
 </template>
+
+<style scoped>
+.form-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 14px 16px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+
+.form-notice b {
+  color: var(--text);
+}
+
+.form-notice .button {
+  margin-left: auto;
+}
+</style>

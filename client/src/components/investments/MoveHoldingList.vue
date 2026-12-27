@@ -76,3 +76,9 @@ const checked = computed(() =>
     </template>
   </SelectableHoldingList>
 </template>
+
+<style scoped>
+.move-item-quantity {
+  width: 150px;
+}
+</style>

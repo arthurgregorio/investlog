@@ -73,3 +73,31 @@ function confirmRevoke(id: string, label: string) {
     </template>
   </AppModal>
 </template>
+
+<style scoped>
+.trusted-device-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.trusted-device-row:last-child {
+  border-bottom: none;
+}
+
+.trusted-device-label {
+  font-weight: 600;
+}
+
+.trusted-device-date {
+  white-space: nowrap;
+}
+
+.trusted-device-meta {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+</style>

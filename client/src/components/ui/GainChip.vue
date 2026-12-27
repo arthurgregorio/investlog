@@ -35,3 +35,19 @@ const dir = computed(() => {
     }}</span>
   </span>
 </template>
+
+<style scoped>
+.gl-stacked {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+
+.gl-pct {
+  font-weight: 600;
+}
+
+.gl-stacked .gl-pct {
+  font-size: 11px;
+}
+</style>

@@ -23,3 +23,25 @@ const status = computed(() => passwordRequirementStatus(props.password))
     </li>
   </ul>
 </template>
+
+<style scoped>
+.password-requirement-hint {
+  list-style: none;
+  margin: -1px 0 0;
+  padding: 10px 12px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  background-color: var(--surface-2);
+}
+
+.password-requirement-hint li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+</style>
