@@ -3,6 +3,7 @@ import { profileApi } from '@/api/profile'
 import { useLazyResource } from '@/composables/useLazyResource'
 import { useProfileStore } from '@/stores/profile'
 import { useRatesStore } from '@/stores/rates'
+import { BASE_CURRENCY } from '@/utils/baseCurrency'
 
 export const useCurrencyStore = defineStore('currency', () => {
   const ratesStore = useRatesStore()
@@ -32,7 +33,7 @@ export const useCurrencyStore = defineStore('currency', () => {
   }
 
   function rateToAnchor(currencyCode: string): number {
-    if (currencyCode === ratesStore.baseCurrency) return 1
+    if (currencyCode === BASE_CURRENCY) return 1
     return ratesStore.rates.find((rate) => rate.currencyCode === currencyCode)?.rate ?? 1
   }
 

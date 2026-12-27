@@ -8,6 +8,7 @@ import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { useWalletsStore } from '@/stores/wallets'
 import { useRatesStore } from '@/stores/rates'
 import type { WalletKind } from '@/types'
+import { BASE_CURRENCY } from '@/utils/baseCurrency'
 
 const fieldId = useId()
 
@@ -20,7 +21,7 @@ const ratesStore = useRatesStore()
 
 const name = ref('')
 const kind = ref<WalletKind>(props.initialType ?? 'STOCKS')
-const currency = ref(ratesStore.baseCurrency || 'BRL')
+const currency = ref<string>(BASE_CURRENCY)
 const submitting = ref(false)
 const valid = computed(() => name.value.trim().length > 0)
 

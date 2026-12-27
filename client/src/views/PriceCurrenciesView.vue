@@ -11,6 +11,7 @@ import { invalidateConvertedAmounts } from '@/stores/invalidatePortfolio'
 import { useRatesStore } from '@/stores/rates'
 import { useConfigurationsStore } from '@/stores/configurations'
 import { useAuthStore } from '@/stores/auth'
+import { BASE_CURRENCY } from '@/utils/baseCurrency'
 import LoadError from '@/components/ui/LoadError.vue'
 
 const SYNC_TOGGLES = [
@@ -49,7 +50,7 @@ async function setSyncEnabled(key: string, enabled: boolean) {
 }
 
 async function updateRate(currencyCode: string, rate: number) {
-  await ratesStore.upsertRate(currencyCode, rate, false)
+  await ratesStore.upsertRate(currencyCode, rate)
   invalidateConvertedAmounts()
   toast.open({ message: 'Taxa de conversão atualizada.', type: 'is-success' })
 }
@@ -68,12 +69,12 @@ async function updateRate(currencyCode: string, rate: number) {
 
     <SettingsSection
       title="Moeda base e conversão"
-      :description="`A visão consolidada converte cada carteira para ${ratesStore.baseCurrency} usando estas taxas.`"
+      :description="`A visão consolidada converte cada carteira para ${BASE_CURRENCY} usando estas taxas.`"
       :loading="ratesStore.loading"
     >
       <template #aside>
         <span class="base-chip">
-          <b-icon icon="repeat" size="is-small" />Base <b>{{ ratesStore.baseCurrency }}</b>
+          <b-icon icon="repeat" size="is-small" />Base <b>{{ BASE_CURRENCY }}</b>
         </span>
       </template>
       <LoadError v-if="ratesStore.error" @retry="ratesStore.load()" />
@@ -82,7 +83,6 @@ async function updateRate(currencyCode: string, rate: number) {
           v-for="rate in ratesStore.rates"
           :key="rate.currencyCode"
           :rate="rate"
-          :base-currency="ratesStore.baseCurrency"
           @commit="updateRate(rate.currencyCode, $event)"
         />
       </template>
