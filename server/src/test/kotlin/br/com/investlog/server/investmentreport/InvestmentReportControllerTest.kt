@@ -4,7 +4,6 @@ import br.com.investlog.server.shared.utils.SAO_PAULO
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
-import br.com.investlog.server.investmentreport.services.InvestmentReportService
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import org.apache.pdfbox.Loader

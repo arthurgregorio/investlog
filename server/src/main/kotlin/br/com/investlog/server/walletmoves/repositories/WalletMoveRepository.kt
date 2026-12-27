@@ -1,12 +1,10 @@
 package br.com.investlog.server.walletmoves.repositories
 
 import br.com.investlog.server.wallets.repositories.OwnedWallet
-import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_MOVES
 import org.jooq.DSLContext
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
-import java.util.UUID
 
 @Repository
 class WalletMoveRepository(private val dsl: DSLContext) {

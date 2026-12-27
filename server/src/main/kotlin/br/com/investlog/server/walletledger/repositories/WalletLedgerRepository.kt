@@ -5,7 +5,6 @@ import br.com.investlog.server.walletledger.rest.payloads.WalletLedgerEventType
 import org.jooq.DSLContext
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository
-import java.util.UUID
 
 @Repository
 class WalletLedgerRepository(private val dsl: DSLContext) {
