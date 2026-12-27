@@ -141,7 +141,7 @@ describe('TheNavbar', () => {
     })
 
     it('leaves the figures alone when there is no other currency to change to', async () => {
-      useRatesStore().rates = [{ currencyCode: 'BRL', rate: 1, isBase: true }]
+      useRatesStore().rates = [{ currencyCode: 'BRL', rate: 1 }]
       useCurrencyStore().displayCurrency = 'BRL'
       const wrapper = await mountNavbar()
 
@@ -154,9 +154,9 @@ describe('TheNavbar', () => {
 
     it('cycles to the next available currency, then drops the converted amounts', async () => {
       useRatesStore().rates = [
-        { currencyCode: 'BRL', rate: 1, isBase: true },
-        { currencyCode: 'USD', rate: 5, isBase: false },
-        { currencyCode: 'EUR', rate: 6, isBase: false },
+        { currencyCode: 'BRL', rate: 1 },
+        { currencyCode: 'USD', rate: 5 },
+        { currencyCode: 'EUR', rate: 6 },
       ]
       useCurrencyStore().displayCurrency = 'BRL'
       const wrapper = await mountNavbar()
@@ -170,8 +170,8 @@ describe('TheNavbar', () => {
 
     it('wraps around to the first currency after the last one', async () => {
       useRatesStore().rates = [
-        { currencyCode: 'BRL', rate: 1, isBase: true },
-        { currencyCode: 'USD', rate: 5, isBase: false },
+        { currencyCode: 'BRL', rate: 1 },
+        { currencyCode: 'USD', rate: 5 },
       ]
       useCurrencyStore().displayCurrency = 'USD'
       const wrapper = await mountNavbar()

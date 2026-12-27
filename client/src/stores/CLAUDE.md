@@ -16,7 +16,7 @@ Split domain stores — each loads lazily. Their load state comes from `useLazyR
 | `reinvestments` | `GET/POST /reinvestments` | `rows[]`, `load(page, size)` — a small `size` serves a recent list, the default the full history — and `reinvest(payload)` |
 | `income` | `GET /income` | `rows[]` (ten a page), `totalElements`, `load(page, size)`, `refresh()` (serves the last page when the current one no longer exists, as every paged store does), `reset()` |
 | `typesList` | `GET /holding-types` + `/segments` | `holdingTypes[]`, `segments[]`, `typesForKind(kind)` (the types whose `kinds` include a wallet kind), CRUD actions |
-| `rates` | `GET /currency-rates` | `rates[]`, `baseCurrency`, `upsertRate(...)` |
+| `rates` | `GET /currency-rates` | `rates[]`, `upsertRate(...)` |
 | `appearance` | `localStorage` (dark, accent cache), `PATCH /profile` (accent) | `dark`, `accent`, `setAccent` (patches, reverts on failure), `syncWithAccount` (called by `TheNavbar` after the profile load; the account wins, except a one-time push of a pre-existing cached accent) |
 | `auth` | `GET/POST /auth/*` | `session`, `isAdmin`, `login/register/enrollTotp/verifyTotp/logout/restoreSession` |
 | `usersAdmin` | `GET/PATCH/DELETE /users/*` | `users[]`, `approve/block/unblock/changeRole/resetTotp/remove` |

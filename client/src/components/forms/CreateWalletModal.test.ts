@@ -32,7 +32,7 @@ function createdWallet(): WalletResponse {
 }
 
 function mountModal(
-  options: { initialType?: WalletKind; rates?: { currencyCode: string; isBase: boolean }[] } = {},
+  options: { initialType?: WalletKind; rates?: { currencyCode: string }[] } = {},
 ) {
   const pinia: TestingPinia = createTestingPinia({
     initialState: {
@@ -97,25 +97,22 @@ describe('CreateWalletModal', () => {
     expect(currencies).toEqual(['BRL', 'USD', 'EUR'])
   })
 
-  it('lists the currencies from the rates store and defaults to the base currency', async () => {
+  it('lists the currencies from the rates store and defaults to BRL', async () => {
     vi.mocked(walletsApi.create).mockResolvedValue(createdWallet())
     const wrapper = mountModal({
-      rates: [
-        { currencyCode: 'BRL', isBase: false },
-        { currencyCode: 'CHF', isBase: true },
-      ],
+      rates: [{ currencyCode: 'CHF' }, { currencyCode: 'BRL' }],
     })
 
-    expect(wrapper.findAll('select option').map((option) => option.text())).toEqual(['BRL', 'CHF'])
+    expect(wrapper.findAll('select option').map((option) => option.text())).toEqual(['CHF', 'BRL'])
 
-    await nameInput(wrapper).setValue('Suíça')
+    await nameInput(wrapper).setValue('Reserva')
     await submitButton(wrapper).trigger('click')
     await flushPromises()
 
     expect(walletsApi.create).toHaveBeenCalledWith({
-      name: 'Suíça',
+      name: 'Reserva',
       kind: 'STOCKS',
-      currency: 'CHF',
+      currency: 'BRL',
     })
   })
 

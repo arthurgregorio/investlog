@@ -36,8 +36,8 @@ DELETE FROM finances.holding_types;
 --    priced against, instead of Liquibase's default (24-1200-make-settings-global.xml,
 --    changeset 24-1200-9).
 DELETE FROM finances.currency_rates;
-INSERT INTO finances.currency_rates (currency_code, rate, is_base)
-VALUES ('BRL', 1, true), ('USD', 5.18, false);
+INSERT INTO finances.currency_rates (currency_code, rate)
+VALUES ('BRL', 1), ('USD', 5.18);
 
 -- 3b. The IPCA series is global and sample-data.sql only fills the months it does not find, so the demo's
 --     goals are reloaded against the same values every night.
