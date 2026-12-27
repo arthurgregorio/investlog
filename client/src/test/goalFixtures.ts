@@ -1,4 +1,4 @@
-import type { Goal, GoalDetail } from '@/types'
+import type { Goal, GoalDetail, GoalListEntry } from '@/types'
 
 export function goal(overrides: Partial<Goal> = {}): Goal {
   return {
@@ -77,6 +77,24 @@ export function goalDetail(overrides: Partial<GoalDetail> = {}): GoalDetail {
       { date: '2026-12-26', real: 341044.15, nominal: null },
       { date: '2030-12-26', real: 501000, nominal: null },
     ],
+    ...overrides,
+  }
+}
+
+export function goalListEntry(overrides: Partial<GoalListEntry> = {}): GoalListEntry {
+  return {
+    strategyId: 'strategy-long',
+    type: 'NET_WORTH',
+    percentage: 68,
+    status: 'AHEAD',
+    currentValue: 341044.15,
+    targetAmount: 500000,
+    requiredAmount: null,
+    monthlyIncome: null,
+    coveredMonths: null,
+    coverageMonths: null,
+    missingMonths: null,
+    forecastMonth: '2030-12',
     ...overrides,
   }
 }

@@ -6,6 +6,10 @@ import OverviewView from './OverviewView.vue'
 import { ModalKey } from '@/composables/useModals'
 import { useOverviewStore } from '@/stores/overview'
 import { useWalletsStore } from '@/stores/wallets'
+import { useGoalsStore } from '@/stores/goals'
+import { useStrategiesStore } from '@/stores/strategies'
+import { goalListEntry } from '@/test/goalFixtures'
+import { defaultStrategy, strategy } from '@/test/strategyFixtures'
 import type {
   MonthSummary,
   PortfolioSummary,
@@ -116,6 +120,7 @@ async function mountView(options: {
       },
       { path: '/wallets', name: 'wallets', component: { template: '<div />' } },
       { path: '/investments', name: 'investments', component: { template: '<div />' } },
+      { path: '/strategies', name: 'strategies', component: { template: '<div />' } },
     ],
   })
   router.push('/overview')
@@ -158,6 +163,36 @@ describe('OverviewView', () => {
 
     expect(overviewStore.refresh).toHaveBeenCalledTimes(1)
     expect(useWalletsStore().load).toHaveBeenCalledTimes(1)
+  })
+
+  it('loads the strategies and their goals when mounted', async () => {
+    await mountView({ summary: null })
+
+    expect(useStrategiesStore().load).toHaveBeenCalledTimes(1)
+    expect(useGoalsStore().loadList).toHaveBeenCalledTimes(1)
+  })
+
+  it('lists the goals in rail order and opens one, hiding the section without any', async () => {
+    const { wrapper, router } = await mountView({ summary })
+    expect(wrapper.text()).not.toContain('Objetivos')
+
+    useStrategiesStore().strategies = [
+      strategy(),
+      strategy({ id: 'strategy-short', name: 'Curto prazo' }),
+      defaultStrategy(),
+    ]
+    useGoalsStore().list = [
+      goalListEntry({ strategyId: 'strategy-short' }),
+      goalListEntry({ strategyId: 'strategy-long' }),
+    ]
+    await flushPromises()
+
+    const rows = wrapper.findAll('[data-testid="goal-row"]')
+    expect(rows.map((row) => row.find('.type-name').text())).toEqual(['Longo prazo', 'Curto prazo'])
+    expect(wrapper.text()).toContain('Objetivos')
+    await rows[1].find('button').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ strategy: 'strategy-short', tab: 'goal' })
   })
 
   it('renders only the heading, with no header button, while there is no summary', async () => {

@@ -17,4 +17,5 @@ unset), `holdingLedger.ts` (`toLedgerRow`, one history entry as the drawer lists
 `isoDate.ts` (`toIsoDate`, the `yyyy-MM-dd` a form sends, taken from the date's local day; `fromIsoDate` reads it back as that local day, and `toDayNumber`/`fromDayNumber` count calendar days independently of the time zone, for the chart axis),
 `maturity.ts` (a fund's maturity: `maturityText` with the day count inside `NEAR_MATURITY_DAYS`, `maturityToneClass` amber then red, `maturityDateText`/`nameWithMaturity` for pickers, and the tie-break `sortHoldingsByDisplayName` uses),
 `goalLabels.ts` (the goal types' names, subtitles and titles), `goalProgress.ts` (the goal's status tag, caption and KPI cards), `goalSeries.ts` (the goal chart's points, range, legend and note),
+`goalList.ts` (the icon, bar colour and row texts of a goal in the rail and on Visão geral), `strategyColor.ts` (a strategy's rail dot colour), 
 `demoCredentials.ts` (the seeded demo login, used by `useLoginFlow` and `EmailSettingsView`).
