@@ -67,7 +67,8 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
     private fun createStockHolding(walletId: UUID, ticker: String, currentPrice: String?): UUID =
         postStockHolding(walletId, stockTypeId, ticker, "2025-01-15", "10", "45.00", currentPrice).id
 
-    private fun walletBody(walletId: UUID): String = get("/private/v1/wallets/$walletId")
+    private fun walletBody(walletId: UUID): String =
+        Regex("""\{[^{}]*"id":"$walletId"[^{}]*}""").find(get<String>("/private/v1/wallets?size=100"))!!.value
 
     @Test
     fun `an empty wallet reports no holdings, nothing invested and no value`() {
@@ -125,7 +126,7 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `listing, creating and renaming a wallet return the same figures as fetching it`() {
+    fun `listing, creating and renaming a wallet report the same figures`() {
         val listed = restTestClient.get()
             .uri("/private/v1/wallets?size=100")
             .exchange()

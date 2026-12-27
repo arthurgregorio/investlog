@@ -76,21 +76,6 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `lists fund holdings`() {
-        val listedWalletId = createWallet("Listed Funds Wallet", "funds")
-        createHolding("Tesouro IPCA+", listedWalletId)
-
-        restTestClient.get()
-            .uri("/private/v1/wallets/$listedWalletId/fund-holdings")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(1)
-            .jsonPath("$.content[0].name").isEqualTo("Tesouro IPCA+")
-            .jsonPath("$.content[0].movementCount").isEqualTo(1)
-    }
-
-    @Test
     fun `adds a contribution`() {
         val h = createHolding("CDB XP")
         restTestClient.post()
@@ -151,10 +136,13 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
 
     @Test
     fun `returns 404 for unknown wallet`() {
+        val unknownWalletId = UUID.randomUUID()
+
         restTestClient.get()
-            .uri("/private/v1/wallets/${UUID.randomUUID()}/fund-holdings")
+            .uri("/private/v1/wallets/$unknownWalletId/fund-holdings/${UUID.randomUUID()}")
             .exchange()
             .expectStatus().isNotFound()
+            .expectDetail("Carteira $unknownWalletId não encontrada")
     }
 
     @Test
@@ -380,19 +368,18 @@ class FundHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `lists fee rates on fund holdings`() {
+    fun `reads back the fee rates of a fund holding`() {
         val holding = createHoldingWithRates("2", "10")
 
-        val listed = restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/fund-holdings?size=100")
+        val stored = restTestClient.get()
+            .uri("/private/v1/wallets/$walletId/fund-holdings/${holding.id}")
             .exchange()
             .expectStatus().isOk()
             .returnResult<String>()
             .responseBody!!
 
-        assertTrue(listed.contains(holding.id.toString()))
-        assertTrue(listed.contains("\"administrationFeeRate\":2,"))
-        assertTrue(listed.contains("\"performanceFeeRate\":10,"))
+        assertTrue(stored.contains("\"administrationFeeRate\":2,"))
+        assertTrue(stored.contains("\"performanceFeeRate\":10,"))
     }
 
     @Test

@@ -33,12 +33,6 @@ class WalletService(
         return walletRepository.create(userId, name, kind, currency)
     }
 
-    fun findById(externalId: UUID): WalletResponse {
-        val userId = currentUserProvider.getCurrentUser().id
-        return walletRepository.findByExternalId(userId, externalId)
-            ?: throw NotFoundException("Carteira $externalId não encontrada")
-    }
-
     @Transactional
     fun update(externalId: UUID, name: String): WalletResponse {
         val userId = currentUserProvider.getCurrentUser().id

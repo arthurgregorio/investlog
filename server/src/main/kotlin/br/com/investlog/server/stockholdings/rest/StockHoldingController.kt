@@ -9,8 +9,6 @@ import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingCreateReq
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingUpdateRequest
 import jakarta.validation.Valid
-import org.springframework.data.domain.Pageable
-import org.springframework.data.web.PagedModel
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -27,10 +25,6 @@ import java.util.UUID
 @RestController
 @RequestMapping("/wallets/{walletId}/stock-holdings")
 class StockHoldingController(private val service: StockHoldingService) {
-
-    @GetMapping
-    fun findAll(@PathVariable walletId: UUID, pageable: Pageable): ResponseEntity<PagedModel<StockHoldingResponse>> =
-        ResponseEntity.ok(service.findAll(walletId, pageable))
 
     @GetMapping("/{holdingId}")
     fun findById(@PathVariable walletId: UUID, @PathVariable holdingId: UUID): ResponseEntity<StockHoldingResponse> =

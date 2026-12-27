@@ -9,8 +9,6 @@ import br.com.investlog.server.stockholdings.rest.payloads.LotCreateRequest
 import br.com.investlog.server.stockholdings.rest.payloads.LotResponse
 import br.com.investlog.server.stockholdings.rest.payloads.LotUpdateRequest
 import jakarta.validation.Valid
-import org.springframework.data.domain.Pageable
-import org.springframework.data.web.PagedModel
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -29,10 +27,6 @@ import java.util.UUID
 class CryptoHoldingController(
     private val service: CryptoHoldingService
 ) {
-
-    @GetMapping
-    fun findAll(@PathVariable walletId: UUID, pageable: Pageable): ResponseEntity<PagedModel<CryptoHoldingResponse>> =
-        ResponseEntity.ok(service.findAll(walletId, pageable))
 
     @GetMapping("/{holdingId}")
     fun findById(@PathVariable walletId: UUID, @PathVariable holdingId: UUID): ResponseEntity<CryptoHoldingResponse> =

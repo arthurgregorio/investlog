@@ -64,20 +64,6 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `lists crypto holdings`() {
-        val listedWalletId = createWallet("Listed Crypto Wallet", "CRYPTO", "USD")
-        createHolding("BTC", listedWalletId)
-
-        restTestClient.get()
-            .uri("/private/v1/wallets/$listedWalletId/crypto-holdings")
-            .exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.page.totalElements").isEqualTo(1)
-            .jsonPath("$.content[0].ticker").isEqualTo("BTC")
-    }
-
-    @Test
     fun `adds a lot`() {
         val h = createHolding("ETH")
         restTestClient.post()
@@ -138,10 +124,13 @@ class CryptoHoldingControllerTest : BaseIntegrationTest() {
 
     @Test
     fun `returns 404 for unknown wallet`() {
+        val unknownWalletId = UUID.randomUUID()
+
         restTestClient.get()
-            .uri("/private/v1/wallets/${UUID.randomUUID()}/crypto-holdings")
+            .uri("/private/v1/wallets/$unknownWalletId/crypto-holdings/${UUID.randomUUID()}")
             .exchange()
             .expectStatus().isNotFound()
+            .expectDetail("Carteira $unknownWalletId não encontrada")
     }
 
     @Test
