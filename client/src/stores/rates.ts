@@ -8,9 +8,6 @@ export const useRatesStore = defineStore('rates', () => {
   const loaded = ref(false)
   const loading = ref(false)
 
-  const baseCurrency = computed(
-    () => rates.value.find((rate) => rate.isBase)?.currencyCode ?? 'BRL',
-  )
   const currencyCodes = computed(() => rates.value.map((rate) => rate.currencyCode))
 
   async function load() {
@@ -29,18 +26,13 @@ export const useRatesStore = defineStore('rates', () => {
     await load()
   }
 
-  async function upsertRate(currencyCode: string, rate: number, isBase: boolean): Promise<void> {
-    const updated = await ratesApi.upsert(currencyCode, rate, isBase)
+  async function upsertRate(currencyCode: string, rate: number): Promise<void> {
+    const updated = await ratesApi.upsert(currencyCode, rate)
     const index = rates.value.findIndex((r) => r.currencyCode === currencyCode)
     if (index >= 0) {
       rates.value = rates.value.map((r) => (r.currencyCode === currencyCode ? updated : r))
     } else {
       rates.value = [...rates.value, updated]
-    }
-    if (isBase) {
-      rates.value = rates.value.map((r) =>
-        r.currencyCode !== currencyCode ? { ...r, isBase: false } : r,
-      )
     }
   }
 
@@ -50,5 +42,5 @@ export const useRatesStore = defineStore('rates', () => {
     loading.value = false
   }
 
-  return { rates, loaded, loading, baseCurrency, currencyCodes, load, refresh, upsertRate, reset }
+  return { rates, loaded, loading, currencyCodes, load, refresh, upsertRate, reset }
 })

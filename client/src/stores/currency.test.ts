@@ -21,8 +21,8 @@ describe('useCurrencyStore', () => {
   it('converts from the rates-anchor currency into a non-anchor display currency', () => {
     const ratesStore = useRatesStore()
     ratesStore.rates = [
-      { currencyCode: 'BRL', rate: 1, isBase: true },
-      { currencyCode: 'USD', rate: 5, isBase: false },
+      { currencyCode: 'BRL', rate: 1 },
+      { currencyCode: 'USD', rate: 5 },
     ]
     const currencyStore = useCurrencyStore()
     currencyStore.displayCurrency = 'USD'
@@ -32,8 +32,8 @@ describe('useCurrencyStore', () => {
   it('converts from a non-anchor currency into the rates-anchor display currency', () => {
     const ratesStore = useRatesStore()
     ratesStore.rates = [
-      { currencyCode: 'BRL', rate: 1, isBase: true },
-      { currencyCode: 'USD', rate: 5, isBase: false },
+      { currencyCode: 'BRL', rate: 1 },
+      { currencyCode: 'USD', rate: 5 },
     ]
     const currencyStore = useCurrencyStore()
     currencyStore.displayCurrency = 'BRL'
@@ -42,7 +42,7 @@ describe('useCurrencyStore', () => {
 
   it('falls back to a 1:1 rate when the currency has no configured row', () => {
     const ratesStore = useRatesStore()
-    ratesStore.rates = [{ currencyCode: 'BRL', rate: 1, isBase: true }]
+    ratesStore.rates = [{ currencyCode: 'BRL', rate: 1 }]
     const currencyStore = useCurrencyStore()
     currencyStore.displayCurrency = 'EUR'
     expect(currencyStore.convert(100, 'BRL')).toBe(100)
