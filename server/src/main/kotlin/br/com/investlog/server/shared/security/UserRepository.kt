@@ -3,10 +3,9 @@ package br.com.investlog.server.shared.security
 import br.com.investlog.server.jooq.system.tables.records.UsersRecord
 import br.com.investlog.server.jooq.system.tables.references.USERS
 import br.com.investlog.server.profile.rest.payloads.AccentColor
+import org.jooq.Condition
 import org.jooq.DSLContext
 import org.jooq.impl.DSL.lower
-import org.jooq.impl.DSL.trim
-import org.jooq.impl.DSL.value
 import org.springframework.stereotype.Repository
 import java.time.OffsetDateTime
 
@@ -22,18 +21,14 @@ class UserRepository(private val dsl: DSLContext) {
 
     fun findByEmail(email: String): CurrentUser? {
         return dsl.selectFrom(USERS)
-            .where(USERS.EMAIL.eq(email))
+            .where(hasEmail(email))
             .fetchOne()
             ?.toCurrentUser()
     }
 
-    fun findByEmailIgnoringCaseForUpdate(email: String): CurrentUser? {
-        val trimmedEmail = email.trim()
-
+    fun findByEmailForUpdate(email: String): CurrentUser? {
         return dsl.selectFrom(USERS)
-            .where(lower(trim(USERS.EMAIL)).eq(lower(value(trimmedEmail))))
-            .orderBy(USERS.EMAIL.eq(trimmedEmail).desc(), USERS.ID)
-            .limit(1)
+            .where(hasEmail(email))
             .forUpdate()
             .fetchOne()
             ?.toCurrentUser()
@@ -50,7 +45,7 @@ class UserRepository(private val dsl: DSLContext) {
     fun findPasswordHashByEmail(email: String): String? {
         return dsl.select(USERS.PASSWORD_HASH)
             .from(USERS)
-            .where(USERS.EMAIL.eq(email))
+            .where(hasEmail(email))
             .fetchOne(USERS.PASSWORD_HASH)
     }
 
@@ -67,7 +62,7 @@ class UserRepository(private val dsl: DSLContext) {
     fun createLocalUser(name: String, email: String, passwordHash: String): CurrentUser =
         dsl.insertInto(USERS)
             .set(USERS.NAME, name)
-            .set(USERS.EMAIL, email)
+            .set(USERS.EMAIL, email.normalizedEmail())
             .set(USERS.PASSWORD_HASH, passwordHash)
             .set(USERS.AUTH_PROVIDER, AuthProvider.LOCAL.name)
             .set(USERS.ROLE, UserRole.USER.name)
@@ -89,7 +84,7 @@ class UserRepository(private val dsl: DSLContext) {
     fun createGoogleUser(googleSub: String, email: String, name: String, avatarUrl: String?): CurrentUser =
         dsl.insertInto(USERS)
             .set(USERS.NAME, name)
-            .set(USERS.EMAIL, email)
+            .set(USERS.EMAIL, email.normalizedEmail())
             .set(USERS.GOOGLE_SUB, googleSub)
             .set(USERS.AVATAR_URL, avatarUrl)
             .set(USERS.AUTH_PROVIDER, AuthProvider.GOOGLE.name)
@@ -102,7 +97,7 @@ class UserRepository(private val dsl: DSLContext) {
     fun findTotpSecretByEmail(email: String): String? {
         return dsl.select(USERS.TOTP_SECRET)
             .from(USERS)
-            .where(USERS.EMAIL.eq(email))
+            .where(hasEmail(email))
             .fetchOne(USERS.TOTP_SECRET)
     }
 
@@ -133,6 +128,8 @@ class UserRepository(private val dsl: DSLContext) {
             .fetchSingle()
             .toCurrentUser()
     }
+
+    private fun hasEmail(email: String): Condition = lower(USERS.EMAIL).eq(email.normalizedEmail())
 
     private fun UsersRecord.toCurrentUser() = CurrentUser(
         id = id!!,
