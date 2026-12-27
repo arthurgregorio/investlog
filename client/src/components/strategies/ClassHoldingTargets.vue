@@ -5,6 +5,8 @@ import Card from '@/components/ui/Card.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import ClassHoldingIdentity from '@/components/strategies/ClassHoldingIdentity.vue'
 import { strategiesApi } from '@/api/strategies'
+import { useLazyResource } from '@/composables/useLazyResource'
+import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useStrategiesStore } from '@/stores/strategies'
 import { fmt } from '@/composables/useFormat'
 import {
@@ -14,15 +16,26 @@ import {
   type PercentageDraft,
 } from '@/utils/strategyTargets'
 import type { ClassHolding, StrategyClass } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const props = defineProps<{ strategyClass: StrategyClass }>()
 
 const toast = useToast()
 const strategiesStore = useStrategiesStore()
 
-const holdings = ref<ClassHolding[]>([])
+const {
+  data: holdings,
+  loading,
+  error,
+  load,
+  refresh,
+  set: setHoldings,
+  reset,
+} = useLazyResource<ClassHolding[]>(
+  () => strategiesApi.findClassHoldings(props.strategyClass.id),
+  () => [],
+)
 const targets = ref<Record<string, PercentageDraft>>({})
-const loading = ref(false)
 const saving = ref(false)
 
 function resetDraft() {
@@ -31,17 +44,24 @@ function resetDraft() {
   )
 }
 
-async function load() {
-  loading.value = true
-  try {
-    holdings.value = await strategiesApi.findClassHoldings(props.strategyClass.id)
-    resetDraft()
-  } finally {
-    loading.value = false
-  }
+function isEdited(holding: ClassHolding) {
+  return (targets.value[holding.id] ?? '') !== (holding.targetPercentage ?? '')
 }
 
-watch(() => props.strategyClass.id, load, { immediate: true })
+watch(holdings, (_reloaded, previous) => {
+  const edited = previous.filter(isEdited).map((holding) => [holding.id, targets.value[holding.id]])
+  resetDraft()
+  Object.assign(targets.value, Object.fromEntries(edited))
+})
+
+watch(
+  () => props.strategyClass.id,
+  () => {
+    reset()
+    return load()
+  },
+  { immediate: true },
+)
 
 const drafts = computed(() => holdings.value.map((holding) => targets.value[holding.id] ?? ''))
 const typed = computed(() => typedSum(drafts.value))
@@ -49,12 +69,12 @@ const share = computed(() => blankShare(drafts.value))
 const blankCount = computed(() => drafts.value.filter((target) => target === '').length)
 const valid = computed(() => holdingTargetsValid(drafts.value))
 const hasHoldings = computed(() => holdings.value.length > 0)
-const dirty = computed(() =>
-  holdings.value.some(
-    (holding) => (targets.value[holding.id] ?? '') !== (holding.targetPercentage ?? ''),
-  ),
-)
+const dirty = computed(() => holdings.value.some(isEdited))
 const classTarget = computed(() => props.strategyClass.targetPercentage ?? 0)
+
+reloadWhenPortfolioChanges(() => {
+  if (!dirty.value) return refresh()
+})
 
 const typedLabel = computed(() => {
   const typedText = `Digitado: ${fmt.pct(typed.value)}`
@@ -71,9 +91,10 @@ function effectiveTarget(holding: ClassHolding): number {
 async function save() {
   if (!valid.value || !dirty.value) return
   saving.value = true
+  const classId = props.strategyClass.id
   try {
-    holdings.value = await strategiesStore.saveTargets(
-      props.strategyClass.id,
+    const saved = await strategiesStore.saveTargets(
+      classId,
       holdings.value.map((holding) => {
         const target = targets.value[holding.id] ?? ''
         return {
@@ -83,7 +104,10 @@ async function save() {
         }
       }),
     )
-    resetDraft()
+    if (classId === props.strategyClass.id) {
+      setHoldings(saved)
+      resetDraft()
+    }
     toast.open({ message: 'Metas dos investimentos salvas.', type: 'is-success' })
   } finally {
     saving.value = false
@@ -92,7 +116,7 @@ async function save() {
 </script>
 
 <template>
-  <Card class="table-card mb-0" data-testid="class-holding-targets">
+  <Card class="table-card" data-testid="class-holding-targets">
     <div class="card-body is-flex is-flex-direction-column is-gap-2">
       <div
         class="is-flex is-flex-wrap-wrap is-align-items-center is-justify-content-space-between is-gap-3"
@@ -123,8 +147,8 @@ async function save() {
         :value="Math.min(typed, 100)"
       />
       <p
-        v-else-if="!loading"
-        class="is-size-7 has-text-grey mb-0"
+        v-else-if="!loading && !error"
+        class="is-size-7 has-text-muted mb-0"
         data-testid="class-holdings-empty"
       >
         Nenhum investimento nesta classe ainda. Distribua investimentos de Sem estratégia para
@@ -132,6 +156,7 @@ async function save() {
       </p>
     </div>
 
+    <LoadError v-if="error" @retry="refresh" />
     <div v-if="loading || hasHoldings" class="table-wrap is-relative">
       <b-loading :is-full-page="false" :model-value="loading" />
       <div class="table-scroll">
@@ -170,8 +195,8 @@ async function save() {
               </td>
               <td class="c-num has-text-right has-text-weight-semibold">
                 <template v-if="targets[holding.id] === ''">
-                  <span class="has-text-grey">{{ fmt.pct(effectiveTarget(holding)) }}</span>
-                  <div class="is-size-7 has-text-grey">do restante</div>
+                  <span class="has-text-muted">{{ fmt.pct(effectiveTarget(holding)) }}</span>
+                  <div class="is-size-7 has-text-muted">do restante</div>
                 </template>
                 <template v-else>{{ fmt.pct(effectiveTarget(holding)) }}</template>
               </td>

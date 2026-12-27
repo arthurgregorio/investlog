@@ -1,8 +1,10 @@
 package br.com.investlog.server.wallets.repositories
 
+import br.com.investlog.server.jooq.finances.enums.WalletKind as JooqWalletKind
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_CASH
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_TOTALS
+import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.shared.utils.pagedModelOf
 import br.com.investlog.server.wallets.rest.payloads.WalletKind
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
@@ -58,6 +60,40 @@ class WalletRepository(private val dsl: DSLContext) {
             .where(WALLETS.USER_ID.eq(userId))
             .and(WALLETS.EXTERNAL_ID.eq(externalId))
             .fetchOne(WALLETS.ID)
+
+    fun findKind(walletId: Long): JooqWalletKind =
+        dsl.select(WALLETS.KIND)
+            .from(WALLETS)
+            .where(WALLETS.ID.eq(walletId))
+            .fetchSingle(WALLETS.KIND)!!
+
+    fun lockWallets(walletIds: Collection<Long>) {
+        val lockedIds = dsl.select(WALLETS.ID)
+            .from(WALLETS)
+            .where(WALLETS.ID.`in`(walletIds))
+            .orderBy(WALLETS.ID)
+            .forUpdate()
+            .fetch(WALLETS.ID)
+
+        if (lockedIds.size < walletIds.distinct().size) throw NotFoundException("Carteira não encontrada")
+    }
+
+    fun lockByExternalId(userId: Long, externalId: UUID): Long? =
+        dsl.select(WALLETS.ID)
+            .from(WALLETS)
+            .where(WALLETS.USER_ID.eq(userId))
+            .and(WALLETS.EXTERNAL_ID.eq(externalId))
+            .forUpdate()
+            .fetchOne(WALLETS.ID)
+
+    fun lockAllOfUser(userId: Long) {
+        dsl.select(WALLETS.ID)
+            .from(WALLETS)
+            .where(WALLETS.USER_ID.eq(userId))
+            .orderBy(WALLETS.ID)
+            .forUpdate()
+            .fetch()
+    }
 
     fun update(userId: Long, externalId: UUID, name: String): WalletResponse? {
         val updated = dsl.update(WALLETS)

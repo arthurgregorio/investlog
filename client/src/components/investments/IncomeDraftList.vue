@@ -17,7 +17,7 @@ function net(draft: IncomeDraft): string {
 </script>
 
 <template>
-  <Card class="table-card mb-0" data-testid="income-drafts">
+  <Card class="table-card" data-testid="income-drafts">
     <div class="card-body">
       <div class="chart-title">Lista para registrar</div>
       <div class="sub-caption">Do último adicionado para o primeiro</div>
@@ -69,7 +69,7 @@ function net(draft: IncomeDraft): string {
                       {{ INCOME_TYPE_LABELS[draft.values.type] }}
                       {{ fmt.date(draft.values.incomeDate) }}
                     </div>
-                    <div v-if="draft.error" class="is-size-7 has-text-danger">
+                    <div v-if="draft.error" class="is-size-7 has-text-danger-on-scheme">
                       {{ draft.error }}
                     </div>
                   </div>
@@ -123,10 +123,6 @@ function net(draft: IncomeDraft): string {
 </template>
 
 <style scoped>
-.income-drafts td.c-num {
-  white-space: nowrap;
-}
-
 .income-drafts tr.has-error > td {
   background: var(--down-faint);
 }

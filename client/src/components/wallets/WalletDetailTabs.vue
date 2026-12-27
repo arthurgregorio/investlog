@@ -14,7 +14,7 @@ const activeTab = ref(0)
 </script>
 
 <template>
-  <Card class="table-card mb-0">
+  <Card class="table-card">
     <b-tabs v-model="activeTab" class="wd-tabs" :animated="false">
       <b-tab-item>
         <template #header>

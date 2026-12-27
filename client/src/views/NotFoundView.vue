@@ -8,7 +8,7 @@ const router = useRouter()
 
 <template>
   <div class="page">
-    <Card class="mb-0">
+    <Card>
       <EmptyState icon="map-marker-question-outline" title="Página não encontrada">
         <template #action>
           <b-button type="is-primary" class="mt-4" @click="router.push({ name: 'overview' })">

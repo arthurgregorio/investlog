@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 import { authApi } from '@/api/auth'
 import AuthLayout from '@/components/auth/AuthLayout.vue'
 import BackToLoginButton from '@/components/auth/BackToLoginButton.vue'
 import { hasErrorCode } from '@/utils/apiErrors'
+
+const fieldId = useId()
 
 type ForgotPasswordState = 'loading' | 'form' | 'sent' | 'unavailable'
 
@@ -56,8 +58,15 @@ async function submit() {
     <p v-if="error" class="auth-error">{{ error }}</p>
 
     <form v-if="state === 'form'" class="form-stack" @submit.prevent="submit">
-      <b-field label="E-mail">
-        <b-input v-model="email" type="email" placeholder="voce@email.com" required />
+      <b-field :label-for="`${fieldId}-e-mail`" label="E-mail">
+        <b-input
+          :id="`${fieldId}-e-mail`"
+          v-model="email"
+          :compat-fallthrough="false"
+          type="email"
+          placeholder="voce@email.com"
+          required
+        />
       </b-field>
       <b-button
         type="is-primary"

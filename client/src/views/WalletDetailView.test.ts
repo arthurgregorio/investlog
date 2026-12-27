@@ -5,7 +5,9 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import WalletDetailView from './WalletDetailView.vue'
 import HoldingsTable from '@/components/investments/HoldingsTable.vue'
 import TransferCashModal from '@/components/wallets/TransferCashModal.vue'
+import MoveHoldingsModal from '@/components/investments/MoveHoldingsModal.vue'
 import WithdrawCashModal from '@/components/wallets/WithdrawCashModal.vue'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { useWalletDetailStore } from '@/stores/walletDetail'
 import { useHoldingsListStore } from '@/stores/holdingsList'
 import { useAuthStore } from '@/stores/auth'
@@ -443,10 +445,12 @@ describe('WalletDetailView', () => {
     wrapper.findComponent(HoldingsTable).vm.$emit('relocated')
     await flushPromises()
 
-    expect(vi.mocked(holdingsListStore.loadKind).mock.calls).toEqual([
-      ['all', 0, { walletId: 'wallet-1', size: 10, sort: 'asset,asc' }],
-      ['all', 0, { walletId: 'wallet-1', size: 10, sort: 'asset,asc' }],
-    ])
+    expect(holdingsListStore.loadKind).toHaveBeenCalledExactlyOnceWith('all', 0, {
+      walletId: 'wallet-1',
+      size: 10,
+      sort: 'asset,asc',
+    })
+    expect(holdingsListStore.loadIfStale).toHaveBeenCalledTimes(2)
   })
 
   it('closes the holding drawer when the sort changes', async () => {
@@ -544,6 +548,23 @@ describe('WalletDetailView', () => {
     expect(document.body.querySelector('[data-testid="holding-drawer"]')).toBeNull()
   })
 
+  it('keeps the drawer when a reload empties the list but its holding is still there', async () => {
+    vi.mocked(holdingsApi.findAll).mockResolvedValue({
+      content: [mockRow],
+      page: { size: 2000, number: 0, totalElements: 1, totalPages: 1 },
+    })
+    const { wrapper, holdingsListStore } = await mountView(detailOf())
+    await wrapper.find('tr.inv-row').trigger('click')
+    await flushPromises()
+
+    holdingsListStore.rows = []
+    await flushPromises()
+
+    expect(document.body.querySelector('[data-testid="holding-drawer"]')).not.toBeNull()
+    expect(wrapper.text()).not.toContain('Adicione um investimento para começar')
+    wrapper.unmount()
+  })
+
   it('swaps a frozen holding square for the snowflake badge and dims its row in the investments table', async () => {
     const { wrapper } = await mountView(detailOf(), [
       { ...mockRow, frozen: true },
@@ -590,7 +611,7 @@ describe('WalletDetailView', () => {
     vi.mocked(walletLedgerStore.load).mockClear()
     vi.mocked(holdingsApi.findAllForReport).mockClear()
 
-    walletDetailStore.notFound = true
+    walletDetailStore.loaded = true
     await router.push('/wallets/wallet-2')
     await flushPromises()
 
@@ -601,6 +622,19 @@ describe('WalletDetailView', () => {
     await wrapper.get('button').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('wallets')
+  })
+
+  it('reloads only the wallet itself while it is unknown', async () => {
+    const { walletDetailStore, holdingsListStore } = await mountView(null)
+    walletDetailStore.loaded = true
+    vi.mocked(holdingsApi.findAllForReport).mockClear()
+
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(walletDetailStore.loadIfStale).toHaveBeenCalled()
+    expect(holdingsListStore.loadIfStale).not.toHaveBeenCalled()
+    expect(holdingsApi.findAllForReport).not.toHaveBeenCalled()
   })
 
   it('goes back to the wallets list', async () => {
@@ -674,8 +708,9 @@ describe('WalletDetailView', () => {
     await flushPromises()
 
     const source = control(wrapper, 'reinvest-source')
-    expect((source.element as HTMLSelectElement).value).toBe('')
-    expect(holdingsApi.findAll).toHaveBeenCalledWith({ walletId: 'wallet-1', size: 500 })
+    expect(source.get('option[disabled]').text()).toBe('Selecione o investimento')
+    expect((source.element as HTMLSelectElement).selectedOptions[0].disabled).toBe(true)
+    expect(holdingsApi.findAll).toHaveBeenCalledWith({ size: 500 })
   })
 
   it('reloads the wallet after a reinvestment so a fully reinvested holding drops out', async () => {
@@ -704,13 +739,9 @@ describe('WalletDetailView', () => {
     await flushPromises()
 
     expect(reinvestmentsStore.reinvest).toHaveBeenCalledTimes(1)
-    expect(holdingsListStore.loadKind).toHaveBeenCalledWith('all', 0, {
-      walletId: 'wallet-1',
-      size: 10,
-      sort: 'gainPct,desc',
-    })
-    expect(walletDetailStore.load).toHaveBeenCalledWith('wallet-1')
-    expect(walletsStore.refresh).toHaveBeenCalled()
+    expect(holdingsListStore.loadIfStale).toHaveBeenCalled()
+    expect(walletDetailStore.loadIfStale).toHaveBeenCalled()
+    expect(walletsStore.invalidate).toHaveBeenCalled()
     expect(wrapper.text()).not.toContain('Venda parte ou toda a posição e reinvista')
   })
 
@@ -727,7 +758,8 @@ describe('WalletDetailView', () => {
     modal.vm.$emit('close')
     await flushPromises()
 
-    expect(walletDetailStore.load).toHaveBeenCalledWith('wallet-1')
+    expect(walletDetailStore.invalidate).toHaveBeenCalled()
+    expect(walletDetailStore.loadIfStale).toHaveBeenCalled()
     expect(wrapper.findComponent(TransferCashModal).exists()).toBe(false)
   })
 
@@ -747,7 +779,8 @@ describe('WalletDetailView', () => {
     modal.vm.$emit('close')
     await flushPromises()
 
-    expect(walletDetailStore.load).toHaveBeenCalledWith('wallet-1')
+    expect(walletDetailStore.invalidate).toHaveBeenCalled()
+    expect(walletDetailStore.loadIfStale).toHaveBeenCalled()
     expect(wrapper.findComponent(WithdrawCashModal).exists()).toBe(false)
   })
 
@@ -792,10 +825,10 @@ describe('WalletDetailView', () => {
 
     const best = wrapper.find('[data-testid="highlight-best"]')
     expect(best.text()).toContain('ITUB4')
-    expect(best.find('.has-text-success-on-scheme').text()).toBe('+39,71%')
+    expect(best.find('.gl-up').text()).toBe('+39,71%')
     const worst = wrapper.find('[data-testid="highlight-worst"]')
     expect(worst.text()).toContain('TRXF11')
-    expect(worst.find('.has-text-danger-on-scheme').text()).toBe('−11,22%')
+    expect(worst.find('.gl-down').text()).toBe('−11,22%')
     expect(wrapper.find('[data-testid="highlight-largest"]').text()).toContain('41,10%')
   })
 
@@ -875,5 +908,101 @@ describe('WalletDetailView', () => {
       await flushPromises()
       expect(wrapper.find('.loading-overlay').exists()).toBe(false)
     })
+  })
+
+  it('shows nothing of the previous wallet and loads the next one when the address changes', async () => {
+    const { wrapper, router, holdingsListStore, walletLedgerStore, walletDetailStore } =
+      await mountView(detailOf())
+    vi.mocked(holdingsListStore.loadKind).mockClear()
+    vi.mocked(holdingsApi.findAllForReport).mockClear()
+    await wrapper.find('[data-testid="wallet-move"]').trigger('click')
+
+    await router.push('/wallets/wallet-2')
+    await flushPromises()
+
+    expect(holdingsListStore.reset).toHaveBeenCalled()
+    expect(walletLedgerStore.reset).toHaveBeenCalled()
+    expect(walletDetailStore.load).toHaveBeenLastCalledWith('wallet-2')
+    expect(holdingsApi.findAllForReport).toHaveBeenCalledExactlyOnceWith({ walletId: 'wallet-2' })
+    expect(holdingsListStore.loadKind).toHaveBeenCalledExactlyOnceWith(
+      'all',
+      0,
+      expect.objectContaining({ walletId: 'wallet-2' }),
+    )
+    expect(wrapper.findComponent(MoveHoldingsModal).exists()).toBe(false)
+  })
+
+  it('asks for nothing when leaving for a page without a wallet', async () => {
+    const { router, walletDetailStore } = await mountView(detailOf())
+    vi.mocked(walletDetailStore.load).mockClear()
+
+    await router.push('/investments')
+    await flushPromises()
+
+    expect(walletDetailStore.load).not.toHaveBeenCalled()
+  })
+})
+
+describe('WalletDetailView load failure', () => {
+  it('shows one error for the wallet and loads it again on retry', async () => {
+    const { wrapper } = await mountView(null)
+    const walletDetailStore = useWalletDetailStore()
+    walletDetailStore.error = new Error('500')
+    await flushPromises()
+    vi.mocked(walletDetailStore.load).mockClear()
+
+    expect(wrapper.findAll('[data-testid="load-error"]')).toHaveLength(1)
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(walletDetailStore.load).toHaveBeenCalledExactlyOnceWith('wallet-1')
+  })
+
+  it('shows the error in place of the investments table and retries it', async () => {
+    const { wrapper } = await mountView(detailOf(), [])
+    const holdingsListStore = useHoldingsListStore()
+    holdingsListStore.error = new Error('500')
+    holdingsListStore.loaded = false
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Adicione um investimento para começar')
+    expect(wrapper.find('table.inv-table').exists()).toBe(false)
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(holdingsListStore.loadIfStale).toHaveBeenCalled()
+  })
+
+  it('keeps the page and the drawer when a later reload fails, and retries only the detail', async () => {
+    const { wrapper, walletDetailStore, holdingsListStore } = await mountView(detailOf())
+    await wrapper.find('tr.inv-row').trigger('click')
+    await flushPromises()
+    vi.mocked(walletDetailStore.load).mockClear()
+
+    walletDetailStore.error = new Error('500')
+    holdingsListStore.error = new Error('500')
+    holdingsListStore.loaded = false
+    await flushPromises()
+
+    expect(wrapper.find('tr.inv-row').exists()).toBe(true)
+    expect(document.body.querySelector('[data-testid="holding-drawer"]')).not.toBeNull()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(walletDetailStore.loadIfStale).toHaveBeenCalledOnce()
+    expect(walletDetailStore.load).not.toHaveBeenCalled()
+    expect(document.body.querySelector('[data-testid="holding-drawer"]')).not.toBeNull()
+    wrapper.unmount()
+  })
+
+  it('shows the error in place of the allocation chart and asks for the rows again', async () => {
+    vi.mocked(holdingsApi.findAllForReport).mockRejectedValue(new Error('500'))
+    const { wrapper } = await mountView(detailOf())
+    await flushPromises()
+    vi.mocked(holdingsApi.findAllForReport).mockClear()
+
+    const card = wrapper.get('[data-testid="allocation-card"]')
+    await card.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(holdingsApi.findAllForReport).toHaveBeenCalledExactlyOnceWith({ walletId: 'wallet-1' })
+    vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([])
   })
 })
