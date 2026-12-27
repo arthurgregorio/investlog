@@ -452,6 +452,14 @@ the umbrella PR into `main` unasked: the user validates the work on the feature 
 sub-PRs, and then asks for the umbrella PR. GitHub can't open it before that anyway, since the
 feature branch has no commits beyond `main` until the first sub-PR merges.
 
+### Where the tests run
+
+- **Development work** (implementing an issue or a sub-issue): the tests of every layer it touches
+  must pass locally **before the PR is opened**.
+- **Umbrella PRs into `main`**: don't run tests locally, neither when opening the PR nor when merging
+  `main` into the feature branch and resolving conflicts. The work was already tested in its
+  sub-PRs, so push and let the pipeline run the suites, and fix a failure from its log.
+
 CI splits client and server suites behind a "Detect changed layers" job. The server leg runs jOOQ
 codegen against a throwaway Postgres container and takes roughly five minutes, with CodeQL
 `java-kotlin` closer to seven. Poll with `gh pr checks <N>` rather than blocking a foreground call
