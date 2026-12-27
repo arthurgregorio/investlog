@@ -42,7 +42,7 @@ const submitLabel = computed(() => {
           class="is-flex is-justify-content-space-between mt-1"
         >
           <span>Caixa de {{ total.walletName }}</span>
-          <strong class="has-text-success">{{ fmt.money(total.amount, total.currency) }}</strong>
+          <strong class="gl-up">{{ fmt.money(total.amount, total.currency) }}</strong>
         </div>
       </div>
       <b-button
@@ -56,7 +56,7 @@ const submitLabel = computed(() => {
       >
         {{ submitLabel }}
       </b-button>
-      <p class="is-size-7 has-text-grey is-hidden-touch">
+      <p class="is-size-7 has-text-muted is-hidden-touch">
         O valor líquido entra no caixa da carteira na data do provento e conta como lucro realizado.
         Nada é registrado antes de você confirmar aqui.
       </p>

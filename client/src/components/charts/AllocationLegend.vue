@@ -36,7 +36,7 @@ withDefaults(
         <span v-else>{{ entry.label }}</span>
         <span
           v-if="entry.name"
-          class="is-size-7 has-text-grey"
+          class="is-size-7 has-text-muted"
           :class="entry.nameIsMaturity ? 'legend-maturity' : 'ml-2'"
           >{{ entry.name }}</span
         >
@@ -151,7 +151,7 @@ withDefaults(
 .is-detailed .legend-pct {
   font-weight: inherit;
   text-align: right;
-  color: var(--bulma-grey);
+  color: var(--text-muted);
 }
 
 .is-detailed .legend-value {

@@ -30,7 +30,7 @@ const emit = defineEmits<{ edit: [income: IncomeRow]; remove: [income: IncomeRow
               {{ income.ticker }}
               <span v-if="income.holdingStatus === 'COMPLETED'" class="type-tag ml-2">Vendida</span>
             </div>
-            <div class="is-size-7 has-text-grey">
+            <div class="is-size-7 has-text-muted">
               {{ income.holdingName }} · {{ income.walletName }}
             </div>
           </td>

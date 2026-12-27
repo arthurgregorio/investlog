@@ -41,7 +41,7 @@ function confirmRevoke(id: string, label: string) {
     <b-loading :is-full-page="false" :model-value="trustedDevicesStore.loading" />
     <p
       v-if="!trustedDevicesStore.loading && trustedDevicesStore.devices.length === 0"
-      class="has-text-grey"
+      class="has-text-muted"
     >
       Nenhum dispositivo confiável no momento.
     </p>

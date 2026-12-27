@@ -208,7 +208,7 @@ async function sendTest() {
                 class="ml-1"
               >
                 <span tabindex="0" :aria-label="PASSWORD_HINT">
-                  <b-icon icon="information-outline" size="is-small" class="has-text-grey" />
+                  <b-icon icon="information-outline" size="is-small" class="has-text-muted" />
                 </span>
               </b-tooltip>
             </template>
@@ -241,7 +241,7 @@ async function sendTest() {
                 class="ml-1"
               >
                 <span tabindex="0" :aria-label="PUBLIC_URL_HINT">
-                  <b-icon icon="information-outline" size="is-small" class="has-text-grey" />
+                  <b-icon icon="information-outline" size="is-small" class="has-text-muted" />
                 </span>
               </b-tooltip>
             </template>

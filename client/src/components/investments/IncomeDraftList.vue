@@ -69,7 +69,7 @@ function net(draft: IncomeDraft): string {
                       {{ INCOME_TYPE_LABELS[draft.values.type] }}
                       {{ fmt.date(draft.values.incomeDate) }}
                     </div>
-                    <div v-if="draft.error" class="is-size-7 has-text-danger">
+                    <div v-if="draft.error" class="is-size-7 has-text-danger-on-scheme">
                       {{ draft.error }}
                     </div>
                   </div>

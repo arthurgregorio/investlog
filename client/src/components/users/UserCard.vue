@@ -116,7 +116,11 @@ function confirmDelete() {
             <b-icon icon="key-outline" size="is-small" /> Redefinir senha
           </b-dropdown-item>
           <hr class="dropdown-divider" />
-          <b-dropdown-item aria-role="listitem" class="has-text-danger" @click="confirmDelete">
+          <b-dropdown-item
+            aria-role="listitem"
+            class="has-text-danger-on-scheme"
+            @click="confirmDelete"
+          >
             <b-icon icon="delete-outline" size="is-small" /> Remover
           </b-dropdown-item>
         </template>

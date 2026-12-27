@@ -224,7 +224,7 @@ async function save() {
                 {{ strategyClass.id ? (savedClasses.get(strategyClass.id)?.holdingCount ?? 0) : 0 }}
               </td>
               <td>
-                <span class="is-size-7 has-text-grey">{{
+                <span class="is-size-7 has-text-muted">{{
                   strategyClass.id && savedClasses.get(strategyClass.id)
                     ? classTargetSummary(savedClasses.get(strategyClass.id)!)
                     : 'Salve para adicionar investimentos'

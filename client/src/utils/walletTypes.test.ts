@@ -49,7 +49,7 @@ describe('badgeColor', () => {
   })
 
   it('returns an hsl color for a ticker', () => {
-    expect(badgeColor('PETR4', 'STOCKS')).toMatch(/^hsl\(\d+, 55%, 38%\)$/)
+    expect(badgeColor('PETR4', 'STOCKS')).toMatch(/^hsl\(\d+, 55%, 30%\)$/)
   })
 
   it('differs across at least some tickers', () => {

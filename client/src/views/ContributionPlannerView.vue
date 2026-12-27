@@ -206,7 +206,7 @@ function goBack() {
             </div>
             <div class="is-flex is-justify-content-space-between mt-1">
               <span>Distribuído</span>
-              <strong class="has-text-success">{{ fmt.money(distributed, currency) }}</strong>
+              <strong class="gl-up">{{ fmt.money(distributed, currency) }}</strong>
             </div>
             <div class="is-flex is-justify-content-space-between mt-1">
               <span>Classes</span>
@@ -217,7 +217,7 @@ function goBack() {
               <strong>{{ suggested.length }} de {{ holdingCount }}</strong>
             </div>
           </div>
-          <p class="is-size-7 has-text-grey">
+          <p class="is-size-7 has-text-muted">
             Só recebe aporte o que está abaixo da meta: primeiro entre as classes, depois entre os
             investimentos da classe, na proporção do que falta para cada um. Congelados nunca
             recebem, e Sem estratégia fica de fora. Nada é registrado.
@@ -293,7 +293,7 @@ function goBack() {
                         acima da meta
                       </span>
                       <span v-else-if="plan" class="tag is-light">nenhum investimento recebe</span>
-                      <span v-else class="has-text-grey">—</span>
+                      <span v-else class="has-text-muted">—</span>
                     </td>
                   </tr>
                   <tr class="inv-row" data-testid="plan-total-row">
