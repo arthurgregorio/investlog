@@ -5,6 +5,7 @@ import CreateWalletModal from './CreateWalletModal.vue'
 import { walletsApi } from '@/api/wallets'
 import { useWalletsStore } from '@/stores/wallets'
 import type { WalletKind, WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 vi.mock('@/api/wallets', () => ({
   walletsApi: {
@@ -15,20 +16,7 @@ vi.mock('@/api/wallets', () => ({
 let activeWrapper: VueWrapper | undefined
 
 function createdWallet(): WalletResponse {
-  return {
-    id: 'wallet-new',
-    name: 'Dividendos',
-    kind: 'STOCKS',
-    currency: 'BRL',
-    holdingCount: 0,
-    totalInvested: 0,
-    currentValue: null,
-    gain: null,
-    gainPct: null,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
-  }
+  return walletResponse({ id: 'wallet-new', name: 'Dividendos' })
 }
 
 function mountModal(

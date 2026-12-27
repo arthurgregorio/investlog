@@ -3,22 +3,10 @@ import { mount } from '@vue/test-utils'
 import InvestmentsFilterRail from './InvestmentsFilterRail.vue'
 import type { InvestmentKindFilter } from '@/composables/useInvestmentFilters'
 import type { WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 function walletOf(id: string, name: string, kind: WalletResponse['kind'], holdingCount: number) {
-  return {
-    id,
-    name,
-    kind,
-    currency: 'BRL',
-    holdingCount,
-    totalInvested: 0,
-    currentValue: 0,
-    gain: 0,
-    gainPct: 0,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
-  } satisfies WalletResponse
+  return walletResponse({ id, name, kind, holdingCount, currentValue: 0, gain: 0, gainPct: 0 })
 }
 
 const stockTypes = ['FII', 'ETF']

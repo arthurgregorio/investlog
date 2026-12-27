@@ -7,24 +7,20 @@ import { useCurrencyStore } from '@/stores/currency'
 import { useWalletsStore } from '@/stores/wallets'
 import { ModalKey } from '@/composables/useModals'
 import type { WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 vi.mock('@/api/wallets', () => ({ walletsApi: { findAll: vi.fn() } }))
 
 function walletOf(id: string, name: string): WalletResponse {
-  return {
+  return walletResponse({
     id,
     name,
-    kind: 'STOCKS',
-    currency: 'BRL',
     holdingCount: 1,
     totalInvested: 1000,
     currentValue: 1100,
     gain: 100,
     gainPct: 10,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
-  }
+  })
 }
 
 function flushPromises() {

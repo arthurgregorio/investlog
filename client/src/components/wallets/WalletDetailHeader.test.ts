@@ -4,12 +4,13 @@ import { createTestingPinia } from '@pinia/testing'
 import WalletDetailHeader from './WalletDetailHeader.vue'
 import { walletDetailOf } from '@/test/walletDetailFixture'
 import type { HoldingRow, WalletDetail } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
 
-function mountHeader(detail: WalletDetail, isAdmin = true, rows: Partial<HoldingRow>[] = []) {
+function mountHeader(detail: WalletDetail, isAdmin = true, rows: HoldingRow[] = []) {
   const pinia = createTestingPinia()
   return mount(WalletDetailHeader, {
     props: {
-      holdingRows: rows as HoldingRow[],
+      holdingRows: rows,
       detail,
       isAdmin,
     },
@@ -144,7 +145,7 @@ describe('WalletDetailHeader', () => {
     const wrapper = mountHeader(
       walletDetailOf({ largestHoldingName: 'Petrobras', largestHoldingShare: 41.1 }),
       true,
-      [{ name: 'Petrobras', ticker: 'PETR4' }],
+      [holdingRow({ name: 'Petrobras', ticker: 'PETR4' })],
     )
 
     const largest = wrapper.get('[data-testid="highlight-largest"]')

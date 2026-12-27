@@ -19,6 +19,8 @@ import { useUsersAdminStore } from './usersAdmin'
 import { useWalletDetailStore } from './walletDetail'
 import { useWalletLedgerStore } from './walletLedger'
 import { useWalletsStore } from './wallets'
+import { holdingRow } from '@/test/holdingRowFixture'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 vi.mock('@/router', () => ({ router: {} }))
 
@@ -33,14 +35,14 @@ const storeCases: StoreCase[] = [
   {
     name: 'wallets',
     useStore: useWalletsStore,
-    seed: { wallets: [{ id: 'wallet-1' }], loaded: true, loading: true },
+    seed: { wallets: [walletResponse()], loaded: true, loading: true },
     initial: { wallets: [], loaded: false, loading: false },
   },
   {
     name: 'holdingsList',
     useStore: useHoldingsListStore,
     seed: {
-      rows: [{ id: 'holding-1' }],
+      rows: [holdingRow()],
       currentKind: 'STOCKS',
       page: 3,
       pageSize: 10,

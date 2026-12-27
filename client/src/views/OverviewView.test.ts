@@ -17,6 +17,7 @@ import type {
   WalletKind,
   WalletResponse,
 } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 vi.mock('@/api/overview', () => ({ overviewApi: {} }))
 vi.mock('@/api/wallets', () => ({ walletsApi: {} }))
@@ -83,20 +84,16 @@ const month: MonthSummary = {
 }
 
 function walletOf(id: string, kind: WalletKind): WalletResponse {
-  return {
+  return walletResponse({
     id,
     name: `Carteira ${id}`,
     kind,
-    currency: 'BRL',
     holdingCount: 1,
     totalInvested: 1000,
     currentValue: 1100,
     gain: 100,
     gainPct: 10,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
-  }
+  })
 }
 
 function flushPromises() {

@@ -6,27 +6,20 @@ import { useCurrencyStore } from '@/stores/currency'
 import { stubIntersectionObserver } from '@/test/intersectionObserver'
 import type { LedgerRow } from '@/utils/holdingLedger'
 import type { HoldingRow } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
 
-const row: HoldingRow = {
-  id: 'holding-1',
-  maturityDate: null,
-  daysToMaturity: null,
-  kind: 'STOCKS',
+const row = holdingRow({
   name: 'Apple',
   ticker: 'AAPL',
   typeLabel: 'Ação',
-  segmentLabel: null,
-  walletId: 'wallet-1',
   walletName: 'Carteira EUA',
   walletCurrency: 'USD',
-  quantity: 10,
   costBasis: 1500,
   currentPrice: 200,
   currentValue: 2000,
   gain: 500,
   gainPct: 33.33,
-  frozen: false,
-}
+})
 
 const purchase: LedgerRow = {
   type: 'PURCHASE',

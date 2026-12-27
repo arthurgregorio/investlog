@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useWalletLedgerStore } from './walletLedger'
 import { walletLedgerApi } from '@/api/walletLedger'
 import type { WalletLedgerEntry } from '@/types'
+import { pagedResponse } from '@/test/pagedResponseFixture'
 
 vi.mock('@/api/walletLedger', () => ({
   walletLedgerApi: { findAll: vi.fn() },
@@ -31,7 +32,7 @@ const purchase: WalletLedgerEntry = {
 }
 
 function pageOf(rows: WalletLedgerEntry[], totalElements = rows.length) {
-  return { content: rows, page: { size: 10, number: 0, totalElements, totalPages: 1 } }
+  return pagedResponse(rows, { size: 10, totalElements })
 }
 
 describe('useWalletLedgerStore', () => {

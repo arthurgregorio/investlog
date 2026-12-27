@@ -3,29 +3,21 @@ import { mount } from '@vue/test-utils'
 import MoveHoldingList from './MoveHoldingList.vue'
 import type { MoveQuantity } from '@/composables/useMoveHoldingsForm'
 import type { HoldingRow } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
 
 function holdingOf(overrides: Partial<HoldingRow>): HoldingRow {
-  return {
+  return holdingRow({
     id: 'holding-petr4',
-    maturityDate: null,
-    daysToMaturity: null,
-    kind: 'STOCKS',
-    name: 'Petrobras',
-    ticker: 'PETR4',
-    typeLabel: 'Ação ON',
-    segmentLabel: null,
     walletId: 'wallet-origin',
     walletName: 'Origem',
-    walletCurrency: 'BRL',
     quantity: 30,
     costBasis: 900,
     currentPrice: 35,
     currentValue: 1050,
     gain: 150,
     gainPct: 16.67,
-    frozen: false,
     ...overrides,
-  }
+  })
 }
 
 const petrobras = holdingOf({})

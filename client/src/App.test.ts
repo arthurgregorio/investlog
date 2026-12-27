@@ -11,6 +11,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useWalletsStore } from '@/stores/wallets'
 import { useModals } from '@/composables/useModals'
 import type { SessionResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 const pageMounts = vi.hoisted(() => ({ overview: 0 }))
 
@@ -376,20 +377,15 @@ describe('App', () => {
       })
       const wallets = useWalletsStore()
       wallets.wallets = [
-        {
-          id: 'wallet-1',
+        walletResponse({
           name: 'Carteira',
-          kind: 'STOCKS',
-          currency: 'BRL',
           holdingCount: 1,
           totalInvested: 100,
           currentValue: 110,
           gain: 10,
           gainPct: 10,
-          cash: 0,
-          cashReconciled: true,
           createdAt: '2026-01-01',
-        },
+        }),
       ]
       wallets.loaded = true
 

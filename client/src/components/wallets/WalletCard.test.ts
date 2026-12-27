@@ -4,10 +4,10 @@ import { createTestingPinia } from '@pinia/testing'
 import WalletCard from './WalletCard.vue'
 import { useCurrencyStore } from '@/stores/currency'
 import type { WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 function walletOf(overrides: Partial<WalletResponse> = {}): WalletResponse {
-  return {
-    id: 'wallet-1',
+  return walletResponse({
     name: 'Principal',
     kind: 'CRYPTO',
     currency: 'USD',
@@ -16,11 +16,8 @@ function walletOf(overrides: Partial<WalletResponse> = {}): WalletResponse {
     currentValue: 1200,
     gain: 200,
     gainPct: 20,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
     ...overrides,
-  }
+  })
 }
 
 function mountCard(wallet: WalletResponse) {

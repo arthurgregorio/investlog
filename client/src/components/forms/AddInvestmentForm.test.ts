@@ -6,27 +6,14 @@ import AddInvestmentForm from './AddInvestmentForm.vue'
 import type { AddInvestmentForm as AddInvestmentFormState } from '@/composables/useAddInvestmentForm'
 import type { WalletKind, WalletResponse } from '@/types'
 import { defaultStrategy, strategy } from '@/test/strategyFixtures'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 vi.mock('@/api/holdings', () => ({
   holdingsApi: { getIssuers: vi.fn().mockResolvedValue([]) },
 }))
 
 function wallet(overrides: Partial<WalletResponse> = {}): WalletResponse {
-  return {
-    id: 'wallet-1',
-    name: 'Corretora',
-    kind: 'STOCKS',
-    currency: 'BRL',
-    holdingCount: 0,
-    totalInvested: 0,
-    currentValue: null,
-    gain: null,
-    gainPct: null,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2024-01-01',
-    ...overrides,
-  }
+  return walletResponse({ name: 'Corretora', createdAt: '2024-01-01', ...overrides })
 }
 
 function buildForm(overrides: Partial<AddInvestmentFormState> = {}): AddInvestmentFormState {

@@ -6,14 +6,13 @@ import HoldingsTable from './HoldingsTable.vue'
 import { holdingsApi } from '@/api/holdings'
 import type { HoldingRow } from '@/types'
 import { setPhoneViewport } from '@/test/viewport'
+import { pagedResponse } from '@/test/pagedResponseFixture'
+import { holdingRow } from '@/test/holdingRowFixture'
 
 vi.mock('@/api/holdings')
 
 function pageOf(...content: HoldingRow[]) {
-  return {
-    content,
-    page: { size: 2000, number: 0, totalElements: content.length, totalPages: 1 },
-  }
+  return pagedResponse(content, { size: 2000 })
 }
 
 const HoldingDrawerStub = {
@@ -47,26 +46,17 @@ const UpdatePriceModalStub = {
   template: '<div data-testid="update-price-modal">{{ holdingId }}:{{ initialValue }}</div>',
 }
 
-const firstRow: HoldingRow = {
-  id: 'holding-1',
-  maturityDate: null,
-  daysToMaturity: null,
-  kind: 'STOCKS',
+const firstRow = holdingRow({
   name: 'Petróleo Brasileiro',
-  ticker: 'PETR4',
   typeLabel: 'Ação PN',
-  segmentLabel: null,
-  walletId: 'wallet-1',
   walletName: 'Carteira B3',
-  walletCurrency: 'BRL',
   quantity: 200,
   costBasis: 5652,
   currentPrice: 34.8,
   currentValue: 6960,
   gain: 1308,
   gainPct: 23.1,
-  frozen: false,
-}
+})
 
 const secondRow: HoldingRow = { ...firstRow, id: 'holding-2', ticker: 'VALE3', frozen: true }
 

@@ -20,8 +20,10 @@ import type {
   HoldingLedgerEntry,
   HoldingRow,
   StockHoldingDetail,
-  WalletResponse,
 } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
+import { pagedResponse } from '@/test/pagedResponseFixture'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 vi.mock('@/api/holdings', () => ({
   holdingsApi: {
@@ -73,68 +75,47 @@ vi.mock('@/api/reinvestments', () => ({
 vi.mock('@/api/walletMoves', () => ({ walletMovesApi: { findAll: vi.fn(), move: vi.fn() } }))
 vi.mock('@/api/wallets', () => ({ walletsApi: { findAll: vi.fn() } }))
 
-const stockRow: HoldingRow = {
-  id: 'holding-1',
-  maturityDate: null,
-  daysToMaturity: null,
-  kind: 'STOCKS',
+const stockRow = holdingRow({
   name: 'Petróleo Brasileiro',
-  ticker: 'PETR4',
   typeLabel: 'Ação PN',
-  segmentLabel: null,
-  walletId: 'wallet-1',
   walletName: 'Carteira B3',
-  walletCurrency: 'BRL',
   quantity: 200,
   costBasis: 5652,
   currentPrice: 34.8,
   currentValue: 6960,
   gain: 1308,
   gainPct: 23.1,
-  frozen: false,
-}
+})
 
-const cryptoRow: HoldingRow = {
+const cryptoRow = holdingRow({
   id: 'holding-3',
-  maturityDate: null,
-  daysToMaturity: null,
   kind: 'CRYPTO',
   name: 'Bitcoin',
   ticker: 'BTC',
   typeLabel: null,
-  segmentLabel: null,
   walletId: 'wallet-3',
   walletName: 'Carteira Cripto',
-  walletCurrency: 'BRL',
   quantity: 0.5,
   costBasis: 100000,
   currentPrice: 180000,
   currentValue: 90000,
   gain: -10000,
   gainPct: -10,
-  frozen: false,
-}
+})
 
-const fundRow: HoldingRow = {
+const fundRow = holdingRow({
   id: 'holding-2',
-  maturityDate: null,
-  daysToMaturity: null,
   kind: 'FUNDS',
   name: 'Tesouro IPCA+',
   ticker: null,
   typeLabel: 'Renda Fixa',
-  segmentLabel: null,
   walletId: 'wallet-2',
   walletName: 'Carteira Fundos',
-  walletCurrency: 'BRL',
   quantity: null,
   costBasis: 3000,
   currentPrice: null,
   currentValue: 3000,
-  gain: 0,
-  gainPct: 0,
-  frozen: false,
-}
+})
 
 function purchaseOf(overrides: Partial<HoldingLedgerEntry> = {}): HoldingLedgerEntry {
   return {
@@ -492,10 +473,7 @@ function modalNumberInputs(wrapper: VueWrapper) {
 describe('HoldingDrawer', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(holdingsApi.findAll).mockResolvedValue({
-      content: [stockRow],
-      page: { size: 500, number: 0, totalElements: 1, totalPages: 1 },
-    })
+    vi.mocked(holdingsApi.findAll).mockResolvedValue(pagedResponse([stockRow], { size: 500 }))
     for (const kindCase of kindCases) {
       kindCase.getLedger.mockResolvedValue(sliceOf(kindCase.entries))
     }
@@ -1681,10 +1659,11 @@ describe('HoldingDrawer', () => {
         const wrapper = await mountHistoryDrawer()
         const reinvestmentsStore = useReinvestmentsStore()
         vi.mocked(reinvestmentsStore.reinvest).mockResolvedValue(undefined)
-        vi.mocked(holdingsApi.findAll).mockResolvedValue({
-          content: [stockRow, { ...stockRow, id: 'holding-9', ticker: 'VALE3' }],
-          page: { size: 500, number: 0, totalElements: 2, totalPages: 1 },
-        })
+        vi.mocked(holdingsApi.findAll).mockResolvedValue(
+          pagedResponse([stockRow, { ...stockRow, id: 'holding-9', ticker: 'VALE3' }], {
+            size: 500,
+          }),
+        )
 
         await chooseAction('Reinvestir')
 
@@ -1703,20 +1682,14 @@ describe('HoldingDrawer', () => {
 
       it('opens Mover with this holding preselected in its own wallet', async () => {
         const wrapper = await mountHistoryDrawer()
-        const wallet: WalletResponse = {
-          id: 'wallet-1',
+        const wallet = walletResponse({
           name: 'Carteira B3',
-          kind: 'STOCKS',
-          currency: 'BRL',
           holdingCount: 1,
           totalInvested: 5652,
           currentValue: 6960,
           gain: 1308,
           gainPct: 23.1,
-          cash: 0,
-          cashReconciled: true,
-          createdAt: '2026-01-01T00:00:00Z',
-        }
+        })
         const walletsStore = useWalletsStore()
         walletsStore.wallets = [wallet, { ...wallet, id: 'wallet-2', name: 'Outra' }]
         walletsStore.walletById = (id: string) => (id === wallet.id ? wallet : undefined)

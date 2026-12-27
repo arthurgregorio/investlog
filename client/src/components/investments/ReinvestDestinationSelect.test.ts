@@ -3,29 +3,23 @@ import { mount } from '@vue/test-utils'
 import ReinvestDestinationSelect from './ReinvestDestinationSelect.vue'
 import type { DestinationGroup } from '@/composables/useReinvestForm'
 import type { HoldingRow } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
 
 function holdingOf(overrides: Partial<HoldingRow>): HoldingRow {
-  return {
+  return holdingRow({
     id: 'holding-vale3',
-    maturityDate: null,
-    daysToMaturity: null,
-    kind: 'STOCKS',
     name: 'Vale',
     ticker: 'VALE3',
-    typeLabel: 'Ação ON',
-    segmentLabel: null,
     walletId: 'wallet-stocks',
     walletName: 'Ações',
-    walletCurrency: 'BRL',
     quantity: 100,
     costBasis: 3500,
     currentPrice: 60,
     currentValue: 6000,
     gain: 2500,
     gainPct: 71,
-    frozen: false,
     ...overrides,
-  }
+  })
 }
 
 const vale = holdingOf({})

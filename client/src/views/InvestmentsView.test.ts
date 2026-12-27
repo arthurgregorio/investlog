@@ -20,6 +20,9 @@ import type {
   WalletResponse,
 } from '@/types'
 import { setPhoneViewport } from '@/test/viewport'
+import { holdingRow } from '@/test/holdingRowFixture'
+import { walletResponse } from '@/test/walletResponseFixture'
+import { pagedResponse } from '@/test/pagedResponseFixture'
 
 vi.mock('@/api/holdings', () => ({
   holdingsApi: {
@@ -56,68 +59,49 @@ vi.mock('@/api/reinvestments', () => ({
 }))
 vi.mock('@/api/walletMoves', () => ({ walletMovesApi: { findAll: vi.fn(), move: vi.fn() } }))
 
-const stockRow: HoldingRow = {
-  id: 'holding-1',
-  maturityDate: null,
-  daysToMaturity: null,
-  kind: 'STOCKS',
+const stockRow = holdingRow({
   name: 'Petróleo Brasileiro',
-  ticker: 'PETR4',
   typeLabel: 'Ação PN',
-  segmentLabel: null,
-  walletId: 'wallet-1',
   walletName: 'Carteira B3',
-  walletCurrency: 'BRL',
   quantity: 200,
   costBasis: 5652,
   currentPrice: 34.8,
   currentValue: 6960,
   gain: 1308,
   gainPct: 23.1,
-  frozen: false,
-}
+})
 
-const cryptoRow: HoldingRow = {
+const cryptoRow = holdingRow({
   id: 'holding-2',
-  maturityDate: null,
-  daysToMaturity: null,
   kind: 'CRYPTO',
   name: 'Bitcoin',
   ticker: 'BTC',
   typeLabel: null,
-  segmentLabel: null,
   walletId: 'wallet-2',
   walletName: 'Carteira Cripto',
-  walletCurrency: 'BRL',
   quantity: 0.5,
   costBasis: 100000,
   currentPrice: 180000,
   currentValue: 90000,
   gain: -10000,
   gainPct: -10,
-  frozen: false,
-}
+})
 
-const fundRow: HoldingRow = {
+const fundRow = holdingRow({
   id: 'holding-3',
-  maturityDate: null,
-  daysToMaturity: null,
   kind: 'FUNDS',
   name: 'Tesouro IPCA+',
   ticker: null,
   typeLabel: 'Renda Fixa',
-  segmentLabel: null,
   walletId: 'wallet-3',
   walletName: 'Carteira Fundos',
-  walletCurrency: 'BRL',
   quantity: null,
   costBasis: 3000,
   currentPrice: null,
   currentValue: 3300,
   gain: 300,
   gainPct: 10,
-  frozen: false,
-}
+})
 
 const unpricedRow: HoldingRow = {
   ...stockRow,
@@ -151,20 +135,16 @@ const stockDetail: StockHoldingDetail = {
 }
 
 function walletOf(id: string, name: string, kind: WalletResponse['kind']): WalletResponse {
-  return {
+  return walletResponse({
     id,
     name,
     kind,
-    currency: 'BRL',
     holdingCount: 1,
     totalInvested: 1000,
     currentValue: 1100,
     gain: 100,
     gainPct: 10,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
-  }
+  })
 }
 
 const wallets = [
@@ -1478,10 +1458,7 @@ describe('InvestmentsView', () => {
     })
 
     function pageOf(...content: HoldingRow[]) {
-      return {
-        content,
-        page: { size: 2000, number: 0, totalElements: content.length, totalPages: 1 },
-      }
+      return pagedResponse(content, { size: 2000 })
     }
 
     function freezeFromDrawer() {

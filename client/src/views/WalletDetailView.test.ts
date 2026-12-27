@@ -15,9 +15,12 @@ import { useWalletLedgerStore } from '@/stores/walletLedger'
 import { useWalletsStore } from '@/stores/wallets'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
 import { holdingsApi } from '@/api/holdings'
-import type { HoldingRow, WalletDetail, WalletLedgerEntry, WalletResponse } from '@/types'
+import type { HoldingRow, WalletDetail, WalletLedgerEntry } from '@/types'
 import { expectDialogShowsLiterally } from '@/test/expectDialogShowsLiterally'
 import { setPhoneViewport } from '@/test/viewport'
+import { holdingRow } from '@/test/holdingRowFixture'
+import { pagedResponse } from '@/test/pagedResponseFixture'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 vi.mock('@/api/walletMoves', () => ({ walletMovesApi: { move: vi.fn() } }))
 vi.mock('@/api/walletLedger', () => ({ walletLedgerApi: { findAll: vi.fn() } }))
@@ -72,26 +75,15 @@ function detailOf(overrides: Partial<WalletDetail> = {}): WalletDetail {
   }
 }
 
-const mockRow: HoldingRow = {
-  id: 'holding-1',
-  maturityDate: null,
-  daysToMaturity: null,
-  kind: 'STOCKS',
-  name: 'Petrobras',
-  ticker: 'PETR4',
-  typeLabel: 'Ação ON',
-  segmentLabel: null,
-  walletId: 'wallet-1',
+const mockRow = holdingRow({
   walletName: 'Detail Wallet',
-  walletCurrency: 'BRL',
   quantity: 100,
   costBasis: 3500,
   currentPrice: 38.5,
   currentValue: 3850,
   gain: 350,
   gainPct: 10,
-  frozen: false,
-}
+})
 
 function control(wrapper: ReturnType<typeof mount>, testId: string) {
   const element = wrapper.find(`[data-testid="${testId}"]`)
@@ -288,26 +280,17 @@ describe('WalletDetailView', () => {
   })
 
   it('opens the move modal from the Ações dropdown with this wallet as the fixed origin', async () => {
-    vi.mocked(holdingsApi.findAll).mockResolvedValue({
-      content: [mockRow],
-      page: { size: 500, number: 0, totalElements: 1, totalPages: 1 },
-    })
+    vi.mocked(holdingsApi.findAll).mockResolvedValue(pagedResponse([mockRow], { size: 500 }))
     const { wrapper } = await mountView(detailOf())
     const walletsStore = useWalletsStore()
-    const wallet: WalletResponse = {
-      id: 'wallet-1',
+    const wallet = walletResponse({
       name: 'Detail Wallet',
-      kind: 'STOCKS',
-      currency: 'BRL',
       holdingCount: 1,
       totalInvested: 4500,
       currentValue: 4750,
       gain: 250,
       gainPct: 5.5556,
-      cash: 0,
-      cashReconciled: true,
-      createdAt: '2026-01-01T00:00:00Z',
-    }
+    })
     walletsStore.wallets = [wallet]
     walletsStore.walletById = (id: string) => (id === wallet.id ? wallet : undefined)
 
@@ -553,10 +536,7 @@ describe('WalletDetailView', () => {
   })
 
   it('keeps the drawer when a reload empties the list but its holding is still there', async () => {
-    vi.mocked(holdingsApi.findAll).mockResolvedValue({
-      content: [mockRow],
-      page: { size: 2000, number: 0, totalElements: 1, totalPages: 1 },
-    })
+    vi.mocked(holdingsApi.findAll).mockResolvedValue(pagedResponse([mockRow], { size: 2000 }))
     const { wrapper, holdingsListStore } = await mountView(detailOf())
     await wrapper.find('tr.inv-row').trigger('click')
     await flushPromises()
@@ -701,10 +681,7 @@ describe('WalletDetailView', () => {
   })
 
   it('opens the reinvest modal from the Ações dropdown with a source picker', async () => {
-    vi.mocked(holdingsApi.findAll).mockResolvedValue({
-      content: [mockRow],
-      page: { size: 500, number: 0, totalElements: 1, totalPages: 1 },
-    })
+    vi.mocked(holdingsApi.findAll).mockResolvedValue(pagedResponse([mockRow], { size: 500 }))
     const { wrapper } = await mountView(detailOf())
 
     await wrapper.find('[data-testid="wallet-reinvest"]').trigger('click')
@@ -721,10 +698,7 @@ describe('WalletDetailView', () => {
     const reinvestedWholeRow: HoldingRow = { ...mockRow, id: 'holding-2', ticker: 'VALE3' }
     vi.mocked(holdingsApi.findAll).mockImplementation(async (params) => {
       const content = params.walletId ? [mockRow] : [mockRow, reinvestedWholeRow]
-      return {
-        content,
-        page: { size: 500, number: 0, totalElements: content.length, totalPages: 1 },
-      }
+      return pagedResponse(content, { size: 500 })
     })
     const { wrapper, walletDetailStore, holdingsListStore } = await mountView(detailOf())
     const walletsStore = useWalletsStore()

@@ -5,6 +5,7 @@ import { createTestingPinia } from '@pinia/testing'
 import AllocationDonut from './AllocationDonut.vue'
 import { WALLET_KIND_GROUPINGS, type AllocationGrouping } from '@/utils/allocation'
 import type { HoldingRow } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
 
 const DonutChartStub = defineComponent({
   props: {
@@ -28,30 +29,6 @@ const DonutChartStub = defineComponent({
   },
 })
 
-function rowOf(overrides: Partial<HoldingRow>): HoldingRow {
-  return {
-    id: 'holding-1',
-    maturityDate: null,
-    daysToMaturity: null,
-    kind: 'STOCKS',
-    name: 'Petrobras',
-    ticker: 'PETR4',
-    typeLabel: 'Ação ON',
-    segmentLabel: null,
-    walletId: 'wallet-1',
-    walletName: 'Wallet',
-    walletCurrency: 'BRL',
-    quantity: 10,
-    costBasis: 100,
-    currentPrice: 10,
-    currentValue: 100,
-    gain: 0,
-    gainPct: 0,
-    frozen: false,
-    ...overrides,
-  }
-}
-
 function mountDonut(rows: HoldingRow[], groupings?: AllocationGrouping[]) {
   return mount(AllocationDonut, {
     props: { rows, currency: 'BRL', groupings },
@@ -64,8 +41,8 @@ function legendTexts(wrapper: ReturnType<typeof mountDonut>) {
 }
 
 const mixedRows = [
-  rowOf({ id: 'a', ticker: 'AAAA3', costBasis: 700, currentValue: 250 }),
-  rowOf({ id: 'b', ticker: 'BBBB3', costBasis: 200, currentValue: 750 }),
+  holdingRow({ id: 'a', ticker: 'AAAA3', costBasis: 700, currentValue: 250 }),
+  holdingRow({ id: 'b', ticker: 'BBBB3', costBasis: 200, currentValue: 750 }),
 ]
 
 describe('AllocationDonut', () => {
@@ -124,9 +101,9 @@ describe('AllocationDonut', () => {
 
   it('colours each entry with its own theme palette colour and a neutral Outros', () => {
     const wrapper = mountDonut([
-      rowOf({ id: 'big', ticker: 'BIGG3', currentValue: 600 }),
-      rowOf({ id: 'mid', ticker: 'MIDD3', currentValue: 380 }),
-      rowOf({ id: 'small', ticker: 'SMLL3', currentValue: 10 }),
+      holdingRow({ id: 'big', ticker: 'BIGG3', currentValue: 600 }),
+      holdingRow({ id: 'mid', ticker: 'MIDD3', currentValue: 380 }),
+      holdingRow({ id: 'small', ticker: 'SMLL3', currentValue: 10 }),
     ])
 
     const swatches = wrapper
@@ -137,9 +114,9 @@ describe('AllocationDonut', () => {
 
   it('gives the ring the same variable colours so it re-resolves them when the theme changes', () => {
     const wrapper = mountDonut([
-      rowOf({ id: 'big', ticker: 'BIGG3', currentValue: 600 }),
-      rowOf({ id: 'mid', ticker: 'MIDD3', currentValue: 380 }),
-      rowOf({ id: 'small', ticker: 'SMLL3', currentValue: 10 }),
+      holdingRow({ id: 'big', ticker: 'BIGG3', currentValue: 600 }),
+      holdingRow({ id: 'mid', ticker: 'MIDD3', currentValue: 380 }),
+      holdingRow({ id: 'small', ticker: 'SMLL3', currentValue: 10 }),
     ])
 
     const ringColors = wrapper
@@ -150,8 +127,8 @@ describe('AllocationDonut', () => {
 
   it('shows the company name beside the ticker, and the asset count in the ring centre', () => {
     const wrapper = mountDonut([
-      rowOf({ id: 'a', ticker: 'AAAA3', name: 'Empresa A', currentValue: 600 }),
-      rowOf({ id: 'b', ticker: 'BBBB3', name: 'Empresa B', currentValue: 400 }),
+      holdingRow({ id: 'a', ticker: 'AAAA3', name: 'Empresa A', currentValue: 600 }),
+      holdingRow({ id: 'b', ticker: 'BBBB3', name: 'Empresa B', currentValue: 400 }),
     ])
 
     const entries = legendTexts(wrapper)
@@ -175,10 +152,10 @@ describe('AllocationDonut', () => {
 
   it('states how much the three largest positions concentrate once there are more than three', () => {
     const wrapper = mountDonut([
-      rowOf({ id: 'a', ticker: 'AAAA3', currentValue: 400 }),
-      rowOf({ id: 'b', ticker: 'BBBB3', currentValue: 300 }),
-      rowOf({ id: 'c', ticker: 'CCCC3', currentValue: 200 }),
-      rowOf({ id: 'd', ticker: 'DDDD3', currentValue: 100 }),
+      holdingRow({ id: 'a', ticker: 'AAAA3', currentValue: 400 }),
+      holdingRow({ id: 'b', ticker: 'BBBB3', currentValue: 300 }),
+      holdingRow({ id: 'c', ticker: 'CCCC3', currentValue: 200 }),
+      holdingRow({ id: 'd', ticker: 'DDDD3', currentValue: 100 }),
     ])
 
     expect(wrapper.find('[data-testid="allocation-concentration-note"]').text()).toBe(
@@ -194,8 +171,8 @@ describe('AllocationDonut', () => {
 
   it('explains what Outros groups', () => {
     const wrapper = mountDonut([
-      rowOf({ id: 'big', ticker: 'BIGG3', currentValue: 9000 }),
-      rowOf({ id: 'small', ticker: 'SMLL3', currentValue: 100 }),
+      holdingRow({ id: 'big', ticker: 'BIGG3', currentValue: 9000 }),
+      holdingRow({ id: 'small', ticker: 'SMLL3', currentValue: 100 }),
     ])
 
     expect(wrapper.find('[data-testid="allocation-concentration-note"]').text()).toBe(
@@ -205,8 +182,8 @@ describe('AllocationDonut', () => {
 
   it('shows an already merged same-ticker holding as one entry', () => {
     const wrapper = mountDonut([
-      rowOf({ id: 'merged', ticker: 'PETR4', currentValue: 600, costBasis: 500 }),
-      rowOf({ id: 'other', ticker: 'VALE3', currentValue: 400, costBasis: 400 }),
+      holdingRow({ id: 'merged', ticker: 'PETR4', currentValue: 600, costBasis: 500 }),
+      holdingRow({ id: 'other', ticker: 'VALE3', currentValue: 400, costBasis: 400 }),
     ])
 
     const entries = legendTexts(wrapper)
@@ -215,16 +192,16 @@ describe('AllocationDonut', () => {
   })
 
   it('names the fund when the row has no ticker', () => {
-    const wrapper = mountDonut([rowOf({ ticker: null, name: 'Fundo Renda Fixa' })])
+    const wrapper = mountDonut([holdingRow({ ticker: null, name: 'Fundo Renda Fixa' })])
 
     expect(legendTexts(wrapper)[0]).toContain('Fundo Renda Fixa')
   })
 
   it('groups holdings under 3% into a last Outros entry', () => {
     const wrapper = mountDonut([
-      rowOf({ id: 'big', ticker: 'BIGG3', currentValue: 9000 }),
-      rowOf({ id: 'small-1', ticker: 'SML1', currentValue: 100 }),
-      rowOf({ id: 'small-2', ticker: 'SML2', currentValue: 100 }),
+      holdingRow({ id: 'big', ticker: 'BIGG3', currentValue: 9000 }),
+      holdingRow({ id: 'small-1', ticker: 'SML1', currentValue: 100 }),
+      holdingRow({ id: 'small-2', ticker: 'SML2', currentValue: 100 }),
     ])
 
     const entries = legendTexts(wrapper)
@@ -236,8 +213,8 @@ describe('AllocationDonut', () => {
 
   it('leaves out a holding without a current price and says so only in Valor atual', async () => {
     const wrapper = mountDonut([
-      rowOf({ id: 'priced', ticker: 'AAAA3', currentValue: 100, costBasis: 50 }),
-      rowOf({ id: 'unpriced', ticker: 'BBBB3', currentValue: null, costBasis: 50 }),
+      holdingRow({ id: 'priced', ticker: 'AAAA3', currentValue: 100, costBasis: 50 }),
+      holdingRow({ id: 'unpriced', ticker: 'BBBB3', currentValue: null, costBasis: 50 }),
     ])
 
     expect(wrapper.text()).not.toContain('BBBB3')
@@ -252,9 +229,9 @@ describe('AllocationDonut', () => {
 
   it('pluralises the exclusion note', () => {
     const wrapper = mountDonut([
-      rowOf({ id: 'priced', ticker: 'AAAA3', currentValue: 100 }),
-      rowOf({ id: 'unpriced-1', ticker: 'BBBB3', currentValue: null }),
-      rowOf({ id: 'unpriced-2', ticker: 'CCCC3', currentValue: null }),
+      holdingRow({ id: 'priced', ticker: 'AAAA3', currentValue: 100 }),
+      holdingRow({ id: 'unpriced-1', ticker: 'BBBB3', currentValue: null }),
+      holdingRow({ id: 'unpriced-2', ticker: 'CCCC3', currentValue: null }),
     ])
 
     expect(wrapper.find('[data-testid="allocation-exclusion-note"]').text()).toContain(
@@ -271,7 +248,7 @@ describe('AllocationDonut', () => {
   })
 
   it('explains when no holding has a value for the metric', () => {
-    const wrapper = mountDonut([rowOf({ currentValue: null })])
+    const wrapper = mountDonut([holdingRow({ currentValue: null })])
 
     expect(wrapper.text()).toContain('Sem valores para exibir')
     expect(wrapper.find('[data-testid="donut-stub"]').exists()).toBe(false)
@@ -280,10 +257,10 @@ describe('AllocationDonut', () => {
 
   describe('grouping by segment', () => {
     const segmentedRows = [
-      rowOf({ id: 'a', ticker: 'TAEE11', segmentLabel: 'Energia', currentValue: 300 }),
-      rowOf({ id: 'b', ticker: 'EGIE3', segmentLabel: 'Energia', currentValue: 200 }),
-      rowOf({ id: 'c', ticker: 'WEGE3', segmentLabel: 'Indústria', currentValue: 250 }),
-      rowOf({ id: 'd', ticker: 'PETR4', segmentLabel: null, currentValue: 250 }),
+      holdingRow({ id: 'a', ticker: 'TAEE11', segmentLabel: 'Energia', currentValue: 300 }),
+      holdingRow({ id: 'b', ticker: 'EGIE3', segmentLabel: 'Energia', currentValue: 200 }),
+      holdingRow({ id: 'c', ticker: 'WEGE3', segmentLabel: 'Indústria', currentValue: 250 }),
+      holdingRow({ id: 'd', ticker: 'PETR4', segmentLabel: null, currentValue: 250 }),
     ]
 
     it('switches to one entry per segment with a neutral Sem segmento and back', async () => {
@@ -312,8 +289,8 @@ describe('AllocationDonut', () => {
     it('words the Outros note in segments', async () => {
       const wrapper = mountDonut(
         [
-          rowOf({ id: 'a', segmentLabel: 'Energia', currentValue: 980 }),
-          rowOf({ id: 'b', segmentLabel: 'Saúde', currentValue: 20 }),
+          holdingRow({ id: 'a', segmentLabel: 'Energia', currentValue: 980 }),
+          holdingRow({ id: 'b', segmentLabel: 'Saúde', currentValue: 20 }),
         ],
         WALLET_KIND_GROUPINGS.STOCKS,
       )
@@ -352,8 +329,8 @@ describe('AllocationDonut', () => {
     it('falls back to Por ativo when the active grouping is no longer offered', async () => {
       const wrapper = mountDonut(
         [
-          rowOf({ id: 'a', ticker: 'AAAA3', segmentLabel: 'Energia', currentValue: 600 }),
-          rowOf({ id: 'b', ticker: 'BBBB3', segmentLabel: 'Energia', currentValue: 400 }),
+          holdingRow({ id: 'a', ticker: 'AAAA3', segmentLabel: 'Energia', currentValue: 600 }),
+          holdingRow({ id: 'b', ticker: 'BBBB3', segmentLabel: 'Energia', currentValue: 400 }),
         ],
         WALLET_KIND_GROUPINGS.STOCKS,
       )
@@ -371,10 +348,10 @@ describe('AllocationDonut', () => {
 
   describe('grouping by type', () => {
     const typedRows = [
-      rowOf({ id: 'a', ticker: 'TAEE11', typeLabel: 'Ação', currentValue: 300 }),
-      rowOf({ id: 'b', ticker: 'EGIE3', typeLabel: 'Ação', currentValue: 200 }),
-      rowOf({ id: 'c', ticker: 'HGLG11', typeLabel: 'FII', currentValue: 250 }),
-      rowOf({ id: 'd', ticker: 'XPTO3', typeLabel: null, currentValue: 250 }),
+      holdingRow({ id: 'a', ticker: 'TAEE11', typeLabel: 'Ação', currentValue: 300 }),
+      holdingRow({ id: 'b', ticker: 'EGIE3', typeLabel: 'Ação', currentValue: 200 }),
+      holdingRow({ id: 'c', ticker: 'HGLG11', typeLabel: 'FII', currentValue: 250 }),
+      holdingRow({ id: 'd', ticker: 'XPTO3', typeLabel: null, currentValue: 250 }),
     ]
 
     it('switches a fund wallet to one entry per type with a neutral Sem tipo and back', async () => {
@@ -401,8 +378,8 @@ describe('AllocationDonut', () => {
     it('sizes the type slices by the selected metric', async () => {
       const wrapper = mountDonut(
         [
-          rowOf({ id: 'a', typeLabel: 'Ação', currentValue: 750, costBasis: 200 }),
-          rowOf({ id: 'b', typeLabel: 'FII', currentValue: 250, costBasis: 800 }),
+          holdingRow({ id: 'a', typeLabel: 'Ação', currentValue: 750, costBasis: 200 }),
+          holdingRow({ id: 'b', typeLabel: 'FII', currentValue: 250, costBasis: 800 }),
         ],
         WALLET_KIND_GROUPINGS.STOCKS,
       )
@@ -418,8 +395,8 @@ describe('AllocationDonut', () => {
     it('words the Outros note in types', async () => {
       const wrapper = mountDonut(
         [
-          rowOf({ id: 'a', typeLabel: 'Ação', currentValue: 980 }),
-          rowOf({ id: 'b', typeLabel: 'BDR', currentValue: 20 }),
+          holdingRow({ id: 'a', typeLabel: 'Ação', currentValue: 980 }),
+          holdingRow({ id: 'b', typeLabel: 'BDR', currentValue: 20 }),
         ],
         WALLET_KIND_GROUPINGS.STOCKS,
       )

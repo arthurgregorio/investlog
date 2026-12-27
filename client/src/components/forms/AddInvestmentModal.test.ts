@@ -8,6 +8,7 @@ import { useTypesListStore } from '@/stores/typesList'
 import { useHoldingsListStore } from '@/stores/holdingsList'
 import { useTypeLabelsStore } from '@/stores/typeLabels'
 import type { WalletKind, WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 vi.mock('@/api/holdings', () => ({
   holdingsApi: {
@@ -21,20 +22,7 @@ vi.mock('@/api/holdings', () => ({
 let activeWrapper: VueWrapper | undefined
 
 function wallet(id: string, kind: WalletKind): WalletResponse {
-  return {
-    id,
-    name: `Carteira ${id}`,
-    kind,
-    currency: 'BRL',
-    holdingCount: 0,
-    totalInvested: 0,
-    currentValue: null,
-    gain: null,
-    gainPct: null,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
-  }
+  return walletResponse({ id, name: `Carteira ${id}`, kind })
 }
 
 function mountModal(
