@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import DateInput from '@/components/ui/DateInput.vue'
@@ -40,6 +40,7 @@ const emit = defineEmits<{ close: [] }>()
 const toast = useToast()
 const goalsStore = useGoalsStore()
 const today = new Date()
+const fieldId = useId()
 
 const initialNumber = (value: number | null | undefined): NumberInputValue => value ?? ''
 
@@ -175,6 +176,7 @@ async function submit() {
       <div class="grid is-gap-2">
         <b-field
           v-if="type === 'NET_WORTH'"
+          :label-for="`${fieldId}-valor-alvo`"
           class="cell is-col-span-2-mobile mb-0"
           :type="fieldType('targetAmount')"
           :message="shownError('targetAmount')"
@@ -185,23 +187,35 @@ async function submit() {
               tip="Em dinheiro de hoje. O app não corrige este número: edite se o alvo mudar."
             />
           </template>
-          <NumberInput v-model="targetAmount" prefix="R$" data-testid="goal-target" />
+          <NumberInput
+            :id="`${fieldId}-valor-alvo`"
+            v-model="targetAmount"
+            prefix="R$"
+            data-testid="goal-target"
+          />
         </b-field>
 
         <template v-if="type === 'MONTHLY_INCOME'">
           <b-field
             class="cell is-col-span-2-mobile mb-0"
             :type="fieldType('monthlyIncome')"
+            :label-for="`${fieldId}-renda-mensal`"
             :message="shownError('monthlyIncome')"
           >
             <template #label>
               <FieldLabel text="Renda mensal" tip="Em dinheiro de hoje." />
             </template>
-            <NumberInput v-model="monthlyIncome" prefix="R$" data-testid="goal-income" />
+            <NumberInput
+              :id="`${fieldId}-renda-mensal`"
+              v-model="monthlyIncome"
+              prefix="R$"
+              data-testid="goal-income"
+            />
           </b-field>
           <b-field
             class="cell is-col-span-2-mobile mb-0"
             :type="fieldType('incomeYield')"
+            :label-for="`${fieldId}-rendimento`"
             :message="shownError('incomeYield')"
           >
             <template #label>
@@ -210,7 +224,12 @@ async function submit() {
                 tip="Quanto o patrimônio paga por ano, já descontada a inflação. Define quanto é preciso juntar."
               />
             </template>
-            <NumberInput v-model="incomeYield" suffix="% a.a." data-testid="goal-yield" />
+            <NumberInput
+              :id="`${fieldId}-rendimento`"
+              v-model="incomeYield"
+              suffix="% a.a."
+              data-testid="goal-yield"
+            />
           </b-field>
         </template>
 
@@ -218,6 +237,7 @@ async function submit() {
           <b-field
             class="cell is-col-span-2-mobile mb-0"
             :type="fieldType('monthlyContribution')"
+            :label-for="`${fieldId}-aporte-mensal`"
             :message="shownError('monthlyContribution')"
           >
             <template #label>
@@ -227,6 +247,7 @@ async function submit() {
               />
             </template>
             <NumberInput
+              :id="`${fieldId}-aporte-mensal`"
               v-model="monthlyContribution"
               prefix="R$"
               data-testid="goal-contribution"
@@ -235,6 +256,7 @@ async function submit() {
           <b-field
             class="cell is-col-span-2-mobile mb-0"
             :type="fieldType('realReturn')"
+            :label-for="`${fieldId}-rentabilidade`"
             :message="shownError('realReturn')"
           >
             <template #label>
@@ -247,11 +269,17 @@ async function submit() {
                 "
               />
             </template>
-            <NumberInput v-model="realReturn" suffix="% a.a." data-testid="goal-return" />
+            <NumberInput
+              :id="`${fieldId}-rentabilidade`"
+              v-model="realReturn"
+              suffix="% a.a."
+              data-testid="goal-return"
+            />
           </b-field>
           <b-field
             class="cell is-col-span-2-mobile mb-0"
             :type="fieldType('startDate')"
+            :label-for="`${fieldId}-data-de-inicio`"
             :message="shownError('startDate')"
           >
             <template #label>
@@ -260,11 +288,19 @@ async function submit() {
                 tip="A linha planejada parte do valor da estratégia nesta data."
               />
             </template>
-            <DateInput v-model="startDate" :max-date="today" />
+            <DateInput
+              v-model="startDate"
+              :input-id="`${fieldId}-data-de-inicio`"
+              :max-date="today"
+            />
           </b-field>
         </template>
 
-        <b-field v-if="type === 'MONTHLY_INCOME'" class="cell is-col-span-2-mobile mb-0">
+        <b-field
+          v-if="type === 'MONTHLY_INCOME'"
+          class="cell is-col-span-2-mobile mb-0"
+          :label-for="`${fieldId}-patrimonio-necessario`"
+        >
           <template #label>
             <FieldLabel
               text="Patrimônio necessário"
@@ -272,6 +308,7 @@ async function submit() {
             />
           </template>
           <NumberInput
+            :id="`${fieldId}-patrimonio-necessario`"
             :model-value="requiredNetWorth"
             prefix="R$"
             disabled
@@ -283,20 +320,28 @@ async function submit() {
           <b-field
             class="cell is-col-span-2-mobile mb-0"
             :type="fieldType('monthlyCost')"
+            :label-for="`${fieldId}-custo-de-vida`"
             :message="shownError('monthlyCost')"
           >
             <template #label>
               <FieldLabel text="Custo de vida mensal" tip="Em dinheiro de hoje." />
             </template>
-            <NumberInput v-model="monthlyCost" prefix="R$" data-testid="goal-cost" />
+            <NumberInput
+              :id="`${fieldId}-custo-de-vida`"
+              v-model="monthlyCost"
+              prefix="R$"
+              data-testid="goal-cost"
+            />
           </b-field>
           <b-field
             label="Meses de cobertura"
+            :label-for="`${fieldId}-meses-de-cobertura`"
             class="cell is-col-span-2-mobile mb-0"
             :type="fieldType('coverageMonths')"
             :message="shownError('coverageMonths')"
           >
             <NumberInput
+              :id="`${fieldId}-meses-de-cobertura`"
               v-model="coverageMonths"
               mode="decimal"
               suffix="meses"

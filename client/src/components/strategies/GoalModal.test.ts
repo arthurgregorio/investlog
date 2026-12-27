@@ -165,6 +165,25 @@ describe('GoalModal', () => {
     expect(useGoalsStore().save).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['Patrimônio', 4],
+    ['Renda mensal', 6],
+    ['Reserva', 2],
+  ])('links every field of a %s goal to its label', async (label, fieldCount) => {
+    mountModal()
+
+    await chooseType(label)
+    const labels = [...document.body.querySelectorAll<HTMLLabelElement>('.modal-card label')]
+    const linked = labels.filter((field) => field.htmlFor !== '')
+
+    expect(linked).toHaveLength(fieldCount)
+    expect(labels.filter((field) => field.htmlFor === '')).toHaveLength(1)
+    for (const field of linked) {
+      expect(document.getElementById(field.htmlFor)).toBeInstanceOf(HTMLInputElement)
+    }
+    expect(new Set(linked.map((field) => field.htmlFor)).size).toBe(fieldCount)
+  })
+
   it('refuses a missing or future start date', async () => {
     const modal = mountModal(goal())
 
