@@ -47,9 +47,17 @@ jobs:
       - name: Run server tests
         working-directory: server
         run: |
-          ./gradlew koverXmlReport koverVerify --no-daemon \
+          ./gradlew koverXmlReport koverHtmlReport koverVerify --no-daemon \
             -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g" \
             -Dkotlin.compiler.execution.strategy=in-process
+
+      - name: Upload coverage report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-coverage
+          path: server/build/reports/kover/html
+          if-no-files-found: ignore
 
   test-client:
     name: Test client
@@ -71,7 +79,7 @@ jobs:
 
       - name: Lint
         working-directory: client
-        run: npm run lint
+        run: npm run lint -- --max-warnings 0
 
       - name: Lint CSS
         working-directory: client
@@ -84,3 +92,15 @@ jobs:
       - name: Test
         working-directory: client
         run: npm run test:coverage
+
+      - name: Build
+        working-directory: client
+        run: npx vite build
+
+      - name: Upload coverage report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: client-coverage
+          path: client/coverage
+          if-no-files-found: ignore
