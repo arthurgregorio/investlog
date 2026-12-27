@@ -78,10 +78,12 @@ function formatAxis(value: number) {
         class="is-flex is-align-items-flex-start is-justify-content-space-between is-gap-1.5 mb-3"
       >
         <div>
-          <div class="chart-title">Patrimônio mês a mês</div>
-          <div class="sub-caption">Capital próprio + resultado total · {{ currency }}</div>
+          <div data-testid="chart-title" class="chart-title">Patrimônio mês a mês</div>
+          <div data-testid="sub-caption" class="sub-caption">
+            Capital próprio + resultado total · {{ currency }}
+          </div>
         </div>
-        <div class="chart-big">
+        <div data-testid="chart-total" class="chart-big">
           {{ fmt.money(latestTotal, currency, { compact: true }) }}
         </div>
       </div>

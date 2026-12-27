@@ -3,7 +3,7 @@ const emit = defineEmits<{ create: [] }>()
 </script>
 
 <template>
-  <button type="button" class="wallet-add" @click="emit('create')">
+  <button data-testid="wallet-add" type="button" class="wallet-add" @click="emit('create')">
     <b-icon icon="plus-circle-outline" size="is-medium" /><span>Nova carteira</span>
   </button>
 </template>

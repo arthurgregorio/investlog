@@ -27,7 +27,7 @@ onMounted(() => {
 
     <LoadError v-if="usersAdminStore.error" @retry="usersAdminStore.load()" />
 
-    <div v-else class="entity-grid">
+    <div v-else data-testid="entity-grid" class="entity-grid">
       <UserCard
         v-for="user in usersAdminStore.users"
         :key="user.id"

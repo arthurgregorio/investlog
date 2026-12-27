@@ -11,7 +11,7 @@ function trigger(wrapper: ReturnType<typeof mountMenu>) {
 }
 
 function itemLabels(wrapper: ReturnType<typeof mountMenu>) {
-  return wrapper.findAll('[data-testid^="sort-"].dropdown-item').map((item) => item.text())
+  return wrapper.findAll('[role="listitem"]').map((item) => item.text())
 }
 
 describe('SortMenu', () => {
@@ -26,7 +26,9 @@ describe('SortMenu', () => {
     expect(trigger(wrapper).find(`.${icon}`).exists()).toBe(true)
     const active = wrapper.get('[data-testid="sort-current"]')
     expect(active.classes()).toContain('has-text-weight-bold')
-    expect(active.get('.is-sr-only').text()).toBe(`, ${word}`)
+    const directionText = active.get('[data-testid="sort-direction"]')
+    expect(directionText.classes()).toContain('is-sr-only')
+    expect(directionText.text()).toBe(`, ${word}`)
     expect(active.find(`.${icon}`).exists()).toBe(true)
   })
 

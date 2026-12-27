@@ -22,7 +22,9 @@ const emit = defineEmits<{
       <b-button icon-right="menu-down" expanded>Mais ações</b-button>
     </template>
 
-    <p class="actions-group-label" aria-hidden="true">Movimentar</p>
+    <p data-testid="actions-group-label" class="actions-group-label" aria-hidden="true">
+      Movimentar
+    </p>
     <b-dropdown-item
       v-if="takesIncome"
       aria-role="listitem"

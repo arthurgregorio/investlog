@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import PasswordChangeModal from './PasswordChangeModal.vue'
 import { profileApi } from '@/api/profile'
+import { buttonByText, fieldByLabel } from '@/test/queries'
 
 vi.mock('@/api/profile', () => ({
   profileApi: {
@@ -16,6 +17,14 @@ function mountModal() {
     attachTo: document.body,
   })
   return activeWrapper
+}
+
+function passwordFields(wrapper: VueWrapper) {
+  return {
+    current: fieldByLabel(wrapper, 'Senha atual'),
+    replacement: fieldByLabel(wrapper, 'Nova senha'),
+    confirmation: fieldByLabel(wrapper, 'Confirmar nova senha'),
+  }
 }
 
 describe('PasswordChangeModal', () => {
@@ -41,11 +50,11 @@ describe('PasswordChangeModal', () => {
     })
 
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('senhaAtual123')
-    await passwordInputs[1].setValue('SenhaValidaAgora1')
-    await passwordInputs[2].setValue('SenhaValidaAgora1')
-    await wrapper.find('.button.is-success').trigger('click')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.current.setValue('senhaAtual123')
+    await passwordInputs.replacement.setValue('SenhaValidaAgora1')
+    await passwordInputs.confirmation.setValue('SenhaValidaAgora1')
+    await buttonByText(wrapper, 'Salvar').trigger('click')
     await flushPromises()
 
     expect(document.body.textContent).toContain('newPassword deve ter entre 8 e 128 caracteres')
@@ -54,12 +63,12 @@ describe('PasswordChangeModal', () => {
 
   it('disables the submit button and shows the requirement hint as unmet while the new password is under 8 characters', async () => {
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('senhaAtual123')
-    await passwordInputs[1].setValue('teste')
-    await passwordInputs[2].setValue('teste')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.current.setValue('senhaAtual123')
+    await passwordInputs.replacement.setValue('teste')
+    await passwordInputs.confirmation.setValue('teste')
 
-    expect(wrapper.find('.button.is-success').attributes('disabled')).toBeDefined()
+    expect(buttonByText(wrapper, 'Salvar').attributes('disabled')).toBeDefined()
     expect(document.body.textContent).toContain('Mínimo de 8 caracteres')
     expect(document.body.textContent).toContain('Ao menos uma letra maiúscula')
     expect(document.body.textContent).toContain('Ao menos um número')
@@ -68,23 +77,23 @@ describe('PasswordChangeModal', () => {
 
   it('keeps the submit button disabled until the new password meets every requirement', async () => {
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('senhaAtual123')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.current.setValue('senhaAtual123')
 
     // Long enough, but missing an uppercase letter and a number.
-    await passwordInputs[1].setValue('senhasenha')
-    await passwordInputs[2].setValue('senhasenha')
-    expect(wrapper.find('.button.is-success').attributes('disabled')).toBeDefined()
+    await passwordInputs.replacement.setValue('senhasenha')
+    await passwordInputs.confirmation.setValue('senhasenha')
+    expect(buttonByText(wrapper, 'Salvar').attributes('disabled')).toBeDefined()
 
     // Uppercase added, still missing a number.
-    await passwordInputs[1].setValue('Senhasenha')
-    await passwordInputs[2].setValue('Senhasenha')
-    expect(wrapper.find('.button.is-success').attributes('disabled')).toBeDefined()
+    await passwordInputs.replacement.setValue('Senhasenha')
+    await passwordInputs.confirmation.setValue('Senhasenha')
+    expect(buttonByText(wrapper, 'Salvar').attributes('disabled')).toBeDefined()
 
     // All three requirements met.
-    await passwordInputs[1].setValue('Senha123')
-    await passwordInputs[2].setValue('Senha123')
-    expect(wrapper.find('.button.is-success').attributes('disabled')).toBeUndefined()
+    await passwordInputs.replacement.setValue('Senha123')
+    await passwordInputs.confirmation.setValue('Senha123')
+    expect(buttonByText(wrapper, 'Salvar').attributes('disabled')).toBeUndefined()
   })
 
   it('shows the wrong-current-password message when the current password is rejected', async () => {
@@ -94,11 +103,11 @@ describe('PasswordChangeModal', () => {
     })
 
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('senhaErrada')
-    await passwordInputs[1].setValue('SenhaNova123')
-    await passwordInputs[2].setValue('SenhaNova123')
-    await wrapper.find('.button.is-success').trigger('click')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.current.setValue('senhaErrada')
+    await passwordInputs.replacement.setValue('SenhaNova123')
+    await passwordInputs.confirmation.setValue('SenhaNova123')
+    await buttonByText(wrapper, 'Salvar').trigger('click')
     await flushPromises()
 
     expect(document.body.textContent).toContain('Senha atual incorreta')
@@ -115,11 +124,11 @@ describe('PasswordChangeModal', () => {
     vi.mocked(profileApi.changePassword).mockRejectedValue(failure)
 
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('senhaAtual123')
-    await passwordInputs[1].setValue('SenhaNova123')
-    await passwordInputs[2].setValue('SenhaNova123')
-    await wrapper.find('.button.is-success').trigger('click')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.current.setValue('senhaAtual123')
+    await passwordInputs.replacement.setValue('SenhaNova123')
+    await passwordInputs.confirmation.setValue('SenhaNova123')
+    await buttonByText(wrapper, 'Salvar').trigger('click')
     await flushPromises()
 
     expect(profileApi.changePassword).toHaveBeenCalled()
@@ -131,11 +140,11 @@ describe('PasswordChangeModal', () => {
     vi.mocked(profileApi.changePassword).mockResolvedValue()
 
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('senhaAtual123')
-    await passwordInputs[1].setValue('SenhaNova123')
-    await passwordInputs[2].setValue('SenhaNova123')
-    await wrapper.find('.button.is-success').trigger('click')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.current.setValue('senhaAtual123')
+    await passwordInputs.replacement.setValue('SenhaNova123')
+    await passwordInputs.confirmation.setValue('SenhaNova123')
+    await buttonByText(wrapper, 'Salvar').trigger('click')
     await flushPromises()
 
     expect(profileApi.changePassword).toHaveBeenCalledWith('senhaAtual123', 'SenhaNova123')
@@ -145,13 +154,13 @@ describe('PasswordChangeModal', () => {
 
   it('flags a confirmation that does not match and keeps the submit button disabled', async () => {
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('senhaAtual123')
-    await passwordInputs[1].setValue('SenhaNova123')
-    await passwordInputs[2].setValue('SenhaNova124')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.current.setValue('senhaAtual123')
+    await passwordInputs.replacement.setValue('SenhaNova123')
+    await passwordInputs.confirmation.setValue('SenhaNova124')
 
     expect(document.body.textContent).toContain('As senhas não coincidem.')
-    expect(wrapper.find('.button.is-success').attributes('disabled')).toBeDefined()
+    expect(buttonByText(wrapper, 'Salvar').attributes('disabled')).toBeDefined()
   })
 
   it('clears the rejection message as soon as the user edits the field again', async () => {
@@ -161,15 +170,15 @@ describe('PasswordChangeModal', () => {
     })
 
     const wrapper = mountModal()
-    const passwordInputs = wrapper.findAll('input[type="password"]')
-    await passwordInputs[0].setValue('senhaErrada')
-    await passwordInputs[1].setValue('SenhaNova123')
-    await passwordInputs[2].setValue('SenhaNova123')
-    await wrapper.find('.button.is-success').trigger('click')
+    const passwordInputs = passwordFields(wrapper)
+    await passwordInputs.current.setValue('senhaErrada')
+    await passwordInputs.replacement.setValue('SenhaNova123')
+    await passwordInputs.confirmation.setValue('SenhaNova123')
+    await buttonByText(wrapper, 'Salvar').trigger('click')
     await flushPromises()
     expect(document.body.textContent).toContain('Senha atual incorreta')
 
-    await passwordInputs[0].setValue('senhaCorreta1')
+    await passwordInputs.current.setValue('senhaCorreta1')
 
     expect(document.body.textContent).not.toContain('Senha atual incorreta')
   })

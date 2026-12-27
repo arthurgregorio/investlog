@@ -5,10 +5,10 @@ defineProps<{ title: string; description?: string }>()
 <template>
   <div class="page-head page-head-row">
     <div>
-      <h1 class="page-title">{{ title }}</h1>
-      <p v-if="description" class="page-desc">{{ description }}</p>
+      <h1 data-testid="page-title" class="page-title">{{ title }}</h1>
+      <p v-if="description" data-testid="page-description" class="page-desc">{{ description }}</p>
     </div>
-    <div v-if="$slots.default" class="head-actions">
+    <div v-if="$slots.default" data-testid="page-actions" class="head-actions">
       <slot />
     </div>
   </div>

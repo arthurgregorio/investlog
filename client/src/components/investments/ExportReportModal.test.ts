@@ -25,7 +25,7 @@ function button(testId: string) {
 }
 
 function modalText() {
-  return document.body.querySelector('.modal-card')?.textContent ?? ''
+  return document.body.querySelector('[data-testid="modal-card"]')?.textContent ?? ''
 }
 
 describe('ExportReportModal', () => {

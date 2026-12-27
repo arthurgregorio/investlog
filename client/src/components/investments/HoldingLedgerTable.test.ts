@@ -6,27 +6,20 @@ import { useCurrencyStore } from '@/stores/currency'
 import { stubIntersectionObserver } from '@/test/intersectionObserver'
 import type { LedgerRow } from '@/utils/holdingLedger'
 import type { HoldingRow } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
 
-const row: HoldingRow = {
-  id: 'holding-1',
-  maturityDate: null,
-  daysToMaturity: null,
-  kind: 'STOCKS',
+const row = holdingRow({
   name: 'Apple',
   ticker: 'AAPL',
   typeLabel: 'Ação',
-  segmentLabel: null,
-  walletId: 'wallet-1',
   walletName: 'Carteira EUA',
   walletCurrency: 'USD',
-  quantity: 10,
   costBasis: 1500,
   currentPrice: 200,
   currentValue: 2000,
   gain: 500,
   gainPct: 33.33,
-  frozen: false,
-}
+})
 
 const purchase: LedgerRow = {
   type: 'PURCHASE',
@@ -115,16 +108,30 @@ function mountList(props: Partial<ListProps> = {}, attachTo?: HTMLElement) {
 }
 
 function items(wrapper: ReturnType<typeof mountList>) {
-  return wrapper.findAll('.ledger-item')
+  return wrapper.findAll('[data-testid="ledger-item"]')
+}
+
+function onlyItem(wrapper: ReturnType<typeof mountList>) {
+  return wrapper.get('[data-testid="ledger-item"]')
+}
+
+function itemTagged(wrapper: ReturnType<typeof mountList>, tag: string) {
+  const matches = items(wrapper).filter(
+    (candidate) => candidate.get('[data-testid="ledger-tag"]').text() === tag,
+  )
+  if (matches.length !== 1) {
+    throw new Error(`Expected one "${tag}" movement, found ${matches.length}`)
+  }
+  return matches[0]!
 }
 
 describe('HoldingLedgerTable', () => {
   it('lists a payment with its type and tax, and lets any user edit or remove it', async () => {
     const taxed: LedgerRow = { ...payment, incomeType: 'INTEREST_ON_EQUITY', tax: 4 }
     const wrapper = mountList({ entries: [taxed], isAdmin: false })
-    const [item] = items(wrapper)
+    const item = onlyItem(wrapper)
 
-    expect(item.get('.ledger-tag').classes()).toContain('lt-income')
+    expect(item.get('[data-testid="ledger-tag"]').classes()).toContain('lt-income')
     expect(item.get('[data-testid="ledger-detail"]').text()).toBe('JCP')
     expect(item.get('[data-testid="ledger-tax"]').text()).toBe('imposto R$ 20,00')
     expect(item.get('[data-testid="ledger-amount"]').text()).toBe('R$ 165,00')
@@ -138,7 +145,7 @@ describe('HoldingLedgerTable', () => {
   })
 
   it('leaves the tax line out of an untaxed payment', () => {
-    const [item] = items(mountList({ entries: [payment] }))
+    const item = onlyItem(mountList({ entries: [payment] }))
 
     expect(item.find('[data-testid="ledger-tax"]').exists()).toBe(false)
   })
@@ -146,14 +153,14 @@ describe('HoldingLedgerTable', () => {
   it('heads the movements with their count', () => {
     const wrapper = mountList()
 
-    expect(wrapper.get('.ledger-title').text()).toBe('Movimentações')
-    expect(wrapper.get('.ledger-count').text()).toBe('2')
+    expect(wrapper.get('[data-testid="ledger-title"]').text()).toBe('Movimentações')
+    expect(wrapper.get('[data-testid="ledger-count"]').text()).toBe('2')
   })
 
   it('lists a purchase with its signed quantity and unit price in the display currency', () => {
-    const [purchaseItem] = items(mountList())
+    const purchaseItem = itemTagged(mountList(), 'Compra')
 
-    expect(purchaseItem.get('.ledger-tag').text()).toBe('Compra')
+    expect(purchaseItem.get('[data-testid="ledger-tag"]').text()).toBe('Compra')
     expect(purchaseItem.get('[data-testid="ledger-date"]').text()).toBe('12/01/2026')
     expect(purchaseItem.get('[data-testid="ledger-detail"]').text()).toBe('+10 × R$ 750,00')
     expect(purchaseItem.get('[data-testid="ledger-amount"]').text()).toBe('R$ 7.500,00')
@@ -162,9 +169,9 @@ describe('HoldingLedgerTable', () => {
   })
 
   it('lists a sale with its costs and a signed result without a label', () => {
-    const saleItem = items(mountList())[1]
+    const saleItem = itemTagged(mountList(), 'Venda')
 
-    expect(saleItem.get('.ledger-tag').text()).toBe('Venda')
+    expect(saleItem.get('[data-testid="ledger-tag"]').text()).toBe('Venda')
     expect(saleItem.get('[data-testid="ledger-detail"]').text()).toBe('−4 × R$ 1.000,00')
     expect(saleItem.get('[data-testid="ledger-costs"]').text()).toBe('taxas + impostos R$ 25,00')
     expect(saleItem.get('[data-testid="ledger-amount"]').text()).toBe('R$ 3.975,00')
@@ -175,7 +182,7 @@ describe('HoldingLedgerTable', () => {
   })
 
   it('colours a losing sale as a loss', () => {
-    const result = items(mountList({ entries: [losingWithdrawal] }))[0].get(
+    const result = onlyItem(mountList({ entries: [losingWithdrawal] })).get(
       '[data-testid="ledger-result"]',
     )
 
@@ -189,7 +196,7 @@ describe('HoldingLedgerTable', () => {
       entries: [fundContribution, { ...withdrawal, quantity: null, unitPrice: null }],
     })
 
-    expect(items(wrapper).map((item) => item.get('.ledger-tag').text())).toEqual([
+    expect(items(wrapper).map((item) => item.get('[data-testid="ledger-tag"]').text())).toEqual([
       'Aporte',
       'Resgate',
     ])
@@ -204,9 +211,11 @@ describe('HoldingLedgerTable', () => {
       entries: [{ ...reinvestment, quantity: null, unitPrice: null }],
     })
 
-    const reinvestmentItem = items(wrapper)[0]
-    expect(reinvestmentItem.get('.ledger-tag').text()).toBe('Reinvestimento')
-    expect(reinvestmentItem.get('.ledger-tag').classes()).toContain('lt-reinvestment')
+    const reinvestmentItem = onlyItem(wrapper)
+    expect(reinvestmentItem.get('[data-testid="ledger-tag"]').text()).toBe('Reinvestimento')
+    expect(reinvestmentItem.get('[data-testid="ledger-tag"]').classes()).toContain(
+      'lt-reinvestment',
+    )
     expect(reinvestmentItem.get('[data-testid="ledger-detail"]').text()).toBe('Valor reinvestido')
     expect(reinvestmentItem.find('[data-testid="ledger-edit"]').exists()).toBe(false)
   })
@@ -214,14 +223,14 @@ describe('HoldingLedgerTable', () => {
   it('shows a quantity without a unit price on its own', () => {
     const wrapper = mountList({ entries: [{ ...withdrawal, unitPrice: null }] })
 
-    expect(items(wrapper)[0].get('[data-testid="ledger-detail"]').text()).toBe('−4')
+    expect(onlyItem(wrapper).get('[data-testid="ledger-detail"]').text()).toBe('−4')
   })
 
   it('emits delete-purchase and delete-withdrawal from the delete buttons', async () => {
     const wrapper = mountList()
 
-    await items(wrapper)[0].get('[data-testid="ledger-delete"]').trigger('click')
-    await items(wrapper)[1].get('[data-testid="ledger-delete"]').trigger('click')
+    await itemTagged(wrapper, 'Compra').get('[data-testid="ledger-delete"]').trigger('click')
+    await itemTagged(wrapper, 'Venda').get('[data-testid="ledger-delete"]').trigger('click')
 
     expect(wrapper.emitted('delete-purchase')).toEqual([['lot-1']])
     expect(wrapper.emitted('delete-withdrawal')).toEqual([['w-1']])
@@ -230,9 +239,9 @@ describe('HoldingLedgerTable', () => {
   it('labels each delete button with the movement it removes', () => {
     const wrapper = mountList()
 
-    expect(items(wrapper)[1].get('[data-testid="ledger-delete"]').attributes('aria-label')).toBe(
-      'Remover venda de 10/05/2026',
-    )
+    expect(
+      itemTagged(wrapper, 'Venda').get('[data-testid="ledger-delete"]').attributes('aria-label'),
+    ).toBe('Remover venda de 10/05/2026')
   })
 
   it('offers no delete button for a reinvestment or to a non-admin', () => {
@@ -247,10 +256,12 @@ describe('HoldingLedgerTable', () => {
   it('offers an edit button on purchases only and emits the purchase', async () => {
     const wrapper = mountList({ entries: [purchase, withdrawal, reinvestment] })
 
-    const editButton = items(wrapper)[0].get('[data-testid="ledger-edit"]')
+    const editButton = itemTagged(wrapper, 'Compra').get('[data-testid="ledger-edit"]')
     expect(editButton.attributes('aria-label')).toBe('Editar compra de 12/01/2026')
-    expect(items(wrapper)[1].find('[data-testid="ledger-edit"]').exists()).toBe(false)
-    expect(items(wrapper)[2].find('[data-testid="ledger-edit"]').exists()).toBe(false)
+    expect(itemTagged(wrapper, 'Venda').find('[data-testid="ledger-edit"]').exists()).toBe(false)
+    expect(itemTagged(wrapper, 'Reinvestimento').find('[data-testid="ledger-edit"]').exists()).toBe(
+      false,
+    )
 
     await editButton.trigger('click')
 
@@ -260,7 +271,7 @@ describe('HoldingLedgerTable', () => {
   it('offers the edit button to a non-admin and words it as a contribution for a fund', () => {
     const wrapper = mountList({ isAdmin: false, isFund: true, entries: [fundContribution] })
 
-    expect(items(wrapper)[0].get('[data-testid="ledger-edit"]').attributes('aria-label')).toBe(
+    expect(onlyItem(wrapper).get('[data-testid="ledger-edit"]').attributes('aria-label')).toBe(
       'Editar aporte de 12/01/2026',
     )
     expect(wrapper.find('[data-testid="ledger-delete"]').exists()).toBe(false)
@@ -273,14 +284,14 @@ describe('HoldingLedgerTable', () => {
       '12/01/2026',
       '10/05/2026',
     ])
-    expect(wrapper.find('button.date-edit').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="ledger-date"] button').exists()).toBe(false)
     expect(wrapper.find('.datepicker').exists()).toBe(false)
   })
 
   it('lists a payment with its label, type and net amount, and no costs or result', () => {
-    const item = items(mountList({ entries: [payment] }))[0]
+    const item = onlyItem(mountList({ entries: [payment] }))
 
-    expect(item.get('.ledger-tag').text()).toBe('Provento')
+    expect(item.get('[data-testid="ledger-tag"]').text()).toBe('Provento')
     expect(item.get('[data-testid="ledger-detail"]').text()).toBe('Rendimento')
     expect(item.get('[data-testid="ledger-amount"]').text()).toBe('R$ 165,00')
     expect(item.find('[data-testid="ledger-costs"]').exists()).toBe(false)
@@ -305,7 +316,7 @@ describe('HoldingLedgerTable', () => {
     it('heads the list with the count of the holding, not of the loaded entries', () => {
       const wrapper = mountList({ count: 23, hasMore: true })
 
-      expect(wrapper.get('.ledger-count').text()).toBe('23')
+      expect(wrapper.get('[data-testid="ledger-count"]').text()).toBe('23')
     })
 
     it('is absent while the whole history fits in one page', () => {

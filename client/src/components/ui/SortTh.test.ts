@@ -26,23 +26,26 @@ describe('SortTh', () => {
   it('marks the icon active and points up when sorted ascending on this column', () => {
     const wrapper = mountHeader({ activeKey: 'ticker', direction: 'asc' })
 
-    expect(wrapper.find('.sort-icon-active').exists()).toBe(true)
-    expect(wrapper.find('.mdi-chevron-up').exists()).toBe(true)
+    const icon = wrapper.get('[data-testid="sort-icon"]')
+    expect(icon.classes()).toContain('sort-icon-active')
+    expect(icon.find('.mdi-chevron-up').exists()).toBe(true)
   })
 
   it('marks the icon active and points down when sorted descending on this column', () => {
     const wrapper = mountHeader({ activeKey: 'ticker', direction: 'desc' })
 
-    expect(wrapper.find('.sort-icon-active').exists()).toBe(true)
-    expect(wrapper.find('.mdi-chevron-down').exists()).toBe(true)
+    const icon = wrapper.get('[data-testid="sort-icon"]')
+    expect(icon.classes()).toContain('sort-icon-active')
+    expect(icon.find('.mdi-chevron-down').exists()).toBe(true)
   })
 
   it('shows an idle icon when another column is the active one', () => {
     const wrapper = mountHeader({ activeKey: 'quantity', direction: 'asc' })
 
-    expect(wrapper.find('.sort-icon-idle').exists()).toBe(true)
-    expect(wrapper.find('.sort-icon-active').exists()).toBe(false)
-    expect(wrapper.find('.mdi-chevron-down').exists()).toBe(true)
+    const icon = wrapper.get('[data-testid="sort-icon"]')
+    expect(icon.classes()).toContain('sort-icon-idle')
+    expect(icon.classes()).not.toContain('sort-icon-active')
+    expect(icon.find('.mdi-chevron-down').exists()).toBe(true)
   })
 
   it('right-aligns numerically by default and left-aligns on request', () => {

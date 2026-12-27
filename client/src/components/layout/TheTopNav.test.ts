@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia, type TestingPinia } from '@pinia/testing'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import TheTopNav from './TheTopNav.vue'
@@ -28,6 +28,13 @@ function makeRouter() {
       { path: '/settings/email', name: 'settings-email', component: { template: '<div />' } },
     ],
   })
+}
+
+function activeNavLabels(wrapper: VueWrapper) {
+  return wrapper
+    .findAll('[data-testid="nav-item"]')
+    .filter((item) => item.classes().includes('active'))
+    .map((item) => item.text())
 }
 
 describe('TheTopNav', () => {
@@ -99,8 +106,7 @@ describe('TheTopNav', () => {
 
     const wrapper = mount(TheTopNav, { global: { plugins: [pinia, router] } })
 
-    const trigger = wrapper.get('.nav-item.active')
-    expect(trigger.text()).toContain('Configurações')
+    expect(activeNavLabels(wrapper)).toEqual(['Configurações'])
   })
 
   it('keeps Carteiras active on the wallet detail route', async () => {
@@ -109,9 +115,7 @@ describe('TheTopNav', () => {
 
     const wrapper = mount(TheTopNav, { global: { plugins: [pinia, router] } })
 
-    const activeItems = wrapper.findAll('.nav-item.active')
-    expect(activeItems).toHaveLength(1)
-    expect(activeItems[0].text()).toContain('Carteiras')
+    expect(activeNavLabels(wrapper)).toEqual(['Carteiras'])
   })
 
   it('navigates to the picked child route when a dropdown item is clicked', async () => {
@@ -158,7 +162,7 @@ describe('TheTopNav', () => {
 
       const wrapper = mount(TheTopNav, { global: { plugins: [pinia, router] } })
 
-      expect(wrapper.get('.nav-item.active').text()).toContain('Dashboards')
+      expect(activeNavLabels(wrapper)).toEqual(['Dashboards'])
     },
   )
 
@@ -168,7 +172,7 @@ describe('TheTopNav', () => {
 
     const wrapper = mount(TheTopNav, { global: { plugins: [pinia, router] } })
 
-    expect(wrapper.get('.nav-item.active').text()).toContain('Carteiras')
+    expect(activeNavLabels(wrapper)).toEqual(['Carteiras'])
   })
 
   it('navigates to the Resultados dashboard from the dropdown', async () => {

@@ -16,7 +16,7 @@ const emit = defineEmits<{ view: [] }>()
           <b-icon icon="cash" />
         </span>
         <div>
-          <div class="type-name">Caixa</div>
+          <div data-testid="type-name" class="type-name">Caixa</div>
           <div class="is-size-7 has-text-muted" data-testid="cash-meta">
             {{
               walletCount
@@ -25,7 +25,9 @@ const emit = defineEmits<{ view: [] }>()
             }}
           </div>
         </div>
-        <div class="type-value ml-auto">{{ fmt.money(cash, currency, { compact: true }) }}</div>
+        <div data-testid="type-value" class="type-value ml-auto">
+          {{ fmt.money(cash, currency, { compact: true }) }}
+        </div>
       </div>
       <div class="mt-auto pt-3">
         <div class="result-row is-align-items-flex-end">

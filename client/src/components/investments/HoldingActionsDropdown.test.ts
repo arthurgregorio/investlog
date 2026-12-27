@@ -20,7 +20,7 @@ function mountDropdown(props: Partial<DropdownProps> = {}) {
 }
 
 function items() {
-  return Array.from(document.body.querySelectorAll<HTMLElement>('.dropdown-item'))
+  return Array.from(document.body.querySelectorAll<HTMLElement>('[role="listitem"]'))
 }
 
 function labels() {
@@ -28,8 +28,8 @@ function labels() {
 }
 
 function groupLabels() {
-  return Array.from(document.body.querySelectorAll('.actions-group-label')).map((label) =>
-    label.textContent?.trim(),
+  return Array.from(document.body.querySelectorAll('[data-testid="actions-group-label"]')).map(
+    (label) => label.textContent?.trim(),
   )
 }
 

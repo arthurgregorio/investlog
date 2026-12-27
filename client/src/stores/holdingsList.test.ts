@@ -2,35 +2,26 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useHoldingsListStore } from './holdingsList'
 import * as holdingsApiModule from '@/api/holdings'
-import type { HoldingRow, PagedResponse } from '@/types'
+import type { HoldingRow } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
+import { pagedResponse } from '@/test/pagedResponseFixture'
 
 vi.mock('@/api/holdings')
 
-const makeRow = (id: string, kind: 'STOCKS' | 'CRYPTO' | 'FUNDS' = 'STOCKS'): HoldingRow => ({
-  id,
-  maturityDate: null,
-  daysToMaturity: null,
-  kind,
-  name: 'Test Holding',
-  ticker: 'TEST3',
-  typeLabel: 'Ação',
-  segmentLabel: null,
-  walletId: 'wallet-1',
-  walletName: 'Test Wallet',
-  walletCurrency: 'BRL',
-  quantity: 10,
-  costBasis: 1000,
-  currentPrice: 110,
-  currentValue: 1100,
-  gain: 100,
-  gainPct: 10,
-  frozen: false,
-})
-
-const makePagedResponse = (rows: HoldingRow[]): PagedResponse<HoldingRow> => ({
-  content: rows,
-  page: { size: 20, number: 0, totalElements: rows.length, totalPages: 1 },
-})
+const makeRow = (id: string, kind: 'STOCKS' | 'CRYPTO' | 'FUNDS' = 'STOCKS'): HoldingRow =>
+  holdingRow({
+    id,
+    kind,
+    name: 'Test Holding',
+    ticker: 'TEST3',
+    typeLabel: 'Ação',
+    walletName: 'Test Wallet',
+    costBasis: 1000,
+    currentPrice: 110,
+    currentValue: 1100,
+    gain: 100,
+    gainPct: 10,
+  })
 
 describe('useHoldingsListStore', () => {
   beforeEach(() => {
@@ -46,7 +37,7 @@ describe('useHoldingsListStore', () => {
 
   it('loadKind fetches all holdings when kind=all', async () => {
     const rows = [makeRow('h1', 'STOCKS'), makeRow('h2', 'CRYPTO')]
-    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(makePagedResponse(rows))
+    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(pagedResponse(rows))
 
     const store = useHoldingsListStore()
     await store.loadKind('all')
@@ -65,7 +56,7 @@ describe('useHoldingsListStore', () => {
 
   it('loadKind passes kind filter for specific tabs', async () => {
     vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(
-      makePagedResponse([makeRow('h1', 'FUNDS')]),
+      pagedResponse([makeRow('h1', 'FUNDS')]),
     )
 
     const store = useHoldingsListStore()
@@ -83,7 +74,7 @@ describe('useHoldingsListStore', () => {
   })
 
   it('loadKind with page number passes it to the API', async () => {
-    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(makePagedResponse([]))
+    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(pagedResponse([]))
 
     const store = useHoldingsListStore()
     await store.loadKind('STOCKS', 2)
@@ -100,7 +91,7 @@ describe('useHoldingsListStore', () => {
   })
 
   it('refresh re-fetches with same kind and page', async () => {
-    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(makePagedResponse([]))
+    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(pagedResponse([]))
 
     const store = useHoldingsListStore()
     await store.loadKind('CRYPTO', 1)
@@ -120,8 +111,8 @@ describe('useHoldingsListStore', () => {
   it('keeps the frozen flag of each row and picks up a toggled flag on refresh', async () => {
     const open = makeRow('h1')
     vi.mocked(holdingsApiModule.holdingsApi.findAll)
-      .mockResolvedValueOnce(makePagedResponse([open]))
-      .mockResolvedValueOnce(makePagedResponse([{ ...open, frozen: true }]))
+      .mockResolvedValueOnce(pagedResponse([open]))
+      .mockResolvedValueOnce(pagedResponse([{ ...open, frozen: true }]))
 
     const store = useHoldingsListStore()
     await store.loadKind('STOCKS', 0)
@@ -133,7 +124,7 @@ describe('useHoldingsListStore', () => {
   })
 
   it('loadKind passes typeLabel, search and sort through to the API', async () => {
-    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(makePagedResponse([]))
+    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(pagedResponse([]))
 
     const store = useHoldingsListStore()
     await store.loadKind('STOCKS', 0, {
@@ -156,7 +147,7 @@ describe('useHoldingsListStore', () => {
   })
 
   it('refresh re-fetches with the same typeLabel, search and sort', async () => {
-    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(makePagedResponse([]))
+    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(pagedResponse([]))
 
     const store = useHoldingsListStore()
     await store.loadKind('STOCKS', 0, {
@@ -180,7 +171,7 @@ describe('useHoldingsListStore', () => {
   })
 
   it('loadKind asks for a custom page size and refresh keeps it', async () => {
-    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(makePagedResponse([]))
+    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(pagedResponse([]))
 
     const store = useHoldingsListStore()
     await store.loadKind('all', 1, { walletId: 'wallet-1', size: 10 })
@@ -198,7 +189,7 @@ describe('useHoldingsListStore', () => {
   })
 
   it('loadKind without a size falls back to the default page size', async () => {
-    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(makePagedResponse([]))
+    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(pagedResponse([]))
 
     const store = useHoldingsListStore()
     await store.loadKind('all', 0, { walletId: 'wallet-1', size: 10 })
@@ -212,7 +203,7 @@ describe('useHoldingsListStore', () => {
   })
 
   it('loadKind asks the API to hide frozen holdings and refresh keeps asking', async () => {
-    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(makePagedResponse([]))
+    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(pagedResponse([]))
 
     const store = useHoldingsListStore()
     await store.loadKind('CRYPTO', 0, { hideFrozen: true })
@@ -231,7 +222,7 @@ describe('useHoldingsListStore', () => {
   })
 
   it('reset forgets every filter, so the next refresh asks for all holdings', async () => {
-    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(makePagedResponse([]))
+    vi.mocked(holdingsApiModule.holdingsApi.findAll).mockResolvedValue(pagedResponse([]))
 
     const store = useHoldingsListStore()
     await store.loadKind('CRYPTO', 2, {

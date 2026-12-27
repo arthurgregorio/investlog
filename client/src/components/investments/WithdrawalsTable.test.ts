@@ -79,6 +79,12 @@ function cell(row: Pick<DOMWrapper<Element>, 'get'>, testId: string) {
   return row.get(`[data-testid="${testId}"]`).text()
 }
 
+function rowOf(wrapper: ReturnType<typeof mountTable>, asset: string) {
+  return wrapper
+    .findAll('[data-testid="withdrawal-row"]')
+    .find((row) => row.get('[data-testid="withdrawal-asset"]').text() === asset)!
+}
+
 describe('WithdrawalsTable', () => {
   it('renders the withdrawal columns in order', () => {
     const wrapper = mountTable([stockWithdrawal])
@@ -110,7 +116,9 @@ describe('WithdrawalsTable', () => {
     expect(cell(row, 'withdrawal-cost-basis')).toBe('R$ 1.400,00')
     expect(cell(row, 'withdrawal-result')).toContain('+R$ 500,00')
     expect(cell(row, 'withdrawal-result')).toContain('+35,71%')
-    expect(row.find('.gl-up').exists()).toBe(true)
+    expect(row.get('[data-testid="withdrawal-result"] [data-testid="gain"]').classes()).toContain(
+      'gl-up',
+    )
   })
 
   it('shows dashes for the quantity and unit price of a fund withdrawal', () => {
@@ -135,7 +143,9 @@ describe('WithdrawalsTable', () => {
     expect(cell(row, 'withdrawal-unit-price')).toBe('R$ 200,00')
     expect(cell(row, 'withdrawal-result')).toContain('−R$ 50,00')
     expect(cell(row, 'withdrawal-result')).toContain('−33,33%')
-    expect(row.find('.gl-down').exists()).toBe(true)
+    expect(row.get('[data-testid="withdrawal-result"] [data-testid="gain"]').classes()).toContain(
+      'gl-down',
+    )
   })
 
   it('formats every amount of a USD wallet row in dollars', () => {
@@ -156,7 +166,7 @@ describe('WithdrawalsTable', () => {
     )
 
     expect(cell(row, 'withdrawal-result')).toBe('+R$ 1.900,00')
-    expect(row.find('.gl-pct').exists()).toBe(false)
+    expect(row.find('[data-testid="gain-percentage"]').exists()).toBe(false)
   })
 
   it('renders one row per withdrawal in the order given', () => {
@@ -165,7 +175,7 @@ describe('WithdrawalsTable', () => {
     expect(
       wrapper
         .findAll('[data-testid="withdrawal-row"]')
-        .map((row) => row.get('.has-text-weight-bold').text()),
+        .map((row) => row.get('[data-testid="withdrawal-asset"]').text()),
     ).toEqual(['PETR4', 'Tesouro Selic', 'BTC'])
   })
 })
@@ -198,7 +208,8 @@ describe('WithdrawalsTable on a phone', () => {
 
   it('opens one withdrawal at a time from the button or the row', async () => {
     const wrapper = mountPhone([stockWithdrawal, fundWithdrawal])
-    const [stockRow, fundRow] = wrapper.findAll('[data-testid="withdrawal-row"]')
+    const stockRow = rowOf(wrapper, 'PETR4')
+    const fundRow = rowOf(wrapper, 'Tesouro Selic')
 
     await stockRow.get('[data-testid="withdrawal-toggle"]').trigger('click')
 

@@ -176,7 +176,7 @@ description="Mostra, para cada carteira, o valor atual, o ganho e quanto o ganho
 :loading="loading"
 >
 <template v-if="preferences">
-<div class="is-flex is-justify-content-center">
+<div class="is-flex is-justify-content-center" data-testid="frequency-alignment">
 <SegmentedControl
 :model-value="preferences.periodicReportFrequency"
 :options="FREQUENCY_OPTIONS"
@@ -283,6 +283,7 @@ Avisar quando um fundo estiver perto de vencer
 </b-switch>
 </div>
 <b-field
+data-testid="days-before-field"
 :label-for="`${fieldId}-antecedencia`"
 class="cell is-col-span-4-mobile mb-0"
 :type="daysBefore.error ? 'is-danger' : undefined"

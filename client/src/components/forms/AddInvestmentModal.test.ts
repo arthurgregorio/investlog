@@ -8,6 +8,8 @@ import { useTypesListStore } from '@/stores/typesList'
 import { useHoldingsListStore } from '@/stores/holdingsList'
 import { useTypeLabelsStore } from '@/stores/typeLabels'
 import type { WalletKind, WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
+import { fieldByLabel } from '@/test/queries'
 
 vi.mock('@/api/holdings', () => ({
   holdingsApi: {
@@ -21,20 +23,7 @@ vi.mock('@/api/holdings', () => ({
 let activeWrapper: VueWrapper | undefined
 
 function wallet(id: string, kind: WalletKind): WalletResponse {
-  return {
-    id,
-    name: `Carteira ${id}`,
-    kind,
-    currency: 'BRL',
-    holdingCount: 0,
-    totalInvested: 0,
-    currentValue: null,
-    gain: null,
-    gainPct: null,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
-  }
+  return walletResponse({ id, name: `Carteira ${id}`, kind })
 }
 
 function mountModal(
@@ -90,7 +79,8 @@ describe('AddInvestmentModal', () => {
     expect(buttonLabelled(wrapper, 'Adicionar').attributes('disabled')).toBeDefined()
 
     await wrapper.find('input[placeholder="PETR4"]').setValue('petr4')
-    const [quantityInput, priceInput] = wrapper.findAll('input[inputmode]:not([inputmode="none"])')
+    const quantityInput = fieldByLabel(wrapper, 'Quantidade')
+    const priceInput = fieldByLabel(wrapper, 'Preço na aquisição')
     await quantityInput.setValue('10')
     await priceInput.setValue('36,50')
 
@@ -102,7 +92,8 @@ describe('AddInvestmentModal', () => {
     const wrapper = mountModal()
 
     await wrapper.find('input[placeholder="PETR4"]').setValue('petr4')
-    const [quantityInput, priceInput] = wrapper.findAll('input[inputmode]:not([inputmode="none"])')
+    const quantityInput = fieldByLabel(wrapper, 'Quantidade')
+    const priceInput = fieldByLabel(wrapper, 'Preço na aquisição')
     await quantityInput.setValue('10')
     await priceInput.setValue('36,50')
     await buttonLabelled(wrapper, 'Adicionar').trigger('click')
@@ -132,7 +123,8 @@ describe('AddInvestmentModal', () => {
     expect(wrapper.get<HTMLSelectElement>('select').element.value).toBe('stocks-2')
 
     await wrapper.find('input[placeholder="PETR4"]').setValue('itub4')
-    const [quantityInput, priceInput] = wrapper.findAll('input[inputmode]:not([inputmode="none"])')
+    const quantityInput = fieldByLabel(wrapper, 'Quantidade')
+    const priceInput = fieldByLabel(wrapper, 'Preço na aquisição')
     await quantityInput.setValue('5')
     await priceInput.setValue('30,00')
     await buttonLabelled(wrapper, 'Adicionar').trigger('click')
@@ -152,7 +144,7 @@ describe('AddInvestmentModal', () => {
     })
 
     await wrapper.find('input[placeholder="ex.: Tesouro Selic 2029"]').setValue('Tesouro Selic')
-    await wrapper.findAll('input[inputmode]:not([inputmode="none"])')[2].setValue('1500,00')
+    await fieldByLabel(wrapper, 'Valor aportado').setValue('1500,00')
     await buttonLabelled(wrapper, 'Adicionar').trigger('click')
     await flushPromises()
 
@@ -175,7 +167,7 @@ describe('AddInvestmentModal', () => {
     })
 
     await wrapper.find('input[placeholder="ex.: Tesouro Selic 2029"]').setValue('CDB')
-    await wrapper.findAll('input[inputmode]:not([inputmode="none"])')[2].setValue('1500,00')
+    await fieldByLabel(wrapper, 'Valor aportado').setValue('1500,00')
     await wrapper.find('input[placeholder="ex.: Banco Aurora"]').setValue('  Banco Aurora ')
     await wrapper.find('select[data-testid="liquidity-select"]').setValue('AT_MATURITY')
     await wrapper.find('select[data-testid="fgc-coverage-select"]').setValue('COVERED')

@@ -25,33 +25,44 @@ describe('AppModal', () => {
   it('renders the title and the default slot', () => {
     mountModal({ title: 'Novo aporte' })
 
-    expect(document.body.querySelector('.modal-card-title')?.textContent).toBe('Novo aporte')
-    expect(document.body.querySelector('.modal-card-body')?.textContent).toContain('Corpo do modal')
+    expect(document.body.querySelector('[data-testid="modal-title"]')?.textContent).toBe(
+      'Novo aporte',
+    )
+    expect(document.body.querySelector('[data-testid="modal-body"]')?.textContent).toContain(
+      'Corpo do modal',
+    )
   })
 
   it('renders the subtitle only when given', () => {
     mountModal({ subtitle: 'Detalhes' })
 
-    expect(document.body.querySelector('.modal-card-body .subtitle')?.textContent).toBe('Detalhes')
+    expect(
+      document.body.querySelector('[data-testid="modal-body"] [data-testid="modal-subtitle"]')
+        ?.textContent,
+    ).toBe('Detalhes')
   })
 
   it('omits the subtitle and footer when not given', () => {
     mountModal()
 
-    expect(document.body.querySelector('.subtitle')).toBeNull()
-    expect(document.body.querySelector('.modal-card-foot')).toBeNull()
+    expect(document.body.querySelector('[data-testid="modal-subtitle"]')).toBeNull()
+    expect(document.body.querySelector('[data-testid="modal-footer"]')).toBeNull()
   })
 
   it('renders the footer slot', () => {
     mountModal({}, { default: 'x', footer: '<button type="button">Salvar</button>' })
 
-    expect(document.body.querySelector('.modal-card-foot')?.textContent).toContain('Salvar')
+    expect(document.body.querySelector('[data-testid="modal-footer"]')?.textContent).toContain(
+      'Salvar',
+    )
   })
 
   it('widens the card on request', () => {
     mountModal({ wide: true })
 
-    expect(document.body.querySelector('.modal-card')?.classList).toContain('is-wide')
+    expect(document.body.querySelector('[data-testid="modal-card"]')?.classList).toContain(
+      'is-wide',
+    )
   })
 
   it('emits close when the header close button is clicked', () => {

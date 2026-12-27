@@ -4,12 +4,14 @@ import { createTestingPinia } from '@pinia/testing'
 import WalletDetailHeader from './WalletDetailHeader.vue'
 import { walletDetailOf } from '@/test/walletDetailFixture'
 import type { HoldingRow, WalletDetail } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
+import WalletHighlightCard from './WalletHighlightCard.vue'
 
-function mountHeader(detail: WalletDetail, isAdmin = true, rows: Partial<HoldingRow>[] = []) {
+function mountHeader(detail: WalletDetail, isAdmin = true, rows: HoldingRow[] = []) {
   const pinia = createTestingPinia()
   return mount(WalletDetailHeader, {
     props: {
-      holdingRows: rows as HoldingRow[],
+      holdingRows: rows,
       detail,
       isAdmin,
     },
@@ -19,7 +21,7 @@ function mountHeader(detail: WalletDetail, isAdmin = true, rows: Partial<Holding
 
 function actionItem(wrapper: ReturnType<typeof mountHeader>, label: string) {
   return wrapper
-    .findAll('[data-testid="wallet-actions"] .dropdown-item')
+    .findAll('[data-testid="wallet-actions"] [role="listitem"]')
     .find((item) => item.text() === label)!
 }
 
@@ -39,9 +41,11 @@ describe('WalletDetailHeader', () => {
     )
 
     expect(wrapper.get('h1').text()).toBe('Detail Wallet')
-    expect(wrapper.get('.type-tag').classes()).toContain('tt-stocks')
-    expect(wrapper.get('.wd-currency').text()).toBe('BRL')
-    expect(wrapper.get('.wd-activity').text()).toBe('1 investimento · 1 lançamento · 12 dias')
+    expect(wrapper.get('[data-testid="type-tag"]').classes()).toContain('tt-stocks')
+    expect(wrapper.get('[data-testid="wallet-currency"]').text()).toBe('BRL')
+    expect(wrapper.get('[data-testid="wallet-activity"]').text()).toBe(
+      '1 investimento · 1 lançamento · 12 dias',
+    )
     expect(wrapper.text()).toContain('R$ 4.500,00')
     expect(wrapper.text()).toContain('R$ 4.750,00')
   })
@@ -49,7 +53,9 @@ describe('WalletDetailHeader', () => {
   it('pluralises the activity and leaves the age out when it is unknown', () => {
     const wrapper = mountHeader(walletDetailOf())
 
-    expect(wrapper.get('.wd-activity').text()).toBe('2 investimentos · 0 lançamentos')
+    expect(wrapper.get('[data-testid="wallet-activity"]').text()).toBe(
+      '2 investimentos · 0 lançamentos',
+    )
   })
 
   it('colours the result by its direction and shows its percentage', () => {
@@ -61,7 +67,7 @@ describe('WalletDetailHeader', () => {
       '[data-testid="wallet-result"]',
     )
     expect(loss.classes()).toContain('gl-down')
-    expect(loss.find('.wd-figure-pct').exists()).toBe(false)
+    expect(loss.find('[data-testid="figure-percentage"]').exists()).toBe(false)
 
     const flat = mountHeader(walletDetailOf({ gain: 0 })).get('[data-testid="wallet-result"]')
     expect(flat.classes()).toContain('gl-flat')
@@ -134,17 +140,19 @@ describe('WalletDetailHeader', () => {
     const best = wrapper.get('[data-testid="highlight-best"]')
     expect(best.text()).toContain('Itau')
     expect(best.text()).toContain('+0,00%')
-    expect(best.find('.gl-up').exists()).toBe(false)
+    expect(best.get('[data-testid="highlight-value"]').classes()).not.toContain('gl-up')
     const worst = wrapper.get('[data-testid="highlight-worst"]')
     expect(worst.text()).toContain('TRXF11')
-    expect(worst.get('.gl-down').text()).toBe('−11,22%')
+    const worstValue = worst.get('[data-testid="highlight-value"]')
+    expect(worstValue.classes()).toContain('gl-down')
+    expect(worstValue.text()).toBe('−11,22%')
   })
 
   it('names the largest position by the ticker of its row among all the wallet holdings', () => {
     const wrapper = mountHeader(
       walletDetailOf({ largestHoldingName: 'Petrobras', largestHoldingShare: 41.1 }),
       true,
-      [{ name: 'Petrobras', ticker: 'PETR4' }],
+      [holdingRow({ name: 'Petrobras', ticker: 'PETR4' })],
     )
 
     const largest = wrapper.get('[data-testid="highlight-largest"]')
@@ -163,7 +171,7 @@ describe('WalletDetailHeader', () => {
   it('shows a dash in every highlight cell without data', () => {
     const wrapper = mountHeader(walletDetailOf())
 
-    const cells = wrapper.findAll('.wd-highlight-strip > *')
+    const cells = wrapper.findAllComponents(WalletHighlightCard)
     expect(cells).toHaveLength(3)
     expect(cells.every((cell) => cell.text().includes('—'))).toBe(true)
   })

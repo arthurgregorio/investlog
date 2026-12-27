@@ -44,7 +44,10 @@ function mountCard(user: UserAdminResponse) {
 }
 
 async function chooseAction(wrapper: VueWrapper, label: string) {
-  const item = wrapper.findAll('.dropdown-item').find((candidate) => candidate.text() === label)!
+  const item = wrapper
+    .get('[data-testid="user-actions"]')
+    .findAll('.dropdown-item')
+    .find((candidate) => candidate.text() === label)!
   await item.trigger('click')
   await flushPromises()
 }
@@ -64,18 +67,24 @@ describe('UserCard', () => {
   it('shows the name, email, role, status colour and the 2FA tag', () => {
     const wrapper = mountCard(userOf({ status: 'BLOCKED', role: 'ADMIN', totpEnabled: true }))
 
-    expect(wrapper.get('.entity-name').text()).toBe('Joao')
-    expect(wrapper.get('.entity-foot').text()).toContain('joao@example.com')
-    expect(wrapper.get('.tag.is-primary').text()).toBe('Administrador')
+    expect(wrapper.get('[data-testid="entity-name"]').text()).toBe('Joao')
+    expect(wrapper.get('[data-testid="entity-foot"]').text()).toContain('joao@example.com')
+    const roleTag = wrapper.get('[data-testid="user-role-tag"]')
+    expect(roleTag.classes()).toContain('is-primary')
+    expect(roleTag.text()).toBe('Administrador')
     expect(wrapper.text()).toContain('Bloqueado')
-    expect(wrapper.get('.tag.is-danger').text()).toBe('Bloqueado')
-    expect(wrapper.get('.tag.is-info').text()).toBe('2FA ativo')
+    const statusTag = wrapper.get('[data-testid="user-status-tag"]')
+    expect(statusTag.classes()).toContain('is-danger')
+    expect(statusTag.text()).toBe('Bloqueado')
+    const totpTag = wrapper.get('[data-testid="user-totp-tag"]')
+    expect(totpTag.classes()).toContain('is-info')
+    expect(totpTag.text()).toBe('2FA ativo')
   })
 
   it('has no actions on the acting admin own approved card', () => {
     const wrapper = mountCard(userOf({ email: session.email }))
 
-    expect(wrapper.find('.dropdown').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="user-actions"]').exists()).toBe(false)
   })
 
   it('approves a pending user straight away', async () => {

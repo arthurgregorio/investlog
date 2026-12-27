@@ -45,12 +45,20 @@ async function mountTargets() {
   return activeWrapper
 }
 
-function targetInputs(wrapper: VueWrapper) {
-  return wrapper.findAll('input[data-testid="holding-target"]')
+function targetInput(wrapper: VueWrapper, asset: string) {
+  return wrapper.get(`input[aria-label="Meta de ${asset}"]`)
+}
+
+function typedValue(wrapper: VueWrapper, asset: string) {
+  return (targetInput(wrapper, asset).element as HTMLInputElement).value
 }
 
 function rows(wrapper: VueWrapper) {
   return wrapper.findAll('[data-testid="holding-target-row"]')
+}
+
+function rowOf(wrapper: VueWrapper, asset: string) {
+  return rows(wrapper).find((row) => row.find(`input[aria-label="Meta de ${asset}"]`).exists())!
 }
 
 function saveButton(wrapper: VueWrapper) {
@@ -80,21 +88,22 @@ describe('ClassHoldingTargets', () => {
     expect(wrapper.find('[data-testid="holding-targets-sum"]').text()).toBe(
       'Digitado: 30,00% · 2 em branco dividem 70,00%',
     )
-    expect((targetInputs(wrapper)[0].element as HTMLInputElement).value).toBe('30,00')
-    expect(targetInputs(wrapper)[1].attributes('placeholder')).toBe('35,00')
-    expect(rows(wrapper)[0].text()).toContain('18,00%')
-    expect(rows(wrapper)[1].text()).toContain('do restante')
-    expect(rows(wrapper)[1].text()).toContain('21,00%')
-    expect(rows(wrapper)[2].classes()).toContain('is-frozen')
-    expect(rows(wrapper)[2].text()).toContain('Fundo de investimento')
-    expect(rows(wrapper)[2].text()).toContain('Fundo de Renda Fixa')
+    expect(typedValue(wrapper, 'PETR4')).toBe('30,00')
+    expect(targetInput(wrapper, 'VALE3').attributes('placeholder')).toBe('35,00')
+    expect(rowOf(wrapper, 'PETR4').text()).toContain('18,00%')
+    expect(rowOf(wrapper, 'VALE3').text()).toContain('do restante')
+    expect(rowOf(wrapper, 'VALE3').text()).toContain('21,00%')
+    const fund = rowOf(wrapper, 'BB Renda Fixa')
+    expect(fund.classes()).toContain('is-frozen')
+    expect(fund.text()).toContain('Fundo de investimento')
+    expect(fund.text()).toContain('Fundo de Renda Fixa')
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
   })
 
   it('blocks saving when the typed targets pass 100%', async () => {
     const wrapper = await mountTargets()
 
-    await targetInputs(wrapper)[1].setValue('80,00')
+    await targetInput(wrapper, 'VALE3').setValue('80,00')
 
     expect(wrapper.find('[data-testid="holding-targets-sum"]').text()).toBe(
       'Digitado: 110,00% · passa 10,00%',
@@ -108,15 +117,15 @@ describe('ClassHoldingTargets', () => {
   it('needs a fully typed class to add up to 100%', async () => {
     const wrapper = await mountTargets()
 
-    await targetInputs(wrapper)[1].setValue('30,00')
-    await targetInputs(wrapper)[2].setValue('30,00')
+    await targetInput(wrapper, 'VALE3').setValue('30,00')
+    await targetInput(wrapper, 'BB Renda Fixa').setValue('30,00')
 
     expect(wrapper.find('[data-testid="holding-targets-sum"]').text()).toBe('Digitado: 90,00%')
     expect(wrapper.find('[data-testid="holding-targets-error"]').text()).toContain(
       'precisam somar 100% da classe',
     )
 
-    await targetInputs(wrapper)[2].setValue('40,00')
+    await targetInput(wrapper, 'BB Renda Fixa').setValue('40,00')
     expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 
@@ -125,11 +134,11 @@ describe('ClassHoldingTargets', () => {
     const store = useStrategiesStore()
     vi.mocked(store.saveTargets).mockResolvedValue(HOLDINGS)
 
-    await targetInputs(wrapper)[0].setValue('')
+    await targetInput(wrapper, 'PETR4').setValue('')
     await wrapper.find('[data-testid="discard-targets"]').trigger('click')
-    expect((targetInputs(wrapper)[0].element as HTMLInputElement).value).toBe('30,00')
+    expect(typedValue(wrapper, 'PETR4')).toBe('30,00')
 
-    await targetInputs(wrapper)[1].setValue('20,00')
+    await targetInput(wrapper, 'VALE3').setValue('20,00')
     await saveButton(wrapper).trigger('click')
     await flushPromises()
 
@@ -146,12 +155,14 @@ describe('ClassHoldingTargets', () => {
     const wrapper = await mountTargets()
 
     expect(wrapper.find('[data-testid="class-holdings-empty"]').exists()).toBe(true)
-    expect(wrapper.find('.sub-caption').text()).toBe('Meta da classe: 60,00% da estratégia')
+    expect(wrapper.find('[data-testid="sub-caption"]').text()).toBe(
+      'Meta da classe: 60,00% da estratégia',
+    )
     expect(wrapper.find('[data-testid="holding-targets-sum"]').exists()).toBe(false)
     expect(wrapper.find('progress').exists()).toBe(false)
     expect(wrapper.find('[data-testid="holding-targets-error"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="save-targets"]').exists()).toBe(false)
-    expect(wrapper.find('.inv-table').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="data-table"]').exists()).toBe(false)
 
     await wrapper.setProps({
       strategyClass: strategyClass({ id: 'class-abroad', targetPercentage: null }),
@@ -173,12 +184,12 @@ describe('ClassHoldingTargets', () => {
       inlineErrorStatuses: 'any',
     })
 
-    await targetInputs(wrapper)[1].setValue('10')
+    await targetInput(wrapper, 'VALE3').setValue('10')
     invalidatePortfolio()
     await flushPromises()
 
     expect(strategiesApi.findClassHoldings).toHaveBeenCalledOnce()
-    expect((targetInputs(wrapper)[1].element as HTMLInputElement).value).toContain('10')
+    expect(typedValue(wrapper, 'VALE3')).toContain('10')
   })
 })
 
@@ -190,8 +201,6 @@ describe('ClassHoldingTargets load failure', () => {
       .mockRejectedValueOnce(new Error('500'))
       .mockResolvedValue([{ ...HOLDINGS[0]!, targetPercentage: 40 }, ...HOLDINGS.slice(1)])
     const wrapper = await mountTargets()
-    const typed = (index: number) =>
-      (targetInputs(wrapper)[index]!.element as HTMLInputElement).value
 
     invalidatePortfolio()
     await flushPromises()
@@ -199,13 +208,13 @@ describe('ClassHoldingTargets load failure', () => {
     expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
     expect(rows(wrapper)).toHaveLength(3)
 
-    await targetInputs(wrapper)[1]!.setValue('12,00')
+    await targetInput(wrapper, 'VALE3').setValue('12,00')
     await wrapper.get('[data-testid="load-error"] button').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
-    expect(typed(0)).toBe('40,00')
-    expect(typed(1)).toBe('12,00')
+    expect(typedValue(wrapper, 'PETR4')).toBe('40,00')
+    expect(typedValue(wrapper, 'VALE3')).toBe('12,00')
   })
 
   it('shows the error in place of the empty note and retries', async () => {
@@ -230,7 +239,8 @@ describe('ClassHoldingTargets on a phone', () => {
     const wrapper = await mountTargets()
 
     expect(wrapper.find('thead').exists()).toBe(false)
-    const [typed, blank] = rows(wrapper)
+    const typed = rowOf(wrapper, 'PETR4')
+    const blank = rowOf(wrapper, 'VALE3')
     expect(typed.findAll('td')).toHaveLength(2)
     expect(typed.text()).toContain('Na classe 30,00%')
     expect(typed.text()).not.toContain('do restante')
@@ -239,10 +249,10 @@ describe('ClassHoldingTargets on a phone', () => {
     expect(blank.text()).toContain('Na classe 35,00%')
     expect(blank.text()).toContain('do restante')
 
-    await targetInputs(wrapper)[1].setValue('5000')
+    await targetInput(wrapper, 'VALE3').setValue('5000')
 
-    expect(rows(wrapper)[1].text()).toContain('Na classe 50,00%')
-    expect(rows(wrapper)[1].text()).not.toContain('do restante')
+    expect(rowOf(wrapper, 'VALE3').text()).toContain('Na classe 50,00%')
+    expect(rowOf(wrapper, 'VALE3').text()).not.toContain('do restante')
     expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 })

@@ -5,6 +5,8 @@ import { useReinvestForm } from './useReinvestForm'
 import { holdingsApi } from '@/api/holdings'
 import { reinvestmentsApi } from '@/api/reinvestments'
 import type { HoldingRow } from '@/types'
+import { holdingRow } from '@/test/holdingRowFixture'
+import { pagedResponse } from '@/test/pagedResponseFixture'
 
 vi.mock('@/api/holdings', () => ({ holdingsApi: { findAll: vi.fn() } }))
 vi.mock('@/api/reinvestments', () => ({
@@ -14,27 +16,18 @@ const toastOpen = vi.fn()
 vi.mock('buefy', () => ({ useToast: () => ({ open: toastOpen }) }))
 
 function holdingOf(overrides: Partial<HoldingRow>): HoldingRow {
-  return {
+  return holdingRow({
     id: 'holding-petr4',
-    maturityDate: null,
-    daysToMaturity: null,
-    kind: 'STOCKS',
-    name: 'Petrobras',
-    ticker: 'PETR4',
-    typeLabel: 'Ação ON',
-    segmentLabel: null,
     walletId: 'wallet-stocks',
     walletName: 'Ações',
-    walletCurrency: 'BRL',
     quantity: 100,
     costBasis: 3500,
     currentPrice: 38.5,
     currentValue: 3850,
     gain: 350,
     gainPct: 10,
-    frozen: false,
     ...overrides,
-  }
+  })
 }
 
 const petrobras = holdingOf({})
@@ -68,7 +61,7 @@ const apple = holdingOf({
 })
 
 function pageOf(content: HoldingRow[]) {
-  return { content, page: { size: 500, number: 0, totalElements: content.length, totalPages: 1 } }
+  return pagedResponse(content, { size: 500 })
 }
 
 async function loadedForm(

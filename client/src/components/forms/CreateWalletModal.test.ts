@@ -5,6 +5,7 @@ import CreateWalletModal from './CreateWalletModal.vue'
 import { walletsApi } from '@/api/wallets'
 import { useWalletsStore } from '@/stores/wallets'
 import type { WalletKind, WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 vi.mock('@/api/wallets', () => ({
   walletsApi: {
@@ -15,20 +16,7 @@ vi.mock('@/api/wallets', () => ({
 let activeWrapper: VueWrapper | undefined
 
 function createdWallet(): WalletResponse {
-  return {
-    id: 'wallet-new',
-    name: 'Dividendos',
-    kind: 'STOCKS',
-    currency: 'BRL',
-    holdingCount: 0,
-    totalInvested: 0,
-    currentValue: null,
-    gain: null,
-    gainPct: null,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
-  }
+  return walletResponse({ id: 'wallet-new', name: 'Dividendos' })
 }
 
 function mountModal(
@@ -138,10 +126,14 @@ describe('CreateWalletModal', () => {
     vi.mocked(walletsApi.create).mockResolvedValue(createdWallet())
     const wrapper = mountModal({ initialType: 'CRYPTO' })
 
-    const radios = wrapper.findAll('input[type="radio"]')
-    expect((radios[1].element as HTMLInputElement).checked).toBe(true)
+    const radioOf = (text: string) =>
+      wrapper
+        .findAll('label')
+        .find((label) => label.text() === text)!
+        .get<HTMLInputElement>('input[type="radio"]')
+    expect(radioOf('Cripto').element.checked).toBe(true)
 
-    await radios[2].setValue(true)
+    await radioOf('Fundos').setValue(true)
     await nameInput(wrapper).setValue('Renda fixa')
     await submitButton(wrapper).trigger('click')
     await flushPromises()
@@ -193,7 +185,7 @@ describe('CreateWalletModal', () => {
     const wrapper = mountModal()
 
     const fields = wrapper
-      .findAll('label.label[for]')
+      .findAll('label[for]')
       .map((label) => document.getElementById(label.attributes('for')!)?.tagName)
 
     expect(fields).toEqual(['INPUT', 'SELECT'])

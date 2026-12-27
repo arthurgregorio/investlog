@@ -37,7 +37,7 @@ function classCaption(strategyClass: ClassAllocation): string {
       Esta estratégia ainda não tem classes. Crie-as na aba Classes e metas.
     </p>
     <div v-else class="table-scroll">
-      <table class="inv-table" :class="{ 'phone-table': isPhone }">
+      <table data-testid="data-table" class="inv-table" :class="{ 'phone-table': isPhone }">
         <thead v-if="!isPhone">
           <tr>
             <th>Classe</th>
@@ -64,6 +64,7 @@ function classCaption(strategyClass: ClassAllocation): string {
                   <span class="wref-dot mt-2" :style="{ background: chartColor(index) }" />
                   <div class="name-meta">
                     <button
+                      data-testid="open-holding"
                       type="button"
                       class="t-ticker open-holding"
                       @click.stop="toggle(strategyClass.id)"
@@ -86,7 +87,11 @@ function classCaption(strategyClass: ClassAllocation): string {
                 <div class="has-text-weight-bold">
                   {{ fmt.money(strategyClass.value, allocation.displayCurrency) }}
                 </div>
-                <span class="tag" :class="driftTagType(strategyClass.driftPercentagePoints)">
+                <span
+                  data-testid="drift-tag"
+                  class="tag"
+                  :class="driftTagType(strategyClass.driftPercentagePoints)"
+                >
                   {{ driftLabel(strategyClass.driftPercentagePoints) }}
                 </span>
               </td>
@@ -108,6 +113,7 @@ function classCaption(strategyClass: ClassAllocation): string {
                   <span class="wref-dot" :style="{ background: chartColor(index) }" />
                   <div class="name-meta">
                     <button
+                      data-testid="open-holding"
                       type="button"
                       class="t-ticker open-holding"
                       @click.stop="toggle(strategyClass.id)"
@@ -124,8 +130,12 @@ function classCaption(strategyClass: ClassAllocation): string {
               <td class="c-num has-text-right has-text-weight-semibold">
                 {{ fmt.pct(strategyClass.actualPercentage) }}
               </td>
-              <td class="c-num has-text-right">
-                <span class="tag" :class="driftTagType(strategyClass.driftPercentagePoints)">
+              <td data-testid="class-drift-cell" class="c-num has-text-right">
+                <span
+                  data-testid="drift-tag"
+                  class="tag"
+                  :class="driftTagType(strategyClass.driftPercentagePoints)"
+                >
                   {{ driftLabel(strategyClass.driftPercentagePoints) }}
                 </span>
               </td>
@@ -156,7 +166,11 @@ function classCaption(strategyClass: ClassAllocation): string {
                 <div class="has-text-weight-bold">Total</div>
                 <div class="t-name phone-wrap">Meta 100% · Atual 100%</div>
               </td>
-              <td class="c-num has-text-right has-text-weight-bold phone-figures" colspan="2">
+              <td
+                data-testid="total-value-cell"
+                class="c-num has-text-right has-text-weight-bold phone-figures"
+                colspan="2"
+              >
                 {{ fmt.money(allocation.totalValue, allocation.displayCurrency) }}
               </td>
             </template>

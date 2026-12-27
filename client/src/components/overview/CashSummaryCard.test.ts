@@ -10,8 +10,8 @@ describe('CashSummaryCard', () => {
   it('shows the cash, how many wallets hold it and that it is available', () => {
     const wrapper = mountCard(87300, 6)
 
-    expect(wrapper.get('.type-name').text()).toBe('Caixa')
-    expect(wrapper.get('.type-value').text()).toBe('R$ 87,3k')
+    expect(wrapper.get('[data-testid="type-name"]').text()).toBe('Caixa')
+    expect(wrapper.get('[data-testid="type-value"]').text()).toBe('R$ 87,3k')
     expect(wrapper.get('[data-testid="cash-meta"]').text()).toBe('em 6 carteiras')
     expect(wrapper.text()).toContain('Disponível para comprar')
   })

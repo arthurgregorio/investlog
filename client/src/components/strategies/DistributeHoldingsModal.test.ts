@@ -74,7 +74,11 @@ describe('DistributeHoldingsModal', () => {
     const store = useStrategiesStore()
 
     await select(wrapper, 'destination-class').setValue('class-abroad')
-    await wrapper.findAll('[data-testid="distribute-item"] input')[0].setValue(true)
+    await wrapper
+      .findAll('[data-testid="distribute-item"]')
+      .find((item) => item.text().includes('PETR4'))!
+      .get('input')
+      .setValue(true)
     expect(submitButton(wrapper).text()).toBe('Mover 1')
     await submitButton(wrapper).trigger('click')
     await flushPromises()
@@ -154,7 +158,7 @@ describe('DistributeHoldingsModal', () => {
     ])
     const wrapper = await mountModal('class-undefined')
 
-    expect(wrapper.get('[data-testid="distribute-item"] .t-name').text()).toBe(
+    expect(wrapper.get('[data-testid="distribute-item-detail"]').text()).toBe(
       'Vencido em 10/12/2026 · Renda Fixa',
     )
   })

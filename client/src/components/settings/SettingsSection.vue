@@ -8,14 +8,14 @@ withDefaults(defineProps<{ title: string; description: string; loading?: boolean
 </script>
 
 <template>
-  <Card>
+  <Card data-testid="settings-section">
     <CardBody>
       <b-loading :is-full-page="false" :model-value="loading" />
       <div class="is-flex is-align-items-center is-justify-content-space-between is-gap-1.5">
-        <h2 class="settings-title">{{ title }}</h2>
+        <h2 data-testid="settings-title" class="settings-title">{{ title }}</h2>
         <slot name="aside" />
       </div>
-      <p class="set-desc">{{ description }}</p>
+      <p data-testid="settings-description" class="set-desc">{{ description }}</p>
       <slot />
     </CardBody>
   </Card>

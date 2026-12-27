@@ -2,24 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useWalletsStore } from './wallets'
 import * as walletsApiModule from '@/api/wallets'
-import type { WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
+import { pagedResponse } from '@/test/pagedResponseFixture'
 
 vi.mock('@/api/wallets')
 
-const mockWallet: WalletResponse = {
-  id: 'wallet-1',
+const mockWallet = walletResponse({
   name: 'Test Wallet',
-  kind: 'STOCKS',
-  currency: 'BRL',
   holdingCount: 3,
   totalInvested: 1500,
-  currentValue: null,
-  gain: null,
-  gainPct: null,
-  cash: 0,
-  cashReconciled: true,
   createdAt: '2024-01-01T00:00:00Z',
-}
+})
 
 describe('useWalletsStore', () => {
   beforeEach(() => {
@@ -35,10 +28,9 @@ describe('useWalletsStore', () => {
   })
 
   it('load() fetches wallets and sets loaded=true', async () => {
-    vi.mocked(walletsApiModule.walletsApi.findAll).mockResolvedValue({
-      content: [mockWallet],
-      page: { size: 100, number: 0, totalElements: 1, totalPages: 1 },
-    })
+    vi.mocked(walletsApiModule.walletsApi.findAll).mockResolvedValue(
+      pagedResponse([mockWallet], { size: 100 }),
+    )
 
     const store = useWalletsStore()
     await store.load()
@@ -49,10 +41,9 @@ describe('useWalletsStore', () => {
   })
 
   it('load() is a no-op when already loaded', async () => {
-    vi.mocked(walletsApiModule.walletsApi.findAll).mockResolvedValue({
-      content: [mockWallet],
-      page: { size: 100, number: 0, totalElements: 1, totalPages: 1 },
-    })
+    vi.mocked(walletsApiModule.walletsApi.findAll).mockResolvedValue(
+      pagedResponse([mockWallet], { size: 100 }),
+    )
 
     const store = useWalletsStore()
     await store.load()
@@ -62,10 +53,9 @@ describe('useWalletsStore', () => {
   })
 
   it('refresh() re-fetches even when already loaded', async () => {
-    vi.mocked(walletsApiModule.walletsApi.findAll).mockResolvedValue({
-      content: [mockWallet],
-      page: { size: 100, number: 0, totalElements: 1, totalPages: 1 },
-    })
+    vi.mocked(walletsApiModule.walletsApi.findAll).mockResolvedValue(
+      pagedResponse([mockWallet], { size: 100 }),
+    )
 
     const store = useWalletsStore()
     await store.load()
@@ -75,10 +65,9 @@ describe('useWalletsStore', () => {
   })
 
   it('walletById returns the matching wallet', async () => {
-    vi.mocked(walletsApiModule.walletsApi.findAll).mockResolvedValue({
-      content: [mockWallet],
-      page: { size: 100, number: 0, totalElements: 1, totalPages: 1 },
-    })
+    vi.mocked(walletsApiModule.walletsApi.findAll).mockResolvedValue(
+      pagedResponse([mockWallet], { size: 100 }),
+    )
 
     const store = useWalletsStore()
     await store.load()

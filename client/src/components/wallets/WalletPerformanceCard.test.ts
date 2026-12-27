@@ -62,7 +62,7 @@ describe('WalletPerformanceCard', () => {
     expect(deltas.text()).toContain('1 dia')
     expect(deltas.text()).toContain('7 dias')
     expect(deltas.text()).toContain('30 dias')
-    expect(deltas.find('.gl-empty').exists()).toBe(true)
+    expect(deltas.find('[data-testid="gain-empty"]').exists()).toBe(true)
   })
 
   it('shows an empty state with no chart and no deltas before the first snapshot', () => {

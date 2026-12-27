@@ -96,7 +96,7 @@ describe('TotpCodeInput', () => {
   it('shows the invalid state on every box while keeping the digits', () => {
     const wrapper = mountInput({ modelValue: '482913', invalid: true })
 
-    expect(wrapper.find('.totp-code').classes()).toContain('is-invalid')
+    expect(wrapper.find('[data-testid="totp-code"]').classes()).toContain('is-invalid')
     expect(wrapper.find('input').attributes('aria-invalid')).toBe('true')
     expect(boxTexts(wrapper)).toEqual(['4', '8', '2', '9', '1', '3'])
   })
@@ -110,7 +110,7 @@ describe('TotpCodeInput', () => {
 
     expect(beforeInput.defaultPrevented).toBe(true)
     expect(boxTexts(wrapper)).toEqual(['7', '', '', '', '', ''])
-    expect(wrapper.find('.totp-code').classes()).not.toContain('is-invalid')
+    expect(wrapper.find('[data-testid="totp-code"]').classes()).not.toContain('is-invalid')
   })
 
   it('lets typing through untouched while the code is not invalid', () => {
@@ -125,7 +125,7 @@ describe('TotpCodeInput', () => {
     const wrapper = mountInput({ modelValue: '482913', disabled: true })
 
     expect(wrapper.find('input').attributes('disabled')).toBeDefined()
-    expect(wrapper.find('.totp-code').classes()).toContain('is-disabled')
+    expect(wrapper.find('[data-testid="totp-code"]').classes()).toContain('is-disabled')
   })
 
   it('refocuses the field and selects the whole code when a submit comes back invalid', async () => {

@@ -4,10 +4,10 @@ import { createTestingPinia } from '@pinia/testing'
 import WalletCard from './WalletCard.vue'
 import { useCurrencyStore } from '@/stores/currency'
 import type { WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 function walletOf(overrides: Partial<WalletResponse> = {}): WalletResponse {
-  return {
-    id: 'wallet-1',
+  return walletResponse({
     name: 'Principal',
     kind: 'CRYPTO',
     currency: 'USD',
@@ -16,11 +16,8 @@ function walletOf(overrides: Partial<WalletResponse> = {}): WalletResponse {
     currentValue: 1200,
     gain: 200,
     gainPct: 20,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
     ...overrides,
-  }
+  })
 }
 
 function mountCard(wallet: WalletResponse) {
@@ -35,25 +32,25 @@ describe('WalletCard', () => {
   it('shows the wallet identity with its kind tag and currency chip', () => {
     const wrapper = mountCard(walletOf())
 
-    expect(wrapper.get('.entity-name').text()).toBe('Principal')
-    expect(wrapper.find('.tag.tt-crypto').exists()).toBe(true)
-    expect(wrapper.get('.cur-chip').text()).toBe('USD')
-    expect(wrapper.find('.wallet-stripe').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="entity-name"]').text()).toBe('Principal')
+    expect(wrapper.get('[data-testid="type-tag"]').classes()).toContain('tt-crypto')
+    expect(wrapper.get('[data-testid="currency-chip"]').text()).toBe('USD')
+    expect(wrapper.find('[data-testid="wallet-stripe"]').exists()).toBe(true)
   })
 
   it('shows the invested and current values converted to the display currency', () => {
     const wrapper = mountCard(walletOf())
 
-    expect(wrapper.get('.wallet-invested').text()).toContain('5.000,00')
-    expect(wrapper.get('.result-value').text()).toContain('6.000,00')
-    expect(wrapper.get('.wallet-count').text()).toBe('3 ativos')
+    expect(wrapper.get('[data-testid="wallet-invested"]').text()).toContain('5.000,00')
+    expect(wrapper.get('[data-testid="result-value"]').text()).toContain('6.000,00')
+    expect(wrapper.get('[data-testid="wallet-count"]').text()).toBe('3 ativos')
   })
 
   it('shows a dash for an unpriced wallet and the singular asset count', () => {
     const wrapper = mountCard(walletOf({ currentValue: null, gain: null, holdingCount: 1 }))
 
-    expect(wrapper.get('.result-value').text()).toBe('—')
-    expect(wrapper.get('.wallet-count').text()).toBe('1 ativo')
+    expect(wrapper.get('[data-testid="result-value"]').text()).toBe('—')
+    expect(wrapper.get('[data-testid="wallet-count"]').text()).toBe('1 ativo')
   })
 
   it('emits open from the details button and show-investments from the foot link', async () => {

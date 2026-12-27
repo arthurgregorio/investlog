@@ -200,7 +200,7 @@ async function save() {
 
     <div class="table-wrap">
       <div class="table-scroll">
-        <table class="inv-table" :class="{ 'classes-grid': isPhone }">
+        <table data-testid="data-table" class="inv-table" :class="{ 'classes-grid': isPhone }">
           <thead v-if="!isPhone">
             <tr>
               <th>Classe</th>

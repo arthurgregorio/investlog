@@ -3,5 +3,5 @@
 </script>
 
 <template>
-  <div class="card-body"><slot /></div>
+  <div class="card-body" data-testid="card-body"><slot /></div>
 </template>

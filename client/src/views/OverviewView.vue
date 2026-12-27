@@ -130,7 +130,7 @@ function gotoType(kind: WalletKind) {
           </div>
         </div>
 
-        <div class="section-label">Onde está o dinheiro</div>
+        <div data-testid="section-label" class="section-label">Onde está o dinheiro</div>
         <div class="fixed-grid has-1-cols-mobile has-2-cols-tablet has-4-cols-desktop">
           <div class="grid">
             <div v-for="row in kindRows" :key="row.key" class="cell">

@@ -18,20 +18,27 @@ function mountDetail(strategyClass = classAllocation()) {
   })
 }
 
+function holdingRowOf(wrapper: ReturnType<typeof mountDetail>, ticker: string) {
+  return wrapper
+    .findAll('[data-testid="allocation-holding-row"]')
+    .find((row) => row.text().includes(ticker))!
+}
+
 describe('ClassAllocationDetail', () => {
   it('lists each holding against its target in the class', () => {
     const wrapper = mountDetail()
 
-    expect(wrapper.find('.chart-title').text()).toBe('Ações Brasil')
-    expect(wrapper.find('.sub-caption').text()).toContain('meta da classe 60%')
-    const rows = wrapper.findAll('[data-testid="allocation-holding-row"]')
-    expect(rows[0].text()).toContain('30,00%')
-    expect(rows[0].text()).not.toContain('do restante')
-    expect(rows[0].find('.tag').text()).toBe('+30,0 pp')
-    expect(rows[0].text()).toContain('R$ 150,00 acima')
-    expect(rows[1].text()).toContain('do restante')
-    expect(rows[1].find('.type-tag').text()).toBe('Ações')
-    expect(rows[2].classes()).toContain('is-frozen')
+    expect(wrapper.find('[data-testid="chart-title"]').text()).toBe('Ações Brasil')
+    expect(wrapper.find('[data-testid="sub-caption"]').text()).toContain('meta da classe 60%')
+    const petrobras = holdingRowOf(wrapper, 'PETR4')
+    const vale = holdingRowOf(wrapper, 'VALE3')
+    expect(petrobras.text()).toContain('30,00%')
+    expect(petrobras.text()).not.toContain('do restante')
+    expect(petrobras.find('[data-testid="drift-tag"]').text()).toBe('+30,0 pp')
+    expect(petrobras.text()).toContain('R$ 150,00 acima')
+    expect(vale.text()).toContain('do restante')
+    expect(vale.find('[data-testid="type-tag"]').text()).toBe('Ações')
+    expect(holdingRowOf(wrapper, 'ITUB4').classes()).toContain('is-frozen')
   })
 
   it('switches to the read-only segment donut', async () => {
@@ -39,14 +46,16 @@ describe('ClassAllocationDetail', () => {
 
     await wrapper.find('[data-testid="class-lens-segment"]').trigger('click')
 
-    expect(wrapper.find('.sub-caption').text()).toContain('segmentos não têm meta')
+    expect(wrapper.find('[data-testid="sub-caption"]').text()).toContain('segmentos não têm meta')
     const segments = wrapper.findComponent(DonutChart).props('segments')
     expect(segments.map((segment: { color: string }) => segment.color)).toEqual([
       'var(--chart-1)',
       'var(--chart-2)',
       'var(--border-strong)',
     ])
-    const legend = wrapper.findAll('.legend-row').map((row) => row.text())
+    const legend = wrapper
+      .findAll('[data-testid="allocation-legend-entry"]')
+      .map((row) => row.text())
     expect(legend[0]).toContain('Energia')
     expect(legend[0]).toContain('1 investimento')
     expect(legend[0]).toContain('60,00%')
@@ -105,13 +114,14 @@ describe('ClassAllocationDetail on a phone', () => {
     const wrapper = mountDetail()
 
     expect(wrapper.find('thead').exists()).toBe(false)
-    const [typed, blank] = wrapper.findAll('[data-testid="allocation-holding-row"]')
+    const typed = holdingRowOf(wrapper, 'PETR4')
+    const blank = holdingRowOf(wrapper, 'VALE3')
     expect(typed.findAll('td')).toHaveLength(2)
     expect(typed.text()).toContain('Meta 30,00%')
     expect(typed.text()).not.toContain('do restante')
     expect(typed.text()).toContain('R$ 150,00 acima')
-    expect(typed.get('.tag').text()).toBe('+30,0 pp')
-    expect(typed.get('.phone-kind .type-tag').text()).toBe('Energia')
+    expect(typed.get('[data-testid="drift-tag"]').text()).toBe('+30,0 pp')
+    expect(typed.get('[data-testid="phone-kind"] [data-testid="type-tag"]').text()).toBe('Energia')
     expect(blank.text()).toContain('do restante')
     expect(blank.text()).toContain('Atual 20,00%')
   })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { badgeColor, WALLET_TYPES, walletOptionLabel } from './walletTypes'
 import type { WalletKind, WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 const KINDS: WalletKind[] = ['STOCKS', 'CRYPTO', 'FUNDS']
 
@@ -16,20 +17,7 @@ describe('WALLET_TYPES', () => {
 
 describe('walletOptionLabel', () => {
   function walletOf(kind: WalletKind): WalletResponse {
-    return {
-      id: `wallet-${kind}`,
-      name: 'Nubank',
-      kind,
-      currency: 'BRL',
-      holdingCount: 0,
-      totalInvested: 0,
-      currentValue: null,
-      gain: null,
-      gainPct: null,
-      cash: 0,
-      cashReconciled: true,
-      createdAt: '2026-01-01T00:00:00Z',
-    }
+    return walletResponse({ id: `wallet-${kind}`, name: 'Nubank', kind })
   }
 
   it('names the wallet, its kind and its currency', () => {

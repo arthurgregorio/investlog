@@ -112,6 +112,14 @@ function squash(text: string) {
   return text.replace(/\s+/g, '')
 }
 
+function textOf(wrapper: VueWrapper, testId: string) {
+  return squash(wrapper.get(`[data-testid="${testId}"]`).text())
+}
+
+function maturityRow(wrapper: VueWrapper, fundName: string) {
+  return textsOf(wrapper, 'maturity-row').find((text) => text.includes(fundName))
+}
+
 describe('FixedIncomeView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -125,11 +133,11 @@ describe('FixedIncomeView', () => {
   it('shows the four totals with their footnotes', async () => {
     const wrapper = await mountView()
 
-    expect(wrapper.get('.page-title').text()).toBe('Renda fixa')
+    expect(wrapper.get('[data-testid="page-title"]').text()).toBe('Renda fixa')
     expect(wrapper.get('[data-testid="kpi-with-issuer"]').text()).toBe(
       fmt.money(500000, 'BRL', { compact: true }),
     )
-    expect(wrapper.findAll('.kpi-sub').map((foot) => foot.text())).toEqual([
+    expect(wrapper.findAll('[data-testid="kpi-foot"]').map((foot) => foot.text())).toEqual([
       '4 emissores · 6 fundos',
       `${fmt.money(26000, 'BRL', { compact: true })} acima do limite por emissor`,
       '3 fundos · próximo em 19/01/2027',
@@ -147,7 +155,7 @@ describe('FixedIncomeView', () => {
       }),
     )
 
-    expect(wrapper.findAll('.kpi-sub').map((foot) => foot.text())).toEqual([
+    expect(wrapper.findAll('[data-testid="kpi-foot"]').map((foot) => foot.text())).toEqual([
       '1 emissor · 1 fundo',
       '',
       '0 fundos',
@@ -158,11 +166,11 @@ describe('FixedIncomeView', () => {
   it('warns about each issuer over the FGC ceiling and over the concentration limit', async () => {
     const wrapper = await mountView()
 
-    const [ceiling, ...otherCeilings] = textsOf(wrapper, 'fgc-warning')
-    expect(otherCeilings).toEqual([])
+    expect(textsOf(wrapper, 'fgc-warning')).toHaveLength(1)
+    const ceiling = textOf(wrapper, 'fgc-warning')
     expect(ceiling).toContain(squash(`Banco Aurora passa do limite do FGC em ${fmt.money(26000)}`))
     expect(ceiling).toContain(squash(`a garantia vai até ${fmt.money(250000)} por conglomerado.`))
-    const [concentration] = textsOf(wrapper, 'concentration-warning')
+    const concentration = textOf(wrapper, 'concentration-warning')
     expect(concentration).toContain(
       squash('Copasa concentra 11,2% do patrimônio sem cobertura do FGC'),
     )
@@ -193,11 +201,11 @@ describe('FixedIncomeView', () => {
         '—',
       ].map(squash),
     )
-    expect(textsOf(wrapper, 'without-issuer-row')[0]).toContain(
+    expect(textOf(wrapper, 'without-issuer-row')).toContain(
       squash('Sem emissor informado 2 fundos'),
     )
-    expect(textsOf(wrapper, 'without-issuer-row')[0]).toContain(squash('10,0%'))
-    expect(textsOf(wrapper, 'issuer-exposure')[0]).toContain(
+    expect(textOf(wrapper, 'without-issuer-row')).toContain(squash('10,0%'))
+    expect(textOf(wrapper, 'issuer-exposure')).toContain(
       squash('aviso acima de 10% sem cobertura · Alterar'),
     )
   })
@@ -207,9 +215,7 @@ describe('FixedIncomeView', () => {
       summary({ concentration: { enabled: false, limitPercentage: 10 } }),
     )
 
-    expect(textsOf(wrapper, 'issuer-exposure')[0]).toContain(
-      squash('aviso de concentração desligado'),
-    )
+    expect(textOf(wrapper, 'issuer-exposure')).toContain(squash('aviso de concentração desligado'))
   })
 
   it('groups the maturity ladder into overdue, years and undated', async () => {
@@ -231,11 +237,11 @@ describe('FixedIncomeView', () => {
         `Sem vencimento · ${fmt.money(1000)}`,
       ].map(squash),
     )
-    const rows = textsOf(wrapper, 'maturity-row')
-    expect(rows[1]).toContain(squash('26/12/2026 · hoje'))
-    expect(rows[2]).toContain(squash('19/01/2027 · 24 dias'))
-    expect(rows[3]).toContain(squash('15/03/2029'))
-    expect(rows[3]).not.toContain('dias')
+    expect(maturityRow(wrapper, 'Hoje')).toContain(squash('26/12/2026 · hoje'))
+    expect(maturityRow(wrapper, 'Perto')).toContain(squash('19/01/2027 · 24 dias'))
+    const distant = maturityRow(wrapper, 'Longe')
+    expect(distant).toContain(squash('15/03/2029'))
+    expect(distant).not.toContain('dias')
   })
 
   it('shows both empty states and no totals without issuers or maturities', async () => {
@@ -247,7 +253,7 @@ describe('FixedIncomeView', () => {
       }),
     )
 
-    expect(wrapper.find('.kpi-card').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="kpi-card"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Nenhum emissor informado')
     expect(wrapper.text()).toContain('Nenhum vencimento informado')
 

@@ -95,6 +95,7 @@ onMounted(focusInput)
 <template>
   <b-field label="Código de 6 dígitos" :label-for="inputId">
     <div
+      data-testid="totp-code"
       class="totp-code is-relative is-flex is-align-items-center is-justify-content-space-between"
       :class="{ 'is-invalid': showsInvalid, 'is-disabled': disabled }"
     >

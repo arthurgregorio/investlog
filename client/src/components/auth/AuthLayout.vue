@@ -21,7 +21,7 @@ defineProps<{
 
         <div class="auth-head">
           <h1 class="auth-title">{{ title }}</h1>
-          <p v-if="subtitle" class="auth-sub">{{ subtitle }}</p>
+          <p v-if="subtitle" data-testid="auth-subtitle" class="auth-sub">{{ subtitle }}</p>
         </div>
 
         <slot />

@@ -39,6 +39,7 @@ async function copySecretKey() {
 <template>
   <form class="form-stack" @submit.prevent="emit('submit', totpCode)">
     <img
+      data-testid="totp-qr"
       :src="qrCodeDataUri"
       alt="QR code para configurar a autenticação em duas etapas"
       class="auth-totp-qr is-block mx-auto"

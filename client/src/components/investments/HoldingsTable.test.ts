@@ -6,14 +6,13 @@ import HoldingsTable from './HoldingsTable.vue'
 import { holdingsApi } from '@/api/holdings'
 import type { HoldingRow } from '@/types'
 import { setPhoneViewport } from '@/test/viewport'
+import { pagedResponse } from '@/test/pagedResponseFixture'
+import { holdingRow } from '@/test/holdingRowFixture'
 
 vi.mock('@/api/holdings')
 
 function pageOf(...content: HoldingRow[]) {
-  return {
-    content,
-    page: { size: 2000, number: 0, totalElements: content.length, totalPages: 1 },
-  }
+  return pagedResponse(content, { size: 2000 })
 }
 
 const HoldingDrawerStub = {
@@ -47,26 +46,17 @@ const UpdatePriceModalStub = {
   template: '<div data-testid="update-price-modal">{{ holdingId }}:{{ initialValue }}</div>',
 }
 
-const firstRow: HoldingRow = {
-  id: 'holding-1',
-  maturityDate: null,
-  daysToMaturity: null,
-  kind: 'STOCKS',
+const firstRow = holdingRow({
   name: 'Petróleo Brasileiro',
-  ticker: 'PETR4',
   typeLabel: 'Ação PN',
-  segmentLabel: null,
-  walletId: 'wallet-1',
   walletName: 'Carteira B3',
-  walletCurrency: 'BRL',
   quantity: 200,
   costBasis: 5652,
   currentPrice: 34.8,
   currentValue: 6960,
   gain: 1308,
   gainPct: 23.1,
-  frozen: false,
-}
+})
 
 const secondRow: HoldingRow = { ...firstRow, id: 'holding-2', ticker: 'VALE3', frozen: true }
 
@@ -125,7 +115,17 @@ function mountTable(props: Partial<TableProps> = {}) {
 type TableWrapper = ReturnType<typeof mountTable>
 
 function bodyRows(wrapper: TableWrapper) {
-  return wrapper.findAll('tbody tr.inv-row')
+  return wrapper.findAll('[data-testid="holding-row"]')
+}
+
+function bodyRow(wrapper: TableWrapper, displayName: string) {
+  const row = bodyRows(wrapper).find(
+    (candidate) => candidate.get('[data-testid="open-holding"]').text() === displayName,
+  )
+  if (!row) {
+    throw new Error(`No holding row reads "${displayName}"`)
+  }
+  return row
 }
 
 function headerCell(wrapper: TableWrapper, label: string) {
@@ -133,7 +133,7 @@ function headerCell(wrapper: TableWrapper, label: string) {
 }
 
 async function openFirstRow(wrapper: TableWrapper) {
-  await bodyRows(wrapper)[0].trigger('click')
+  await bodyRow(wrapper, 'PETR4').trigger('click')
 }
 
 async function emitFromDrawer(wrapper: TableWrapper, event: string) {
@@ -165,11 +165,10 @@ describe('HoldingsTable', () => {
   it('renders one row per holding and marks the frozen one', () => {
     const wrapper = mountTable()
 
-    const rows = bodyRows(wrapper)
-    expect(rows).toHaveLength(2)
-    expect(rows[0].classes()).not.toContain('is-frozen')
-    expect(rows[1].classes()).toContain('is-frozen')
-    expect(rows[1].find('[data-testid="frozen-tag"]').exists()).toBe(true)
+    expect(bodyRows(wrapper)).toHaveLength(2)
+    expect(bodyRow(wrapper, 'PETR4').classes()).not.toContain('is-frozen')
+    expect(bodyRow(wrapper, 'VALE3').classes()).toContain('is-frozen')
+    expect(bodyRow(wrapper, 'VALE3').find('[data-testid="frozen-tag"]').exists()).toBe(true)
   })
 
   it('heads the columns with the slim layout and a screen-reader label for the actions', () => {
@@ -185,27 +184,29 @@ describe('HoldingsTable', () => {
       'Resultado',
       'Ações',
     ])
-    expect(wrapper.get('thead th.c-act .is-sr-only').text()).toBe('Ações')
+    const actionsLabel = wrapper.get('thead [data-testid="actions-label"]')
+    expect(actionsLabel.text()).toBe('Ações')
+    expect(actionsLabel.classes()).toContain('is-sr-only')
   })
 
   it('names the second column Tipo and drops the wallet reference when there is no wallet column', () => {
     const wrapper = mountTable()
 
     expect(wrapper.findAll('thead th')[1].text()).toBe('Tipo')
-    expect(bodyRows(wrapper)[0].find('.wallet-ref').exists()).toBe(false)
-    expect(bodyRows(wrapper)[0].find('.type-tag').exists()).toBe(true)
+    expect(bodyRow(wrapper, 'PETR4').find('[data-testid="wallet-ref"]').exists()).toBe(false)
+    expect(bodyRow(wrapper, 'PETR4').find('[data-testid="type-tag"]').exists()).toBe(true)
   })
 
   it('renders plain headers unless the table is sortable', () => {
-    expect(mountTable({ showWalletColumn: true }).find('.sort-th').exists()).toBe(false)
+    expect(mountTable({ showWalletColumn: true }).find('thead th button').exists()).toBe(false)
 
-    expect(mountTable({ sortable: true, showWalletColumn: true }).findAll('.sort-th')).toHaveLength(
-      5,
-    )
+    expect(
+      mountTable({ sortable: true, showWalletColumn: true }).findAll('thead th button'),
+    ).toHaveLength(5)
   })
 
   it('only sorts by wallet when the wallet column is shown', () => {
-    expect(mountTable({ sortable: true }).findAll('.sort-th')).toHaveLength(4)
+    expect(mountTable({ sortable: true }).findAll('thead th button')).toHaveLength(4)
   })
 
   it('sorts the Ativo column by asset only when the table is sortable', async () => {
@@ -223,8 +224,12 @@ describe('HoldingsTable', () => {
   it('emits the sort key of the clicked header and marks the active one', async () => {
     const wrapper = mountTable({ sortable: true, sortKey: 'gainPct', sortDirection: 'asc' })
 
-    expect(headerCell(wrapper, 'Resultado').find('.sort-icon-active').exists()).toBe(true)
-    expect(headerCell(wrapper, 'Valor atual').find('.sort-icon-active').exists()).toBe(false)
+    expect(headerCell(wrapper, 'Resultado').get('[data-testid="sort-icon"]').classes()).toContain(
+      'sort-icon-active',
+    )
+    expect(
+      headerCell(wrapper, 'Valor atual').get('[data-testid="sort-icon"]').classes(),
+    ).not.toContain('sort-icon-active')
 
     await headerCell(wrapper, 'Valor atual').trigger('click')
 
@@ -246,14 +251,14 @@ describe('HoldingsTable', () => {
     const drawer = wrapper.getComponent(HoldingDrawerStub)
     expect(drawer.text()).toBe('holding-1')
     expect(drawer.props('convertToDisplayCurrency')).toBe(true)
-    expect(bodyRows(wrapper)[0].classes()).toContain('is-current')
-    expect(bodyRows(wrapper)[1].classes()).not.toContain('is-current')
+    expect(bodyRow(wrapper, 'PETR4').classes()).toContain('is-current')
+    expect(bodyRow(wrapper, 'VALE3').classes()).not.toContain('is-current')
   })
 
   it('opens the drawer from the ticker button too', async () => {
     const wrapper = mountTable()
 
-    await bodyRows(wrapper)[1].get('button.open-holding').trigger('click')
+    await bodyRow(wrapper, 'VALE3').get('button[data-testid="open-holding"]').trigger('click')
 
     expect(wrapper.getComponent(HoldingDrawerStub).text()).toBe('holding-2')
   })
@@ -262,7 +267,7 @@ describe('HoldingsTable', () => {
     const wrapper = mountTable()
 
     await openFirstRow(wrapper)
-    await bodyRows(wrapper)[1].trigger('click')
+    await bodyRow(wrapper, 'VALE3').trigger('click')
 
     expect(wrapper.findAllComponents(HoldingDrawerStub)).toHaveLength(1)
     expect(wrapper.getComponent(HoldingDrawerStub).text()).toBe('holding-2')
@@ -275,8 +280,10 @@ describe('HoldingsTable', () => {
     await emitFromDrawer(wrapper, 'close')
 
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
-    expect(bodyRows(wrapper)[0].classes()).not.toContain('is-current')
-    expect(document.activeElement).toBe(bodyRows(wrapper)[0].get('button.open-holding').element)
+    expect(bodyRow(wrapper, 'PETR4').classes()).not.toContain('is-current')
+    expect(document.activeElement).toBe(
+      bodyRow(wrapper, 'PETR4').get('button[data-testid="open-holding"]').element,
+    )
   })
 
   it('closes on a removed holding', async () => {
@@ -400,7 +407,7 @@ describe('HoldingsTable', () => {
   it('opens the purchase modal from the row without opening the drawer', async () => {
     const wrapper = mountTable()
 
-    await bodyRows(wrapper)[0].get('[data-testid="row-add-position"]').trigger('click')
+    await bodyRow(wrapper, 'PETR4').get('[data-testid="row-add-position"]').trigger('click')
 
     expect(wrapper.get('[data-testid="add-position-modal"]').text()).toBe('holding-1')
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
@@ -414,7 +421,7 @@ describe('HoldingsTable', () => {
   it('opens the price modal from the row with the current price, or the value for a fund', async () => {
     const wrapper = mountTable({ rows: [firstRow, fundRow] })
 
-    await bodyRows(wrapper)[0].get('[data-testid="row-update-price"]').trigger('click')
+    await bodyRow(wrapper, 'PETR4').get('[data-testid="row-update-price"]').trigger('click')
     expect(wrapper.get('[data-testid="update-price-modal"]').text()).toBe('holding-1:34.8')
     wrapper.getComponent(UpdatePriceModalStub).vm.$emit('updated')
     wrapper.getComponent(UpdatePriceModalStub).vm.$emit('close')
@@ -422,20 +429,20 @@ describe('HoldingsTable', () => {
     expect(wrapper.emitted('position-added')).toHaveLength(1)
     expect(wrapper.find('[data-testid="update-price-modal"]').exists()).toBe(false)
 
-    await bodyRows(wrapper)[1].get('[data-testid="row-update-price"]').trigger('click')
+    await bodyRow(wrapper, 'Tesouro IPCA+').get('[data-testid="row-update-price"]').trigger('click')
     expect(wrapper.get('[data-testid="update-price-modal"]').text()).toBe('holding-3:3300')
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
   })
 
   it('shows no pager when every row fits on one page', () => {
-    expect(mountTable().find('.pagination').exists()).toBe(false)
+    expect(mountTable().find('[data-testid="table-foot"]').exists()).toBe(false)
   })
 
   it('closes the drawer and emits the zero-based page when the pager moves', async () => {
     const wrapper = mountTable({ page: 0, pageSize: 1, totalElements: 2 })
     await openFirstRow(wrapper)
 
-    await wrapper.get('.pagination-next').trigger('click')
+    await wrapper.get('[data-testid="table-foot"] [aria-label="Próxima página"]').trigger('click')
 
     expect(wrapper.emitted('page-change')).toEqual([[1]])
     expect(wrapper.findComponent(HoldingDrawerStub).exists()).toBe(false)
@@ -459,14 +466,14 @@ describe('HoldingsTable on a phone', () => {
 
     expect(wrapper.get('table').classes()).toContain('phone-table')
     expect(wrapper.find('thead').exists()).toBe(false)
-    expect(bodyRows(wrapper)[0].findAll('td')).toHaveLength(2)
+    expect(bodyRow(wrapper, 'PETR4').findAll('td')).toHaveLength(2)
 
     setPhoneViewport(false)
     await nextTick()
 
     expect(wrapper.get('table').classes()).not.toContain('phone-table')
     expect(wrapper.find('thead').exists()).toBe(true)
-    expect(bodyRows(wrapper)[0].findAll('td')).toHaveLength(8)
+    expect(bodyRow(wrapper, 'PETR4').findAll('td')).toHaveLength(8)
   })
 
   it('keeps the drawer reachable from a phone row', async () => {

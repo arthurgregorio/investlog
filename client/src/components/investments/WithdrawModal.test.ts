@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import WithdrawModal from './WithdrawModal.vue'
 import { resultsApi } from '@/api/results'
 import type { WalletKind } from '@/types'
+import { buttonByText, fieldByLabel } from '@/test/queries'
 
 vi.mock('@/api/results', () => ({
   resultsApi: {
@@ -35,12 +36,8 @@ function mountModal(
   })
 }
 
-function numberInputs(wrapper: ReturnType<typeof mountModal>) {
-  return wrapper.findAll('input[inputmode]:not([inputmode="none"])')
-}
-
 function clickSubmit(wrapper: ReturnType<typeof mountModal>) {
-  return wrapper.findAll('button').slice(-1)[0].trigger('click')
+  return buttonByText(wrapper, 'Resgatar').trigger('click')
 }
 
 function flushPromises() {
@@ -63,10 +60,9 @@ describe('WithdrawModal', () => {
   it('starts the unit price at the current price and shows the gross amount', async () => {
     const wrapper = mountModal({ currentPrice: 38.5 })
 
-    const [quantityInput, priceInput] = numberInputs(wrapper)
-    expect((priceInput.element as HTMLInputElement).value).toBe('38,50')
+    expect(fieldByLabel(wrapper, 'Preço unitário').element.value).toBe('38,50')
 
-    await quantityInput.setValue('10')
+    await fieldByLabel(wrapper, 'Quantidade').setValue('10')
 
     expect(
       (wrapper.get('[data-testid="withdraw-gross"]').element as HTMLInputElement).value,
@@ -85,9 +81,8 @@ describe('WithdrawModal', () => {
     vi.mocked(resultsApi.withdrawFromStockHolding).mockResolvedValue()
     const wrapper = mountModal({ remainingQuantity: 100 })
 
-    const inputs = numberInputs(wrapper)
-    await inputs[0].setValue('40')
-    await inputs[1].setValue('50,00')
+    await fieldByLabel(wrapper, 'Quantidade').setValue('40')
+    await fieldByLabel(wrapper, 'Preço unitário').setValue('50,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -102,9 +97,8 @@ describe('WithdrawModal', () => {
     vi.mocked(resultsApi.withdrawFromStockHolding).mockResolvedValue()
     const wrapper = mountModal({ remainingQuantity: 100 })
 
-    const inputs = numberInputs(wrapper)
-    await inputs[0].setValue('40')
-    await inputs[1].setValue('50,00')
+    await fieldByLabel(wrapper, 'Quantidade').setValue('40')
+    await fieldByLabel(wrapper, 'Preço unitário').setValue('50,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -115,9 +109,8 @@ describe('WithdrawModal', () => {
     vi.mocked(resultsApi.withdrawFromStockHolding).mockResolvedValue()
     const wrapper = mountModal({ remainingQuantity: 100 })
 
-    const inputs = numberInputs(wrapper)
-    await inputs[0].setValue('100')
-    await inputs[1].setValue('50,00')
+    await fieldByLabel(wrapper, 'Quantidade').setValue('100')
+    await fieldByLabel(wrapper, 'Preço unitário').setValue('50,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -128,8 +121,7 @@ describe('WithdrawModal', () => {
     vi.mocked(resultsApi.withdrawFromFundHolding).mockResolvedValue()
     const wrapper = mountModal({ kind: 'FUNDS', currentValue: 10000 })
 
-    const inputs = numberInputs(wrapper)
-    await inputs[0].setValue('2500,00')
+    await fieldByLabel(wrapper, 'Valor resgatado').setValue('2500,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -144,9 +136,8 @@ describe('WithdrawModal', () => {
     vi.mocked(resultsApi.withdrawFromCryptoHolding).mockResolvedValue()
     const wrapper = mountModal({ kind: 'CRYPTO', remainingQuantity: 2 })
 
-    const inputs = numberInputs(wrapper)
-    await inputs[0].setValue('1')
-    await inputs[1].setValue('95000,00')
+    await fieldByLabel(wrapper, 'Quantidade').setValue('1')
+    await fieldByLabel(wrapper, 'Preço unitário').setValue('95000,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -164,9 +155,8 @@ describe('WithdrawModal', () => {
     })
     const wrapper = mountModal({ remainingQuantity: 10 })
 
-    const inputs = numberInputs(wrapper)
-    await inputs[0].setValue('11')
-    await inputs[1].setValue('25,00')
+    await fieldByLabel(wrapper, 'Quantidade').setValue('11')
+    await fieldByLabel(wrapper, 'Preço unitário').setValue('25,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -174,7 +164,7 @@ describe('WithdrawModal', () => {
       'não pode ser maior que a quantidade restante',
     )
     expect(wrapper.emitted('close')).toBeUndefined()
-    expect((numberInputs(wrapper)[0].element as HTMLInputElement).value).toBe('11')
+    expect(fieldByLabel(wrapper, 'Quantidade').element.value).toBe('11')
   })
 
   it('shows a validation message list when the server rejects the fields', async () => {
@@ -184,9 +174,8 @@ describe('WithdrawModal', () => {
     })
     const wrapper = mountModal()
 
-    const inputs = numberInputs(wrapper)
-    await inputs[0].setValue('1')
-    await inputs[1].setValue('1,00')
+    await fieldByLabel(wrapper, 'Quantidade').setValue('1')
+    await fieldByLabel(wrapper, 'Preço unitário').setValue('1,00')
     await clickSubmit(wrapper)
     await flushPromises()
 
@@ -250,7 +239,7 @@ describe('WithdrawModal', () => {
       const wrapper = mountModal({ remainingQuantity: 100 })
 
       await wholePositionCheckbox(wrapper).setValue(true)
-      await numberInputs(wrapper)[1].setValue('50,00')
+      await fieldByLabel(wrapper, 'Preço unitário').setValue('50,00')
       await clickSubmit(wrapper)
       await flushPromises()
 

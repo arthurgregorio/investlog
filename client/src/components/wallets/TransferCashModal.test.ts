@@ -7,24 +7,12 @@ import { cashApi } from '@/api/cash'
 import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
 import type { WalletResponse } from '@/types'
+import { walletResponse } from '@/test/walletResponseFixture'
 
 vi.mock('@/api/cash', () => ({ cashApi: { transfer: vi.fn() } }))
 
 function walletOf(id: string, name: string, currency: string): WalletResponse {
-  return {
-    id,
-    name,
-    kind: 'STOCKS',
-    currency,
-    holdingCount: 1,
-    totalInvested: 0,
-    currentValue: null,
-    gain: null,
-    gainPct: null,
-    cash: 0,
-    cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
-  }
+  return walletResponse({ id, name, currency, holdingCount: 1 })
 }
 
 let activeWrapper: VueWrapper | undefined

@@ -13,5 +13,5 @@ const toneClass = computed(() => (props.holding.ticker ? '' : maturityToneClass(
 </script>
 
 <template>
-  <div class="t-name" :class="toneClass">{{ text }}</div>
+  <div data-testid="holding-subtitle" class="t-name" :class="toneClass">{{ text }}</div>
 </template>

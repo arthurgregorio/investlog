@@ -60,7 +60,7 @@ describe('ForgotPasswordView', () => {
 
     expect(authApi.forgotPassword).toHaveBeenCalledExactlyOnceWith(EMAIL)
     expect(wrapper.find('h1').text()).toBe('Confira seu e-mail')
-    expect(wrapper.find('.auth-sub').text()).toBe(
+    expect(wrapper.find('[data-testid="auth-subtitle"]').text()).toBe(
       `Se ${EMAIL} estiver cadastrado, você vai receber um link para criar uma nova senha. Olhe também a caixa de spam.`,
     )
     expect(wrapper.find('form').exists()).toBe(false)
@@ -73,14 +73,14 @@ describe('ForgotPasswordView', () => {
 
     const wrapper = await askForLink()
 
-    expect(wrapper.find('.auth-error').text()).toBe(
+    expect(wrapper.find('[data-testid="auth-error"]').text()).toBe(
       'Muitas tentativas seguidas. Por segurança, espere alguns minutos antes de tentar de novo.',
     )
     expect(wrapper.find<HTMLInputElement>('input[type="email"]').element.value).toBe(EMAIL)
 
     await wrapper.find('form').trigger('submit')
     await flushPromises()
-    expect(wrapper.find('.auth-error').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="auth-error"]').exists()).toBe(false)
     expect(wrapper.find('h1').text()).toBe('Confira seu e-mail')
   })
 
@@ -90,7 +90,7 @@ describe('ForgotPasswordView', () => {
     const wrapper = await askForLink()
 
     expect(wrapper.find('form').exists()).toBe(true)
-    expect(wrapper.find('.auth-error').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="auth-error"]').exists()).toBe(false)
   })
 
   it('sends one request when submitted twice in a row', async () => {
@@ -112,7 +112,7 @@ describe('ForgotPasswordView', () => {
 
     await flushPromises()
     expect(wrapper.find('form').exists()).toBe(false)
-    expect(wrapper.find('.auth-sub').text()).toBe(
+    expect(wrapper.find('[data-testid="auth-subtitle"]').text()).toBe(
       'O envio de e-mails não está ativo neste InvestLog. Peça a um administrador para redefinir sua senha.',
     )
   })

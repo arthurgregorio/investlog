@@ -39,11 +39,11 @@ const outlined = computed(() =>
         <div class="columns is-mobile is-multiline is-vcentered mb-0">
           <div class="column is-9-mobile is-3-tablet">
             <div class="is-flex is-align-items-center is-gap-1">
-              <span class="type-ic" :style="{ background: row.color }">
+              <span data-testid="type-icon" class="type-ic" :style="{ background: row.color }">
                 <b-icon :icon="goalIcon(row.goal.type)" />
               </span>
               <div class="goal-name">
-                <div class="type-name">{{ row.name }}</div>
+                <div data-testid="type-name" class="type-name">{{ row.name }}</div>
                 <div class="is-size-7 has-text-muted">{{ goalRowSubtitle(row.goal) }}</div>
               </div>
             </div>
@@ -66,12 +66,18 @@ const outlined = computed(() =>
           <div class="column is-12-mobile is-3-tablet">
             <div class="is-flex is-align-items-center is-justify-content-space-between is-gap-2">
               <div data-testid="goal-outlook">
-                <div v-if="row.outlook.label" class="result-label">{{ row.outlook.label }}</div>
+                <div v-if="row.outlook.label" data-testid="result-label" class="result-label">
+                  {{ row.outlook.label }}
+                </div>
                 <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-2">
                   <span class="result-value">{{ row.outlook.value }}</span>
-                  <span v-if="row.outlook.tag" class="tag is-light" :class="row.outlook.tag.type">{{
-                    row.outlook.tag.label
-                  }}</span>
+                  <span
+                    v-if="row.outlook.tag"
+                    data-testid="outlook-tag"
+                    class="tag is-light"
+                    :class="row.outlook.tag.type"
+                    >{{ row.outlook.tag.label }}</span
+                  >
                 </div>
               </div>
               <b-button

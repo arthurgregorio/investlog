@@ -37,7 +37,9 @@ describe('IncomeTable on a phone', () => {
     const wrapper = mount(IncomeTable, { props: { rows: [taxed, untaxed] } })
 
     expect(wrapper.find('thead').exists()).toBe(false)
-    const [first, second] = wrapper.findAll('[data-testid="income-row"]')
+    const rows = wrapper.findAll('[data-testid="income-row"]')
+    const first = rows.find((row) => row.text().includes('BBAS3'))!
+    const second = rows.find((row) => row.text().includes('HGLG11'))!
     expect(first.findAll('td')).toHaveLength(3)
     expect(first.text()).toContain('BBAS3')
     expect(first.text()).toContain('Vendida')

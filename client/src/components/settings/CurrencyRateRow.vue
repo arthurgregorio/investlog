@@ -20,13 +20,15 @@ function commit() {
 </script>
 
 <template>
-  <div class="rate-row">
+  <div data-testid="rate-row" class="rate-row">
     <div class="is-flex is-align-items-center is-gap-1">
-      <span class="cur-chip lg">{{ rate.currencyCode }}</span>
+      <span data-testid="currency-chip" class="cur-chip lg">{{ rate.currencyCode }}</span>
       <span class="rate-symbol">{{ fmt.sym(rate.currencyCode) }}</span>
     </div>
-    <span v-if="rate.currencyCode === BASE_CURRENCY" class="rate-base">Moeda base · 1,00</span>
-    <label v-else class="rate-input">
+    <span v-if="rate.currencyCode === BASE_CURRENCY" data-testid="rate-base" class="rate-base"
+      >Moeda base · 1,00</span
+    >
+    <label v-else data-testid="rate-input" class="rate-input">
       <span>1 {{ rate.currencyCode }} =</span>
       <NumberInput
         :model-value="draft ?? rate.rate"

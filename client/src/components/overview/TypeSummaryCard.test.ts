@@ -24,12 +24,12 @@ describe('TypeSummaryCard', () => {
   it('shows the current value, the counts and the result of a kind with wallets', () => {
     const wrapper = mountCard(stocks)
 
-    expect(wrapper.get('.type-name').text()).toBe('Ações')
+    expect(wrapper.get('[data-testid="type-name"]').text()).toBe('Ações')
     expect(wrapper.get('[data-testid="type-meta"]').text()).toBe('2 carteiras · 3 ativos')
-    expect(wrapper.get('.type-value').text()).toBe('R$ 7,5k')
-    expect(wrapper.get('.result-label').text()).toBe('Resultado')
-    expect(wrapper.get('.gl').text()).toContain('+R$ 1,5k')
-    expect(wrapper.get('.gl').text()).toContain('+25,00%')
+    expect(wrapper.get('[data-testid="type-value"]').text()).toBe('R$ 7,5k')
+    expect(wrapper.get('[data-testid="result-label"]').text()).toBe('Resultado')
+    expect(wrapper.get('[data-testid="gain"]').text()).toContain('+R$ 1,5k')
+    expect(wrapper.get('[data-testid="gain"]').text()).toContain('+25,00%')
   })
 
   it('uses the singular for one wallet and one holding', () => {
@@ -57,7 +57,7 @@ describe('TypeSummaryCard', () => {
       gainPct: null,
     })
 
-    expect(wrapper.get('.type-value').text()).toBe('—')
+    expect(wrapper.get('[data-testid="type-value"]').text()).toBe('—')
     expect(wrapper.text()).toContain('Nenhuma carteira de fundos')
     expect(wrapper.find('[data-testid="type-view"]').exists()).toBe(false)
 

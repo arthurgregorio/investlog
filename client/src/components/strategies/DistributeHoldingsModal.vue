@@ -227,7 +227,7 @@ async function submit() {
         />
         <div class="move-item-meta">
           <div class="t-ticker">{{ displayName(holding) }}</div>
-          <div class="t-name">{{ secondLine(holding) }}</div>
+          <div data-testid="distribute-item-detail" class="t-name">{{ secondLine(holding) }}</div>
         </div>
       </div>
     </div>

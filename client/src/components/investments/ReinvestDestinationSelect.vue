@@ -49,7 +49,12 @@ const unpricedMessage = computed(() =>
       </optgroup>
     </b-select>
   </b-field>
-  <b-message v-if="hasNoDestination" type="is-info" size="is-small">
+  <b-message
+    v-if="hasNoDestination"
+    type="is-info"
+    size="is-small"
+    data-testid="reinvest-no-destination"
+  >
     Nenhum outro investimento ativo em carteiras de {{ currency }} para receber o reinvestimento.
   </b-message>
 </template>

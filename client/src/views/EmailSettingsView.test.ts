@@ -87,23 +87,21 @@ async function mountView(
   return { wrapper, mailSettingsStore: useMailSettingsStore() }
 }
 
-function field(wrapper: VueWrapper, label: string) {
-  return wrapper.findAll('.field').find((candidate) => {
-    const fieldLabel = candidate.find('.label')
-    return fieldLabel.exists() && fieldLabel.text().startsWith(label)
-  })!
+function control<TElement extends Element = HTMLInputElement>(wrapper: VueWrapper, text: string) {
+  const label = wrapper.findAll('label').find((candidate) => candidate.text().startsWith(text))!
+  return wrapper.get<TElement>(`[id="${label.attributes('for')}"]`)
 }
 
 function input(wrapper: VueWrapper, label: string) {
-  return field(wrapper, label).find<HTMLInputElement>('input')
+  return control(wrapper, label)
 }
 
 function securitySelect(wrapper: VueWrapper) {
-  return field(wrapper, 'Segurança').find<HTMLSelectElement>('select')
+  return control<HTMLSelectElement>(wrapper, 'Segurança')
 }
 
 function emailSwitch(wrapper: VueWrapper) {
-  return wrapper.find<HTMLInputElement>('.switch input[type="checkbox"]')
+  return wrapper.find<HTMLInputElement>('input[type="checkbox"]')
 }
 
 function button(wrapper: VueWrapper, text: string) {
@@ -149,7 +147,7 @@ describe('EmailSettingsView', () => {
     const { wrapper } = await mountView()
 
     expect(wrapper.find('.help').exists()).toBe(false)
-    const tooltipTriggers = wrapper.findAll('.label [aria-label]')
+    const tooltipTriggers = wrapper.findAll('label [aria-label]')
     expect(tooltipTriggers.map((trigger) => trigger.attributes('aria-label'))).toEqual([
       'A senha salva nunca é exibida. Deixe em branco para mantê-la.',
       'Endereço que os usuários acessam no navegador. É usado nos links dos e-mails.',
@@ -346,7 +344,8 @@ describe('EmailSettingsView', () => {
     await flushPromises()
 
     expect(mailSettingsApi.sendTest).toHaveBeenCalledWith('teste@email.com')
-    const notification = wrapper.get('.notification.is-success')
+    const notification = wrapper.get('article')
+    expect(notification.classes()).toContain('is-success')
     expect(notification.text()).toBe(
       'E-mail de teste enviado para teste@email.com. Confira a caixa de entrada.',
     )
@@ -361,11 +360,12 @@ describe('EmailSettingsView', () => {
     await button(wrapper, 'Enviar teste').trigger('click')
     await flushPromises()
 
-    const notification = wrapper.get('.notification.is-danger')
+    const notification = wrapper.get('article')
+    expect(notification.classes()).toContain('is-danger')
     expect(notification.text()).toBe(
       'Não foi possível enviar. 535 5.7.8 Username and Password not accepted.',
     )
-    expect(wrapper.find('.notification.is-success').exists()).toBe(false)
+    expect(notification.classes()).not.toContain('is-success')
   })
 
   it('reports a failed test email that carries no SMTP message', async () => {
@@ -375,16 +375,18 @@ describe('EmailSettingsView', () => {
     await button(wrapper, 'Enviar teste').trigger('click')
     await flushPromises()
 
-    expect(wrapper.get('.notification.is-danger').text()).toBe('Não foi possível enviar.')
+    const notification = wrapper.get('article')
+    expect(notification.classes()).toContain('is-danger')
+    expect(notification.text()).toBe('Não foi possível enviar.')
   })
 
   it('shows one demo notice and disables everything in demo mode', async () => {
     const { wrapper } = await mountView({ session: { demoModeEnabled: true } })
 
-    const notices = wrapper.findAll('.message.is-warning')
+    const notices = wrapper.findAll('article')
     expect(notices).toHaveLength(1)
+    expect(notices[0].classes()).toContain('is-warning')
     expect(notices[0].text()).toContain('Indisponível no modo demonstração.')
-    expect(wrapper.findAll('.notification')).toHaveLength(0)
     expect(emailSwitch(wrapper).element.disabled).toBe(true)
     expect(
       wrapper.findAll<HTMLInputElement>('input').every((element) => element.element.disabled),
@@ -398,7 +400,7 @@ describe('EmailSettingsView', () => {
   it('shows no demo notice outside demo mode', async () => {
     const { wrapper } = await mountView()
 
-    expect(wrapper.find('.message').exists()).toBe(false)
+    expect(wrapper.find('article').exists()).toBe(false)
   })
 })
 

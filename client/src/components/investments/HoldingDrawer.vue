@@ -292,7 +292,9 @@ onMounted(() => {
           />
           <div class="drawer-identity">
             <div class="is-flex is-align-items-center is-gap-0.5">
-              <h2 :id="titleId" class="drawer-title">{{ displayName }}</h2>
+              <h2 :id="titleId" data-testid="drawer-title" class="drawer-title">
+                {{ displayName }}
+              </h2>
               <b-button
                 type="is-ghost"
                 size="is-small"
@@ -384,7 +386,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <p v-if="row.frozen" class="frozen-note" role="note">
+        <p v-if="row.frozen" data-testid="frozen-note" class="frozen-note" role="note">
           <b-icon icon="snowflake" size="is-small" />
           Posição congelada: novas compras ficam bloqueadas.
         </p>
@@ -418,7 +420,12 @@ onMounted(() => {
       <LoadError v-if="loadFailed" class="drawer-section" @retry="load" />
       <template v-else-if="detail">
         <dl class="drawer-section drawer-stats" data-testid="drawer-stats">
-          <div v-for="stat in stats" :key="stat.label" class="drawer-stat">
+          <div
+            v-for="stat in stats"
+            :key="stat.label"
+            data-testid="drawer-stat"
+            class="drawer-stat"
+          >
             <dt class="drawer-label">{{ stat.label }}</dt>
             <dd class="has-text-weight-bold c-num" :data-testid="stat.testId">
               <GainChip

@@ -3,6 +3,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import AddPositionModal, { type PositionEntry } from './AddPositionModal.vue'
 import { holdingsApi } from '@/api/holdings'
 import type { WalletKind } from '@/types'
+import { buttonByText, fieldByLabel } from '@/test/queries'
 
 vi.mock('@/api/holdings', () => ({
   holdingsApi: {
@@ -27,7 +28,7 @@ function mountModal(kind: WalletKind = 'STOCKS', walletCurrency = 'BRL') {
 }
 
 function submitButton(wrapper: VueWrapper, label: string) {
-  return wrapper.findAll('button').find((button) => button.text() === label)!
+  return buttonByText(wrapper, label)
 }
 
 function flushPromises() {
@@ -71,12 +72,15 @@ describe('AddPositionModal', () => {
   it('prefixes the money fields with the symbol of the wallet currency', () => {
     const wrapper = mountModal('STOCKS', 'EUR')
 
-    expect(wrapper.findAll('.button.is-static').map((prefix) => prefix.text())).toEqual(['€'])
+    expect(wrapper.findAll('[data-testid="number-addon"]').map((prefix) => prefix.text())).toEqual([
+      '€',
+    ])
   })
 
   it('keeps the submit button disabled until the fields are positive', async () => {
     const wrapper = mountModal('STOCKS')
-    const [quantityInput, priceInput] = wrapper.findAll('input[inputmode]:not([inputmode="none"])')
+    const quantityInput = fieldByLabel(wrapper, 'Quantidade')
+    const priceInput = fieldByLabel(wrapper, 'Preço')
 
     expect(submitButton(wrapper, 'Registrar compra').attributes('disabled')).toBeDefined()
 
@@ -91,7 +95,8 @@ describe('AddPositionModal', () => {
   it('registers a stock purchase, then announces it and closes', async () => {
     vi.mocked(holdingsApi.addStockLot).mockResolvedValue({} as never)
     const wrapper = mountModal('STOCKS')
-    const [quantityInput, priceInput] = wrapper.findAll('input[inputmode]:not([inputmode="none"])')
+    const quantityInput = fieldByLabel(wrapper, 'Quantidade')
+    const priceInput = fieldByLabel(wrapper, 'Preço')
 
     await quantityInput.setValue('10')
     await priceInput.setValue('36,50')
@@ -110,7 +115,8 @@ describe('AddPositionModal', () => {
   it('routes a crypto purchase to the crypto lot endpoint', async () => {
     vi.mocked(holdingsApi.addCryptoLot).mockResolvedValue({} as never)
     const wrapper = mountModal('CRYPTO')
-    const [quantityInput, priceInput] = wrapper.findAll('input[inputmode]:not([inputmode="none"])')
+    const quantityInput = fieldByLabel(wrapper, 'Quantidade')
+    const priceInput = fieldByLabel(wrapper, 'Preço')
 
     await quantityInput.setValue('0,5')
     await priceInput.setValue('310000,00')
@@ -129,9 +135,8 @@ describe('AddPositionModal', () => {
   it('keeps every decimal of a crypto quantity and price', async () => {
     vi.mocked(holdingsApi.addCryptoLot).mockResolvedValue({} as never)
     const wrapper = mountModal('CRYPTO')
-    const [quantityInput, priceInput] = wrapper.findAll<HTMLInputElement>(
-      'input[inputmode="decimal"]',
-    )
+    const quantityInput = fieldByLabel(wrapper, 'Quantidade')
+    const priceInput = fieldByLabel(wrapper, 'Preço')
 
     await quantityInput.setValue('0,00012345')
     await priceInput.setValue('350000,5')
@@ -151,7 +156,7 @@ describe('AddPositionModal', () => {
     vi.mocked(holdingsApi.addContribution).mockResolvedValue({} as never)
     const wrapper = mountModal('FUNDS')
 
-    await wrapper.find('input[inputmode]:not([inputmode="none"])').setValue('800,00')
+    await fieldByLabel(wrapper, 'Valor aportado').setValue('800,00')
     await submitButton(wrapper, 'Registrar aporte').trigger('click')
     await flushPromises()
 
@@ -166,7 +171,8 @@ describe('AddPositionModal', () => {
   it('stays open without announcing anything when the request is rejected', async () => {
     vi.mocked(holdingsApi.addStockLot).mockRejectedValue(new Error('network'))
     const wrapper = mountModal('STOCKS')
-    const [quantityInput, priceInput] = wrapper.findAll('input[inputmode]:not([inputmode="none"])')
+    const quantityInput = fieldByLabel(wrapper, 'Quantidade')
+    const priceInput = fieldByLabel(wrapper, 'Preço')
 
     await quantityInput.setValue('10')
     await priceInput.setValue('36,50')
@@ -240,9 +246,8 @@ describe('AddPositionModal', () => {
 
       expect(document.body.textContent).toContain('Editar compra')
       expect(document.body.textContent).toContain('PETR4 · Carteira B3 · registrada em 12/01/2026')
-      const [quantityInput, priceInput] = wrapper.findAll<HTMLInputElement>(
-        'input[inputmode]:not([inputmode="none"])',
-      )
+      const quantityInput = fieldByLabel(wrapper, 'Quantidade')
+      const priceInput = fieldByLabel(wrapper, 'Preço')
       expect(quantityInput.element.value).toBe('300')
       expect(priceInput.element.value).toBe('25,10')
       expect(wrapper.get('[data-testid="position-total"]').text()).toContain('R$ 7.530,00')
@@ -253,9 +258,7 @@ describe('AddPositionModal', () => {
 
       expect(document.body.textContent).toContain('Editar aporte')
       expect(document.body.textContent).toContain('registrada em 10/01/2026')
-      expect(
-        wrapper.get<HTMLInputElement>('input[inputmode]:not([inputmode="none"])').element.value,
-      ).toBe('4.000,00')
+      expect(fieldByLabel(wrapper, 'Valor aportado').element.value).toBe('4.000,00')
       expect(wrapper.get('[data-testid="position-total"]').text()).toContain('Total aportado')
     })
 
@@ -265,7 +268,7 @@ describe('AddPositionModal', () => {
       expect(submitButton(wrapper, 'Salvar alterações').attributes('disabled')).toBeDefined()
       expect(wrapper.find('[data-testid="position-impact"]').exists()).toBe(false)
 
-      await wrapper.findAll('input[inputmode]:not([inputmode="none"])')[1].setValue('2,51')
+      await fieldByLabel(wrapper, 'Preço').setValue('2,51')
 
       expect(submitButton(wrapper, 'Salvar alterações').attributes('disabled')).toBeUndefined()
       expect(wrapper.get('[data-testid="position-impact"]').text()).toBe(
@@ -276,7 +279,7 @@ describe('AddPositionModal', () => {
 
     it('keeps saving disabled while the date is cleared', async () => {
       const wrapper = mountEditModal('STOCKS', lot)
-      await wrapper.findAll('input[inputmode]:not([inputmode="none"])')[0].setValue('30')
+      await fieldByLabel(wrapper, 'Quantidade').setValue('30')
 
       wrapper.getComponent({ name: 'BDatepicker' }).vm.$emit('update:modelValue', null)
       await flushPromises()
@@ -303,7 +306,7 @@ describe('AddPositionModal', () => {
       vi.mocked(holdingsApi[method]).mockResolvedValue({} as never)
       const wrapper = mountEditModal(kind, lot)
 
-      await wrapper.findAll('input[inputmode]:not([inputmode="none"])')[0].setValue('30')
+      await fieldByLabel(wrapper, 'Quantidade').setValue('30')
       await submitButton(wrapper, 'Salvar alterações').trigger('click')
       await flushPromises()
 
@@ -322,7 +325,7 @@ describe('AddPositionModal', () => {
       vi.mocked(holdingsApi.updateFundContribution).mockResolvedValue({} as never)
       const wrapper = mountEditModal('FUNDS', contribution)
 
-      await wrapper.find('input[inputmode]:not([inputmode="none"])').setValue('4500,00')
+      await fieldByLabel(wrapper, 'Valor aportado').setValue('4500,00')
       expect(wrapper.get('[data-testid="position-impact"]').text()).toBe(
         'Antes: R$ 4.000,00. O valor investido e o resultado serão recalculados.',
       )
@@ -345,7 +348,7 @@ describe('AddPositionModal', () => {
       )
       const wrapper = mountEditModal('STOCKS', lot)
 
-      await wrapper.findAll('input[inputmode]:not([inputmode="none"])')[0].setValue('10')
+      await fieldByLabel(wrapper, 'Quantidade').setValue('10')
       await submitButton(wrapper, 'Salvar alterações').trigger('click')
       await flushPromises()
 
@@ -362,7 +365,7 @@ describe('AddPositionModal', () => {
         .mockResolvedValueOnce({} as never)
       const wrapper = mountEditModal('STOCKS', lot)
 
-      await wrapper.findAll('input[inputmode]:not([inputmode="none"])')[0].setValue('10')
+      await fieldByLabel(wrapper, 'Quantidade').setValue('10')
       await submitButton(wrapper, 'Salvar alterações').trigger('click')
       await flushPromises()
       expect(wrapper.find('[data-testid="position-error"]').exists()).toBe(true)
