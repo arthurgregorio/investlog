@@ -644,6 +644,72 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
         assertEquals(3, positions(destination, name).size)
     }
 
+    @Test
+    fun `a fund merges into a same-named fund only when both share the issuer or have none`() {
+        val name = "CDB Emissor"
+        val destination = createWallet("Destino Emissor", "funds")
+        setIssuer(destination, createFundHolding(destination, name, "1000", "1000"), "Banco Aurora")
+
+        fun moveFund(contribution: String, issuer: String?) {
+            val origin = createWallet("Origem Emissor $contribution", "funds")
+            val holdingId = createFundHolding(origin, name, contribution, contribution)
+            setIssuer(origin, holdingId, issuer)
+            move(origin, """{"destinationWalletId":"$destination","items":[{"holdingId":"$holdingId"}]}""")
+                .expectStatus().isCreated()
+        }
+
+        moveFund("200", "Banco Serrano")
+        moveFund("30", null)
+        moveFund("500", "Banco Aurora")
+        moveFund("7", null)
+
+        assertEquals(
+            mapOf("Banco Aurora" to "1500.00", "Banco Serrano" to "200.00", null to "37.00"),
+            activeCostByIssuer(destination),
+        )
+        assertEquals(3, positions(destination, name).size)
+    }
+
+    @Test
+    fun `funds moved together stay apart by issuer and merge when they share it`() {
+        val name = "CDB Lote Emissor"
+        val origin = createWallet("Origem Lote Emissor", "funds")
+        val destination = createWallet("Destino Lote Emissor", "funds")
+        setIssuer(destination, createFundHolding(destination, name, "1000", "1000"), "Banco Aurora")
+        val holdingIds = listOf("500" to "Banco Aurora", "200" to "Banco Serrano", "40" to "Banco Serrano", "7" to null)
+            .map { (contribution, issuer) ->
+                createFundHolding(origin, name, contribution, contribution)
+                    .also { holdingId -> setIssuer(origin, holdingId, issuer) }
+            }
+        val items = holdingIds.joinToString(",") { holdingId -> """{"holdingId":"$holdingId"}""" }
+
+        move(origin, """{"destinationWalletId":"$destination","items":[$items]}""")
+            .expectStatus().isCreated()
+
+        assertEquals(
+            mapOf("Banco Aurora" to "1500.00", "Banco Serrano" to "240.00", null to "7.00"),
+            activeCostByIssuer(destination),
+        )
+        assertEquals(3, positions(destination, name).size)
+        assertEquals(0, positions(origin, name).size)
+    }
+
+    private fun activeCostByIssuer(walletId: UUID): Map<String?, String> {
+        val overview = HOLDINGS_OVERVIEW.`as`("overview")
+
+        return dsl.select(overview.ISSUER, overview.COST_BASIS)
+            .from(overview)
+            .where(overview.WALLET_EXTERNAL_ID.eq(walletId))
+            .and(overview.STATUS.eq(HoldingStatus.ACTIVE))
+            .fetch()
+            .associate { record -> record.get(overview.ISSUER) to record.get(overview.COST_BASIS)!!.setScale(2).toPlainString() }
+    }
+
+    private fun setIssuer(walletId: UUID, holdingId: UUID, issuer: String?) {
+        restTestClient.updateDetails(walletId, "fund", holdingId, "issuer" to issuer)
+            .expectStatus().isOk()
+    }
+
     private fun activeCostByMaturity(walletId: UUID, name: String): Map<String?, String> {
         val overview = HOLDINGS_OVERVIEW.`as`("overview")
 

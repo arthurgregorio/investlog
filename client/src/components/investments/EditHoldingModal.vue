@@ -4,6 +4,7 @@ import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import FieldLabel from '@/components/ui/FieldLabel.vue'
+import FundAttributeFields from '@/components/forms/FundAttributeFields.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { holdingsApi, type HoldingDetailsPayload } from '@/api/holdings'
 import { useStrategiesStore } from '@/stores/strategies'
@@ -11,7 +12,13 @@ import { useTypesListStore } from '@/stores/typesList'
 import { failureMessage } from '@/utils/apiErrors'
 import { fromIsoDate, toIsoDate } from '@/utils/isoDate'
 import { MATURITY_YEARS_RANGE } from '@/utils/maturity'
-import type { FundHoldingDetail, HoldingDetail, WalletKind } from '@/types'
+import type {
+  FgcCoverage,
+  FundHoldingDetail,
+  FundLiquidity,
+  HoldingDetail,
+  WalletKind,
+} from '@/types'
 
 const props = defineProps<{
   walletId: string
@@ -47,6 +54,9 @@ const segmentId = ref(props.detail.segmentId ?? '')
 const maturityDate = ref(fund?.maturityDate ? fromIsoDate(fund.maturityDate) : null)
 const administrationFeeRate = ref<number | ''>(fund?.administrationFeeRate ?? '')
 const performanceFeeRate = ref<number | ''>(fund?.performanceFeeRate ?? '')
+const issuer = ref(fund?.issuer ?? '')
+const liquidity = ref<FundLiquidity | ''>(fund?.liquidity ?? '')
+const fgcCoverage = ref<FgcCoverage | ''>(fund?.fgcCoverage ?? '')
 const strategyId = ref('')
 const strategyClassId = ref(props.detail.strategyClassId ?? '')
 const submitting = ref(false)
@@ -75,6 +85,9 @@ const storedDetails: HoldingDetailsPayload = {
     maturityDate: fund.maturityDate,
     administrationFeeRate: fund.administrationFeeRate,
     performanceFeeRate: fund.performanceFeeRate,
+    issuer: fund.issuer ?? null,
+    liquidity: fund.liquidity ?? null,
+    fgcCoverage: fund.fgcCoverage ?? null,
   }),
 }
 
@@ -87,6 +100,9 @@ const editedDetails = computed<HoldingDetailsPayload>(() => ({
     maturityDate: maturityDate.value && toIsoDate(maturityDate.value),
     administrationFeeRate: rateOrNull(administrationFeeRate.value),
     performanceFeeRate: rateOrNull(performanceFeeRate.value),
+    issuer: issuer.value.trim() || null,
+    liquidity: liquidity.value || null,
+    fgcCoverage: fgcCoverage.value || null,
   }),
 }))
 
@@ -165,7 +181,7 @@ async function submit() {
               v-if="fund"
               text="Nome"
               position="is-right"
-              tip="Fundos com o mesmo nome, tipo e vencimento contam como um só ativo no relatório e ao mover entre carteiras."
+              tip="Fundos com o mesmo nome, tipo, vencimento e emissor contam como um só ativo no relatório e ao mover entre carteiras."
             />
             <template v-else>Nome</template>
           </template>
@@ -260,6 +276,11 @@ async function submit() {
               data-testid="edit-holding-performance-fee"
             />
           </b-field>
+          <FundAttributeFields
+            v-model:issuer="issuer"
+            v-model:liquidity="liquidity"
+            v-model:fgc-coverage="fgcCoverage"
+          />
         </template>
 
         <b-field label="Estratégia" :label-for="strategySelectId" :class="HALF">

@@ -58,6 +58,10 @@ class HoldingsOverviewController(
         return ResponseEntity.ok(holdings)
     }
 
+    @GetMapping("/issuers")
+    fun findIssuers(): ResponseEntity<List<String>> =
+        ResponseEntity.ok(holdingsOverviewRepository.findIssuers(currentUserProvider.getCurrentUser().id))
+
     // Binding a lone value to List<String> splits it on commas, and a type label is free text that may contain one.
     private fun WebRequest.typeLabels(): List<String>? = getParameterValues("typeLabel")?.toList()
 }

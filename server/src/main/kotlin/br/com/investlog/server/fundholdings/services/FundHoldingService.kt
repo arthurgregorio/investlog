@@ -61,6 +61,9 @@ class FundHoldingService(
                 administrationFeeRate = request.administrationFeeRate,
                 performanceFeeRate = request.performanceFeeRate,
                 maturityDate = request.maturityDate,
+                issuer = request.issuer?.ifEmpty { null },
+                liquidity = request.liquidity,
+                fgcCoverage = request.fgcCoverage,
                 contribution = request.contribution,
             )
         }
@@ -100,6 +103,9 @@ class FundHoldingService(
             maturityDate = request.maturityDate,
             administrationFeeRate = request.administrationFeeRate,
             performanceFeeRate = request.performanceFeeRate,
+            issuer = request.issuer?.ifEmpty { null },
+            liquidity = request.liquidity,
+            fgcCoverage = request.fgcCoverage,
         )
         return findById(walletExternalId, holdingExternalId)
     }

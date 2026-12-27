@@ -19,4 +19,5 @@ unset), `holdingLedger.ts` (`toLedgerRow`, one history entry as the drawer lists
 `maturity.ts` (a fund's maturity: `maturityText` with the day count inside `NEAR_MATURITY_DAYS`, `maturityToneClass` amber then red, `maturityDateText`/`nameWithMaturity` for pickers, and the tie-break `sortHoldingsByDisplayName` uses),
 `goalLabels.ts` (the goal types' names, subtitles and titles), `goalProgress.ts` (the goal's status tag, caption and KPI cards), `goalSeries.ts` (the goal chart's points, range, legend and note),
 `goalList.ts` (the icon, bar colour and row texts of a goal in the rail and on Visão geral), `strategyColor.ts` (a strategy's rail dot colour), 
+`fundAttributes.ts` (the pt-BR names of a fund's liquidity and FGC coverage), `valueDate.ts` (`valueDateNote`, how old a fund's current value is, for the drawer and the table row; amber after `STALE_VALUE_DAYS`, nothing without a value),
 `demoCredentials.ts` (the seeded demo login, used by `useLoginFlow` and `EmailSettingsView`).

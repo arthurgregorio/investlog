@@ -39,6 +39,7 @@ vi.mock('@/api/holdings', () => ({
     updateCryptoHolding: vi.fn(),
     updateFundHolding: vi.fn(),
     updateHoldingDetails: vi.fn(),
+    getIssuers: vi.fn().mockResolvedValue([]),
     deleteStockHolding: vi.fn(),
     deleteCryptoHolding: vi.fn(),
     deleteFundHolding: vi.fn(),
@@ -774,6 +775,29 @@ describe('HoldingDrawer', () => {
       })
 
       expect(stat(wrapper, 'stat-first-movement')).toBe('—')
+    })
+
+    it('shows the issuer, liquidity, coverage and value date of a fund', async () => {
+      const wrapper = await mountLoadedDrawer(
+        { ...fundRow, valueUpdatedOn: '2026-11-10', daysSinceValueUpdate: 45 },
+        fundDetail({ issuer: 'Banco Aurora', liquidity: 'AT_MATURITY', fgcCoverage: 'COVERED' }),
+      )
+
+      expect(stat(wrapper, 'stat-liquidity')).toBe('No vencimento')
+      expect(stat(wrapper, 'stat-issuer')).toBe('Banco Aurora')
+      expect(stat(wrapper, 'stat-fgc-coverage')).toBe('Coberto')
+      expect(wrapper.get('[data-testid="drawer-value-date"]').text()).toBe(
+        'Valor atualizado em 10/11/2026 · há 45 dias',
+      )
+    })
+
+    it('shows dashes for a fund without those attributes and no value date', async () => {
+      const wrapper = await mountLoadedDrawer(fundRow, fundDetail())
+
+      expect(stat(wrapper, 'stat-liquidity')).toBe('—')
+      expect(stat(wrapper, 'stat-issuer')).toBe('—')
+      expect(stat(wrapper, 'stat-fgc-coverage')).toBe('—')
+      expect(wrapper.find('[data-testid="drawer-value-date"]').exists()).toBe(false)
     })
 
     it('shows the invested amount, the first contribution and the fee rates of a fund', async () => {

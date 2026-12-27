@@ -1,6 +1,8 @@
 package br.com.investlog.server.fundholdings.repositories
 
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionCreateRequest
+import br.com.investlog.server.fundholdings.rest.payloads.FgcCoverage
+import br.com.investlog.server.fundholdings.rest.payloads.FundLiquidity
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
 import br.com.investlog.server.fundholdings.services.MaturityCalendar
 import br.com.investlog.server.holdingledger.repositories.HoldingFigureFields
@@ -52,6 +54,10 @@ class FundHoldingRepository(
             fundHoldings.ADMINISTRATION_FEE_RATE,
             fundHoldings.PERFORMANCE_FEE_RATE,
             fundHoldings.MATURITY_DATE,
+            fundHoldings.ISSUER,
+            fundHoldings.LIQUIDITY,
+            fundHoldings.FGC_COVERAGE,
+            fundHoldings.CURRENT_VALUE_UPDATED_ON,
             fundHoldings.FROZEN,
             strategies.EXTERNAL_ID,
             strategies.NAME,
@@ -85,6 +91,11 @@ class FundHoldingRepository(
                     performanceFeeRate = rec.get(fundHoldings.PERFORMANCE_FEE_RATE),
                     maturityDate = rec.get(fundHoldings.MATURITY_DATE),
                     daysToMaturity = maturityCalendar.daysTo(rec.get(fundHoldings.MATURITY_DATE)),
+                    issuer = rec.get(fundHoldings.ISSUER),
+                    liquidity = FundLiquidity.of(rec.get(fundHoldings.LIQUIDITY)),
+                    fgcCoverage = FgcCoverage.of(rec.get(fundHoldings.FGC_COVERAGE)),
+                    valueUpdatedOn = rec.get(fundHoldings.CURRENT_VALUE_UPDATED_ON)!!,
+                    daysSinceValueUpdate = maturityCalendar.daysSince(rec.get(fundHoldings.CURRENT_VALUE_UPDATED_ON)!!),
                     frozen = rec.get(fundHoldings.FROZEN)!!,
                     strategyId = rec.get(strategies.EXTERNAL_ID)!!,
                     strategyName = rec.get(strategies.NAME)!!,
@@ -113,6 +124,9 @@ class FundHoldingRepository(
         administrationFeeRate: BigDecimal?,
         performanceFeeRate: BigDecimal?,
         maturityDate: LocalDate?,
+        issuer: String?,
+        liquidity: FundLiquidity?,
+        fgcCoverage: FgcCoverage?,
         contribution: ContributionCreateRequest
     ): FundHoldingResponse {
         val holdingId = dsl.insertInto(FUND_HOLDINGS)
@@ -125,6 +139,10 @@ class FundHoldingRepository(
             .set(FUND_HOLDINGS.ADMINISTRATION_FEE_RATE, administrationFeeRate)
             .set(FUND_HOLDINGS.PERFORMANCE_FEE_RATE, performanceFeeRate)
             .set(FUND_HOLDINGS.MATURITY_DATE, maturityDate)
+            .set(FUND_HOLDINGS.ISSUER, issuer)
+            .set(FUND_HOLDINGS.LIQUIDITY, liquidity?.stored)
+            .set(FUND_HOLDINGS.FGC_COVERAGE, fgcCoverage?.stored)
+            .set(FUND_HOLDINGS.CURRENT_VALUE_UPDATED_ON, maturityCalendar.today())
             .returning(FUND_HOLDINGS.ID)
             .fetchSingle(FUND_HOLDINGS.ID)!!
 
@@ -163,6 +181,9 @@ class FundHoldingRepository(
         maturityDate: LocalDate?,
         administrationFeeRate: BigDecimal?,
         performanceFeeRate: BigDecimal?,
+        issuer: String?,
+        liquidity: FundLiquidity?,
+        fgcCoverage: FgcCoverage?,
     ) {
         dsl.update(FUND_HOLDINGS)
             .set(FUND_HOLDINGS.HOLDING_TYPE_ID, typeInternalId)
@@ -171,6 +192,9 @@ class FundHoldingRepository(
             .set(FUND_HOLDINGS.MATURITY_DATE, maturityDate)
             .set(FUND_HOLDINGS.ADMINISTRATION_FEE_RATE, administrationFeeRate)
             .set(FUND_HOLDINGS.PERFORMANCE_FEE_RATE, performanceFeeRate)
+            .set(FUND_HOLDINGS.ISSUER, issuer)
+            .set(FUND_HOLDINGS.LIQUIDITY, liquidity?.stored)
+            .set(FUND_HOLDINGS.FGC_COVERAGE, fgcCoverage?.stored)
             .set(FUND_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
             .where(FUND_HOLDINGS.ID.eq(holdingInternalId))
             .execute()
@@ -189,6 +213,7 @@ class FundHoldingRepository(
 
         dsl.update(FUND_HOLDINGS)
             .set(FUND_HOLDINGS.CURRENT_VALUE, currentValue ?: existing.currentValue)
+            .set(FUND_HOLDINGS.CURRENT_VALUE_UPDATED_ON, currentValue?.let { maturityCalendar.today() } ?: existing.currentValueUpdatedOn!!)
             .set(FUND_HOLDINGS.FROZEN, frozen ?: existing.frozen!!)
             .set(FUND_HOLDINGS.UPDATED_AT, OffsetDateTime.now())
             .where(FUND_HOLDINGS.ID.eq(existing.id))
@@ -229,6 +254,10 @@ class FundHoldingRepository(
             fundHoldings.ADMINISTRATION_FEE_RATE,
             fundHoldings.PERFORMANCE_FEE_RATE,
             fundHoldings.MATURITY_DATE,
+            fundHoldings.ISSUER,
+            fundHoldings.LIQUIDITY,
+            fundHoldings.FGC_COVERAGE,
+            fundHoldings.CURRENT_VALUE_UPDATED_ON,
             fundHoldings.FROZEN,
             strategies.EXTERNAL_ID,
             strategies.NAME,
@@ -260,6 +289,11 @@ class FundHoldingRepository(
                     performanceFeeRate = rec.get(fundHoldings.PERFORMANCE_FEE_RATE),
                     maturityDate = rec.get(fundHoldings.MATURITY_DATE),
                     daysToMaturity = maturityCalendar.daysTo(rec.get(fundHoldings.MATURITY_DATE)),
+                    issuer = rec.get(fundHoldings.ISSUER),
+                    liquidity = FundLiquidity.of(rec.get(fundHoldings.LIQUIDITY)),
+                    fgcCoverage = FgcCoverage.of(rec.get(fundHoldings.FGC_COVERAGE)),
+                    valueUpdatedOn = rec.get(fundHoldings.CURRENT_VALUE_UPDATED_ON)!!,
+                    daysSinceValueUpdate = maturityCalendar.daysSince(rec.get(fundHoldings.CURRENT_VALUE_UPDATED_ON)!!),
                     frozen = rec.get(fundHoldings.FROZEN)!!,
                     strategyId = rec.get(strategies.EXTERNAL_ID)!!,
                     strategyName = rec.get(strategies.NAME)!!,

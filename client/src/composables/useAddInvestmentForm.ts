@@ -5,7 +5,7 @@ import { useWalletsStore } from '@/stores/wallets'
 import { useTypesListStore } from '@/stores/typesList'
 import { useStrategiesStore } from '@/stores/strategies'
 import { toIsoDate } from '@/utils/isoDate'
-import type { WalletKind, WalletResponse } from '@/types'
+import type { FgcCoverage, FundLiquidity, WalletKind, WalletResponse } from '@/types'
 
 export type InvestmentKind = WalletKind
 
@@ -27,6 +27,9 @@ interface AddInvestmentFormState {
   administrationFeeRate: number | ''
   performanceFeeRate: number | ''
   maturityDate: Date | null
+  issuer: string
+  liquidity: FundLiquidity | ''
+  fgcCoverage: FgcCoverage | ''
   submitting: boolean
   walletsOfKind: WalletResponse[]
   valid: boolean
@@ -60,6 +63,9 @@ export function useAddInvestmentForm(
     administrationFeeRate: '' as number | '',
     performanceFeeRate: '' as number | '',
     maturityDate: null as Date | null,
+    issuer: '',
+    liquidity: '' as FundLiquidity | '',
+    fgcCoverage: '' as FgcCoverage | '',
     submitting: false,
 
     walletsOfKind: computed(() =>
@@ -194,6 +200,9 @@ export function useAddInvestmentForm(
             performanceFeeRate: Number(form.performanceFeeRate),
           }),
           ...(form.maturityDate && { maturityDate: toIsoDate(form.maturityDate) }),
+          ...(form.issuer.trim() && { issuer: form.issuer.trim() }),
+          ...(form.liquidity && { liquidity: form.liquidity }),
+          ...(form.fgcCoverage && { fgcCoverage: form.fgcCoverage }),
           contribution: { contributionDate: dateStr, amount: Number(form.amount) },
         })
       }

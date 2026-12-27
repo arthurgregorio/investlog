@@ -74,5 +74,7 @@
     <include file="db/changelog/changes/2026/12/26-1620-create-strategy-goals.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/changes/2026/12/26-1700-drop-currency-rates-base.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/changes/2026/12/26-1800-normalize-currency-rates.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/changes/2026/12/26-1900-add-fixed-income-fields-to-fund-holdings.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/changes/2026/12/26-1910-add-concentration-alert-preferences.xml" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>

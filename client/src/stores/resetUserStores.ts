@@ -1,5 +1,6 @@
 import { useConfigurationsStore } from '@/stores/configurations'
 import { useCurrencyStore } from '@/stores/currency'
+import { useFixedIncomeStore } from '@/stores/fixedIncome'
 import { useGoalsStore } from '@/stores/goals'
 import { useHoldingsListStore } from '@/stores/holdingsList'
 import { useIncomeStore } from '@/stores/income'
@@ -21,6 +22,7 @@ import { useWalletsStore } from '@/stores/wallets'
 
 export function resetUserStores() {
   useWalletsStore().reset()
+  useFixedIncomeStore().reset()
   useHoldingsListStore().reset()
   useOverviewStore().reset()
   useWalletDetailStore().reset()

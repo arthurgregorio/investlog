@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, afterEach } from 'vitest'
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia, type TestingPinia } from '@pinia/testing'
 import { reactive } from 'vue'
@@ -6,6 +6,10 @@ import AddInvestmentForm from './AddInvestmentForm.vue'
 import type { AddInvestmentForm as AddInvestmentFormState } from '@/composables/useAddInvestmentForm'
 import type { WalletKind, WalletResponse } from '@/types'
 import { defaultStrategy, strategy } from '@/test/strategyFixtures'
+
+vi.mock('@/api/holdings', () => ({
+  holdingsApi: { getIssuers: vi.fn().mockResolvedValue([]) },
+}))
 
 function wallet(overrides: Partial<WalletResponse> = {}): WalletResponse {
   return {
@@ -44,6 +48,9 @@ function buildForm(overrides: Partial<AddInvestmentFormState> = {}): AddInvestme
     administrationFeeRate: '',
     performanceFeeRate: '',
     maturityDate: null,
+    issuer: '',
+    liquidity: '',
+    fgcCoverage: '',
     submitting: false,
     walletsOfKind: [wallet()],
     valid: true,
@@ -296,6 +303,9 @@ describe('AddInvestmentForm', () => {
         'Segmento (opcional)',
         'Nome do fundo',
         'Vencimento (opcional)',
+        'Emissor (opcional)',
+        'Liquidez (opcional)',
+        'Cobertura FGC',
         'Taxa de administração (% a.a.)',
         'Taxa de performance (%)',
         'Data do aporte',
@@ -433,11 +443,18 @@ describe('AddInvestmentForm', () => {
       (kind) => {
         const wrapper = mountForm(buildForm({ kind }))
 
-        const [thirds, halves] = kind === 'FUNDS' ? [6, 6] : [9, 2]
+        const [thirds, halves] = kind === 'FUNDS' ? [9, 6] : [9, 2]
         expect(wrapper.findAll('.grid > .cell.is-col-span-2')).toHaveLength(thirds)
         expect(wrapper.findAll('.grid > .cell.is-col-span-3')).toHaveLength(halves)
         expect(wrapper.find('.help').exists()).toBe(false)
         expect(tooltipsOf(wrapper)).toEqual([
+          ...(kind === 'FUNDS'
+            ? [
+                'Use o nome do grupo financeiro: o limite do FGC vale para o conglomerado inteiro.',
+                'Diária permite resgatar a qualquer momento.',
+                'O FGC cobre CDB, LCI e LCA, entre outros. Debêntures, CRI, CRA e letras financeiras ficam de fora.',
+              ]
+            : []),
           kind === 'FUNDS'
             ? 'Saldo atual do fundo, para calcular o rendimento.'
             : 'Preencha para acompanhar lucro/prejuízo.',
