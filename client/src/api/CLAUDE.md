@@ -43,7 +43,7 @@ global number down without saying whether the client works. The other exclusions
 - `Slice<T>` — Spring `Slice` envelope of a list loaded while scrolling (`content`, `number`, `last`, no
   totals), used by `HoldingLedgerEntry`; a list with a pager keeps `PagedResponse<T>`.
 - `PortfolioSummary`, `KindSummary`, `SeriesPoint` — overview endpoint shapes.
-- `AssetType` (a segment), `HoldingType` (`AssetType` plus the `kinds: WalletKind[]` it applies to), `CurrencyRate` — settings endpoint shapes. Every holding detail type carries `typeId`, `typeName`, `segmentId` and `segmentName` (nullable on crypto, where the type is optional).
+- `AssetType` (a segment), `HoldingType` (`AssetType` plus the `kinds: WalletKind[]` it applies to), `CurrencyRate` — settings endpoint shapes. Every holding detail type carries `typeId`, `segmentId` and `segmentName` (nullable on crypto, where the type is optional).
 - `PagedResponse<T>` — Spring `PagedModel` envelope: `{ content, page: { size, number, totalElements, totalPages } }`.
 - `IncomeType` = `'DIVIDEND' | 'INTEREST_ON_EQUITY' | 'DISTRIBUTION'` (labels in `utils/incomeLabels.ts`), with `IncomeRow`, `IncomeHolding`, `IncomeValues` and `IncomePayment`.
 - `UserStatus` = `'PENDING' | 'APPROVED' | 'BLOCKED'`; `SessionResponse` (`name`, `email`, `role`,

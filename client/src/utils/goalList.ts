@@ -3,7 +3,7 @@ import { fmt } from '@/composables/useFormat'
 import { GOAL_TYPES, missingMonthsLabel, monthsLabel } from '@/utils/goalLabels'
 import type { GoalListEntry, GoalStatus, GoalType } from '@/types'
 
-export interface GoalOutlook {
+interface GoalOutlook {
   label: string | null
   value: string
   tag: { label: string; type: 'is-success' | 'is-warning' } | null
@@ -51,7 +51,7 @@ export function goalRowSubtitle(entry: GoalListEntry): string {
 
 export function goalRowCaption(entry: GoalListEntry): string {
   if (entry.type === 'EMERGENCY_RESERVE') {
-    return `${fmt.qty(entry.coveredMonths ?? 0)} de ${monthsLabel(entry.coverageMonths ?? 0)}`
+    return `${fmt.quantity(entry.coveredMonths ?? 0)} de ${monthsLabel(entry.coverageMonths ?? 0)}`
   }
   if (entry.type === 'MONTHLY_INCOME') {
     return `patrimônio necessário: ${compact(entry.currentValue)} de ${compact(entry.requiredAmount ?? 0)}`

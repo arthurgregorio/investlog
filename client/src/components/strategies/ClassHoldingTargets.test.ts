@@ -17,7 +17,6 @@ const HOLDINGS = [
     ticker: 'VALE3',
     name: 'Vale ON',
     targetPercentage: null,
-    effectiveTargetPercentage: 35,
   }),
   classHolding({
     id: 'holding-fund',
@@ -28,7 +27,6 @@ const HOLDINGS = [
     typeLabel: 'Fundo de Renda Fixa',
     frozen: true,
     targetPercentage: null,
-    effectiveTargetPercentage: 35,
   }),
 ]
 

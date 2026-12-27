@@ -80,10 +80,10 @@ reloadWhenPortfolioChanges(() => {
 })
 
 const typedLabel = computed(() => {
-  const typedText = `Digitado: ${fmt.pct(typed.value)}`
-  if (typed.value > 100) return `${typedText} · passa ${fmt.pct(typed.value - 100)}`
+  const typedText = `Digitado: ${fmt.percentage(typed.value)}`
+  if (typed.value > 100) return `${typedText} · passa ${fmt.percentage(typed.value - 100)}`
   if (blankCount.value === 0) return typedText
-  return `${typedText} · ${blankCount.value} em branco dividem ${fmt.pct(100 - typed.value)}`
+  return `${typedText} · ${blankCount.value} em branco dividem ${fmt.percentage(100 - typed.value)}`
 })
 
 function effectiveTarget(holding: ClassHolding): number {
@@ -131,7 +131,9 @@ async function save() {
         <div>
           <div class="chart-title">Metas dos investimentos · {{ strategyClass.name }}</div>
           <div data-testid="sub-caption" class="sub-caption">
-            Meta da classe: {{ fmt.pct(classTarget) }} da estratégia<template v-if="hasHoldings">
+            Meta da classe: {{ fmt.percentage(classTarget) }} da estratégia<template
+              v-if="hasHoldings"
+            >
               · {{ holdings.length - blankCount }} de {{ holdings.length }} com meta
               digitada</template
             >
@@ -187,11 +189,11 @@ async function save() {
             >
               <ClassHoldingIdentity :holding="holding" :compact="isPhone">
                 <div class="t-name phone-wrap">
-                  Na classe {{ fmt.pct(effectiveTarget(holding)) }}
+                  Na classe {{ fmt.percentage(effectiveTarget(holding)) }}
                   <template v-if="targets[holding.id] === ''">do restante</template>
                 </div>
                 <div class="t-name phone-wrap">
-                  Na estratégia {{ fmt.pct(strategyShare(holding)) }}
+                  Na estratégia {{ fmt.percentage(strategyShare(holding)) }}
                 </div>
               </ClassHoldingIdentity>
               <td class="c-num has-text-right" :class="{ 'phone-figures': isPhone }">
@@ -212,13 +214,15 @@ async function save() {
               <template v-if="!isPhone">
                 <td class="c-num has-text-right has-text-weight-semibold">
                   <template v-if="targets[holding.id] === ''">
-                    <span class="has-text-muted">{{ fmt.pct(effectiveTarget(holding)) }}</span>
+                    <span class="has-text-muted">{{
+                      fmt.percentage(effectiveTarget(holding))
+                    }}</span>
                     <div class="is-size-7 has-text-muted">do restante</div>
                   </template>
-                  <template v-else>{{ fmt.pct(effectiveTarget(holding)) }}</template>
+                  <template v-else>{{ fmt.percentage(effectiveTarget(holding)) }}</template>
                 </td>
                 <td class="c-num has-text-right">
-                  {{ fmt.pct(strategyShare(holding)) }}
+                  {{ fmt.percentage(strategyShare(holding)) }}
                 </td>
               </template>
             </tr>

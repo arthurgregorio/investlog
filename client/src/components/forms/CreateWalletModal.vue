@@ -14,7 +14,7 @@ import { WALLET_KINDS, WALLET_TYPES } from '@/utils/walletTypes'
 const fieldId = useId()
 
 const props = defineProps<{ initialType?: WalletKind }>()
-const emit = defineEmits<{ close: []; created: [id: string, kind: WalletKind] }>()
+const emit = defineEmits<{ close: [] }>()
 
 const toast = useToast()
 const walletsStore = useWalletsStore()
@@ -34,14 +34,13 @@ async function submit() {
   if (!valid.value || submitting.value) return
   submitting.value = true
   try {
-    const wallet = await walletsApi.create({
+    await walletsApi.create({
       name: name.value.trim(),
       kind: kind.value,
       currency: currency.value,
     })
     invalidatePortfolio()
     await walletsStore.load()
-    emit('created', wallet.id, kind.value)
     emit('close')
     toast.open({ message: 'Carteira criada!', type: 'is-success' })
   } finally {

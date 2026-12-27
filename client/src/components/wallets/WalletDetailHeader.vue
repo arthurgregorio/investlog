@@ -74,7 +74,7 @@ function performerHighlight(
     label,
     rail,
     name: performer ? (performer.ticker ?? performer.name) : null,
-    value: performer ? fmt.pctSigned(performer.gainPct) : '',
+    value: performer ? fmt.percentageSigned(performer.gainPct) : '',
     valueClass: performer ? gainTextClass(performer.gainPct) : '',
   }
 }
@@ -95,7 +95,9 @@ const highlights = computed<Highlight[]>(() => [
     rail: 'largest',
     name: largestHoldingTicker.value,
     value:
-      props.detail.largestHoldingShare == null ? '' : fmt.pct(props.detail.largestHoldingShare),
+      props.detail.largestHoldingShare == null
+        ? ''
+        : fmt.percentage(props.detail.largestHoldingShare),
     valueClass: '',
   },
 ])
@@ -161,7 +163,7 @@ const highlights = computed<Highlight[]>(() => [
                 v-if="detail.gainPct != null"
                 data-testid="figure-percentage"
                 class="wd-figure-pct"
-                >{{ fmt.pctSigned(detail.gainPct) }}</span
+                >{{ fmt.percentageSigned(detail.gainPct) }}</span
               >
             </div>
           </div>

@@ -27,9 +27,6 @@ const mockDetail: WalletDetail = {
   largestHoldingName: null,
   largestHoldingShare: null,
   activity: {
-    lastTransactionDate: null,
-    lastTransactionName: null,
-    lastTransactionAmount: null,
     transactionCount: 0,
     walletAgeInDays: null,
     investmentCount: 0,

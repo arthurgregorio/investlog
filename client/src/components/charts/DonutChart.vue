@@ -1,6 +1,4 @@
 <script setup lang="ts">
-/* Donut chart for allocation, rendered via Chart.js so segment-label text (none here,
-   but axis text in the sibling AreaChart) is never subject to non-uniform SVG scaling. */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ArcElement, Chart, DoughnutController, Tooltip } from 'chart.js'
 import { donutCutoutPercent, resolveColor, useChartThemeSync } from '@/composables/useChartTheme'

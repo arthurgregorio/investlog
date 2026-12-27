@@ -13,7 +13,6 @@ export function walletResponse(overrides: Partial<WalletResponse> = {}): WalletR
     gainPct: null,
     cash: 0,
     cashReconciled: true,
-    createdAt: '2026-01-01T00:00:00Z',
     ...overrides,
   }
 }

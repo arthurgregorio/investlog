@@ -34,7 +34,7 @@ interface AreaChartConfig {
       }
     }
     scales: {
-      y: { display: boolean; stacked: boolean; min: number; max: number; ticks: TickOptions }
+      y: { display: boolean; min: number; max: number; ticks: TickOptions }
       x: XScaleConfig
     }
   }
@@ -55,7 +55,7 @@ interface DatasetConfig {
   tension?: number
   data: number[]
   borderColor: string
-  fill: boolean | string
+  fill: boolean
   backgroundColor: (context: ChartContext) => CanvasGradient | undefined
   pointRadius: (context: { dataIndex: number }) => number
   pointBackgroundColor: () => string
@@ -150,7 +150,7 @@ function mountMoneyChart(data: number[]) {
   return mountChart({
     data,
     dates: data.map((_, index) => `2026-09-${String(index + 1).padStart(2, '0')}`),
-    fmtY: compactMoney,
+    formatAxisValue: compactMoney,
     formatFullValue: fullMoney,
   })
 }
@@ -371,31 +371,25 @@ describe('AreaChart', () => {
     })
 
     it('keeps the only formatter it has when the labels repeat', () => {
-      mountChart({ data: [4012.5, 4013.1], fmtY: compactMoney })
+      mountChart({ data: [4012.5, 4013.1], formatAxisValue: compactMoney })
 
       expect(tooltipLabel(4012.5)).toBe('R$ 4,0k')
     })
   })
 
   describe('axis wiring', () => {
-    it('shows the y axis only when the grid is enabled', () => {
-      mountChart({ showGrid: false })
-
-      expect(latestChart().config.options.scales.y.display).toBe(false)
-    })
-
-    it('formats y ticks and tooltip values through the fmtY prop', () => {
-      const fmtY = vi.fn((value: number) => `R$ ${value}`)
-      mountChart({ fmtY })
+    it('formats y ticks and tooltip values through the formatAxisValue prop', () => {
+      const formatAxisValue = vi.fn((value: number) => `R$ ${value}`)
+      mountChart({ formatAxisValue })
 
       const { options } = latestChart().config
       expect(options.scales.y.ticks.callback(1500)).toBe('R$ 1500')
       expect(options.scales.y.ticks.callback('0')).toBe('R$ 0')
       expect(options.scales.y.ticks.callback(-250)).toBe('R$ -250')
       expect(options.plugins.tooltip.callbacks.label({ parsed: { y: 42 } })).toBe('R$ 42')
-      expect(fmtY).toHaveBeenCalledWith(1500)
-      expect(fmtY).toHaveBeenCalledWith(0)
-      expect(fmtY).toHaveBeenCalledWith(-250)
+      expect(formatAxisValue).toHaveBeenCalledWith(1500)
+      expect(formatAxisValue).toHaveBeenCalledWith(0)
+      expect(formatAxisValue).toHaveBeenCalledWith(-250)
     })
 
     it('stringifies tick values when no formatter is given', () => {
@@ -452,7 +446,7 @@ describe('AreaChart', () => {
     })
 
     it('keeps the line within the recorded values between unevenly spaced days', () => {
-      mountChart({ stackedData: [1, 2, 3] })
+      mountChart()
 
       for (const dataset of latestChart().config.data.datasets) {
         expect(dataset.cubicInterpolationMode).toBe('monotone')
@@ -533,17 +527,6 @@ describe('AreaChart', () => {
       ])
       expect(context.stroke).toHaveBeenCalledTimes(3)
       expect(context.restore).toHaveBeenCalledTimes(1)
-    })
-
-    it('draws nothing when the grid is disabled', () => {
-      mountChart({ showGrid: false })
-      const [plugin] = latestChart().config.plugins
-      const { chartInstance, context } = fakeChartInstance([0, 50, 100])
-
-      plugin.beforeDraw(chartInstance)
-
-      expect(context.save).not.toHaveBeenCalled()
-      expect(context.stroke).not.toHaveBeenCalled()
     })
 
     it('draws nothing when the chart has no y scale yet', () => {
@@ -629,27 +612,14 @@ describe('AreaChart', () => {
       expect(latestChart().config.data.datasets[0].borderColor).toBe('#d63939')
     })
 
-    it('rebuilds when the grid visibility or the dates change', async () => {
+    it('rebuilds when the dates change', async () => {
       const wrapper = mountChart()
 
-      await wrapper.setProps({ showGrid: false })
       const laterDays = ['2026-10-01', '2026-10-02', '2026-10-03']
       await wrapper.setProps({ dates: laterDays })
 
-      expect(fakeCharts).toHaveLength(3)
-      expect(latestChart().config.options.scales.y.display).toBe(false)
+      expect(fakeCharts).toHaveLength(2)
       expect(latestChart().config.data.labels).toEqual(laterDays.map(toDayNumber))
-    })
-
-    it('rebuilds when the stacked series or its color change', async () => {
-      const wrapper = mountChart({ stackedData: [1, 1, 1] })
-
-      await wrapper.setProps({ stackedData: [2, 2, 2] })
-      await wrapper.setProps({ stackedColor: '#d63939' })
-
-      expect(fakeCharts).toHaveLength(3)
-      expect(latestChart().config.data.datasets[1].data).toEqual([2, 2, 2])
-      expect(latestChart().config.data.datasets[1].borderColor).toBe('#d63939')
     })
 
     it('destroys the chart on unmount', () => {
@@ -663,41 +633,13 @@ describe('AreaChart', () => {
     })
   })
 
-  describe('stacked series', () => {
-    it('draws one unstacked area filled to the origin when no stacked series is given', () => {
+  describe('series', () => {
+    it('draws one area filled to the origin', () => {
       mountChart({ data: [1, 2, 3] })
 
       const { datasets } = latestChart().config.data
       expect(datasets).toHaveLength(1)
       expect(datasets[0].fill).toBe(true)
-      expect(latestChart().config.options.scales.y.stacked).toBe(false)
-    })
-
-    it('stacks the second series on the first with its own color and fill', () => {
-      mountChart({ data: [10, 20, 30], stackedData: [0, 5, 10], stackedColor: '#d63939' })
-
-      const { datasets } = latestChart().config.data
-      expect(datasets.map((dataset) => dataset.data)).toEqual([
-        [10, 20, 30],
-        [0, 5, 10],
-      ])
-      expect(datasets.map((dataset) => dataset.fill)).toEqual(['origin', '-1'])
-      expect(datasets[1].borderColor).toBe('#d63939')
-      expect(datasets[1].pointBackgroundColor()).toBe('#d63939')
-      expect(datasets[1].pointRadius({ dataIndex: 2 })).toBe(4.5)
-      expect(latestChart().config.options.scales.y.stacked).toBe(true)
-    })
-
-    it('ranges the y axis over the stacked totals', () => {
-      mountChart({ data: [10, 20, 30], stackedData: [0, 5, 10] })
-
-      expect(yRange()).toEqual({ lo: 5.5, hi: 44.5 })
-    })
-
-    it('treats a missing stacked point as zero', () => {
-      mountChart({ data: [10, 20, 30], stackedData: [0, 5] })
-
-      expect(yRange().hi).toBe(33)
     })
   })
 })

@@ -26,7 +26,7 @@ export const WALLET_KIND_GROUPINGS: Record<WalletKind, AllocationGrouping[]> = {
   CRYPTO: ['holding', 'type', 'segment'],
 }
 
-export interface AllocationEntry {
+interface AllocationEntry {
   key: string
   label: string
   name: string | null
@@ -36,7 +36,7 @@ export interface AllocationEntry {
   isOthers: boolean
 }
 
-export interface Allocation {
+interface Allocation {
   entries: AllocationEntry[]
   total: number
   excludedCount: number

@@ -29,7 +29,7 @@ interface HoldingKindCopy {
   withdrawalRemoved: string
 }
 
-export const HOLDING_KIND_OPERATIONS: Record<WalletKind, HoldingKindOperations> = {
+const HOLDING_KIND_OPERATIONS: Record<WalletKind, HoldingKindOperations> = {
   STOCKS: {
     fetch: (walletId, holdingId, display) =>
       holdingsApi.getStockHolding(walletId, holdingId, display),
@@ -91,7 +91,7 @@ const HOLDING_KIND_COPY: Record<WalletKind, HoldingKindCopy> = {
 
 const IRREVERSIBLE = safeHtml`Esta ação <strong>não pode ser desfeita</strong>.`
 
-export interface HoldingDetailCallbacks {
+interface HoldingDetailCallbacks {
   onChanged: () => void
   onRemoved: () => void
 }

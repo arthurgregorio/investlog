@@ -7,7 +7,7 @@ import { useStrategiesStore } from '@/stores/strategies'
 import { toIsoDate } from '@/utils/isoDate'
 import type { FgcCoverage, FundLiquidity, WalletKind, WalletResponse } from '@/types'
 
-export type InvestmentKind = WalletKind
+type InvestmentKind = WalletKind
 
 interface AddInvestmentFormState {
   kind: InvestmentKind

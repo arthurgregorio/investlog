@@ -6,8 +6,7 @@ import { forgetPostLoginRedirect, rememberPostLoginRedirect } from '@/router/pos
 import { resetUserStores } from '@/stores/resetUserStores'
 import type { SessionResponse, TotpEnrollResponse } from '@/types'
 
-export type LoginStatus =
-  'authenticated' | 'needs_enrollment' | 'totp_required' | 'invalid_totp_code'
+type LoginStatus = 'authenticated' | 'needs_enrollment' | 'totp_required' | 'invalid_totp_code'
 
 export type SessionEndReason = 'inactivity' | 'expired' | 'password-recovered'
 
@@ -21,7 +20,6 @@ async function register(name: string, email: string, password: string): Promise<
 
 export const useAuthStore = defineStore('auth', () => {
   const session = ref<SessionResponse | null>(null)
-  const loading = ref(false)
   const endingSession = ref(false)
   const isAdmin = computed(() => session.value?.role === 'ADMIN')
 
@@ -82,19 +80,15 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function restoreSession() {
-    loading.value = true
     try {
       session.value = await authApi.fetchSession()
     } catch {
       session.value = null
-    } finally {
-      loading.value = false
     }
   }
 
   return {
     session,
-    loading,
     endingSession,
     isAdmin,
     login,

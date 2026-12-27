@@ -1,8 +1,8 @@
 import { fmt } from '@/composables/useFormat'
 
-export const STALE_VALUE_DAYS = 30
+const STALE_VALUE_DAYS = 30
 
-export interface ValueDate {
+interface ValueDate {
   currentValue: number | null
   valueUpdatedOn?: string | null
   daysSinceValueUpdate?: number | null

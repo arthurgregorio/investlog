@@ -36,7 +36,7 @@ const valueNote = computed(() => valueDateNote(props.row))
 const quantityAtPrice = computed(() =>
   isFund.value || props.row.quantity == null || props.row.currentPrice == null
     ? null
-    : `${fmt.qty(props.row.quantity)} × ${money(props.row.currentPrice)}`,
+    : `${fmt.quantity(props.row.quantity)} × ${money(props.row.currentPrice)}`,
 )
 
 const walletName = computed(() => (props.showWalletColumn ? props.row.walletName : undefined))
@@ -108,7 +108,12 @@ function money(amount: number): string {
         <template v-else>{{ money(row.currentValue) }}</template>
       </div>
       <RowValueDate v-if="valueNote" :note="valueNote" />
-      <GainChip :value="gain?.amount ?? null" :pct="row.gainPct" :cur="gain?.currency" stacked />
+      <GainChip
+        :value="gain?.amount ?? null"
+        :percentage="row.gainPct"
+        :currency="gain?.currency"
+        stacked
+      />
     </td>
     <template v-else>
       <td>
@@ -120,7 +125,7 @@ function money(amount: number): string {
         />
       </td>
       <td data-testid="row-cell-quantity" class="c-num has-text-right">
-        {{ isFund || row.quantity == null ? '—' : fmt.qty(row.quantity) }}
+        {{ isFund || row.quantity == null ? '—' : fmt.quantity(row.quantity) }}
       </td>
       <td
         data-testid="row-cell-average-price"
@@ -139,7 +144,12 @@ function money(amount: number): string {
         <RowValueDate v-if="valueNote" :note="valueNote" />
       </td>
       <td data-testid="row-cell-gain" class="c-num has-text-right">
-        <GainChip :value="gain?.amount ?? null" :pct="row.gainPct" :cur="gain?.currency" stacked />
+        <GainChip
+          :value="gain?.amount ?? null"
+          :percentage="row.gainPct"
+          :currency="gain?.currency"
+          stacked
+        />
       </td>
       <td class="c-act is-wide">
         <div class="is-flex is-justify-content-flex-end">

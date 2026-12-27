@@ -14,7 +14,7 @@ vi.mock('@/api/holdings', () => ({
 }))
 
 function wallet(overrides: Partial<WalletResponse> = {}): WalletResponse {
-  return walletResponse({ name: 'Corretora', createdAt: '2024-01-01', ...overrides })
+  return walletResponse({ name: 'Corretora', ...overrides })
 }
 
 function buildForm(overrides: Partial<AddInvestmentFormState> = {}): AddInvestmentFormState {

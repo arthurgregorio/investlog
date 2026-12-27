@@ -6,7 +6,7 @@ import { walletDetailOf } from '@/test/walletDetailFixture'
 import type { WalletDetail } from '@/types'
 
 const AreaChartStub = {
-  props: ['data', 'dates', 'fmtY', 'formatFullValue', 'color', 'height'],
+  props: ['data', 'dates', 'formatAxisValue', 'formatFullValue', 'color', 'height'],
   template: '<div class="area-chart-stub" />',
 }
 
@@ -43,9 +43,11 @@ describe('WalletPerformanceCard', () => {
   })
 
   it('labels the axis compactly in the wallet currency', () => {
-    const fmtY = mountCard(withHistory).findComponent(AreaChart).props('fmtY')!
+    const formatAxisValue = mountCard(withHistory)
+      .findComponent(AreaChart)
+      .props('formatAxisValue')!
 
-    expect(fmtY(4750)).toBe('US$ 4,8k')
+    expect(formatAxisValue(4750)).toBe('US$ 4,8k')
   })
 
   it('offers the chart the value in full, in the wallet currency', () => {

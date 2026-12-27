@@ -13,7 +13,7 @@ describe('useConfigurationsStore', () => {
 
   it('load() indexes the configurations by key', async () => {
     vi.mocked(configurationsApi.findAll).mockResolvedValue([
-      { key: 'stock_price_sync_enabled', value: 'true', updatedAt: '2026-08-03T10:00:00Z' },
+      { key: 'stock_price_sync_enabled', value: 'true' },
     ])
     const configurationsStore = useConfigurationsStore()
     await configurationsStore.load()
@@ -33,7 +33,6 @@ describe('useConfigurationsStore', () => {
     vi.mocked(configurationsApi.update).mockResolvedValue({
       key: 'stock_price_sync_enabled',
       value: 'false',
-      updatedAt: '2026-08-03T10:05:00Z',
     })
     const configurationsStore = useConfigurationsStore()
     await configurationsStore.updateConfiguration('stock_price_sync_enabled', 'false')

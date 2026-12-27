@@ -19,7 +19,7 @@ export const reinvestmentsApi = {
   findAll(params: { page?: number; size?: number } = {}): Promise<PagedResponse<ReinvestmentRow>> {
     return apiClient
       .get<PagedResponse<ReinvestmentRow>>('/reinvestments', { params, ...FAILURE_SHOWN_ON_SCREEN })
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   reinvest(payload: ReinvestmentPayload): Promise<void> {

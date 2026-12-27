@@ -74,7 +74,7 @@ function classCaption(strategyClass: ClassAllocation): string {
                     <div class="t-name phone-wrap">{{ classCaption(strategyClass) }}</div>
                     <div class="t-name phone-wrap">
                       Meta {{ targetLabel(strategyClass.targetPercentage) }} · Atual
-                      {{ fmt.pct(strategyClass.actualPercentage) }}
+                      {{ fmt.percentage(strategyClass.actualPercentage) }}
                     </div>
                     <div class="t-name phone-wrap">
                       Para a meta:
@@ -128,7 +128,7 @@ function classCaption(strategyClass: ClassAllocation): string {
                 {{ targetLabel(strategyClass.targetPercentage) }}
               </td>
               <td class="c-num has-text-right has-text-weight-semibold">
-                {{ fmt.pct(strategyClass.actualPercentage) }}
+                {{ fmt.percentage(strategyClass.actualPercentage) }}
               </td>
               <td data-testid="class-drift-cell" class="c-num has-text-right">
                 <span

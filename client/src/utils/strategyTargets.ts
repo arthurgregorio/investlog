@@ -31,17 +31,17 @@ export function classTargetSummary(strategyClass: StrategyClass): string {
   const { holdingCount, typedCount, typedPercentageSum, blankSharePercentage } = strategyClass
   if (holdingCount === 0) return 'Nenhum investimento'
   if (typedCount === holdingCount) return 'Todos com meta'
-  const share = fmt.pct(blankSharePercentage ?? 0)
+  const share = fmt.percentage(blankSharePercentage ?? 0)
   if (typedCount === 0) return `Todos dividem igualmente · ${share} cada`
   const blankCount = holdingCount - typedCount
-  const remaining = fmt.pct(Math.max(HUNDRED - typedPercentageSum, 0))
+  const remaining = fmt.percentage(Math.max(HUNDRED - typedPercentageSum, 0))
   return `${typedCount} com meta · ${blankCount} dividem ${remaining} (${share} cada)`
 }
 
 export function sumGapLabel(sum: number): string {
-  if (isHundred(sum)) return `Soma das metas: ${fmt.pct(sum)}`
+  if (isHundred(sum)) return `Soma das metas: ${fmt.percentage(sum)}`
   const gap = `${fmt.decimal(HUNDRED - sum)} pp`
   return sum < HUNDRED
-    ? `Soma das metas: ${fmt.pct(sum)} · faltam ${gap}`
-    : `Soma das metas: ${fmt.pct(sum)} · passa ${gap}`
+    ? `Soma das metas: ${fmt.percentage(sum)} · faltam ${gap}`
+    : `Soma das metas: ${fmt.percentage(sum)} · passa ${gap}`
 }

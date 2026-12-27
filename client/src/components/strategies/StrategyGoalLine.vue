@@ -12,7 +12,7 @@ defineProps<{ goal: GoalListEntry }>()
     data-testid="rail-goal"
   >
     <span>{{ goalTypeLabel(goal.type) }}</span>
-    <span class="has-text-weight-semibold">{{ fmt.qty(goal.percentage) }}%</span>
+    <span class="has-text-weight-semibold">{{ fmt.quantity(goal.percentage) }}%</span>
   </span>
   <progress
     class="progress rail-progress mb-1"

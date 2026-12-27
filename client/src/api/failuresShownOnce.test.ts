@@ -123,7 +123,6 @@ describe('a failure its screen reports', () => {
             id: 'h1',
             walletId: 'w1',
             typeId: null,
-            typeName: null,
             segmentId: null,
             segmentName: null,
             ticker: 'BTC',

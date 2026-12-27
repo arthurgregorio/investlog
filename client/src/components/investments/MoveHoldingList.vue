@@ -27,7 +27,7 @@ const emit = defineEmits<{
 
 function amountLine(holding: HoldingRow): string {
   return holding.quantity != null
-    ? `Disponível: ${fmt.qty(holding.quantity)}`
+    ? `Disponível: ${fmt.quantity(holding.quantity)}`
     : fmt.money(holding.costBasis, holding.walletCurrency)
 }
 
@@ -64,7 +64,7 @@ const checked = computed(() =>
         <NumberInput
           :model-value="quantities[holding.id] ?? ''"
           mode="decimal"
-          :placeholder="`Tudo (${fmt.qty(holding.quantity ?? 0)})`"
+          :placeholder="`Tudo (${fmt.quantity(holding.quantity ?? 0)})`"
           size="is-small"
           :aria-label="`Quantidade de ${displayName}`"
           data-testid="move-quantity"

@@ -82,7 +82,6 @@ export function classHolding(overrides: Partial<ClassHolding> = {}): ClassHoldin
     segmentLabel: 'Energia',
     frozen: false,
     targetPercentage: 30,
-    effectiveTargetPercentage: 30,
     ...overrides,
   }
 }
@@ -148,9 +147,9 @@ export function classAllocation(overrides: Partial<ClassAllocation> = {}): Class
       }),
     ],
     segments: [
-      { label: 'Energia', value: 300, classPercentage: 60, strategyPercentage: 30 },
-      { label: 'Financeiro', value: 100, classPercentage: 20, strategyPercentage: 10 },
-      { label: 'Sem segmento', value: 100, classPercentage: 20, strategyPercentage: 10 },
+      { label: 'Energia', value: 300, classPercentage: 60 },
+      { label: 'Financeiro', value: 100, classPercentage: 20 },
+      { label: 'Sem segmento', value: 100, classPercentage: 20 },
     ],
     ...overrides,
   }
@@ -189,9 +188,7 @@ export function strategyAllocation(
             value: 500,
           }),
         ],
-        segments: [
-          { label: 'Tecnologia', value: 500, classPercentage: 100, strategyPercentage: 50 },
-        ],
+        segments: [{ label: 'Tecnologia', value: 500, classPercentage: 100 }],
       }),
     ],
     unassignedHoldingCount: 2,
@@ -205,14 +202,12 @@ export function contributionPlan(overrides: Partial<ContributionPlan> = {}): Con
     strategyId: 'strategy-long',
     displayCurrency: 'BRL',
     amount: 300,
-    totalValueBefore: 1000,
     totalValueAfter: 1300,
     classes: [
       {
         id: 'class-brazil',
         name: 'Ações Brasil',
         targetPercentage: 60,
-        percentageBefore: 50,
         percentageAfter: 61.54,
         amount: 300,
         holdings: [

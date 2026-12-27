@@ -1,6 +1,6 @@
 import type { RouteRecordNameGeneric } from 'vue-router'
 
-export const PUBLIC_ROUTE_NAMES = new Set([
+const PUBLIC_ROUTE_NAMES = new Set([
   'login',
   'forgot-password',
   'recover-password',

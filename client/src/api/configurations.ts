@@ -9,12 +9,12 @@ export const configurationsApi = {
         params: { size: 100 },
         ...FAILURE_SHOWN_ON_SCREEN,
       })
-      .then((r) => r.data.content)
+      .then((response) => response.data.content)
   },
 
   update(key: string, value: string): Promise<ConfigurationResponse> {
     return apiClient
       .patch<ConfigurationResponse>(`/configurations/${key}`, { value })
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 }

@@ -34,7 +34,7 @@ describe('GainChip', () => {
   })
 
   it('shows the signed percentage only when one is given', () => {
-    const withPercentage = mount(GainChip, { props: { value: 10, pct: 5.5 } })
+    const withPercentage = mount(GainChip, { props: { value: 10, percentage: 5.5 } })
     const withoutPercentage = mount(GainChip, { props: { value: 10 } })
 
     expect(withPercentage.get('[data-testid="gain-percentage"]').text()).toBe('+5,50%')
@@ -42,7 +42,7 @@ describe('GainChip', () => {
   })
 
   it('formats in the given currency and compacts large amounts on request', () => {
-    const wrapper = mount(GainChip, { props: { value: 2500, cur: 'USD', compact: true } })
+    const wrapper = mount(GainChip, { props: { value: 2500, currency: 'USD', compact: true } })
 
     expect(wrapper.text()).toContain('+US$ 2,5k')
   })

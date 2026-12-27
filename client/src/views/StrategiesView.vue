@@ -176,6 +176,7 @@ function openPlanner() {
     </PageHeader>
 
     <LoadError v-if="strategiesStore.error" @retry="strategiesStore.load()" />
+    <b-loading :is-full-page="false" :model-value="strategiesStore.loading" />
 
     <div
       v-if="!strategiesStore.error || strategiesStore.strategies.length > 0"

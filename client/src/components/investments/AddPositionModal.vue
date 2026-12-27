@@ -34,7 +34,7 @@ const emit = defineEmits<{ added: []; updated: []; close: [] }>()
 const toast = useToast()
 const isFund = computed(() => props.kind === 'FUNDS')
 const isEdit = computed(() => props.entry != null)
-const sym = computed(() => fmt.sym(props.walletCurrency))
+const sym = computed(() => fmt.symbol(props.walletCurrency))
 
 const date = ref<Date | null>(props.entry ? fromIsoDate(props.entry.date) : new Date())
 const quantity = ref<number | ''>(props.entry?.quantity ?? '')
