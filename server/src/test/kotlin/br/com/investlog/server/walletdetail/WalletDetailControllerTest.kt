@@ -157,15 +157,15 @@ class WalletDetailControllerTest : BaseIntegrationTest() {
 
     @Test
     @Order(4)
-    fun `reports the most recent transaction in the activity section`() {
+    fun `counts every purchase and ages the wallet from the oldest one in the activity section`() {
         restTestClient.get()
             .uri("/private/v1/wallets/$walletId/detail")
             .exchange()
             .expectStatus().isOk()
             .expectBody()
-            .jsonPath("$.activity.lastTransactionDate").isEqualTo("2024-03-20")
-            .jsonPath("$.activity.lastTransactionName").isEqualTo("Holding VALE3")
-            .jsonPath("$.activity.lastTransactionAmount").isEqualTo(1000.0)
+            .jsonPath("$.activity.transactionCount").isEqualTo(2)
+            .jsonPath("$.activity.walletAgeInDays").isEqualTo(ChronoUnit.DAYS.between(LocalDate.parse("2024-01-15"), LocalDate.of(2026, 12, 21)).toInt())
+            .jsonPath("$.activity.lastTransactionDate").doesNotExist()
     }
 
     @Test

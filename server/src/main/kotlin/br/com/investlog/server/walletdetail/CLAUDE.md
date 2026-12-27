@@ -8,4 +8,4 @@ This one earns its `@Service`. `WalletDetailService` runs three repository queri
 
 **Deltas are snapshot-to-snapshot, not snapshot-to-live.** `changeOver` compares the latest snapshot against the most recent one at or before `latest - N days`, and returns null when no such snapshot exists. A wallet gets an empty series and three null deltas until `walletsnapshots` has been collecting for long enough, which is why #174 shipped first.
 
-**`findTransactions` unions stock lots, crypto lots and fund contributions.** The three child tables have different column names for the same idea, so the union aliases them to `transaction_date`/`investment_name`/`amount` and the service reads them by alias.
+**`findTransactionSummary` unions stock lots, crypto lots and fund contributions and aggregates them in SQL.** The three child tables name the date differently, so the union aliases it to `transaction_date`; only the count and the earliest date leave the database, so the query returns one row however many lots a wallet has.

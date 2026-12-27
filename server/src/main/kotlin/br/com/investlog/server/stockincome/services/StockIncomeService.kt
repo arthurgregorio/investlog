@@ -64,7 +64,7 @@ class StockIncomeService(
         }
         if (lineErrors.isNotEmpty()) throw InvalidIncomeBatchException(lineErrors)
 
-        lines.forEach { line -> stockIncomeRepository.insert(holdingIds.getValue(line.holdingId!!), line.toPayment()) }
+        stockIncomeRepository.insertAll(lines.map { line -> holdingIds.getValue(line.holdingId!!) to line.toPayment() })
     }
 
     private fun problemOf(payment: IncomeRequest): String? =

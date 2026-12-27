@@ -14,6 +14,7 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
+import java.time.LocalDate
 
 @Repository
 class WalletDetailRepository(private val dsl: DSLContext) {
@@ -62,43 +63,35 @@ class WalletDetailRepository(private val dsl: DSLContext) {
                 )
             }
 
-    fun findTransactions(walletId: Long): List<WalletTransaction> {
-        val stockTransactions = dsl.select(
-            STOCK_LOTS.LOT_DATE.`as`("transaction_date"),
-            STOCK_HOLDINGS.NAME.`as`("investment_name"),
-            STOCK_LOTS.QUANTITY.mul(STOCK_LOTS.PRICE).`as`("amount"),
-        )
+    fun findTransactionSummary(walletId: Long): WalletTransactionSummary {
+        val stockTransactions = dsl.select(STOCK_LOTS.LOT_DATE.`as`("transaction_date"))
             .from(STOCK_LOTS)
             .join(STOCK_HOLDINGS).on(STOCK_HOLDINGS.ID.eq(STOCK_LOTS.STOCK_HOLDING_ID))
             .where(STOCK_HOLDINGS.WALLET_ID.eq(walletId))
 
-        val cryptoTransactions = dsl.select(
-            CRYPTO_LOTS.LOT_DATE.`as`("transaction_date"),
-            CRYPTO_HOLDINGS.NAME.`as`("investment_name"),
-            CRYPTO_LOTS.QUANTITY.mul(CRYPTO_LOTS.PRICE).`as`("amount"),
-        )
+        val cryptoTransactions = dsl.select(CRYPTO_LOTS.LOT_DATE.`as`("transaction_date"))
             .from(CRYPTO_LOTS)
             .join(CRYPTO_HOLDINGS).on(CRYPTO_HOLDINGS.ID.eq(CRYPTO_LOTS.CRYPTO_HOLDING_ID))
             .where(CRYPTO_HOLDINGS.WALLET_ID.eq(walletId))
 
-        val fundTransactions = dsl.select(
-            FUND_CONTRIBUTIONS.CONTRIBUTION_DATE.`as`("transaction_date"),
-            FUND_HOLDINGS.NAME.`as`("investment_name"),
-            FUND_CONTRIBUTIONS.AMOUNT.`as`("amount"),
-        )
+        val fundTransactions = dsl.select(FUND_CONTRIBUTIONS.CONTRIBUTION_DATE.`as`("transaction_date"))
             .from(FUND_CONTRIBUTIONS)
             .join(FUND_HOLDINGS).on(FUND_HOLDINGS.ID.eq(FUND_CONTRIBUTIONS.FUND_HOLDING_ID))
             .where(FUND_HOLDINGS.WALLET_ID.eq(walletId))
 
-        return stockTransactions
+        val transactions = stockTransactions
             .unionAll(cryptoTransactions)
             .unionAll(fundTransactions)
-            .orderBy(DSL.field("transaction_date").desc())
-            .fetch { record ->
-                WalletTransaction(
-                    transactionDate = record.get("transaction_date", java.time.LocalDate::class.java)!!,
-                    investmentName = record.get("investment_name", String::class.java)!!,
-                    amount = record.get("amount", BigDecimal::class.java) ?: BigDecimal.ZERO,
+            .asTable("transactions")
+        val transactionCount = DSL.count()
+        val earliestDate = DSL.min(transactions.field("transaction_date", LocalDate::class.java))
+
+        return dsl.select(transactionCount, earliestDate)
+            .from(transactions)
+            .fetchSingle { record ->
+                WalletTransactionSummary(
+                    count = record.get(transactionCount)!!,
+                    earliestDate = record.get(earliestDate),
                 )
             }
     }

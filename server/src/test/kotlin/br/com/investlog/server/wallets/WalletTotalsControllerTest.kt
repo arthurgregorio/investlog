@@ -15,6 +15,7 @@ import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class WalletTotalsControllerTest : BaseIntegrationTest() {
@@ -187,5 +188,22 @@ class WalletTotalsControllerTest : BaseIntegrationTest() {
             .returnResult<WalletResponse>()
             .responseBody!!
         assertEquals(0, created.holdingCount)
+    }
+
+    @Test
+    @Order(7)
+    fun `a later page lists only its own wallet, newest first, with that wallet's figures`() {
+        val page = restTestClient.get()
+            .uri("/private/v1/wallets?size=1&page=2")
+            .exchange()
+            .expectStatus().isOk()
+            .returnResult<String>()
+            .responseBody!!
+
+        assertContains(page, """"name":"Totals Mixed"""")
+        assertContains(page, """"holdingCount":2""")
+        assertContains(page, """"gainPct":-44.4444444400""")
+        assertContains(page, """"totalElements":6""")
+        assertFalse(page.contains("Totals Completed"))
     }
 }

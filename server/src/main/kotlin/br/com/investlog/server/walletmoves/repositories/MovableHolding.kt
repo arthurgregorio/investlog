@@ -23,6 +23,9 @@ data class MovableHolding(
     val hasResults: Boolean,
     val hasIncome: Boolean,
 ) {
+    val asset: AssetKey
+        get() = AssetKey.of(kind, if (kind == WalletKind.FUNDS) name else ticker!!, typeId, maturityDate)
+
     val reference: HoldingReference
         get() = HoldingReference(id, externalId)
 }
