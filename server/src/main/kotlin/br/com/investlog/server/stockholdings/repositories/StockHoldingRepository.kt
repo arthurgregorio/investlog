@@ -13,6 +13,7 @@ import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.shared.utils.pagedModelOf
 import br.com.investlog.server.stockholdings.rest.payloads.LotCreateRequest
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
+import br.com.investlog.server.walletsnapshots.repositories.deleteHoldingSnapshots
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.springframework.data.domain.Pageable
@@ -188,11 +189,15 @@ class StockHoldingRepository(
         return findByInternalId(existing.id!!, walletInternalId)
     }
 
-    fun deleteByExternalId(walletInternalId: Long, externalId: UUID): Int =
-        dsl.deleteFrom(STOCK_HOLDINGS)
+    fun deleteByExternalId(walletInternalId: Long, externalId: UUID): Int {
+        val holdingId = dsl.deleteFrom(STOCK_HOLDINGS)
             .where(STOCK_HOLDINGS.WALLET_ID.eq(walletInternalId))
             .and(STOCK_HOLDINGS.EXTERNAL_ID.eq(externalId))
-            .execute()
+            .returning(STOCK_HOLDINGS.ID)
+            .fetchOne(STOCK_HOLDINGS.ID) ?: return 0
+        dsl.deleteHoldingSnapshots(WalletKind.STOCKS, holdingId)
+        return 1
+    }
 
     private fun findByInternalId(internalId: Long, walletInternalId: Long): StockHoldingResponse? {
         val wallets = WALLETS.`as`("wallets")

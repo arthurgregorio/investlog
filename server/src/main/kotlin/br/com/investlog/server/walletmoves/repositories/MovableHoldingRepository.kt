@@ -13,6 +13,8 @@ import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_INCOME
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
+import br.com.investlog.server.walletsnapshots.repositories.deleteHoldingSnapshots
+import br.com.investlog.server.walletsnapshots.repositories.reassignHoldingSnapshots
 import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.Table
@@ -126,6 +128,7 @@ class MovableHoldingRepository(private val dsl: DSLContext) {
             .set(columns.updatedAt, OffsetDateTime.now())
             .where(columns.id.eq(holding.id))
             .execute()
+        dsl.reassignHoldingSnapshots(holding.kind, holding.id, walletInternalId)
     }
 
     fun createCopy(holding: MovableHolding, walletInternalId: Long): HoldingReference = when (holding.kind) {
@@ -181,6 +184,7 @@ class MovableHoldingRepository(private val dsl: DSLContext) {
         dsl.deleteFrom(columns.table)
             .where(columns.id.eq(holding.id))
             .execute()
+        dsl.deleteHoldingSnapshots(holding.kind, holding.id)
     }
 
     fun markCompleted(holding: MovableHolding) {
