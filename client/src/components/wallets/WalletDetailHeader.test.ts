@@ -30,9 +30,6 @@ describe('WalletDetailHeader', () => {
     const wrapper = mountHeader(
       walletDetailOf({
         activity: {
-          lastTransactionDate: null,
-          lastTransactionName: null,
-          lastTransactionAmount: null,
           transactionCount: 1,
           walletAgeInDays: 12,
           investmentCount: 1,

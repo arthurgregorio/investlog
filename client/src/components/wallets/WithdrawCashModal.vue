@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch, useId } from 'vue'
 import { useToast } from 'buefy'
+import AmountWithAll from '@/components/ui/AmountWithAll.vue'
 import AppModal from '@/components/ui/AppModal.vue'
 import DateInput from '@/components/ui/DateInput.vue'
-import NumberInput from '@/components/ui/NumberInput.vue'
 import { cashApi } from '@/api/cash'
 import { fmt } from '@/composables/useFormat'
 import { failureMessage } from '@/utils/apiErrors'
@@ -76,7 +76,12 @@ async function submit() {
     :dismissible="!submitting"
     title="Sacar para o banco"
     subtitle="Registre o caixa que saiu da corretora para a sua conta bancária."
+    submit-label="Sacar"
+    submit-icon="check"
+    :submitting="submitting"
+    :submit-disabled="!valid"
     @close="emit('close')"
+    @submit="submit"
   >
     <div class="fixed-grid has-2-cols">
       <div class="grid is-gap-2">
@@ -92,19 +97,15 @@ async function submit() {
           :message="amountError"
         >
           <div class="field is-grouped">
-            <div class="control is-expanded">
-              <NumberInput
-                :id="`${fieldId}-valor-sacado`"
-                v-model="amount"
-                :prefix="fmt.sym(currency)"
-                placeholder="0,00"
-                :disabled="wholeCash"
-                data-testid="withdraw-cash-amount"
-              />
-            </div>
-            <div class="control is-flex is-align-items-center">
-              <b-checkbox v-model="wholeCash" data-testid="withdraw-cash-whole">Tudo</b-checkbox>
-            </div>
+            <AmountWithAll
+              :id="`${fieldId}-valor-sacado`"
+              v-model="amount"
+              v-model:all="wholeCash"
+              :prefix="fmt.symbol(currency)"
+              placeholder="0,00"
+              data-testid="withdraw-cash-amount"
+              all-test-id="withdraw-cash-whole"
+            />
           </div>
         </b-field>
 
@@ -152,21 +153,5 @@ async function submit() {
         </div>
       </div>
     </div>
-
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')">
-        Cancelar
-      </b-button>
-      <b-button
-        type="is-success"
-        icon-left="check"
-        :disabled="!valid"
-        :loading="submitting"
-        data-testid="withdraw-cash-submit"
-        @click="submit"
-      >
-        Sacar
-      </b-button>
-    </template>
   </AppModal>
 </template>

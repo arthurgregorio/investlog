@@ -50,4 +50,24 @@ const ariaSort = computed(() => {
   color: inherit;
   cursor: pointer;
 }
+
+.sort-th {
+  cursor: pointer;
+  user-select: none;
+}
+
+.sort-th-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sort-icon-idle {
+  opacity: 0.35;
+}
+
+.sort-icon-active {
+  opacity: 1;
+  color: var(--primary);
+}
 </style>

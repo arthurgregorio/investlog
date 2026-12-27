@@ -2,7 +2,7 @@ import { fmt } from '@/composables/useFormat'
 import { NEAR_MATURITY_DAYS } from '@/utils/maturity'
 import type { FixedIncomeFund } from '@/types'
 
-export interface MaturityGroup {
+interface MaturityGroup {
   key: string
   title: string
   overdue: boolean
@@ -10,7 +10,7 @@ export interface MaturityGroup {
   amount: number
 }
 
-export interface MaturityYear {
+interface MaturityYear {
   year: string
   amount: number
   fundCount: number

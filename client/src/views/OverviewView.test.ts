@@ -24,7 +24,7 @@ vi.mock('@/api/overview', () => ({ overviewApi: {} }))
 vi.mock('@/api/wallets', () => ({ walletsApi: {} }))
 
 const PatrimonyChartStub = {
-  props: ['ownMoney', 'result', 'labels', 'markerIndex', 'markerLabel', 'fmtY'],
+  props: ['ownMoney', 'result', 'labels', 'markerIndex', 'markerLabel', 'formatAxisValue'],
   template: '<div class="patrimony-chart-stub" />',
 }
 
@@ -59,7 +59,6 @@ const series: SeriesPoint[] = [
   {
     month: '2026-10',
     ownMoney: 8000,
-    reinvestedProfit: 1000,
     totalInvested: 9000,
     result: 1000,
     marketValued: false,
@@ -67,7 +66,6 @@ const series: SeriesPoint[] = [
   {
     month: '2026-11',
     ownMoney: 9000,
-    reinvestedProfit: 1500,
     totalInvested: 10500,
     result: 3500,
     marketValued: true,

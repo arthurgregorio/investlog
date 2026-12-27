@@ -231,7 +231,7 @@ describe('IncomeEntryView', () => {
     const modal = wrapper.findComponent(IncomeModal)
     expect(modal.props()).toMatchObject({ draft: true, holdingLabel: 'BBAS3' })
     await inputOf(wrapper, 'income-gross').setValue('12,00')
-    await wrapper.get('[data-testid="income-submit"]').trigger('click')
+    await wrapper.get('[data-testid="modal-submit"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.findComponent(IncomeModal).exists()).toBe(false)
@@ -305,7 +305,7 @@ describe('IncomeEntryView', () => {
 
     await draftRow(wrapper, 'BBAS3').get('[data-testid="draft-edit"]').trigger('click')
     await inputOf(wrapper, 'income-gross').setValue('11,00')
-    await wrapper.get('[data-testid="income-submit"]').trigger('click')
+    await wrapper.get('[data-testid="modal-submit"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="income-refusal"]').exists()).toBe(false)

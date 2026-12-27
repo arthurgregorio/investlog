@@ -12,13 +12,13 @@ export const incomeApi = {
   findAll(params: { page?: number; size?: number } = {}): Promise<PagedResponse<IncomeRow>> {
     return apiClient
       .get<PagedResponse<IncomeRow>>('/income', { params, ...FAILURE_SHOWN_ON_SCREEN })
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   findHoldings(): Promise<IncomeHolding[]> {
     return apiClient
       .get<IncomeHolding[]>('/income/holdings', FAILURE_SHOWN_ON_SCREEN)
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   create(walletId: string, holdingId: string, values: IncomeValues): Promise<void> {

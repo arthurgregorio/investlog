@@ -13,7 +13,7 @@ import {
 } from '@/utils/goalList'
 import type { GoalListEntry } from '@/types'
 
-export interface GoalsCardRow {
+interface GoalsCardRow {
   goal: GoalListEntry
   name: string
   color: string
@@ -49,7 +49,7 @@ const outlined = computed(() =>
             </div>
           </div>
           <div class="column is-3-mobile is-hidden-tablet has-text-right">
-            <div class="type-value">{{ fmt.qty(row.goal.percentage) }}%</div>
+            <div class="type-value">{{ fmt.quantity(row.goal.percentage) }}%</div>
           </div>
           <div class="column is-12-mobile">
             <progress
@@ -61,7 +61,7 @@ const outlined = computed(() =>
             <div class="is-size-7 has-text-muted">{{ goalRowCaption(row.goal) }}</div>
           </div>
           <div class="column is-1-tablet is-hidden-mobile has-text-right">
-            <div class="type-value">{{ fmt.qty(row.goal.percentage) }}%</div>
+            <div class="type-value">{{ fmt.quantity(row.goal.percentage) }}%</div>
           </div>
           <div class="column is-12-mobile is-3-tablet">
             <div class="is-flex is-align-items-center is-justify-content-space-between is-gap-2">

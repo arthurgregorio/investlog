@@ -70,8 +70,8 @@ const { formatConverted } = useDisplayMoney()
       <div class="result-item">
         <GainChip
           :value="wallet.gain == null ? null : currencyStore.convert(wallet.gain, wallet.currency)"
-          :pct="wallet.gainPct"
-          :cur="currencyStore.displayCurrency"
+          :percentage="wallet.gainPct"
+          :currency="currencyStore.displayCurrency"
         />
         <div class="result-label">Resultado</div>
       </div>

@@ -192,7 +192,7 @@ describe('PatrimonyChart', () => {
   })
 
   it('formats ticks and tooltips with the given formatter', () => {
-    mountChart({ fmtY: (value: number) => `R$ ${value}` })
+    mountChart({ formatAxisValue: (value: number) => `R$ ${value}` })
 
     const { options } = latestChart().config
     expect(options.scales.y.ticks.callback(500)).toBe('R$ 500')

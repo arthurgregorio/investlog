@@ -21,14 +21,12 @@ vi.mock('buefy', () => ({
 const mockWallet = walletResponse({
   id: 'wallet-stocks-1',
   name: 'Carteira Ações',
-  createdAt: '2024-01-01T00:00:00Z',
 })
 
 const mockFundWallet = walletResponse({
   id: 'wallet-funds-1',
   name: 'Carteira Fundos',
   kind: 'FUNDS',
-  createdAt: '2024-01-01T00:00:00Z',
 })
 
 const mockStockType: HoldingType = {
@@ -580,7 +578,6 @@ describe('useAddInvestmentForm', () => {
       walletId: 'wallet-stocks-1',
       typeId: 'type-1',
       segmentId: null,
-      typeName: 'Ação Ordinária',
       segmentName: null,
       ticker: 'PETR4',
       name: '',

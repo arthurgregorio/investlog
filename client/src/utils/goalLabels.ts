@@ -18,7 +18,7 @@ export function goalSubtitle(type: GoalType, strategyName: string): string {
 }
 
 export function monthsLabel(months: number): string {
-  return `${fmt.qty(months)} ${months === 1 ? 'mês' : 'meses'}`
+  return `${fmt.quantity(months)} ${months === 1 ? 'mês' : 'meses'}`
 }
 
 export function missingMonthsLabel(months: number): string {

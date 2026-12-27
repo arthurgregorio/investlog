@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, watch, useId } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '@/api/auth'
 import AuthLayout from '@/components/auth/AuthLayout.vue'
 import BackToLoginButton from '@/components/auth/BackToLoginButton.vue'
-import PasswordRequirementHint from '@/components/forms/PasswordRequirementHint.vue'
+import NewPasswordFields from '@/components/forms/NewPasswordFields.vue'
 import { useAuthStore } from '@/stores/auth'
 import { hasErrorCode, problemDetailMessage } from '@/utils/apiErrors'
-import { meetsPasswordRequirements } from '@/utils/passwordRules'
-
-const fieldId = useId()
+import { isAcceptedNewPassword } from '@/utils/passwordRules'
 
 const RECOVERY_HASH = /^#token=([^&]+)&email=(.+)$/
 
@@ -25,13 +23,7 @@ const confirmPassword = ref('')
 const newPasswordError = ref('')
 const submitting = ref(false)
 
-const passwordsMatch = computed(
-  () => confirmPassword.value.length === 0 || newPassword.value === confirmPassword.value,
-)
-
-const valid = computed(
-  () => meetsPasswordRequirements(newPassword.value) && newPassword.value === confirmPassword.value,
-)
+const valid = computed(() => isAcceptedNewPassword(newPassword.value, confirmPassword.value))
 
 watch(newPassword, () => {
   newPasswordError.value = ''
@@ -102,41 +94,13 @@ async function submit() {
 
   <AuthLayout v-else title="Criar nova senha" :subtitle="`Para a conta ${email}.`">
     <form class="form-stack" @submit.prevent="submit">
-      <div class="field-with-hint">
-        <b-field
-          :label-for="`${fieldId}-nova-senha`"
-          label="Nova senha"
-          :type="newPasswordError ? 'is-danger' : undefined"
-          :message="newPasswordError || undefined"
-        >
-          <b-input
-            :id="`${fieldId}-nova-senha`"
-            v-model="newPassword"
-            :compat-fallthrough="false"
-            type="password"
-            placeholder="••••••••"
-            password-reveal
-            required
-          />
-        </b-field>
-        <PasswordRequirementHint :password="newPassword" />
-      </div>
-      <b-field
-        :label-for="`${fieldId}-confirmar-nova-senha`"
-        label="Confirmar nova senha"
-        :type="passwordsMatch ? undefined : 'is-danger'"
-        :message="passwordsMatch ? undefined : 'As senhas não coincidem.'"
-      >
-        <b-input
-          :id="`${fieldId}-confirmar-nova-senha`"
-          v-model="confirmPassword"
-          :compat-fallthrough="false"
-          type="password"
-          placeholder="••••••••"
-          password-reveal
-          required
-        />
-      </b-field>
+      <NewPasswordFields
+        v-model:password="newPassword"
+        v-model:confirmation="confirmPassword"
+        :error="newPasswordError"
+        placeholder="••••••••"
+        required
+      />
       <b-button
         type="is-primary"
         expanded

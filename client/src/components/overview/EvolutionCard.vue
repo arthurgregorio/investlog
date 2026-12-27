@@ -40,7 +40,7 @@ const resultIsPositive = computed(() => latestResult.value >= 0)
 function shareOf(value: number): string {
   if (!latestTotal.value) return '0%'
   const share = (value / latestTotal.value) * 100
-  return share < 0 ? fmt.pctSigned(share) : fmt.pct(share)
+  return share < 0 ? fmt.percentageSigned(share) : fmt.percentage(share)
 }
 
 const legendEntries = computed(() => [
@@ -64,7 +64,7 @@ const legendEntries = computed(() => [
 
 function formatAxis(value: number) {
   return (
-    fmt.sym(props.currency) +
+    fmt.symbol(props.currency) +
     ' ' +
     (Math.abs(value) >= 1000 ? (value / 1000).toFixed(0) + 'k' : value.toFixed(0))
   )
@@ -94,7 +94,7 @@ function formatAxis(value: number) {
           :labels="chartSeries.labels"
           :marker-index="chartSeries.markerIndex"
           marker-label="início dos registros diários"
-          :fmt-y="formatAxis"
+          :format-axis-value="formatAxis"
         />
       </div>
       <div class="mt-4">

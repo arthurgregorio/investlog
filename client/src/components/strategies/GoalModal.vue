@@ -161,7 +161,11 @@ async function submit() {
     :subtitle="goalSubtitle(type, strategy.name)"
     wide
     :dismissible="!submitting"
+    submit-label="Salvar objetivo"
+    submit-icon="check"
+    :submitting="submitting"
     @close="emit('close')"
+    @submit="submit"
   >
     <b-field label="Tipo de objetivo">
       <SegmentedControl v-model="type" :options="GOAL_TYPES" group-label="Tipo de objetivo" />
@@ -317,20 +321,5 @@ async function submit() {
         <strong class="has-text-right">{{ currentReserve }}</strong>
       </div>
     </div>
-
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')">
-        Cancelar
-      </b-button>
-      <b-button
-        type="is-success"
-        icon-left="check"
-        :loading="submitting"
-        data-testid="goal-save"
-        @click="submit"
-      >
-        Salvar objetivo
-      </b-button>
-    </template>
   </AppModal>
 </template>

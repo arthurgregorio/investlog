@@ -66,7 +66,6 @@ describe('useResultsStore', () => {
     })
     expect(store.rows).toEqual([mockResult])
     expect(store.totalElements).toBe(1)
-    expect(store.totalPages).toBe(1)
     expect(store.loaded).toBe(true)
     expect(store.loading).toBe(false)
   })

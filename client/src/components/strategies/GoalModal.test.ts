@@ -50,7 +50,7 @@ async function chooseType(label: string) {
 }
 
 async function save() {
-  document.body.querySelector<HTMLButtonElement>('[data-testid="goal-save"]')!.click()
+  document.body.querySelector<HTMLButtonElement>('[data-testid="modal-submit"]')!.click()
   await flushPromises()
 }
 

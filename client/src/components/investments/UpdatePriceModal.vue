@@ -21,7 +21,7 @@ const emit = defineEmits<{ updated: []; close: [] }>()
 const toast = useToast()
 const isFund = computed(() => props.kind === 'FUNDS')
 const isStock = computed(() => props.kind === 'STOCKS')
-const sym = computed(() => fmt.sym(props.walletCurrency))
+const sym = computed(() => fmt.symbol(props.walletCurrency))
 
 const priceId = useId()
 const priceInput = ref<number | ''>(props.initialValue ?? '')
@@ -64,7 +64,12 @@ async function submit() {
     :title="isFund ? 'Atualizar fundo' : 'Atualizar preço'"
     :subtitle="isFund ? 'Informe o valor atual do fundo.' : 'Informe o preço atual do ativo.'"
     :dismissible="!submitting"
+    submit-label="Salvar"
+    submit-icon="check"
+    :submitting="submitting"
+    :submit-disabled="!valid"
     @close="emit('close')"
+    @submit="submit"
   >
     <b-field :label-for="priceId" class="mb-0">
       <template #label>
@@ -84,19 +89,5 @@ async function submit() {
         placeholder="0,00"
       />
     </b-field>
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')"
-        >Cancelar</b-button
-      >
-      <b-button
-        type="is-success"
-        icon-left="check"
-        :disabled="!valid"
-        :loading="submitting"
-        @click="submit"
-      >
-        Salvar
-      </b-button>
-    </template>
   </AppModal>
 </template>

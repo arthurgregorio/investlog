@@ -1,4 +1,4 @@
-const SYM: Record<string, string> = { BRL: 'R$', USD: 'US$', EUR: '€' }
+const CURRENCY_SYMBOLS: Record<string, string> = { BRL: 'R$', USD: 'US$', EUR: '€' }
 const twoDecimalFormatter = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -14,27 +14,30 @@ const timeFormatter = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 export const fmt = {
-  sym: (cur = 'BRL') => SYM[cur] || cur + ' ',
-  money: (v: number, cur = 'BRL', opts: { compact?: boolean } = {}) => {
-    const s = SYM[cur] || cur + ' '
-    if (opts.compact) {
-      const absoluteValue = Math.abs(v)
+  symbol: (currency = 'BRL') => CURRENCY_SYMBOLS[currency] || currency + ' ',
+  money: (value: number, currency = 'BRL', options: { compact?: boolean } = {}) => {
+    const symbol = CURRENCY_SYMBOLS[currency] || currency + ' '
+    if (options.compact) {
+      const absoluteValue = Math.abs(value)
       if (absoluteValue >= 1_000_000)
-        return s + ' ' + (v / 1_000_000).toFixed(1).replace('.', ',') + 'M'
-      if (absoluteValue >= 1_000) return s + ' ' + (v / 1_000).toFixed(1).replace('.', ',') + 'k'
+        return symbol + ' ' + (value / 1_000_000).toFixed(1).replace('.', ',') + 'M'
+      if (absoluteValue >= 1_000)
+        return symbol + ' ' + (value / 1_000).toFixed(1).replace('.', ',') + 'k'
     }
-    return s + ' ' + twoDecimalFormatter.format(v)
+    return symbol + ' ' + twoDecimalFormatter.format(value)
   },
-  moneyTrimmed: (v: number, cur = 'BRL') =>
-    Number.isInteger(v)
-      ? (SYM[cur] || cur + ' ') + ' ' + wholeFormatter.format(v)
-      : fmt.money(v, cur),
-  moneySigned: (v: number, cur = 'BRL', opts: { compact?: boolean } = {}) =>
-    (v >= 0 ? '+' : '−') + fmt.money(Math.abs(v), cur, opts),
-  decimal: (v: number) => twoDecimalFormatter.format(Math.abs(v)),
-  pct: (v: number) => fmt.decimal(v) + '%',
-  pctSigned: (v: number) => (v >= 0 ? '+' : '−') + twoDecimalFormatter.format(Math.abs(v)) + '%',
-  qty: (v: number) => (Number.isInteger(v) ? String(v) : quantityFormatter.format(v)),
+  moneyTrimmed: (value: number, currency = 'BRL') =>
+    Number.isInteger(value)
+      ? (CURRENCY_SYMBOLS[currency] || currency + ' ') + ' ' + wholeFormatter.format(value)
+      : fmt.money(value, currency),
+  moneySigned: (value: number, currency = 'BRL', options: { compact?: boolean } = {}) =>
+    (value >= 0 ? '+' : '−') + fmt.money(Math.abs(value), currency, options),
+  decimal: (value: number) => twoDecimalFormatter.format(Math.abs(value)),
+  percentage: (value: number) => fmt.decimal(value) + '%',
+  percentageSigned: (value: number) =>
+    (value >= 0 ? '+' : '−') + twoDecimalFormatter.format(Math.abs(value)) + '%',
+  quantity: (value: number) =>
+    Number.isInteger(value) ? String(value) : quantityFormatter.format(value),
   calendarDate: (date: Date) => calendarDateFormatter.format(date),
   date: (iso: string) => fmt.calendarDate(new Date(iso + 'T00:00:00')),
   dateTime: (iso: string) => {
@@ -42,8 +45,8 @@ export const fmt = {
     return `${fmt.calendarDate(instant)} às ${timeFormatter.format(instant)}`
   },
   dateShort: (iso: string) => {
-    const d = new Date(iso + 'T00:00:00')
-    return `${MONTHS[d.getMonth()]}/${String(d.getFullYear()).slice(2)}`
+    const date = new Date(iso + 'T00:00:00')
+    return `${MONTHS[date.getMonth()]}/${String(date.getFullYear()).slice(2)}`
   },
 }
 

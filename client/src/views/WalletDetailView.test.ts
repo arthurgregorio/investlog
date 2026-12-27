@@ -67,9 +67,6 @@ function detailOf(overrides: Partial<WalletDetail> = {}): WalletDetail {
     largestHoldingName: null,
     largestHoldingShare: null,
     activity: {
-      lastTransactionDate: null,
-      lastTransactionName: null,
-      lastTransactionAmount: null,
       transactionCount: 0,
       walletAgeInDays: null,
       investmentCount: 2,
@@ -129,7 +126,10 @@ async function mountView(
   router.push('/wallets/wallet-1')
   await router.isReady()
 
-  const wrapper = mount(WalletDetailView, { global: { plugins: [pinia, router] } })
+  const wrapper = mount(WalletDetailView, {
+    global: { plugins: [pinia, router] },
+    attachTo: document.body,
+  })
 
   const walletDetailStore = useWalletDetailStore()
   const holdingsListStore = useHoldingsListStore()
@@ -741,7 +741,7 @@ describe('WalletDetailView', () => {
     await control(wrapper, 'reinvest-source').setValue('holding-1')
     await control(wrapper, 'reinvest-destination').setValue('holding-2')
     await control(wrapper, 'reinvest-quantity').setValue('100')
-    await wrapper.find('[data-testid="reinvest-submit"]').trigger('click')
+    await wrapper.find('[data-testid="modal-submit"]').trigger('click')
     await flushPromises()
 
     expect(reinvestmentsStore.reinvest).toHaveBeenCalledTimes(1)

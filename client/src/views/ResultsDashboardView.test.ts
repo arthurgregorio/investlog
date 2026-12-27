@@ -106,7 +106,6 @@ async function mountView(options: {
   summary: ResultSummary
   reinvestments: ReinvestmentRow[]
   totalElements?: number
-  totalPages?: number
   withdrawals?: ResultRow[]
   withdrawalsTotalElements?: number
   income?: IncomeRow[]
@@ -129,7 +128,6 @@ async function mountView(options: {
   resultsStore.summary = options.summary
   reinvestmentsStore.rows = options.reinvestments
   reinvestmentsStore.totalElements = options.totalElements ?? options.reinvestments.length
-  reinvestmentsStore.totalPages = options.totalPages ?? 1
   reinvestmentsStore.pageSize = 10
   reinvestmentsStore.loaded = true
   const withdrawals = options.withdrawals ?? [withdrawal]
@@ -198,7 +196,6 @@ describe('ResultsDashboardView', () => {
       summary,
       reinvestments: [reinvestment],
       totalElements: 25,
-      totalPages: 3,
     })
     expect(
       several.wrapper.find('[data-testid="reinvestments"] [aria-label="Próxima página"]').exists(),
@@ -214,7 +211,6 @@ describe('ResultsDashboardView', () => {
       summary,
       reinvestments: [reinvestment],
       totalElements: 25,
-      totalPages: 3,
     })
     vi.mocked(resultsStore.load).mockClear()
 

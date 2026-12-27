@@ -7,7 +7,7 @@ import DateInput from '@/components/ui/DateInput.vue'
 import { holdingsApi } from '@/api/holdings'
 import { fmt } from '@/composables/useFormat'
 import { failureMessage } from '@/utils/apiErrors'
-import { toIsoDate } from '@/utils/isoDate'
+import { fromIsoDate, toIsoDate } from '@/utils/isoDate'
 import type { WalletKind } from '@/types'
 
 const fieldId = useId()
@@ -34,9 +34,9 @@ const emit = defineEmits<{ added: []; updated: []; close: [] }>()
 const toast = useToast()
 const isFund = computed(() => props.kind === 'FUNDS')
 const isEdit = computed(() => props.entry != null)
-const sym = computed(() => fmt.sym(props.walletCurrency))
+const sym = computed(() => fmt.symbol(props.walletCurrency))
 
-const date = ref<Date | null>(props.entry ? parseDate(props.entry.date) : new Date())
+const date = ref<Date | null>(props.entry ? fromIsoDate(props.entry.date) : new Date())
 const quantity = ref<number | ''>(props.entry?.quantity ?? '')
 const price = ref<number | ''>(props.entry?.price ?? '')
 const amount = ref<number | ''>(props.entry && isFund.value ? props.entry.amount : '')
@@ -85,10 +85,6 @@ const canSubmit = computed(() => valid.value && (!isEdit.value || changed.value)
 
 function totalOf(entry: PositionEntry): number {
   return isFund.value ? entry.amount : entry.quantity! * entry.price!
-}
-
-function parseDate(iso: string): Date {
-  return new Date(iso + 'T00:00:00')
 }
 
 async function save(dateStr: string) {
@@ -152,7 +148,17 @@ async function submit() {
 </script>
 
 <template>
-  <AppModal :dismissible="!submitting" :title="title" :subtitle="subtitle" @close="emit('close')">
+  <AppModal
+    :dismissible="!submitting"
+    :title="title"
+    :subtitle="subtitle"
+    :submit-label="submitLabel"
+    submit-icon="check"
+    :submitting="submitting"
+    :submit-disabled="!canSubmit"
+    @close="emit('close')"
+    @submit="submit"
+  >
     <div class="fixed-grid has-2-cols">
       <div class="grid is-gap-2">
         <b-field :label-for="`${fieldId}-data`" label="Data" class="cell is-col-span-2">
@@ -221,19 +227,5 @@ async function submit() {
     >
       {{ error }}
     </b-message>
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')"
-        >Cancelar</b-button
-      >
-      <b-button
-        type="is-success"
-        icon-left="check"
-        :disabled="!canSubmit"
-        :loading="submitting"
-        @click="submit"
-      >
-        {{ submitLabel }}
-      </b-button>
-    </template>
   </AppModal>
 </template>

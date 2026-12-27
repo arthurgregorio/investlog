@@ -3,7 +3,7 @@ import { escapeHtml } from '@/utils/escapeHtml'
 
 declare const safeHtmlBrand: unique symbol
 
-export type SafeHtml = string & { readonly [safeHtmlBrand]: true }
+type SafeHtml = string & { readonly [safeHtmlBrand]: true }
 
 export function safeHtml(
   markup: TemplateStringsArray,
@@ -14,7 +14,7 @@ export function safeHtml(
   ) as SafeHtml
 }
 
-export interface ConfirmOptions {
+interface ConfirmOptions {
   title: string
   message: SafeHtml
   confirmText: string

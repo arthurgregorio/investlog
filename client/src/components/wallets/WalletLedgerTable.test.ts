@@ -159,7 +159,10 @@ describe('WalletLedgerTable', () => {
     const withdrawalRow = rowOfEvent(wrapper, 'Resgate')
     const reinvestmentRow = rowOfEvent(wrapper, 'Reinvestimento')
     expect(withdrawalRow.get('[data-testid="ledger-amount"]').text()).toContain('200,00')
-    expect(withdrawalRow.findComponent(GainChip).props()).toMatchObject({ value: 80, cur: 'BRL' })
+    expect(withdrawalRow.findComponent(GainChip).props()).toMatchObject({
+      value: 80,
+      currency: 'BRL',
+    })
     expect(withdrawalRow.get('[data-testid="ledger-detail"]').text()).toBe('→ caixa')
     expect(reinvestmentRow.findComponent(GainChip).props('value')).toBe(-12)
     expect(reinvestmentRow.get('[data-testid="ledger-detail"]').text()).toBe('→ CDB Liquidez')

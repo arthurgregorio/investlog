@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch, useId } from 'vue'
 import { useToast } from 'buefy'
+import AmountWithAll from '@/components/ui/AmountWithAll.vue'
 import AppModal from '@/components/ui/AppModal.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import FieldLabel from '@/components/ui/FieldLabel.vue'
@@ -98,7 +99,13 @@ async function submit() {
     title="Transferir caixa"
     subtitle="Mova o caixa desta carteira para outra carteira sua. Entre moedas diferentes, o valor é convertido pelo câmbio informado."
     wide
+    submit-label="Transferir"
+    submit-icon="bank-transfer"
+    submit-type="is-primary"
+    :submitting="submitting"
+    :submit-disabled="!valid"
     @close="emit('close')"
+    @submit="submit"
   >
     <b-message v-if="error" type="is-danger" size="is-small" data-testid="transfer-error">
       {{ error }}
@@ -136,7 +143,7 @@ async function submit() {
             :id="`${fieldId}-cambio`"
             :model-value="crossCurrency ? rate : 1"
             mode="decimal"
-            :prefix="`1 ${currency} = ${fmt.sym(destination?.currency ?? currency)}`"
+            :prefix="`1 ${currency} = ${fmt.symbol(destination?.currency ?? currency)}`"
             :disabled="!crossCurrency"
             placeholder="0,00"
             data-testid="transfer-rate"
@@ -158,19 +165,15 @@ async function submit() {
           "
         >
           <div class="field is-grouped">
-            <div class="control is-expanded">
-              <NumberInput
-                :id="`${fieldId}-valor-enviado`"
-                v-model="amount"
-                :prefix="fmt.sym(currency)"
-                placeholder="0,00"
-                :disabled="wholeCash"
-                data-testid="transfer-amount"
-              />
-            </div>
-            <div class="control is-flex is-align-items-center">
-              <b-checkbox v-model="wholeCash" data-testid="transfer-whole-cash">Tudo</b-checkbox>
-            </div>
+            <AmountWithAll
+              :id="`${fieldId}-valor-enviado`"
+              v-model="amount"
+              v-model:all="wholeCash"
+              :prefix="fmt.symbol(currency)"
+              placeholder="0,00"
+              data-testid="transfer-amount"
+              all-test-id="transfer-whole-cash"
+            />
           </div>
         </b-field>
       </div>
@@ -190,21 +193,5 @@ async function submit() {
         <strong>{{ fmt.money(arrivingAmount, destination.currency) }}</strong>
       </div>
     </div>
-
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')">
-        Cancelar
-      </b-button>
-      <b-button
-        type="is-primary"
-        icon-left="bank-transfer"
-        :disabled="!valid"
-        :loading="submitting"
-        data-testid="transfer-submit"
-        @click="submit"
-      >
-        Transferir
-      </b-button>
-    </template>
   </AppModal>
 </template>

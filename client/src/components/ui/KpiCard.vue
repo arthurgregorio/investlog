@@ -16,30 +16,3 @@ defineProps<{ label: string; value: string; valueClass?: string; valueTestId?: s
     </CardBody>
   </Card>
 </template>
-
-<style scoped>
-.kpi-label {
-  font-size: 12.5px;
-  color: var(--text-2);
-  font-weight: 500;
-}
-
-.kpi-value {
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  margin: 9px 0 7px;
-}
-
-.kpi-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 20px;
-}
-
-.kpi-foot :slotted(.kpi-sub) {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-</style>

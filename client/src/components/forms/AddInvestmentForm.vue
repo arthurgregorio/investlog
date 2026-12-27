@@ -10,7 +10,7 @@ import { fmt } from '@/composables/useFormat'
 import { MATURITY_YEARS_RANGE } from '@/utils/maturity'
 import type { AddInvestmentForm } from '@/composables/useAddInvestmentForm'
 import type { WalletKind } from '@/types'
-import type { MdiIconName } from '@/components/ui/mdiIcons'
+import { WALLET_KINDS, WALLET_TYPES } from '@/utils/walletTypes'
 
 const fieldId = useId()
 
@@ -20,12 +20,6 @@ const emit = defineEmits<{ 'create-wallet': [WalletKind] }>()
 const typesListStore = useTypesListStore()
 const strategiesStore = useStrategiesStore()
 
-const KIND_OPTS: { value: WalletKind; label: string; icon: MdiIconName }[] = [
-  { value: 'STOCKS', label: 'Ações', icon: 'trending-up' },
-  { value: 'CRYPTO', label: 'Cripto', icon: 'bitcoin' },
-  { value: 'FUNDS', label: 'Fundos', icon: 'office-building-outline' },
-]
-
 const THIRD = 'cell is-col-span-2 is-col-span-6-mobile'
 const HALF = 'cell is-col-span-3 is-col-span-6-mobile'
 
@@ -33,7 +27,7 @@ const walletCurrency = computed(() => {
   const wallet = props.form.walletsOfKind.find((wallet) => wallet.id === props.form.walletId)
   return wallet?.currency ?? 'BRL'
 })
-const sym = computed(() => fmt.sym(walletCurrency.value))
+const sym = computed(() => fmt.symbol(walletCurrency.value))
 
 const ticker = computed({
   get: () => props.form.ticker,
@@ -65,14 +59,14 @@ const kindLabelPt = computed(() =>
     <b-field label="Tipo de investimento">
       <b-field grouped role="radiogroup" aria-label="Tipo de investimento">
         <b-radio-button
-          v-for="opt in KIND_OPTS"
-          :key="opt.value"
+          v-for="walletKind in WALLET_KINDS"
+          :key="walletKind"
           v-model="form.kind"
-          :native-value="opt.value"
+          :native-value="walletKind"
           type="is-primary"
         >
-          <b-icon :icon="opt.icon" size="is-small" />
-          <span>{{ opt.label }}</span>
+          <b-icon :icon="WALLET_TYPES[walletKind].icon" size="is-small" />
+          <span>{{ WALLET_TYPES[walletKind].label }}</span>
         </b-radio-button>
       </b-field>
     </b-field>
@@ -330,3 +324,26 @@ const kindLabelPt = computed(() =>
     </div>
   </div>
 </template>
+
+<style scoped>
+.form-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 14px 16px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+
+.form-notice b {
+  color: var(--text);
+}
+
+.form-notice .button {
+  margin-left: auto;
+}
+</style>

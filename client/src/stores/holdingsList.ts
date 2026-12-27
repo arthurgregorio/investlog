@@ -7,7 +7,7 @@ import { FAILURE_SHOWN_ON_SCREEN } from '@/api/errorDisplay'
 
 type KindFilter = 'all' | WalletKind
 
-export interface HoldingsListOptions {
+interface HoldingsListOptions {
   typeLabel?: string | string[]
   walletId?: string | string[]
   search?: string
@@ -27,7 +27,6 @@ export const useHoldingsListStore = defineStore('holdingsList', () => {
     page,
     pageSize,
     totalElements,
-    totalPages,
     loaded,
     loading,
     error,
@@ -66,7 +65,6 @@ export const useHoldingsListStore = defineStore('holdingsList', () => {
     page,
     pageSize,
     totalElements,
-    totalPages,
     loading,
     loaded,
     error,

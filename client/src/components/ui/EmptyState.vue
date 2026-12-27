@@ -14,3 +14,27 @@ defineProps<{ icon?: MdiIconName; title: string; text?: string }>()
     <slot name="action" />
   </div>
 </template>
+
+<style scoped>
+.empty-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+}
+
+.empty-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.empty-text {
+  font-size: 13.5px;
+  color: var(--text-2);
+  max-width: 340px;
+  line-height: 1.5;
+}
+</style>

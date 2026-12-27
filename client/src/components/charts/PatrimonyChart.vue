@@ -30,12 +30,12 @@ const props = withDefaults(
     labels: string[]
     markerIndex?: number | null
     markerLabel?: string
-    fmtY?: (value: number) => string
+    formatAxisValue?: (value: number) => string
   }>(),
   {
     markerIndex: null,
     markerLabel: '',
-    fmtY: (value: number) => String(value),
+    formatAxisValue: (value: number) => String(value),
   },
 )
 
@@ -130,7 +130,9 @@ function buildOptions(low: number, high: number): ChartOptions<'line'> {
     interaction: { mode: 'index', intersect: false },
     plugins: {
       legend: { display: false },
-      tooltip: { callbacks: { label: (context) => props.fmtY(Number(context.parsed.y)) } },
+      tooltip: {
+        callbacks: { label: (context) => props.formatAxisValue(Number(context.parsed.y)) },
+      },
     },
     scales: {
       y: {
@@ -141,7 +143,7 @@ function buildOptions(low: number, high: number): ChartOptions<'line'> {
         border: { display: false },
         ticks: {
           count: 5,
-          callback: (value) => props.fmtY(Number(value)),
+          callback: (value) => props.formatAxisValue(Number(value)),
           color: colors.textMuted,
           font: { size: 12 },
         },
@@ -227,7 +229,7 @@ watch(
     () => props.result,
     () => props.labels,
     () => props.markerIndex,
-    () => props.fmtY,
+    () => props.formatAxisValue,
   ],
   rebuild,
   { deep: true },

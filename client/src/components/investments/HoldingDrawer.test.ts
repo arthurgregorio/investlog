@@ -217,7 +217,6 @@ function stockDetailWithoutWithdrawals(): StockHoldingDetail {
     id: 'holding-1',
     walletId: 'wallet-1',
     typeId: 'type-1',
-    typeName: 'Ação PN',
     segmentId: null,
     segmentName: null,
     ticker: 'PETR4',
@@ -237,7 +236,6 @@ function cryptoDetail(): CryptoHoldingDetail {
     id: 'holding-3',
     walletId: 'wallet-3',
     typeId: null,
-    typeName: null,
     segmentId: null,
     segmentName: null,
     ticker: 'BTC',
@@ -257,7 +255,6 @@ function fundDetail(overrides: Partial<FundHoldingDetail> = {}): FundHoldingDeta
     daysToMaturity: null,
     walletId: 'wallet-2',
     typeId: 'type-2',
-    typeName: 'Renda Fixa',
     segmentId: null,
     segmentName: null,
     name: 'Tesouro IPCA+',
@@ -642,7 +639,6 @@ describe('HoldingDrawer', () => {
       const wrapper = await mountLoadedDrawer(typedRow, {
         ...cryptoDetail(),
         typeId: 'crypto-type-1',
-        typeName: 'Moeda',
         segmentId: 'segment-1',
         segmentName: 'Camada 1',
       })
@@ -1711,7 +1707,7 @@ describe('HoldingDrawer', () => {
 
         await control(wrapper, 'reinvest-destination').setValue('holding-9')
         await control(wrapper, 'reinvest-quantity').setValue('10')
-        await wrapper.find('[data-testid="reinvest-submit"]').trigger('click')
+        await wrapper.find('[data-testid="modal-submit"]').trigger('click')
         await flushPromises()
 
         expect(reinvestmentsStore.reinvest).toHaveBeenCalledTimes(1)
@@ -1931,7 +1927,7 @@ describe('HoldingDrawer', () => {
 
     async function typeGross(wrapper: VueWrapper, value: string) {
       await modalField(wrapper, 'Valor bruto').setValue(value)
-      await wrapper.get('[data-testid="income-submit"]').trigger('click')
+      await wrapper.get('[data-testid="modal-submit"]').trigger('click')
       await flushPromises()
     }
 

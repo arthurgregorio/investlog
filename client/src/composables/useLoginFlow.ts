@@ -5,7 +5,7 @@ import { useAuthStore, type SessionEndReason } from '@/stores/auth'
 import { problemDetailMessage } from '@/utils/apiErrors'
 import { DEMO_CREDENTIALS } from '@/utils/demoCredentials'
 
-export type LoginStep = 'credentials' | 'register' | 'enroll' | 'totp' | 'link'
+type LoginStep = 'credentials' | 'register' | 'enroll' | 'totp' | 'link'
 
 interface LoginNotice {
   message: string

@@ -35,22 +35,13 @@ const { form, submit } = useAddInvestmentForm(
     title="Adicionar investimento"
     subtitle="Registre uma aquisição no seu logbook."
     extra-wide
+    submit-label="Adicionar"
+    submit-icon="check"
+    :submitting="form.submitting"
+    :submit-disabled="!form.valid"
     @close="emit('close')"
+    @submit="submit"
   >
     <AddInvestmentForm :form="form" @create-wallet="(kind) => emit('create-wallet', kind)" />
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="form.submitting" @click="emit('close')">
-        Cancelar
-      </b-button>
-      <b-button
-        type="is-success"
-        icon-left="check"
-        :disabled="!form.valid"
-        :loading="form.submitting"
-        @click="submit"
-      >
-        Adicionar
-      </b-button>
-    </template>
   </AppModal>
 </template>

@@ -71,7 +71,7 @@ Coverage is measured with `npm run test:coverage` (v8 provider, report in `clien
 **enforced**: `coverage.thresholds` in `vite.config.ts` sets a floor for statements, lines,
 functions and branches, and CI's client `Test` step runs `npm run test:coverage`, so a PR that
 drops any of the four below its floor fails the build. The floor today is **98% statements, 99%
-lines, 97% functions and 97% branches** (the suite reaches 98.44 / 99.14 / 97.37 / 97.53), and every
+lines, 98% functions and 97% branches** (the suite reaches 98.72 / 99.28 / 98.13 / 97.38), and every
 file under `src/views/` is above 80% statements.
 
 **The ratchet:** a PR may raise these numbers but never lower them. A PR that adds tests sets each
@@ -136,7 +136,7 @@ Claude reads or edits a file there.
 | `utils/` | Presentation maps and pure helpers → `utils/CLAUDE.md` |
 | `views/` | Route views → `views/CLAUDE.md` |
 | `components/ui/` | Presentational primitives used across views (`AppModal`, `Card`, `EmptyState`, `TablePagination`, `SegmentedControl`, `DateInput`, `NumberInput`, …) → `components/ui/CLAUDE.md` |
-| `components/forms/` | Add/edit modals and their field groups — `AddInvestmentModal`/`AddInvestmentForm`, `CreateWalletModal`, the password modals with `PasswordRequirementHint`, `TrustedDevicesModal` |
+| `components/forms/` | Add/edit modals and their field groups — `AddInvestmentModal`/`AddInvestmentForm`, `CreateWalletModal`, the password modals with `NewPasswordFields` and `PasswordRequirementHint`, `TrustedDevicesModal` |
 | `components/investments/` | The holdings table, its filter rail, the holding drawer and every position modal → `components/investments/CLAUDE.md` |
 | `components/charts/` | The Chart.js wrappers, the allocation donut and its legend → `components/charts/CLAUDE.md` |
 | `components/overview/` | `OverviewView`'s cards → `components/overview/CLAUDE.md` |

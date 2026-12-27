@@ -163,7 +163,12 @@ async function submit() {
     title="Editar investimento"
     :subtitle="`Dados cadastrais de ${ticker ?? detail.name} · ${walletName}.`"
     :dismissible="!submitting"
+    submit-label="Salvar"
+    submit-icon="check"
+    :submitting="submitting"
+    :submit-disabled="!valid || !changed"
     @close="emit('close')"
+    @submit="submit"
   >
     <b-message v-if="errorMessage" type="is-danger" :closable="false" role="alert">
       {{ errorMessage }}
@@ -319,21 +324,5 @@ async function submit() {
         </b-field>
       </div>
     </div>
-
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')">
-        Cancelar
-      </b-button>
-      <b-button
-        type="is-success"
-        icon-left="check"
-        :loading="submitting"
-        :disabled="!valid || !changed"
-        data-testid="edit-holding-submit"
-        @click="submit"
-      >
-        Salvar
-      </b-button>
-    </template>
   </AppModal>
 </template>

@@ -95,7 +95,7 @@ const legendEntries = computed(() =>
     label: segment.label,
     name: holdingCountLabel(segment.holdingCount),
     color: segment.color,
-    share: fmt.pct(segment.classPercentage),
+    share: fmt.percentage(segment.classPercentage),
     value: segment.value,
     relativeShare: segment.relativeShare,
   })),
@@ -155,11 +155,11 @@ const caption = computed(() =>
                 <template v-if="isPhone">
                   <ClassHoldingIdentity :holding="holding" compact>
                     <div class="t-name phone-wrap">
-                      Meta {{ fmt.pct(holding.targetPercentage) }}
+                      Meta {{ fmt.percentage(holding.targetPercentage) }}
                       <template v-if="!holding.typed">do restante</template>
                     </div>
                     <div class="t-name phone-wrap">
-                      Atual {{ fmt.pct(holding.actualPercentage) }} ·
+                      Atual {{ fmt.percentage(holding.actualPercentage) }} ·
                       {{ moneyToTarget(holding.driftValue, currency) }}
                     </div>
                   </ClassHoldingIdentity>
@@ -178,15 +178,17 @@ const caption = computed(() =>
                   <ClassHoldingIdentity :holding="holding" />
                   <td class="c-num has-text-right">
                     <template v-if="holding.typed">{{
-                      fmt.pct(holding.targetPercentage)
+                      fmt.percentage(holding.targetPercentage)
                     }}</template>
                     <template v-else>
-                      <span class="has-text-muted">{{ fmt.pct(holding.targetPercentage) }}</span>
+                      <span class="has-text-muted">{{
+                        fmt.percentage(holding.targetPercentage)
+                      }}</span>
                       <div class="is-size-7 has-text-muted">do restante</div>
                     </template>
                   </td>
                   <td class="c-num has-text-right has-text-weight-semibold">
-                    {{ fmt.pct(holding.actualPercentage) }}
+                    {{ fmt.percentage(holding.actualPercentage) }}
                   </td>
                   <td class="c-num has-text-right">
                     <span

@@ -2,12 +2,12 @@ import { fmt } from '@/composables/useFormat'
 import { missingMonthsLabel, monthsLabel } from '@/utils/goalLabels'
 import type { Goal, GoalDetail } from '@/types'
 
-export interface GoalTag {
+interface GoalTag {
   label: string
   type: 'is-success' | 'is-warning' | 'is-info'
 }
 
-export interface GoalCard {
+interface GoalCard {
   key: string
   label: string
   value: string
@@ -19,7 +19,7 @@ const compact = (value: number) => fmt.money(value, 'BRL', { compact: true })
 
 const monthLabel = (yearMonth: string) => fmt.dateShort(`${yearMonth}-01`)
 
-const percentage = (value: number) => `${fmt.qty(Math.round(value * 100) / 100)}%`
+const percentage = (value: number) => `${fmt.quantity(Math.round(value * 100) / 100)}%`
 
 function monthNumber(yearMonth: string): number {
   const [year, month] = yearMonth.split('-').map(Number)
@@ -114,14 +114,14 @@ function returnCard(detail: GoalDetail): GoalCard {
   const nominal =
     detail.goal.type === 'MONTHLY_INCOME'
       ? []
-      : [`nominal ${fmt.pctSigned(detail.nominalReturn ?? 0)}`]
+      : [`nominal ${fmt.percentageSigned(detail.nominalReturn ?? 0)}`]
   return {
     ...card,
-    value: fmt.pctSigned(detail.realReturn),
+    value: fmt.percentageSigned(detail.realReturn),
     valueClass: detail.realReturn >= 0 ? 'gl-up' : 'gl-down',
     foot: [
       ...nominal,
-      `IPCA ${(detail.inflation ?? 0) < 0 ? '−' : ''}${fmt.pct(detail.inflation ?? 0)}`,
+      `IPCA ${(detail.inflation ?? 0) < 0 ? '−' : ''}${fmt.percentage(detail.inflation ?? 0)}`,
       `desde ${fmt.dateShort(detail.returnSince!)}`,
     ].join(' · '),
   }
@@ -134,7 +134,7 @@ export function goalCards(detail: GoalDetail): GoalCard[] {
       {
         key: 'months',
         label: 'Meses cobertos',
-        value: `${fmt.qty(detail.coveredMonths ?? 0)} de ${fmt.qty(goal.coverageMonths ?? 0)}`,
+        value: `${fmt.quantity(detail.coveredMonths ?? 0)} de ${fmt.quantity(goal.coverageMonths ?? 0)}`,
         foot: [
           `${compact(detail.currentValue)} guardados`,
           `${compact(goal.monthlyCost ?? 0)} por mês`,

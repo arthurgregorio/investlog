@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, useId } from 'vue'
+import AmountWithAll from '@/components/ui/AmountWithAll.vue'
 import AppModal from '@/components/ui/AppModal.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import DateInput from '@/components/ui/DateInput.vue'
@@ -55,7 +56,7 @@ const {
 
 function availableLabel(holding: HoldingRow): string {
   return holding.quantity != null
-    ? `${fmt.qty(holding.quantity)} disponíveis`
+    ? `${fmt.quantity(holding.quantity)} disponíveis`
     : fmt.money(holding.currentValue ?? holding.costBasis, holding.walletCurrency)
 }
 
@@ -68,7 +69,13 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
     title="Reinvestir"
     subtitle="Venda parte ou toda a posição e reinvista o valor líquido em outro investimento da mesma moeda."
     wide
+    submit-label="Reinvestir"
+    submit-icon="autorenew"
+    submit-type="is-primary"
+    :submitting="submitting"
+    :submit-disabled="!valid"
     @close="emit('close')"
+    @submit="submit"
   >
     <b-loading :is-full-page="false" :model-value="loading" />
     <b-message v-if="error" type="is-danger" size="is-small" data-testid="reinvest-error">
@@ -113,24 +120,16 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
         :message="exceedsRemaining ? 'Maior que o valor atual do fundo' : ''"
         grouped
       >
-        <div class="control is-expanded">
-          <NumberInput
-            :id="`${fieldId}-valor-reinvestido`"
-            v-model="amount"
-            :prefix="fmt.sym(currency)"
-            placeholder="0,00"
-            :disabled="wholePosition"
-            data-testid="reinvest-amount"
-          />
-        </div>
-        <div class="control is-flex is-align-items-center">
-          <b-checkbox
-            v-model="wholePosition"
-            :disabled="availableAmount == null"
-            data-testid="reinvest-whole-position"
-            >Tudo</b-checkbox
-          >
-        </div>
+        <AmountWithAll
+          :id="`${fieldId}-valor-reinvestido`"
+          v-model="amount"
+          v-model:all="wholePosition"
+          :prefix="fmt.symbol(currency)"
+          placeholder="0,00"
+          data-testid="reinvest-amount"
+          :all-disabled="availableAmount == null"
+          all-test-id="reinvest-whole-position"
+        />
       </b-field>
       <div v-else class="fixed-grid has-2-cols mb-3">
         <div class="grid">
@@ -142,24 +141,16 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
             :message="exceedsRemaining ? 'Maior que o disponível' : ''"
             grouped
           >
-            <div class="control is-expanded">
-              <NumberInput
-                :id="`${fieldId}-quantidade`"
-                v-model="quantity"
-                mode="decimal"
-                :placeholder="`Até ${fmt.qty(source.quantity ?? 0)}`"
-                :disabled="wholePosition"
-                data-testid="reinvest-quantity"
-              />
-            </div>
-            <div class="control is-flex is-align-items-center">
-              <b-checkbox
-                v-model="wholePosition"
-                :disabled="availableAmount == null"
-                data-testid="reinvest-whole-position"
-                >Tudo</b-checkbox
-              >
-            </div>
+            <AmountWithAll
+              :id="`${fieldId}-quantidade`"
+              v-model="quantity"
+              v-model:all="wholePosition"
+              mode="decimal"
+              :placeholder="`Até ${fmt.quantity(source.quantity ?? 0)}`"
+              data-testid="reinvest-quantity"
+              :all-disabled="availableAmount == null"
+              all-test-id="reinvest-whole-position"
+            />
           </b-field>
           <b-field
             :label-for="`${fieldId}-preco-unitario-de-venda`"
@@ -169,7 +160,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
               :id="`${fieldId}-preco-unitario-de-venda`"
               v-model="unitPrice"
               :mode="source.kind === 'CRYPTO' ? 'decimal' : 'cents'"
-              :prefix="fmt.sym(currency)"
+              :prefix="fmt.symbol(currency)"
               placeholder="0,00"
               data-testid="reinvest-unit-price"
             />
@@ -183,7 +174,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
             <NumberInput
               :id="`${fieldId}-taxas`"
               v-model="fees"
-              :prefix="fmt.sym(currency)"
+              :prefix="fmt.symbol(currency)"
               placeholder="0,00"
             />
           </b-field>
@@ -191,7 +182,7 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
             <NumberInput
               :id="`${fieldId}-impostos`"
               v-model="taxes"
-              :prefix="fmt.sym(currency)"
+              :prefix="fmt.symbol(currency)"
               placeholder="0,00"
             />
           </b-field>
@@ -210,29 +201,14 @@ onMounted(() => load(props.walletId, props.preselectedHoldingId))
           }}</strong>
         </div>
         <p v-if="destination && destinationQuantity != null" class="mt-2">
-          Compra de ≈ {{ fmt.qty(destinationQuantity) }} {{ holdingDisplayName(destination) }} a
+          Compra de ≈ {{ fmt.quantity(destinationQuantity) }}
+          {{ holdingDisplayName(destination) }} a
           {{ fmt.money(Number(destination.currentPrice), currency) }}
         </p>
         <p v-if="costsExceedGross" class="has-text-danger-on-scheme mt-2">
           Taxas e impostos não podem consumir todo o valor reinvestido.
         </p>
       </div>
-    </template>
-
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')"
-        >Cancelar</b-button
-      >
-      <b-button
-        type="is-primary"
-        icon-left="autorenew"
-        :disabled="!valid"
-        :loading="submitting"
-        data-testid="reinvest-submit"
-        @click="submit"
-      >
-        Reinvestir
-      </b-button>
     </template>
   </AppModal>
 </template>

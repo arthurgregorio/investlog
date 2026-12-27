@@ -23,7 +23,7 @@ function commit() {
   <div data-testid="rate-row" class="rate-row">
     <div class="is-flex is-align-items-center is-gap-1">
       <span data-testid="currency-chip" class="cur-chip lg">{{ rate.currencyCode }}</span>
-      <span class="rate-symbol">{{ fmt.sym(rate.currencyCode) }}</span>
+      <span class="rate-symbol">{{ fmt.symbol(rate.currencyCode) }}</span>
     </div>
     <span v-if="rate.currencyCode === BASE_CURRENCY" data-testid="rate-base" class="rate-base"
       >Moeda base · 1,00</span
@@ -33,7 +33,7 @@ function commit() {
       <NumberInput
         :model-value="draft ?? rate.rate"
         mode="decimal"
-        :prefix="fmt.sym(BASE_CURRENCY)"
+        :prefix="fmt.symbol(BASE_CURRENCY)"
         @update:model-value="draft = $event"
         @blur="commit"
       />

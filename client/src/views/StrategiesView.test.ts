@@ -295,7 +295,7 @@ describe('StrategiesView', () => {
     input.value = 'Aposentadoria'
     input.dispatchEvent(new Event('input'))
     await flushPromises()
-    document.querySelector<HTMLButtonElement>('[data-testid="create-strategy"]')!.click()
+    document.querySelector<HTMLButtonElement>('[data-testid="modal-submit"]')!.click()
     await flushPromises()
 
     expect(wrapper.find('[data-testid="page-description"]').text()).toBe(

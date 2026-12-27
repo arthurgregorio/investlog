@@ -58,11 +58,7 @@ async function copySecretKey() {
         Copiar chave
       </b-button>
     </div>
-    <TotpCodeInput
-      v-model="totpCode"
-      :invalid="invalid"
-      :disabled="submitting"
-    />
+    <TotpCodeInput v-model="totpCode" :invalid="invalid" :disabled="submitting" />
     <b-button
       type="is-primary"
       expanded
@@ -74,3 +70,14 @@ async function copySecretKey() {
     </b-button>
   </form>
 </template>
+
+<style scoped>
+.auth-totp-qr {
+  width: 200px;
+  height: 200px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bulma-white);
+  padding: 10px;
+}
+</style>

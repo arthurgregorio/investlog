@@ -34,7 +34,12 @@ async function submit() {
   <AppModal
     title="Nova estratégia"
     subtitle="Dê um nome à estratégia. As classes e as metas vêm em seguida."
+    submit-label="Criar estratégia"
+    submit-icon="check"
+    :submitting="submitting"
+    :submit-disabled="!valid"
     @close="emit('close')"
+    @submit="submit"
   >
     <b-field :label-for="`${fieldId}-nome`" label="Nome">
       <b-input
@@ -45,23 +50,7 @@ async function submit() {
         maxlength="60"
         autofocus
         data-testid="new-strategy-name"
-        @keyup.enter="submit"
       />
     </b-field>
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')">
-        Cancelar
-      </b-button>
-      <b-button
-        type="is-success"
-        icon-left="check"
-        :disabled="!valid"
-        :loading="submitting"
-        data-testid="create-strategy"
-        @click="submit"
-      >
-        Criar estratégia
-      </b-button>
-    </template>
   </AppModal>
 </template>

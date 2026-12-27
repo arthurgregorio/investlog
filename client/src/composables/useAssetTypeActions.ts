@@ -15,7 +15,7 @@ interface AssetTypeKindCopy {
   noun: string
 }
 
-export const ASSET_TYPE_KIND_COPY: Record<AssetTypeKind, AssetTypeKindCopy> = {
+const ASSET_TYPE_KIND_COPY: Record<AssetTypeKind, AssetTypeKindCopy> = {
   type: {
     label: 'Tipos',
     description:
@@ -40,7 +40,7 @@ export const ASSET_TYPE_KIND_TABS = (['type', 'segment'] as const).map((kind) =>
   label: ASSET_TYPE_KIND_COPY[kind].label,
 }))
 
-export interface HoldingTypeModalState {
+interface HoldingTypeModalState {
   holdingType: HoldingType | null
 }
 

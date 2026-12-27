@@ -47,7 +47,7 @@ function details(withdrawal: ResultRow) {
     {
       testId: 'withdrawal-quantity',
       label: 'Quantidade',
-      value: quantity == null ? '—' : fmt.qty(quantity),
+      value: quantity == null ? '—' : fmt.quantity(quantity),
     },
     {
       testId: 'withdrawal-unit-price',
@@ -103,8 +103,8 @@ function details(withdrawal: ResultRow) {
                 <div data-testid="withdrawal-result">
                   <GainChip
                     :value="withdrawal.profit"
-                    :pct="profitPercentage(withdrawal)"
-                    :cur="withdrawal.walletCurrency"
+                    :percentage="profitPercentage(withdrawal)"
+                    :currency="withdrawal.walletCurrency"
                     stacked
                   />
                 </div>
@@ -131,7 +131,7 @@ function details(withdrawal: ResultRow) {
               </td>
               <td class="c-num has-text-right" data-testid="withdrawal-quantity">
                 <span v-if="withdrawal.quantity == null" class="gl-empty">—</span>
-                <template v-else>{{ fmt.qty(withdrawal.quantity) }}</template>
+                <template v-else>{{ fmt.quantity(withdrawal.quantity) }}</template>
               </td>
               <td class="c-num has-text-right" data-testid="withdrawal-unit-price">
                 <span v-if="withdrawal.quantity == null" class="gl-empty">—</span>
@@ -159,8 +159,8 @@ function details(withdrawal: ResultRow) {
               <td class="c-num has-text-right" data-testid="withdrawal-result">
                 <GainChip
                   :value="withdrawal.profit"
-                  :pct="profitPercentage(withdrawal)"
-                  :cur="withdrawal.walletCurrency"
+                  :percentage="profitPercentage(withdrawal)"
+                  :currency="withdrawal.walletCurrency"
                   stacked
                 />
               </td>
@@ -183,3 +183,17 @@ function details(withdrawal: ResultRow) {
     </table>
   </div>
 </template>
+
+<style scoped>
+.inv-table.phone-table > tbody > tr.phone-open > td {
+  border-bottom: none;
+}
+
+.inv-table.phone-table > tbody > tr.phone-detail > td {
+  padding-top: 0;
+}
+
+.phone-detail .drawer-stat:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+</style>

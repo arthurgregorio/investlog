@@ -1,7 +1,7 @@
 import { useCurrencyStore } from '@/stores/currency'
 import { useFormat } from '@/composables/useFormat'
 
-export interface DisplayAmount {
+interface DisplayAmount {
   amount: number
   currency: string
 }

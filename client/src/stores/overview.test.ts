@@ -37,7 +37,6 @@ const mockSeries: SeriesPoint[] = [
   {
     month: '2024-01',
     ownMoney: 5000,
-    reinvestedProfit: 0,
     totalInvested: 5000,
     result: 0,
     marketValued: false,
@@ -45,7 +44,6 @@ const mockSeries: SeriesPoint[] = [
   {
     month: '2024-02',
     ownMoney: 10000,
-    reinvestedProfit: 0,
     totalInvested: 10000,
     result: 1000,
     marketValued: true,

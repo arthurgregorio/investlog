@@ -29,7 +29,7 @@ function summaryLines(wrapper: VueWrapper) {
 }
 
 function submitButton(wrapper: VueWrapper) {
-  return wrapper.get('[data-testid="withdraw-cash-submit"]')
+  return wrapper.get('[data-testid="modal-submit"]')
 }
 
 afterEach(() => {

@@ -11,7 +11,7 @@ import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
 import { failureMessage } from '@/utils/apiErrors'
 import { crossRate } from '@/utils/crossRate'
-import { toIsoDate } from '@/utils/isoDate'
+import { fromIsoDate, toIsoDate } from '@/utils/isoDate'
 import { INCOME_TYPE_LABELS } from '@/utils/incomeLabels'
 import { WALLET_TYPES, walletOptionLabel } from '@/utils/walletTypes'
 import type { CashReconciliation, CashSource, CashSuggestion } from '@/types'
@@ -50,7 +50,7 @@ const ratesStore = useRatesStore()
 
 const firstSourceDate = computed(() => {
   const dates = props.reconciliation.sources.map((source) => source.date).sort()
-  return dates.length > 0 ? parseIsoDate(dates[0]!) : new Date()
+  return dates.length > 0 ? fromIsoDate(dates[0]!) : new Date()
 })
 
 let lineCount = 0
@@ -72,10 +72,6 @@ const destinationWallets = computed(() =>
 
 function sourceLabel(source: CashSource): string {
   return source.type === 'INCOME' ? INCOME_TYPE_LABELS[source.incomeType!] : 'Resgate'
-}
-
-function parseIsoDate(isoDate: string): Date {
-  return new Date(`${isoDate}T12:00:00`)
 }
 
 function newLine(destination: Destination = 'wallet'): ReconciliationLine {
@@ -130,7 +126,7 @@ function useSuggestion(suggestion: CashSuggestion) {
   const [first] = lines.value
   first!.destination = 'wallet'
   first!.walletId = suggestion.walletId
-  first!.date = parseIsoDate(suggestion.purchaseDate)
+  first!.date = fromIsoDate(suggestion.purchaseDate)
   first!.rate = suggestion.rate
   first!.amount = Math.min(
     props.reconciliation.cash,
@@ -380,7 +376,7 @@ async function submit() {
           <NumberInput
             :id="`${fieldId}-valor-${index}`"
             v-model="line.amount"
-            :prefix="fmt.sym(reconciliation.currency)"
+            :prefix="fmt.symbol(reconciliation.currency)"
             placeholder="0,00"
             data-testid="reconciliation-amount"
           />
@@ -395,7 +391,7 @@ async function submit() {
             :id="`${fieldId}-cambio-${index}`"
             :model-value="isCrossCurrency(line) ? line.rate : 1"
             mode="decimal"
-            :prefix="`1 ${reconciliation.currency} = ${fmt.sym(targetCurrencyOf(line))}`"
+            :prefix="`1 ${reconciliation.currency} = ${fmt.symbol(targetCurrencyOf(line))}`"
             :disabled="!isCrossCurrency(line)"
             placeholder="0,00"
             data-testid="reconciliation-rate"

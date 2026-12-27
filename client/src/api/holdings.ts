@@ -23,13 +23,13 @@ const HOLDING_PATH: Record<WalletKind, string> = {
   FUNDS: 'fund-holdings',
 }
 
-export interface LotUpdatePayload {
+interface LotUpdatePayload {
   lotDate: string
   quantity: number
   price: number
 }
 
-export interface ContributionUpdatePayload {
+interface ContributionUpdatePayload {
   contributionDate: string
   amount: number
 }
@@ -83,7 +83,7 @@ function findLedger(
       `/wallets/${walletId}/${HOLDING_PATH[kind]}/${holdingId}/ledger`,
       { params, inlineErrorStatuses: params.page > 0 ? 'any' : undefined, ...display },
     )
-    .then((r) => r.data)
+    .then((response) => response.data)
 }
 
 const DEFAULT_REPORT_FILE_NAME = 'relatorio-investimentos.pdf'
@@ -131,11 +131,11 @@ export const holdingsApi = {
         paramsSerializer: REPEATED_KEYS,
         ...display,
       })
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   getIssuers(): Promise<string[]> {
-    return apiClient.get<string[]>('/holdings/issuers').then((r) => r.data)
+    return apiClient.get<string[]>('/holdings/issuers').then((response) => response.data)
   },
 
   findAllForReport(params: HoldingsFilterParams, display?: ErrorDisplay): Promise<HoldingRow[]> {
@@ -145,7 +145,7 @@ export const holdingsApi = {
         paramsSerializer: REPEATED_KEYS,
         ...display,
       })
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   downloadReportPdf(params: HoldingsFilterParams, signal?: AbortSignal): Promise<ReportPdf | null> {
@@ -176,7 +176,7 @@ export const holdingsApi = {
   ): Promise<StockHoldingDetail> {
     return apiClient
       .get<StockHoldingDetail>(`/wallets/${walletId}/stock-holdings/${holdingId}`, display)
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   createStockHolding(
@@ -193,7 +193,7 @@ export const holdingsApi = {
   ): Promise<StockHoldingDetail> {
     return apiClient
       .post<StockHoldingDetail>(`/wallets/${walletId}/stock-holdings`, payload)
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   updateHoldingDetails(
@@ -208,7 +208,7 @@ export const holdingsApi = {
         payload,
         FAILURE_SHOWN_IN_FORM,
       )
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   deleteStockHolding(walletId: string, holdingId: string): Promise<void> {
@@ -224,7 +224,7 @@ export const holdingsApi = {
   ): Promise<StockHoldingDetail> {
     return apiClient
       .patch<StockHoldingDetail>(`/wallets/${walletId}/stock-holdings/${holdingId}`, payload)
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   addStockLot(
@@ -238,7 +238,7 @@ export const holdingsApi = {
         payload,
         FAILURE_SHOWN_IN_FORM,
       )
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   // --- Crypto holdings ---
@@ -250,7 +250,7 @@ export const holdingsApi = {
   ): Promise<CryptoHoldingDetail> {
     return apiClient
       .get<CryptoHoldingDetail>(`/wallets/${walletId}/crypto-holdings/${holdingId}`, display)
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   createCryptoHolding(
@@ -267,7 +267,7 @@ export const holdingsApi = {
   ): Promise<CryptoHoldingDetail> {
     return apiClient
       .post<CryptoHoldingDetail>(`/wallets/${walletId}/crypto-holdings`, payload)
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   deleteCryptoHolding(walletId: string, holdingId: string): Promise<void> {
@@ -283,7 +283,7 @@ export const holdingsApi = {
   ): Promise<CryptoHoldingDetail> {
     return apiClient
       .patch<CryptoHoldingDetail>(`/wallets/${walletId}/crypto-holdings/${holdingId}`, payload)
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   addCryptoLot(
@@ -297,7 +297,7 @@ export const holdingsApi = {
         payload,
         FAILURE_SHOWN_IN_FORM,
       )
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   // --- Fund holdings ---
@@ -309,7 +309,7 @@ export const holdingsApi = {
   ): Promise<FundHoldingDetail> {
     return apiClient
       .get<FundHoldingDetail>(`/wallets/${walletId}/fund-holdings/${holdingId}`, display)
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   createFundHolding(
@@ -331,7 +331,7 @@ export const holdingsApi = {
   ): Promise<FundHoldingDetail> {
     return apiClient
       .post<FundHoldingDetail>(`/wallets/${walletId}/fund-holdings`, payload)
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   deleteFundHolding(walletId: string, holdingId: string): Promise<void> {
@@ -345,7 +345,7 @@ export const holdingsApi = {
   ): Promise<FundHoldingDetail> {
     return apiClient
       .patch<FundHoldingDetail>(`/wallets/${walletId}/fund-holdings/${holdingId}`, payload)
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   addContribution(
@@ -359,7 +359,7 @@ export const holdingsApi = {
         payload,
         FAILURE_SHOWN_IN_FORM,
       )
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   deleteStockLot(walletId: string, holdingId: string, lotId: string): Promise<void> {
@@ -396,7 +396,7 @@ export const holdingsApi = {
         payload,
         FAILURE_SHOWN_IN_FORM,
       )
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   updateCryptoLot(
@@ -411,7 +411,7 @@ export const holdingsApi = {
         payload,
         FAILURE_SHOWN_IN_FORM,
       )
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 
   updateFundContribution(
@@ -426,6 +426,6 @@ export const holdingsApi = {
         payload,
         FAILURE_SHOWN_IN_FORM,
       )
-      .then((r) => r.data)
+      .then((response) => response.data)
   },
 }

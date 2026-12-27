@@ -61,7 +61,7 @@ const AMOUNT_ONLY_LABELS: Record<LedgerEntryType, string> = {
 function movementDetail(entry: LedgerRow): string {
   if (entry.incomeType) return INCOME_TYPE_LABELS[entry.incomeType]
   if (entry.quantity == null) return AMOUNT_ONLY_LABELS[entry.type]
-  const signedQuantity = (entry.quantity >= 0 ? '+' : '−') + fmt.qty(Math.abs(entry.quantity))
+  const signedQuantity = (entry.quantity >= 0 ? '+' : '−') + fmt.quantity(Math.abs(entry.quantity))
   return entry.unitPrice == null ? signedQuantity : `${signedQuantity} × ${money(entry.unitPrice)}`
 }
 
@@ -159,7 +159,7 @@ onBeforeUnmount(() => observer?.disconnect())
         <GainChip
           v-if="entry.profit != null"
           :value="displayAmount(entry.profit).amount"
-          :cur="displayAmount(entry.profit).currency"
+          :currency="displayAmount(entry.profit).currency"
           data-testid="ledger-result"
         />
       </div>

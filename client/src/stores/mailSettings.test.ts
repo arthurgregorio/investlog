@@ -17,7 +17,6 @@ const savedSettings: MailSettingsResponse = {
   fromAddress: 'investlog@gmail.com',
   fromName: 'InvestLog',
   publicUrl: 'https://investlog.example.com',
-  updatedAt: '2026-11-08T10:00:00Z',
 }
 
 const request: MailSettingsRequest = {

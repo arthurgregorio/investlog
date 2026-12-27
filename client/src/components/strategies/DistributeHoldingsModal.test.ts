@@ -39,7 +39,7 @@ function optionTexts(wrapper: VueWrapper, testId: string) {
 }
 
 function submitButton(wrapper: VueWrapper) {
-  return wrapper.find('[data-testid="distribute-submit"]')
+  return wrapper.find('[data-testid="modal-submit"]')
 }
 
 beforeEach(() => {
@@ -86,7 +86,6 @@ describe('DistributeHoldingsModal', () => {
     expect(store.assignHoldings).toHaveBeenCalledWith('class-abroad', [
       { kind: 'STOCKS', id: 'holding-petr4' },
     ])
-    expect(wrapper.emitted('moved')).toHaveLength(1)
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 

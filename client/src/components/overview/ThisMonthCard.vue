@@ -169,7 +169,7 @@ function signClass(value: number): string {
                     {{ moverName(tile.mover) }}
                   </div>
                   <div class="type-value month-value" :class="signClass(tile.mover.changePct)">
-                    {{ fmt.pctSigned(tile.mover.changePct) }}
+                    {{ fmt.percentageSigned(tile.mover.changePct) }}
                   </div>
                 </template>
                 <template v-else>

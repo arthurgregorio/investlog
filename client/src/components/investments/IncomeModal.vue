@@ -92,7 +92,17 @@ async function submit() {
 </script>
 
 <template>
-  <AppModal :dismissible="!submitting" :title="title" :subtitle="subtitle" @close="emit('close')">
+  <AppModal
+    :dismissible="!submitting"
+    :title="title"
+    :subtitle="subtitle"
+    :submit-label="entry ? 'Salvar alterações' : 'Registrar provento'"
+    submit-icon="check"
+    :submitting="submitting"
+    :submit-disabled="!canSubmit"
+    @close="emit('close')"
+    @submit="submit"
+  >
     <b-message v-if="error" type="is-danger" size="is-small" data-testid="income-error">
       {{ error }}
     </b-message>
@@ -128,7 +138,7 @@ async function submit() {
           <NumberInput
             :id="`${fieldId}-valor-bruto`"
             v-model="grossAmount"
-            :prefix="fmt.sym(currency)"
+            :prefix="fmt.symbol(currency)"
             placeholder="0,00"
             data-testid="income-gross"
           />
@@ -143,7 +153,7 @@ async function submit() {
           <NumberInput
             :id="`${fieldId}-impostos`"
             v-model="tax"
-            :prefix="fmt.sym(currency)"
+            :prefix="fmt.symbol(currency)"
             placeholder="0,00"
             data-testid="income-tax"
           />
@@ -174,20 +184,5 @@ async function submit() {
         <template v-if="!draft">Caixa e lucro realizado serão recalculados.</template>
       </p>
     </div>
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')">
-        Cancelar
-      </b-button>
-      <b-button
-        type="is-success"
-        icon-left="check"
-        :disabled="!canSubmit"
-        :loading="submitting"
-        data-testid="income-submit"
-        @click="submit"
-      >
-        {{ entry ? 'Salvar alterações' : 'Registrar provento' }}
-      </b-button>
-    </template>
   </AppModal>
 </template>

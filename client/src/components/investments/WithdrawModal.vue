@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, useId } from 'vue'
 import { useToast } from 'buefy'
+import AmountWithAll from '@/components/ui/AmountWithAll.vue'
 import AppModal from '@/components/ui/AppModal.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import DateInput from '@/components/ui/DateInput.vue'
@@ -26,7 +27,7 @@ const emit = defineEmits<{ withdrawn: [completed: boolean]; close: [] }>()
 
 const toast = useToast()
 const isFund = computed(() => props.kind === 'FUNDS')
-const symbol = computed(() => fmt.sym(props.walletCurrency))
+const symbol = computed(() => fmt.symbol(props.walletCurrency))
 
 const date = ref<Date | null>(new Date())
 const quantity = ref<number | ''>('')
@@ -116,7 +117,12 @@ async function submit() {
         ? 'Registre um resgate deste fundo.'
         : 'Registre a saída de parte ou de toda a posição.'
     "
+    submit-label="Resgatar"
+    submit-icon="check"
+    :submitting="submitting"
+    :submit-disabled="!valid"
     @close="emit('close')"
+    @submit="submit"
   >
     <b-message v-if="error" type="is-danger" size="is-small" data-testid="withdraw-error">
       {{ error }}
@@ -135,24 +141,16 @@ async function submit() {
           class="cell is-col-span-2-mobile"
           grouped
         >
-          <div class="control is-expanded">
-            <NumberInput
-              :id="`${fieldId}-valor-resgatado`"
-              v-model="amount"
-              :prefix="symbol"
-              placeholder="0,00"
-              :disabled="wholePosition"
-              data-testid="withdraw-amount"
-            />
-          </div>
-          <div class="control is-flex is-align-items-center">
-            <b-checkbox
-              v-model="wholePosition"
-              :disabled="availableAmount == null"
-              data-testid="withdraw-whole-position"
-              >Tudo</b-checkbox
-            >
-          </div>
+          <AmountWithAll
+            :id="`${fieldId}-valor-resgatado`"
+            v-model="amount"
+            v-model:all="wholePosition"
+            :prefix="symbol"
+            placeholder="0,00"
+            data-testid="withdraw-amount"
+            :all-disabled="availableAmount == null"
+            all-test-id="withdraw-whole-position"
+          />
         </b-field>
         <template v-else>
           <b-field
@@ -161,24 +159,16 @@ async function submit() {
             class="cell is-col-span-2-mobile"
             grouped
           >
-            <div class="control is-expanded">
-              <NumberInput
-                :id="`${fieldId}-quantidade`"
-                v-model="quantity"
-                mode="decimal"
-                placeholder="0"
-                :disabled="wholePosition"
-                data-testid="withdraw-quantity"
-              />
-            </div>
-            <div class="control is-flex is-align-items-center">
-              <b-checkbox
-                v-model="wholePosition"
-                :disabled="availableAmount == null"
-                data-testid="withdraw-whole-position"
-                >Tudo</b-checkbox
-              >
-            </div>
+            <AmountWithAll
+              :id="`${fieldId}-quantidade`"
+              v-model="quantity"
+              v-model:all="wholePosition"
+              mode="decimal"
+              placeholder="0"
+              data-testid="withdraw-quantity"
+              :all-disabled="availableAmount == null"
+              all-test-id="withdraw-whole-position"
+            />
           </b-field>
           <b-field
             :label-for="`${fieldId}-preco-unitario`"
@@ -234,20 +224,5 @@ async function submit() {
         </b-field>
       </div>
     </div>
-
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')"
-        >Cancelar</b-button
-      >
-      <b-button
-        type="is-success"
-        icon-left="check"
-        :disabled="!valid"
-        :loading="submitting"
-        @click="submit"
-      >
-        Resgatar
-      </b-button>
-    </template>
   </AppModal>
 </template>

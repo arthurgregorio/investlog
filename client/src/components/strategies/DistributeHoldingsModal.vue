@@ -2,11 +2,9 @@
 import { computed, onMounted, ref, watch, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
-import FrozenBadge from '@/components/ui/FrozenBadge.vue'
-import TickerBadge from '@/components/ui/TickerBadge.vue'
+import SelectableHoldingList from '@/components/ui/SelectableHoldingList.vue'
 import { strategiesApi } from '@/api/strategies'
 import { useStrategiesStore } from '@/stores/strategies'
-import { badgeColor } from '@/utils/walletTypes'
 import { maturityDateText } from '@/utils/maturity'
 import { holdingCountLabel } from '@/utils/allocationLabels'
 import type { ClassHolding } from '@/types'
@@ -14,7 +12,7 @@ import type { ClassHolding } from '@/types'
 const fieldId = useId()
 
 const props = defineProps<{ initialClassId?: string }>()
-const emit = defineEmits<{ moved: []; close: [] }>()
+const emit = defineEmits<{ close: [] }>()
 
 const toast = useToast()
 const strategiesStore = useStrategiesStore()
@@ -96,10 +94,6 @@ onMounted(async () => {
   await loadOrigin()
 })
 
-function displayName(holding: ClassHolding): string {
-  return holding.ticker ?? holding.name
-}
-
 function secondLine(holding: ClassHolding): string {
   return [maturityDateText(holding), holding.walletName].filter(Boolean).join(' · ')
 }
@@ -113,7 +107,6 @@ async function submit() {
       chosen.value.map((holding) => ({ kind: holding.kind, id: holding.id })),
     )
     toast.open({ message: 'Investimentos distribuídos.', type: 'is-success' })
-    emit('moved')
     emit('close')
   } finally {
     submitting.value = false
@@ -126,7 +119,13 @@ async function submit() {
     title="Distribuir investimentos"
     subtitle="Leve vários investimentos de uma classe para outra, em qualquer estratégia. Posições e histórico de compras não mudam."
     wide
+    :submit-label="chosen.length > 0 ? `Mover ${chosen.length}` : 'Mover'"
+    submit-icon="swap-horizontal"
+    submit-type="is-primary"
+    :submitting="submitting"
+    :submit-disabled="!valid"
     @close="emit('close')"
+    @submit="submit"
   >
     <div class="fixed-grid has-2-cols mb-0">
       <div class="grid is-gap-2">
@@ -198,54 +197,17 @@ async function submit() {
       </div>
     </div>
 
-    <div class="move-list-head">
-      <span class="kpi-label">Investimentos</span>
-      <b-switch v-model="moveAll" :disabled="holdings.length === 0" data-testid="move-all">
-        Mover tudo
-      </b-switch>
-    </div>
-    <div class="move-list">
-      <b-loading :is-full-page="false" :model-value="loading" />
-      <p v-if="!loading && holdings.length === 0" class="move-hint">
-        Nenhum investimento nesta classe.
-      </p>
-      <div
-        v-for="holding in holdings"
-        :key="holding.id"
-        class="move-item"
-        :class="{ 'is-selected': moveAll || selected[holding.id] }"
-        data-testid="distribute-item"
-      >
-        <b-checkbox v-model="selected[holding.id]" :disabled="moveAll">
-          <span class="is-sr-only">{{ displayName(holding) }}</span>
-        </b-checkbox>
-        <FrozenBadge v-if="holding.frozen" />
-        <TickerBadge
-          v-else
-          :ticker="displayName(holding)"
-          :color="badgeColor(holding.ticker, holding.kind)"
-        />
-        <div class="move-item-meta">
-          <div class="t-ticker">{{ displayName(holding) }}</div>
-          <div data-testid="distribute-item-detail" class="t-name">{{ secondLine(holding) }}</div>
-        </div>
-      </div>
-    </div>
-
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')">
-        Cancelar
-      </b-button>
-      <b-button
-        type="is-primary"
-        icon-left="swap-horizontal"
-        :disabled="!valid"
-        :loading="submitting"
-        data-testid="distribute-submit"
-        @click="submit"
-      >
-        {{ chosen.length > 0 ? `Mover ${chosen.length}` : 'Mover' }}
-      </b-button>
-    </template>
+    <SelectableHoldingList
+      v-model:move-all="moveAll"
+      :holdings="holdings"
+      :loading="loading"
+      :selected="selected"
+      :checked="selected"
+      :second-line="secondLine"
+      empty-text="Nenhum investimento nesta classe."
+      item-test-id="distribute-item"
+      marks-frozen
+      @select="(holdingId, value) => (selected[holdingId] = value)"
+    />
   </AppModal>
 </template>

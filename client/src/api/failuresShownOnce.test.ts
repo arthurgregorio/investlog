@@ -123,7 +123,6 @@ describe('a failure its screen reports', () => {
             id: 'h1',
             walletId: 'w1',
             typeId: null,
-            typeName: null,
             segmentId: null,
             segmentName: null,
             ticker: 'BTC',
@@ -144,7 +143,7 @@ describe('a failure its screen reports', () => {
       await wrapper
         .get('[data-testid="edit-holding-name"] input, input[data-testid="edit-holding-name"]')
         .setValue('Ouro digital')
-      await wrapper.get('[data-testid="edit-holding-submit"]').trigger('click')
+      await wrapper.get('[data-testid="modal-submit"]').trigger('click')
       await flushPromises()
 
       expect(occurrences(wrapper, reason ?? 'Não foi possível salvar o investimento.')).toBe(1)

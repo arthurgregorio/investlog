@@ -9,12 +9,12 @@ import { useWalletsStore } from '@/stores/wallets'
 import { useRatesStore } from '@/stores/rates'
 import type { WalletKind } from '@/types'
 import { BASE_CURRENCY } from '@/utils/baseCurrency'
-import type { MdiIconName } from '@/components/ui/mdiIcons'
+import { WALLET_KINDS, WALLET_TYPES } from '@/utils/walletTypes'
 
 const fieldId = useId()
 
 const props = defineProps<{ initialType?: WalletKind }>()
-const emit = defineEmits<{ close: []; created: [id: string, kind: WalletKind] }>()
+const emit = defineEmits<{ close: [] }>()
 
 const toast = useToast()
 const walletsStore = useWalletsStore()
@@ -26,12 +26,6 @@ const currency = ref<string>(BASE_CURRENCY)
 const submitting = ref(false)
 const valid = computed(() => name.value.trim().length > 0)
 
-const KIND_OPTS: { value: WalletKind; label: string; icon: MdiIconName }[] = [
-  { value: 'STOCKS', label: 'Ações', icon: 'trending-up' },
-  { value: 'CRYPTO', label: 'Cripto', icon: 'bitcoin' },
-  { value: 'FUNDS', label: 'Fundos', icon: 'office-building-outline' },
-]
-
 const currencyOptions = computed(() =>
   ratesStore.currencyCodes.length > 0 ? ratesStore.currencyCodes : ['BRL', 'USD'],
 )
@@ -40,14 +34,13 @@ async function submit() {
   if (!valid.value || submitting.value) return
   submitting.value = true
   try {
-    const wallet = await walletsApi.create({
+    await walletsApi.create({
       name: name.value.trim(),
       kind: kind.value,
       currency: currency.value,
     })
     invalidatePortfolio()
     await walletsStore.load()
-    emit('created', wallet.id, kind.value)
     emit('close')
     toast.open({ message: 'Carteira criada!', type: 'is-success' })
   } finally {
@@ -60,7 +53,11 @@ async function submit() {
   <AppModal
     title="Nova carteira"
     subtitle="Agrupe seus investimentos por objetivo e moeda."
+    submit-label="Criar carteira"
+    :submitting="submitting"
+    :submit-disabled="!valid"
     @close="emit('close')"
+    @submit="submit"
   >
     <div class="fixed-grid has-2-cols">
       <div class="grid is-gap-2">
@@ -96,26 +93,18 @@ async function submit() {
           </template>
           <b-field grouped role="radiogroup" aria-label="Tipo de carteira">
             <b-radio-button
-              v-for="opt in KIND_OPTS"
-              :key="opt.value"
+              v-for="walletKind in WALLET_KINDS"
+              :key="walletKind"
               v-model="kind"
-              :native-value="opt.value"
+              :native-value="walletKind"
               type="is-primary"
             >
-              <b-icon :icon="opt.icon" size="is-small" />
-              <span>{{ opt.label }}</span>
+              <b-icon :icon="WALLET_TYPES[walletKind].icon" size="is-small" />
+              <span>{{ WALLET_TYPES[walletKind].label }}</span>
             </b-radio-button>
           </b-field>
         </b-field>
       </div>
     </div>
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')"
-        >Cancelar</b-button
-      >
-      <b-button type="is-success" :disabled="!valid" :loading="submitting" @click="submit">
-        Criar carteira
-      </b-button>
-    </template>
   </AppModal>
 </template>
