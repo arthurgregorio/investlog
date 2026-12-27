@@ -1,7 +1,7 @@
 package br.com.investlog.server.strategygoals
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.migrateChangelog
+import br.com.investlog.server.migrate
 import br.com.investlog.server.rollbackFrom
 import org.jooq.DSLContext
 import org.springframework.beans.factory.annotation.Autowired
@@ -23,7 +23,7 @@ class StrategySnapshotMigrationTest : BaseIntegrationTest() {
 
         assertEquals(0, historyTableCount())
 
-        dataSource.migrateChangelog()
+        dataSource.migrate()
 
         assertEquals(2, historyTableCount())
     }

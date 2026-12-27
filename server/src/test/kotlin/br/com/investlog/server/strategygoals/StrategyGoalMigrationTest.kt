@@ -1,7 +1,7 @@
 package br.com.investlog.server.strategygoals
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.migrateChangelog
+import br.com.investlog.server.migrate
 import br.com.investlog.server.rollbackFrom
 import org.jooq.DSLContext
 import org.springframework.beans.factory.annotation.Autowired
@@ -24,7 +24,7 @@ class StrategyGoalMigrationTest : BaseIntegrationTest() {
         assertEquals(false, exists("to_regclass('finances.strategy_goals')"))
         assertEquals(false, exists("to_regtype('finances.goal_type')"))
 
-        dataSource.migrateChangelog()
+        dataSource.migrate()
 
         assertEquals(true, exists("to_regclass('finances.strategy_goals')"))
         assertEquals(true, exists("to_regtype('finances.goal_type')"))

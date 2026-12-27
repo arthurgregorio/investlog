@@ -2,7 +2,7 @@ package br.com.investlog.server.ipcasync
 
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.jooq.system.tables.references.CONFIGURATIONS
-import br.com.investlog.server.migrateChangelog
+import br.com.investlog.server.migrate
 import br.com.investlog.server.rollbackFrom
 import org.jooq.DSLContext
 import org.springframework.beans.factory.annotation.Autowired
@@ -25,7 +25,7 @@ class IpcaMigrationTest : BaseIntegrationTest() {
         assertEquals(false, seriesTableExists())
         assertEquals(0, settingCount())
 
-        dataSource.migrateChangelog()
+        dataSource.migrate()
 
         assertEquals(true, seriesTableExists())
         assertEquals(1, settingCount())
