@@ -4,10 +4,12 @@ import ClassHoldingIdentity from '@/components/strategies/ClassHoldingIdentity.v
 import { strategiesApi } from '@/api/strategies'
 import { useLazyResource } from '@/composables/useLazyResource'
 import { holdingCountLabel } from '@/utils/allocationLabels'
+import { useIsPhone } from '@/composables/useIsPhone'
 import type { ClassHolding, Strategy } from '@/types'
 import LoadError from '@/components/ui/LoadError.vue'
 
 const fieldId = useId()
+const isPhone = useIsPhone()
 
 const props = defineProps<{ strategy: Strategy }>()
 const emit = defineEmits<{ distribute: [classId: string] }>()
@@ -81,8 +83,8 @@ watch(
         Todos os investimentos já estão em uma estratégia.
       </p>
       <div v-else class="table-scroll">
-        <table class="inv-table">
-          <thead>
+        <table class="inv-table" :class="{ 'phone-table': isPhone }">
+          <thead v-if="!isPhone">
             <tr>
               <th>Investimento</th>
               <th>Carteira · tipo</th>
@@ -96,7 +98,7 @@ watch(
               :class="{ 'is-frozen': holding.frozen }"
               data-testid="undefined-holding"
             >
-              <ClassHoldingIdentity :holding="holding" />
+              <ClassHoldingIdentity :holding="holding" :compact="isPhone" />
             </tr>
           </tbody>
         </table>

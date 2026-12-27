@@ -732,6 +732,12 @@ a {
     min-width: 44px;
     min-height: 44px;
   }
+
+  .touch-chevron {
+    min-width: 32px;
+    min-height: 44px;
+    padding-inline: 4px;
+  }
 }
 
 .table-wrap {
@@ -861,6 +867,10 @@ td.c-num {
 
 .target-field {
   width: 120px;
+}
+
+.phone-table .target-field {
+  width: 104px;
 }
 
 .inv-table > tbody > tr:last-child > td {

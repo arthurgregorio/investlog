@@ -6,6 +6,7 @@ import ClassHoldingTargets from './ClassHoldingTargets.vue'
 import { strategiesApi } from '@/api/strategies'
 import { useStrategiesStore } from '@/stores/strategies'
 import { classHolding, strategyClass } from '@/test/strategyFixtures'
+import { setPhoneViewport } from '@/test/viewport'
 
 vi.mock('@/api/strategies', () => ({ strategiesApi: { findClassHoldings: vi.fn() } }))
 
@@ -214,5 +215,28 @@ describe('ClassHoldingTargets load failure', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="class-holdings-empty"]').exists()).toBe(true)
+  })
+})
+
+describe('ClassHoldingTargets on a phone', () => {
+  it('stacks each holding beside its target field', async () => {
+    setPhoneViewport(true)
+    const wrapper = await mountTargets()
+
+    expect(wrapper.find('thead').exists()).toBe(false)
+    const [typed, blank] = rows(wrapper)
+    expect(typed.findAll('td')).toHaveLength(2)
+    expect(typed.text()).toContain('Na classe 30,00%')
+    expect(typed.text()).not.toContain('do restante')
+    expect(typed.text()).toContain('Na estratégia 18,00%')
+    expect(typed.text()).toContain('Meta digitada')
+    expect(blank.text()).toContain('Na classe 35,00%')
+    expect(blank.text()).toContain('do restante')
+
+    await targetInputs(wrapper)[1].setValue('5000')
+
+    expect(rows(wrapper)[1].text()).toContain('Na classe 50,00%')
+    expect(rows(wrapper)[1].text()).not.toContain('do restante')
+    expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 })
