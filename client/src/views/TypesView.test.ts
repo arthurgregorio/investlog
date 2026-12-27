@@ -117,7 +117,7 @@ describe('TypesView', () => {
   it('loads the types store on mount', async () => {
     const { typesListStore } = await mountView()
 
-    expect(typesListStore.load).toHaveBeenCalledTimes(1)
+    expect(typesListStore.revalidate).toHaveBeenCalledTimes(1)
   })
 
   it('has two tabs, Tipos and Segmentos, with Tipos first', async () => {
@@ -385,5 +385,20 @@ describe('TypesView', () => {
       expect(wrapper.find('.empty-title').text()).toBe('Nenhum segmento ainda')
       expect(newSegmentButton(wrapper).exists()).toBe(true)
     })
+  })
+})
+
+describe('TypesView load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper, typesListStore } = await mountView()
+    typesListStore.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+
+    vi.mocked(typesListStore.load).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(typesListStore.load).toHaveBeenCalledOnce()
   })
 })

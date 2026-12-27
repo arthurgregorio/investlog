@@ -70,17 +70,7 @@ describe('useReinvestmentsStore', () => {
     expect(store.loaded).toBe(true)
   })
 
-  it('records a reinvestment without fetching history nobody has loaded', async () => {
-    vi.mocked(reinvestmentsApi.reinvest).mockResolvedValue(undefined)
-    const store = useReinvestmentsStore()
-
-    await store.reinvest(payload)
-
-    expect(reinvestmentsApi.reinvest).toHaveBeenCalledWith(payload)
-    expect(reinvestmentsApi.findAll).not.toHaveBeenCalled()
-  })
-
-  it('reloads loaded history after recording a reinvestment', async () => {
+  it('records a reinvestment and leaves reloading to the shared invalidation', async () => {
     vi.mocked(reinvestmentsApi.findAll).mockResolvedValue(pageOf([reinvestmentRow]))
     vi.mocked(reinvestmentsApi.reinvest).mockResolvedValue(undefined)
     const store = useReinvestmentsStore()
@@ -88,8 +78,8 @@ describe('useReinvestmentsStore', () => {
 
     await store.reinvest(payload)
 
-    expect(reinvestmentsApi.findAll).toHaveBeenCalledTimes(2)
-    expect(reinvestmentsApi.findAll).toHaveBeenLastCalledWith({ page: 0, size: 5 })
+    expect(reinvestmentsApi.reinvest).toHaveBeenCalledWith(payload)
+    expect(reinvestmentsApi.findAll).toHaveBeenCalledOnce()
   })
 
   it('leaves the history untouched when the server rejects the reinvestment', async () => {

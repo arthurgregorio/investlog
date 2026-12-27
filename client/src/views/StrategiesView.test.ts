@@ -1,3 +1,4 @@
+import { invalidateConvertedAmounts, invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
@@ -11,7 +12,7 @@ import {
   strategy,
   strategyAllocation,
 } from '@/test/strategyFixtures'
-import type { Strategy } from '@/types'
+import type { Strategy, StrategyAllocation } from '@/types'
 
 vi.mock('@/api/strategies', () => ({
   strategiesApi: { findClassHoldings: vi.fn(), findAllocation: vi.fn() },
@@ -45,6 +46,11 @@ function railOption(wrapper: VueWrapper, strategyId: string) {
   return wrapper.find(`[data-testid="strategy-${strategyId}"]`)
 }
 
+function oneClassAllocation(strategyId: string) {
+  const allocation = strategyAllocation({ strategyId })
+  return { ...allocation, classes: allocation.classes.slice(0, 1) }
+}
+
 async function openClassesTab(wrapper: VueWrapper) {
   const tab = wrapper.findAll('.tabs li a').find((link) => link.text().includes('Classes e metas'))
   await tab!.trigger('click')
@@ -65,7 +71,7 @@ describe('StrategiesView', () => {
   it('opens on the first strategy with its allocation, KPIs and Não definida notice', async () => {
     const wrapper = await mountView()
 
-    expect(useStrategiesStore().load).toHaveBeenCalled()
+    expect(useStrategiesStore().revalidate).toHaveBeenCalled()
     expect(strategiesApi.findAllocation).toHaveBeenCalledWith('strategy-long')
     expect(wrapper.find('.page-desc').text()).toBe('Longo prazo · 4 investimentos')
     expect(wrapper.find('.tabs li.is-active').text()).toContain('Alocação')
@@ -160,12 +166,53 @@ describe('StrategiesView', () => {
   })
 
   it('ignores an allocation that arrives after the selection moved on', async () => {
-    vi.mocked(strategiesApi.findAllocation).mockResolvedValue(
-      strategyAllocation({ strategyId: 'strategy-other' }),
-    )
-    const wrapper = await mountView()
+    let answerFirst: (allocation: StrategyAllocation) => void = () => {}
+    vi.mocked(strategiesApi.findAllocation)
+      .mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
+      .mockResolvedValue(oneClassAllocation('strategy-other'))
+    const wrapper = await mountView([strategy(), strategy({ id: 'strategy-other' })])
 
-    expect(wrapper.find('[data-testid="allocation-class-row"]').exists()).toBe(false)
+    await railOption(wrapper, 'strategy-other').trigger('click')
+    await flushPromises()
+    answerFirst(strategyAllocation())
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-testid="allocation-class-row"]')).toHaveLength(1)
+  })
+
+  it('ignores an older failure that arrives after a newer answer', async () => {
+    const wrapper = await mountView()
+    useStrategiesStore().loaded = true
+    let failOlder: (reason: Error) => void = () => {}
+    vi.mocked(strategiesApi.findAllocation)
+      .mockReturnValueOnce(new Promise((_resolve, reject) => (failOlder = reject)))
+      .mockResolvedValueOnce(oneClassAllocation('strategy-long'))
+
+    invalidateConvertedAmounts()
+    invalidateConvertedAmounts()
+    await flushPromises()
+    failOlder(new Error('500'))
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-testid="allocation-class-row"]')).toHaveLength(1)
+  })
+
+  it('keeps the newest allocation when an older answer arrives last', async () => {
+    const wrapper = await mountView()
+    useStrategiesStore().loaded = true
+    let answerOlder: (allocation: StrategyAllocation) => void = () => {}
+    vi.mocked(strategiesApi.findAllocation)
+      .mockReturnValueOnce(new Promise((resolve) => (answerOlder = resolve)))
+      .mockResolvedValueOnce(oneClassAllocation('strategy-long'))
+
+    invalidateConvertedAmounts()
+    invalidateConvertedAmounts()
+    await flushPromises()
+    answerOlder(strategyAllocation())
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-testid="allocation-class-row"]')).toHaveLength(1)
   })
 
   it('creates a strategy and selects it', async () => {
@@ -232,5 +279,71 @@ describe('StrategiesView', () => {
 
     expect(wrapper.find('.page-desc').exists()).toBe(false)
     expect(wrapper.find('.investments-main').exists()).toBe(false)
+  })
+
+  it('reloads only the allocation when the strategies are still current', async () => {
+    await mountView()
+    useStrategiesStore().loaded = true
+    vi.mocked(strategiesApi.findAllocation).mockClear()
+
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(strategiesApi.findAllocation).toHaveBeenCalledExactlyOnceWith('strategy-long')
+    expect(useStrategiesStore().load).not.toHaveBeenCalled()
+  })
+
+  it('reloads the strategies after a change to the portfolio', async () => {
+    await mountView()
+
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(useStrategiesStore().load).toHaveBeenCalledOnce()
+  })
+})
+
+describe('StrategiesView load failure', () => {
+  it('shows the error in place of the strategies and retries', async () => {
+    const wrapper = await mountView([])
+    const strategiesStore = useStrategiesStore()
+    strategiesStore.error = new Error('500')
+    await flushPromises()
+    vi.mocked(strategiesStore.load).mockClear()
+
+    expect(wrapper.find('.investments-body').exists()).toBe(false)
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(strategiesStore.load).toHaveBeenCalledOnce()
+  })
+
+  it('keeps what is typed in the classes when a later reload of the strategies fails', async () => {
+    const wrapper = await mountView()
+    await openClassesTab(wrapper)
+    const name = () => wrapper.get<HTMLInputElement>('.investments-main .table-card input')
+    await name().setValue('Meu nome novo')
+
+    useStrategiesStore().error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(name().element.value).toBe('Meu nome novo')
+  })
+
+  it('shows the error in place of the spinner when the allocation fails, and retries', async () => {
+    vi.mocked(strategiesApi.findAllocation).mockReset()
+    vi.mocked(strategiesApi.findAllocation).mockRejectedValue(new Error('500'))
+    const wrapper = await mountView()
+    const strategiesStore = useStrategiesStore()
+    strategiesStore.strategies = [strategy(), defaultStrategy()]
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    vi.mocked(strategiesApi.findAllocation).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(strategiesApi.findAllocation).toHaveBeenCalledOnce()
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
   })
 })

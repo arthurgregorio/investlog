@@ -107,8 +107,9 @@ async function submit() {
   if (classChanged.value) saves.push(saveClass())
   const results = await Promise.allSettled(saves)
   submitting.value = false
-  if (results.some((result) => result.status === 'fulfilled')) emit('updated')
-  if (classChanged.value) strategiesStore.refresh()
+  if (results.some((result) => result.status === 'fulfilled')) {
+    emit('updated')
+  }
   if (results.every((result) => result.status === 'fulfilled')) {
     toast.open({ message: 'Tags atualizadas.', type: 'is-success' })
     emit('close')

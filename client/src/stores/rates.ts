@@ -1,33 +1,28 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { ratesApi } from '@/api/rates'
+import { useLazyResource } from '@/composables/useLazyResource'
 import type { CurrencyRate } from '@/types'
 
 export const useRatesStore = defineStore('rates', () => {
-  const rates = ref<CurrencyRate[]>([])
-  const loaded = ref(false)
-  const loading = ref(false)
+  const {
+    data: rates,
+    loaded,
+    loading,
+    error,
+    load,
+    revalidate,
+    refresh,
+    reset,
+  } = useLazyResource<CurrencyRate[]>(
+    () => ratesApi.findAll(),
+    () => [],
+  )
 
   const baseCurrency = computed(
     () => rates.value.find((rate) => rate.isBase)?.currencyCode ?? 'BRL',
   )
   const currencyCodes = computed(() => rates.value.map((rate) => rate.currencyCode))
-
-  async function load() {
-    if (loaded.value) return
-    loading.value = true
-    try {
-      rates.value = await ratesApi.findAll()
-      loaded.value = true
-    } finally {
-      loading.value = false
-    }
-  }
-
-  async function refresh() {
-    loaded.value = false
-    await load()
-  }
 
   async function upsertRate(currencyCode: string, rate: number, isBase: boolean): Promise<void> {
     const updated = await ratesApi.upsert(currencyCode, rate, isBase)
@@ -44,11 +39,17 @@ export const useRatesStore = defineStore('rates', () => {
     }
   }
 
-  function reset() {
-    rates.value = []
-    loaded.value = false
-    loading.value = false
+  return {
+    rates,
+    loaded,
+    loading,
+    error,
+    baseCurrency,
+    currencyCodes,
+    load,
+    revalidate,
+    refresh,
+    upsertRate,
+    reset,
   }
-
-  return { rates, loaded, loading, baseCurrency, currencyCodes, load, refresh, upsertRate, reset }
 })
