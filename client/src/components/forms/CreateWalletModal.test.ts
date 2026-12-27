@@ -126,10 +126,14 @@ describe('CreateWalletModal', () => {
     vi.mocked(walletsApi.create).mockResolvedValue(createdWallet())
     const wrapper = mountModal({ initialType: 'CRYPTO' })
 
-    const radios = wrapper.findAll('input[type="radio"]')
-    expect((radios[1].element as HTMLInputElement).checked).toBe(true)
+    const radioOf = (text: string) =>
+      wrapper
+        .findAll('label')
+        .find((label) => label.text() === text)!
+        .get<HTMLInputElement>('input[type="radio"]')
+    expect(radioOf('Cripto').element.checked).toBe(true)
 
-    await radios[2].setValue(true)
+    await radioOf('Fundos').setValue(true)
     await nameInput(wrapper).setValue('Renda fixa')
     await submitButton(wrapper).trigger('click')
     await flushPromises()
@@ -181,7 +185,7 @@ describe('CreateWalletModal', () => {
     const wrapper = mountModal()
 
     const fields = wrapper
-      .findAll('label.label[for]')
+      .findAll('label[for]')
       .map((label) => document.getElementById(label.attributes('for')!)?.tagName)
 
     expect(fields).toEqual(['INPUT', 'SELECT'])

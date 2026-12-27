@@ -8,15 +8,17 @@ describe('PageHeader', () => {
       props: { title: 'Carteiras', description: 'Carteiras podem ter tipos distintos' },
     })
 
-    expect(wrapper.get('h1.page-title').text()).toBe('Carteiras')
-    expect(wrapper.get('.page-desc').text()).toBe('Carteiras podem ter tipos distintos')
+    expect(wrapper.get('h1[data-testid="page-title"]').text()).toBe('Carteiras')
+    expect(wrapper.get('[data-testid="page-description"]').text()).toBe(
+      'Carteiras podem ter tipos distintos',
+    )
   })
 
   it('omits the description and the actions area when neither is given', () => {
     const wrapper = mount(PageHeader, { props: { title: 'Tipos' } })
 
-    expect(wrapper.find('.page-desc').exists()).toBe(false)
-    expect(wrapper.find('.head-actions').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="page-description"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="page-actions"]').exists()).toBe(false)
   })
 
   it('renders the default slot inside the actions area', () => {
@@ -25,6 +27,6 @@ describe('PageHeader', () => {
       slots: { default: '<button type="button">Carteiras</button>' },
     })
 
-    expect(wrapper.get('.head-actions button').text()).toBe('Carteiras')
+    expect(wrapper.get('[data-testid="page-actions"] button').text()).toBe('Carteiras')
   })
 })

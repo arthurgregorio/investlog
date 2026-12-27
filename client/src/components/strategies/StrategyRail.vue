@@ -55,7 +55,7 @@ const selectedOption = computed(() =>
         @click="emit('select', strategy.id)"
       >
         <span class="is-flex is-align-items-center is-gap-1">
-          <span class="rail-dot" :style="{ background: color }" />
+          <span data-testid="rail-dot" class="rail-dot" :style="{ background: color }" />
           {{ strategy.name }}
           <span class="is-size-7 has-text-muted">{{ strategy.holdingCount }}</span>
         </span>
@@ -77,6 +77,7 @@ const selectedOption = computed(() =>
       <label
         v-for="{ strategy, color, goal } in options"
         :key="strategy.id"
+        data-testid="rail-option"
         class="rail-option is-align-items-flex-start mb-1"
         :class="{ 'is-selected': selectedId === strategy.id }"
       >
@@ -89,9 +90,9 @@ const selectedOption = computed(() =>
           :data-testid="`strategy-${strategy.id}`"
           @change="emit('select', strategy.id)"
         />
-        <span class="rail-dot mt-2" :style="{ background: color }" />
-        <span class="rail-label">
-          <span class="is-block">{{ strategy.name }}</span>
+        <span data-testid="rail-dot" class="rail-dot mt-2" :style="{ background: color }" />
+        <span data-testid="rail-label" class="rail-label">
+          <span data-testid="rail-name" class="is-block">{{ strategy.name }}</span>
           <span class="is-block is-size-7 has-text-muted" data-testid="rail-holdings">{{
             holdingCountLabel(strategy.holdingCount)
           }}</span>

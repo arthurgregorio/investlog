@@ -105,9 +105,9 @@ describe('TheNavbar', () => {
     it('shows the profile name, email and initials once loaded', async () => {
       const wrapper = await mountNavbar()
 
-      expect(wrapper.get('.nu-name').text()).toBe('Arthur Gregorio')
-      expect(wrapper.get('.nu-sub').text()).toBe('arthur@example.com')
-      expect(wrapper.get('.avatar').text()).toBe('AG')
+      expect(wrapper.get('[data-testid="user-menu-name"]').text()).toBe('Arthur Gregorio')
+      expect(wrapper.get('[data-testid="user-menu-detail"]').text()).toBe('arthur@example.com')
+      expect(wrapper.get('[data-testid="avatar"]').text()).toBe('AG')
     })
 
     it('shows placeholders until the profile resolves', async () => {
@@ -115,8 +115,8 @@ describe('TheNavbar', () => {
 
       const wrapper = await mountNavbar()
 
-      expect(wrapper.get('.nu-name').text()).toBe('...')
-      expect(wrapper.get('.avatar').text()).toBe('?')
+      expect(wrapper.get('[data-testid="user-menu-name"]').text()).toBe('...')
+      expect(wrapper.get('[data-testid="avatar"]').text()).toBe('?')
     })
 
     it('builds initials from at most the first two words', async () => {
@@ -127,7 +127,7 @@ describe('TheNavbar', () => {
 
       const wrapper = await mountNavbar()
 
-      expect(wrapper.get('.avatar').text()).toBe('MD')
+      expect(wrapper.get('[data-testid="avatar"]').text()).toBe('MD')
     })
   })
 
@@ -137,7 +137,7 @@ describe('TheNavbar', () => {
 
       const wrapper = await mountNavbar()
 
-      expect(wrapper.get('.currency-toggle').text()).toBe('EUR')
+      expect(wrapper.get('[data-testid="currency-toggle"]').text()).toBe('EUR')
     })
 
     it('leaves the figures alone when there is no other currency to change to', async () => {
@@ -145,7 +145,7 @@ describe('TheNavbar', () => {
       useCurrencyStore().displayCurrency = 'BRL'
       const wrapper = await mountNavbar()
 
-      await wrapper.get('.currency-toggle').trigger('click')
+      await wrapper.get('[data-testid="currency-toggle"]').trigger('click')
       await flushPromises()
 
       expect(useCurrencyStore().setDisplayCurrency).not.toHaveBeenCalled()
@@ -161,7 +161,7 @@ describe('TheNavbar', () => {
       useCurrencyStore().displayCurrency = 'BRL'
       const wrapper = await mountNavbar()
 
-      await wrapper.get('.currency-toggle').trigger('click')
+      await wrapper.get('[data-testid="currency-toggle"]').trigger('click')
       await flushPromises()
 
       expect(useCurrencyStore().setDisplayCurrency).toHaveBeenCalledWith('USD')
@@ -176,7 +176,7 @@ describe('TheNavbar', () => {
       useCurrencyStore().displayCurrency = 'USD'
       const wrapper = await mountNavbar()
 
-      await wrapper.get('.currency-toggle').trigger('click')
+      await wrapper.get('[data-testid="currency-toggle"]').trigger('click')
 
       expect(useCurrencyStore().setDisplayCurrency).toHaveBeenCalledWith('BRL')
     })
@@ -197,7 +197,7 @@ describe('TheNavbar', () => {
       useCurrencyStore().displayCurrency = 'BRL'
       const wrapper = await mountNavbar()
 
-      await wrapper.get('.currency-toggle').trigger('click')
+      await wrapper.get('[data-testid="currency-toggle"]').trigger('click')
 
       expect(useCurrencyStore().setDisplayCurrency).toHaveBeenCalledWith('USD')
     })
@@ -207,7 +207,7 @@ describe('TheNavbar', () => {
     it('renders one accent swatch per accent and marks the active one', async () => {
       await mountNavbar()
 
-      const swatches = Array.from(document.body.querySelectorAll('.accent-swatch'))
+      const swatches = Array.from(document.body.querySelectorAll('[data-testid="accent-swatch"]'))
       expect(swatches.map((swatch) => swatch.getAttribute('aria-label'))).toEqual([
         'Cor blue',
         'Cor indigo',
@@ -227,7 +227,9 @@ describe('TheNavbar', () => {
     it('sets the accent when a swatch is clicked', async () => {
       await mountNavbar()
 
-      document.body.querySelector<HTMLElement>('.accent-swatch[aria-label="Cor indigo"]')?.click()
+      document.body
+        .querySelector<HTMLElement>('[data-testid="accent-swatch"][aria-label="Cor indigo"]')
+        ?.click()
 
       expect(useAppearanceStore().setAccent).toHaveBeenCalledWith('indigo')
     })
@@ -292,9 +294,7 @@ describe('TheNavbar', () => {
 
       const menuEntries = Array.from(
         document.body.querySelectorAll<HTMLElement>('.dropdown-content > *'),
-      ).map((entry) =>
-        entry.classList.contains('dropdown-divider') ? '---' : entry.textContent?.trim(),
-      )
+      ).map((entry) => (entry.tagName === 'HR' ? '---' : entry.textContent?.trim()))
       const notificationsIndex = menuEntries.indexOf('Notificações')
 
       expect(menuEntries.slice(notificationsIndex, notificationsIndex + 5)).toEqual([
@@ -317,7 +317,7 @@ describe('TheNavbar', () => {
     it('shows the plain version label outside demo mode', async () => {
       await mountNavbar()
 
-      expect(document.body.querySelector('.version-line')?.textContent).toBe('1.2.3')
+      expect(document.body.querySelector('[data-testid="version-line"]')?.textContent).toBe('1.2.3')
     })
 
     it('appends the demo marker to the version label in demo mode', async () => {
@@ -325,7 +325,9 @@ describe('TheNavbar', () => {
 
       await mountNavbar()
 
-      expect(document.body.querySelector('.version-line')?.textContent).toBe('1.2.3 - demo')
+      expect(document.body.querySelector('[data-testid="version-line"]')?.textContent).toBe(
+        '1.2.3 - demo',
+      )
     })
   })
 })

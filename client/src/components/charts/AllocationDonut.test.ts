@@ -107,7 +107,7 @@ describe('AllocationDonut', () => {
     ])
 
     const swatches = wrapper
-      .findAll('.legend-dot')
+      .findAll('[data-testid="legend-dot"]')
       .map((swatch) => (swatch.element as HTMLElement).style.background)
     expect(swatches).toEqual(['var(--chart-1)', 'var(--chart-2)', 'var(--text-muted)'])
   })

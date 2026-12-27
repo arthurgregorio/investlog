@@ -254,10 +254,13 @@ function kindSummaryOf(kind: string, holdingCount: number): KindSummary {
   }
 }
 
+function railGroup(wrapper: VueWrapper, legend: string) {
+  return wrapper.findAll('fieldset').find((group) => group.get('legend').text() === legend)!
+}
+
 function classLabels(wrapper: VueWrapper) {
-  return wrapper
-    .findAll('fieldset')[0]
-    .findAll('.rail-label')
+  return railGroup(wrapper, 'Tipo de carteira')
+    .findAll('[data-testid="rail-label"]')
     .map((label) => label.text())
 }
 
@@ -270,9 +273,8 @@ function activeClass(wrapper: VueWrapper) {
 }
 
 function walletLabels(wrapper: VueWrapper) {
-  return wrapper
-    .findAll('fieldset')[1]
-    .findAll('.rail-label')
+  return railGroup(wrapper, 'Carteiras')
+    .findAll('[data-testid="rail-label"]')
     .map((label) => label.text())
 }
 
@@ -281,9 +283,8 @@ function walletCheckbox(wrapper: VueWrapper, walletId: string) {
 }
 
 function typeLabels(wrapper: VueWrapper) {
-  return wrapper
-    .findAll('fieldset')[2]
-    .findAll('.rail-label')
+  return railGroup(wrapper, 'Tipo de ativo')
+    .findAll('[data-testid="rail-label"]')
     .map((label) => label.text())
 }
 
@@ -296,19 +297,23 @@ function hideFrozenCheckbox(wrapper: VueWrapper) {
 }
 
 function searchInput(wrapper: VueWrapper) {
-  return wrapper.get<HTMLInputElement>('.investments-search input')
+  return wrapper.get<HTMLInputElement>('input[aria-label="Buscar investimentos"]')
 }
 
 function chipLabels(wrapper: VueWrapper) {
-  return wrapper.findAll('.investments-main-head .tag').map((chip) => chip.text())
+  return wrapper
+    .findAll('[data-testid="investments-main-head"] [data-testid^="chip-"]')
+    .map((chip) => chip.text())
 }
 
 function headerButton(wrapper: VueWrapper, label: string) {
-  return wrapper.findAll('.head-actions button').find((button) => button.text() === label)!
+  return wrapper
+    .findAll('[data-testid="page-actions"] button')
+    .find((button) => button.text() === label)!
 }
 
 function exportModal() {
-  return document.body.querySelector('.modal-card')
+  return document.body.querySelector('[data-testid="modal-card"]')
 }
 
 function exportButton(wrapper: VueWrapper) {
@@ -320,7 +325,15 @@ function headerCell(wrapper: VueWrapper, label: string) {
 }
 
 function bodyRows(wrapper: VueWrapper) {
-  return wrapper.findAll('tbody tr.inv-row')
+  return wrapper.findAll('[data-testid="holding-row"]')
+}
+
+function rowOf(wrapper: VueWrapper, asset: string) {
+  return bodyRows(wrapper).find((row) => row.get('[data-testid="open-holding"]').text() === asset)!
+}
+
+function cellText(row: ReturnType<typeof rowOf>, cell: string) {
+  return row.get(`[data-testid="row-cell-${cell}"]`).text()
 }
 
 function drawerOpen() {
@@ -407,34 +420,34 @@ describe('InvestmentsView', () => {
 
       const rows = bodyRows(wrapper)
       expect(rows).toHaveLength(3)
-      expect(rows[0].text()).toContain('PETR4')
-      expect(rows[0].text()).toContain('Ação PN')
-      expect(rows[0].text()).toContain('Petróleo Brasileiro')
-      expect(rows[0].text()).toContain('Carteira B3')
-      expect(rows[1].text()).toContain('BTC')
-      expect(rows[1].text()).toContain('Cripto')
-      expect(rows[1].text()).toContain('Carteira Cripto')
+      const stock = rowOf(wrapper, 'PETR4')
+      expect(stock.text()).toContain('PETR4')
+      expect(stock.text()).toContain('Ação PN')
+      expect(stock.text()).toContain('Petróleo Brasileiro')
+      expect(stock.text()).toContain('Carteira B3')
+      const crypto = rowOf(wrapper, 'BTC')
+      expect(crypto.text()).toContain('BTC')
+      expect(crypto.text()).toContain('Cripto')
+      expect(crypto.text()).toContain('Carteira Cripto')
     })
 
     it('shows quantity, average price, current price, current value and result of a stock, without the invested amount', async () => {
       const { wrapper } = await mountView({ rows: [stockRow] })
 
-      const cells = bodyRows(wrapper)[0]
-        .findAll('td.c-num')
-        .map((cell) => cell.text())
-      expect(cells[0]).toBe('200')
-      expect(cells[1]).toBe('R$ 28,26')
-      expect(cells[2]).toBe('R$ 34,80')
-      expect(cells[3]).toBe('R$ 6.960,00')
-      expect(cells[4]).toContain('+R$ 1.308,00')
-      expect(cells[4]).toContain('+23,10%')
-      expect(bodyRows(wrapper)[0].text()).not.toContain('R$ 5.652,00')
+      const row = rowOf(wrapper, 'PETR4')
+      expect(cellText(row, 'quantity')).toBe('200')
+      expect(cellText(row, 'average-price')).toBe('R$ 28,26')
+      expect(cellText(row, 'current-price')).toBe('R$ 34,80')
+      expect(cellText(row, 'value')).toBe('R$ 6.960,00')
+      expect(cellText(row, 'gain')).toContain('+R$ 1.308,00')
+      expect(cellText(row, 'gain')).toContain('+23,10%')
+      expect(row.text()).not.toContain('R$ 5.652,00')
     })
 
     it('shows a loss as a negative result and a fractional quantity in full', async () => {
       const { wrapper } = await mountView({ rows: [cryptoRow] })
 
-      const text = bodyRows(wrapper)[0].text()
+      const text = rowOf(wrapper, 'BTC').text()
       expect(text).toContain('0,5')
       expect(text).toContain('−R$ 10.000,00')
       expect(text).toContain('−10,00%')
@@ -443,52 +456,54 @@ describe('InvestmentsView', () => {
     it('shows a fund by its name, with its current value and dashes for quantity and prices', async () => {
       const { wrapper } = await mountView({ rows: [fundRow] })
 
-      const row = bodyRows(wrapper)[0]
-      expect(row.find('.t-ticker').text()).toBe('Tesouro IPCA+')
-      expect(row.find('.type-tag').text()).toBe('Renda Fixa')
-      expect(row.find('.t-name').text()).toBe('Fundo de investimento')
-      const cells = row.findAll('td.c-num').map((cell) => cell.text())
-      expect(cells.slice(0, 3)).toEqual(['—', '—', '—'])
-      expect(cells[3]).toBe('R$ 3.300,00')
+      const row = rowOf(wrapper, 'Tesouro IPCA+')
+      expect(row.find('[data-testid="open-holding"]').text()).toBe('Tesouro IPCA+')
+      expect(row.find('[data-testid="type-tag"]').text()).toBe('Renda Fixa')
+      expect(row.find('[data-testid="holding-subtitle"]').text()).toBe('Fundo de investimento')
+      expect(
+        ['quantity', 'average-price', 'current-price'].map((cell) => cellText(row, cell)),
+      ).toEqual(['—', '—', '—'])
+      expect(cellText(row, 'value')).toBe('R$ 3.300,00')
     })
 
     it('falls back to dashes for a holding without price, value or result', async () => {
       const { wrapper } = await mountView({ rows: [unpricedRow] })
 
-      const cells = bodyRows(wrapper)[0].findAll('td')
-      expect(cells[2].text()).toBe('0')
-      expect(cells[3].text()).toBe('—')
-      expect(cells[5].text()).toBe('—')
-      expect(cells[6].text()).toBe('—')
+      const row = rowOf(wrapper, 'VALE3')
+      expect(cellText(row, 'quantity')).toBe('0')
+      expect(cellText(row, 'average-price')).toBe('—')
+      expect(cellText(row, 'value')).toBe('—')
+      expect(cellText(row, 'gain')).toBe('—')
     })
 
     it('swaps a frozen stock square for the snowflake badge and dims the row, leaving open ones as they were', async () => {
       const { wrapper } = await mountView({ rows: [{ ...stockRow, frozen: true }, cryptoRow] })
 
-      const rows = bodyRows(wrapper)
-      const badge = rows[0].find('[data-testid="frozen-tag"]')
+      const stock = rowOf(wrapper, 'PETR4')
+      const crypto = rowOf(wrapper, 'BTC')
+      const badge = stock.find('[data-testid="frozen-tag"]')
       expect(badge.attributes('title')).toBe('Congelado')
       expect(badge.attributes('aria-label')).toBe('Congelado')
       expect(badge.find('.mdi-snowflake').exists()).toBe(true)
-      expect(rows[0].findAll('.ticker-badge')).toHaveLength(1)
-      expect(rows[0].find('.ticker-badge').attributes('data-testid')).toBe('frozen-tag')
-      expect(rows[0].find('.t-ticker').text()).toBe('PETR4')
-      expect(rows[0].text()).not.toContain('Congelado')
-      expect(rows[0].classes()).toContain('is-frozen')
-      expect(rows[1].find('[data-testid="frozen-tag"]').exists()).toBe(false)
-      expect(rows[1].find('.ticker-badge').exists()).toBe(true)
-      expect(rows[1].classes()).not.toContain('is-frozen')
+      expect(stock.find('[data-testid="ticker-badge"]').exists()).toBe(false)
+      expect(stock.get('[data-testid="frozen-tag"]').classes()).toContain('ticker-badge')
+      expect(stock.find('[data-testid="open-holding"]').text()).toBe('PETR4')
+      expect(stock.text()).not.toContain('Congelado')
+      expect(stock.classes()).toContain('is-frozen')
+      expect(crypto.find('[data-testid="frozen-tag"]').exists()).toBe(false)
+      expect(crypto.find('[data-testid="ticker-badge"]').exists()).toBe(true)
+      expect(crypto.classes()).not.toContain('is-frozen')
       expect(drawerOpen()).toBe(false)
     })
 
     it('swaps a frozen fund square for the snowflake badge too', async () => {
       const { wrapper } = await mountView({ rows: [{ ...fundRow, frozen: true }] })
 
-      const row = bodyRows(wrapper)[0]
+      const row = rowOf(wrapper, 'Tesouro IPCA+')
       expect(row.find('[data-testid="frozen-tag"]').attributes('title')).toBe('Congelado')
       expect(row.find('[data-testid="frozen-tag"] .mdi-snowflake').exists()).toBe(true)
-      expect(row.findAll('.ticker-badge')).toHaveLength(1)
-      expect(row.find('.ticker-badge').attributes('data-testid')).toBe('frozen-tag')
+      expect(row.find('[data-testid="ticker-badge"]').exists()).toBe(false)
+      expect(row.get('[data-testid="frozen-tag"]').classes()).toContain('ticker-badge')
       expect(row.text()).not.toContain('Congelado')
       expect(row.classes()).toContain('is-frozen')
     })
@@ -500,7 +515,7 @@ describe('InvestmentsView', () => {
         ],
       })
 
-      const tags = wrapper.findAll('.type-tag').map((tag) => tag.text())
+      const tags = wrapper.findAll('[data-testid="type-tag"]').map((tag) => tag.text())
       expect(tags).toEqual(['Fundo', 'Ação'])
     })
   })
@@ -511,28 +526,28 @@ describe('InvestmentsView', () => {
 
       expect(wrapper.text()).toContain('Nenhum investimento aqui')
       expect(wrapper.text()).toContain('Registre uma aquisição para vê-la no seu logbook.')
-      expect(wrapper.find('table.inv-table').exists()).toBe(false)
+      expect(wrapper.find('table[data-testid="data-table"]').exists()).toBe(false)
     })
 
     it('keeps the table while the first load is still pending', async () => {
       const { wrapper } = await mountView({ rows: [], loaded: false })
 
       expect(wrapper.text()).not.toContain('Nenhum investimento aqui')
-      expect(wrapper.find('table.inv-table').exists()).toBe(true)
+      expect(wrapper.find('table[data-testid="data-table"]').exists()).toBe(true)
     })
 
     it('keeps the table while a reload is in flight', async () => {
       const { wrapper } = await mountView({ rows: [], loading: true })
 
       expect(wrapper.text()).not.toContain('Nenhum investimento aqui')
-      expect(wrapper.find('table.inv-table').exists()).toBe(true)
+      expect(wrapper.find('table[data-testid="data-table"]').exists()).toBe(true)
     })
 
     it('offers to add an investment from the empty state', async () => {
       const { wrapper, modals } = await mountView({ rows: [] })
 
       const addButton = wrapper
-        .findAll('.empty button')
+        .findAll('[data-testid="empty-state"] button')
         .find((button) => button.text() === 'Adicionar investimento')!
       await addButton.trigger('click')
 
@@ -565,7 +580,7 @@ describe('InvestmentsView', () => {
       }
       await flushPromises()
 
-      expect(wrapper.get('.page-desc').text()).toBe(
+      expect(wrapper.get('[data-testid="page-description"]').text()).toBe(
         '16 posições em 3 carteiras · R$ 123.456,78 no total',
       )
     })
@@ -586,7 +601,7 @@ describe('InvestmentsView', () => {
     it('shows no summary line before the overview has loaded', async () => {
       const { wrapper } = await mountView()
 
-      expect(wrapper.find('.page-desc').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="page-description"]').exists()).toBe(false)
     })
   })
 
@@ -619,9 +634,8 @@ describe('InvestmentsView', () => {
       await flushPromises()
 
       expect(
-        wrapper
-          .findAll('fieldset')[0]
-          .findAll('.rail-side')
+        railGroup(wrapper, 'Tipo de carteira')
+          .findAll('[data-testid="rail-side"]')
           .map((count) => count.text()),
       ).toEqual(['13', '9', '4'])
     })
@@ -700,9 +714,8 @@ describe('InvestmentsView', () => {
 
       expect(walletLabels(wrapper)).toEqual(['Carteira B3', 'Carteira Cripto', 'Carteira Fundos'])
       expect(
-        wrapper
-          .findAll('fieldset')[1]
-          .findAll('.rail-side')
+        railGroup(wrapper, 'Carteiras')
+          .findAll('[data-testid="rail-side"]')
           .map((count) => count.text()),
       ).toEqual(['1', '1', '1'])
     })
@@ -862,7 +875,7 @@ describe('InvestmentsView', () => {
       })
 
       for (const key of ['wallet-wallet-1', 'type-FII', 'hide-frozen', 'class-STOCKS']) {
-        await wrapper.get(`[data-testid="chip-${key}"] .delete`).trigger('click')
+        await wrapper.get(`[data-testid="chip-${key}"] [role="button"]`).trigger('click')
         await flushPromises()
       }
 
@@ -874,7 +887,9 @@ describe('InvestmentsView', () => {
       const { wrapper } = await mountView({ query: '?walletId=wallet-1' })
 
       expect(
-        wrapper.get('[data-testid="chip-wallet-wallet-1"] .delete').attributes('aria-label'),
+        wrapper
+          .get('[data-testid="chip-wallet-wallet-1"] [role="button"]')
+          .attributes('aria-label'),
       ).toBe('Remover filtro Carteira B3')
     })
 
@@ -1064,7 +1079,7 @@ describe('InvestmentsView', () => {
 
       expect(initialLoad[0][2]).toEqual(expect.objectContaining({ sort: 'gainPct,desc' }))
       const resultHeader = headerCell(wrapper, 'Resultado')
-      expect(resultHeader.find('.sort-icon-active').exists()).toBe(true)
+      expect(resultHeader.get('[data-testid="sort-icon"]').classes()).toContain('sort-icon-active')
       expect(resultHeader.find('.mdi-chevron-down').exists()).toBe(true)
       expect(router.currentRoute.value.query).toEqual({})
     })
@@ -1106,8 +1121,12 @@ describe('InvestmentsView', () => {
     it('marks the sorted column header as active', async () => {
       const { wrapper } = await mountView({ query: '?sort=current,asc' })
 
-      expect(headerCell(wrapper, 'Valor atual').find('.sort-icon-active').exists()).toBe(true)
-      expect(headerCell(wrapper, 'Resultado').find('.sort-icon-active').exists()).toBe(false)
+      expect(
+        headerCell(wrapper, 'Valor atual').get('[data-testid="sort-icon"]').classes(),
+      ).toContain('sort-icon-active')
+      expect(
+        headerCell(wrapper, 'Resultado').get('[data-testid="sort-icon"]').classes(),
+      ).not.toContain('sort-icon-active')
     })
   })
 
@@ -1115,8 +1134,8 @@ describe('InvestmentsView', () => {
     it('shows no pager when everything fits on one page', async () => {
       const { wrapper } = await mountView({ totalPages: 1 })
 
-      expect(wrapper.find('.table-foot').exists()).toBe(false)
-      expect(wrapper.find('.pagination').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="table-foot"]').exists()).toBe(false)
+      expect(wrapper.find('[aria-label="Próxima página"]').exists()).toBe(false)
     })
 
     it('shows a pager when the store reports more than one page', async () => {
@@ -1127,7 +1146,9 @@ describe('InvestmentsView', () => {
         pageSize: 20,
       })
 
-      expect(wrapper.find('.table-foot .pagination').exists()).toBe(true)
+      expect(
+        wrapper.find('[data-testid="table-foot"] [aria-label="Próxima página"]').exists(),
+      ).toBe(true)
     })
 
     it('loads the next page, keeping the filters, when the pager moves forward', async () => {
@@ -1139,7 +1160,7 @@ describe('InvestmentsView', () => {
         pageSize: 20,
       })
 
-      await wrapper.find('.pagination-next').trigger('click')
+      await wrapper.find('[aria-label="Próxima página"]').trigger('click')
       await flushPromises()
 
       expect(holdingsListStore.loadKind).toHaveBeenCalledWith('STOCKS', 1, {
@@ -1158,7 +1179,7 @@ describe('InvestmentsView', () => {
         pageSize: 20,
       })
 
-      await wrapper.find('.pagination-next').trigger('click')
+      await wrapper.find('[aria-label="Próxima página"]').trigger('click')
       await flushPromises()
 
       expect(router.currentRoute.value.query).toEqual({ page: '2' })
@@ -1173,7 +1194,7 @@ describe('InvestmentsView', () => {
         pageSize: 20,
       })
 
-      await wrapper.find('.pagination-previous').trigger('click')
+      await wrapper.find('[aria-label="Página anterior"]').trigger('click')
       await flushPromises()
 
       expect(holdingsListStore.loadKind).toHaveBeenCalledWith('all', 1, expect.any(Object))
@@ -1188,11 +1209,11 @@ describe('InvestmentsView', () => {
         page: 0,
         pageSize: 20,
       })
-      await bodyRows(wrapper)[0].trigger('click')
+      await rowOf(wrapper, 'PETR4').trigger('click')
       await flushPromises()
       expect(drawerOpen()).toBe(true)
 
-      await wrapper.find('.pagination-next').trigger('click')
+      await wrapper.find('[aria-label="Próxima página"]').trigger('click')
       await flushPromises()
 
       expect(drawerOpen()).toBe(false)
@@ -1219,7 +1240,7 @@ describe('InvestmentsView', () => {
     it('closes the drawer on an external navigation', async () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       const { wrapper, router } = await mountView({ rows: [stockRow] })
-      await bodyRows(wrapper)[0].trigger('click')
+      await rowOf(wrapper, 'PETR4').trigger('click')
       await flushPromises()
       expect(drawerOpen()).toBe(true)
 
@@ -1265,11 +1286,11 @@ describe('InvestmentsView', () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       const { wrapper } = await mountView()
 
-      await bodyRows(wrapper)[0].trigger('click')
+      await rowOf(wrapper, 'PETR4').trigger('click')
       await flushPromises()
 
       expect(drawerOpen()).toBe(true)
-      expect(bodyRows(wrapper)[0].classes()).toContain('is-current')
+      expect(rowOf(wrapper, 'PETR4').classes()).toContain('is-current')
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(1)
       expect(holdingsApi.getStockHolding).toHaveBeenCalledWith('wallet-1', 'holding-1', {
         inlineErrorStatuses: 'any',
@@ -1281,7 +1302,7 @@ describe('InvestmentsView', () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       const { wrapper } = await mountView({ rows: [stockRow] })
 
-      await bodyRows(wrapper)[0].trigger('click')
+      await rowOf(wrapper, 'PETR4').trigger('click')
       await flushPromises()
 
       expect(drawerText()).toContain('R$ 6.960,00')
@@ -1306,13 +1327,13 @@ describe('InvestmentsView', () => {
       vi.mocked(holdingsApi.getFundHolding).mockResolvedValue(fundDetail)
       const { wrapper } = await mountView()
 
-      await bodyRows(wrapper)[1].trigger('click')
+      await rowOf(wrapper, 'BTC').trigger('click')
       await flushPromises()
       expect(holdingsApi.getCryptoHolding).toHaveBeenCalledWith('wallet-2', 'holding-2', {
         inlineErrorStatuses: 'any',
       })
 
-      await bodyRows(wrapper)[2].trigger('click')
+      await rowOf(wrapper, 'Tesouro IPCA+').trigger('click')
       await flushPromises()
       expect(holdingsApi.getFundHolding).toHaveBeenCalledWith('wallet-3', 'holding-3', {
         inlineErrorStatuses: 'any',
@@ -1324,21 +1345,21 @@ describe('InvestmentsView', () => {
       vi.mocked(holdingsApi.getFundHolding).mockResolvedValue(fundDetail)
       const { wrapper } = await mountView()
 
-      await bodyRows(wrapper)[0].trigger('click')
+      await rowOf(wrapper, 'PETR4').trigger('click')
       await flushPromises()
-      await bodyRows(wrapper)[2].trigger('click')
+      await rowOf(wrapper, 'Tesouro IPCA+').trigger('click')
       await flushPromises()
 
       expect(document.body.querySelectorAll('[data-testid="holding-drawer"]')).toHaveLength(1)
-      expect(bodyRows(wrapper)[0].classes()).not.toContain('is-current')
-      expect(bodyRows(wrapper)[2].classes()).toContain('is-current')
+      expect(rowOf(wrapper, 'PETR4').classes()).not.toContain('is-current')
+      expect(rowOf(wrapper, 'Tesouro IPCA+').classes()).toContain('is-current')
       expect(drawerText()).toContain('Tesouro IPCA+')
     })
 
     it('closes the drawer from its close button', async () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       const { wrapper } = await mountView()
-      await bodyRows(wrapper)[0].trigger('click')
+      await rowOf(wrapper, 'PETR4').trigger('click')
       await flushPromises()
 
       document.body
@@ -1347,13 +1368,13 @@ describe('InvestmentsView', () => {
       await flushPromises()
 
       expect(drawerOpen()).toBe(false)
-      expect(bodyRows(wrapper)[0].classes()).not.toContain('is-current')
+      expect(rowOf(wrapper, 'PETR4').classes()).not.toContain('is-current')
     })
 
     it('closes the drawer when the kind tab changes', async () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       const { wrapper } = await mountView()
-      await bodyRows(wrapper)[0].trigger('click')
+      await rowOf(wrapper, 'PETR4').trigger('click')
       await flushPromises()
       expect(drawerOpen()).toBe(true)
 
@@ -1366,7 +1387,7 @@ describe('InvestmentsView', () => {
     it('closes the drawer when a wallet or type filter changes', async () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       const { wrapper } = await mountView({ query: '?filter=STOCKS' })
-      await bodyRows(wrapper)[0].trigger('click')
+      await rowOf(wrapper, 'PETR4').trigger('click')
       await flushPromises()
       expect(drawerOpen()).toBe(true)
 
@@ -1374,7 +1395,7 @@ describe('InvestmentsView', () => {
       await flushPromises()
       expect(drawerOpen()).toBe(false)
 
-      await bodyRows(wrapper)[0].trigger('click')
+      await rowOf(wrapper, 'PETR4').trigger('click')
       await flushPromises()
       expect(drawerOpen()).toBe(true)
       await walletCheckbox(wrapper, 'wallet-1').setValue(true)
@@ -1387,7 +1408,7 @@ describe('InvestmentsView', () => {
     async function openStockDrawer() {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       const context = await mountView({ rows: [stockRow] })
-      await bodyRows(context.wrapper)[0].trigger('click')
+      await rowOf(context.wrapper, 'PETR4').trigger('click')
       await flushPromises()
       return context
     }
@@ -1432,7 +1453,7 @@ describe('InvestmentsView', () => {
       })
       expect(holdingsListStore.loadIfStale).toHaveBeenCalledTimes(1)
       expect(drawerOpen()).toBe(true)
-      expect(bodyRows(wrapper)[0].find('[data-testid="frozen-tag"]').exists()).toBe(true)
+      expect(rowOf(wrapper, 'PETR4').find('[data-testid="frozen-tag"]').exists()).toBe(true)
       expect(
         document.body.querySelector('[data-testid="holding-drawer"] [data-testid="frozen-tag"]'),
       ).not.toBeNull()
@@ -1491,12 +1512,12 @@ describe('InvestmentsView', () => {
 
     it('keeps a row modal when a reload empties the list', async () => {
       const { wrapper, holdingsListStore } = await mountView({ rows: [stockRow] })
-      await bodyRows(wrapper)[0].get('[data-testid="row-add-position"]').trigger('click')
+      await rowOf(wrapper, 'PETR4').get('[data-testid="row-add-position"]').trigger('click')
 
       holdingsListStore.rows = []
       await flushPromises()
 
-      expect(document.body.querySelector('.modal.is-active')).not.toBeNull()
+      expect(document.body.querySelector('[data-testid="modal-card"]')).not.toBeNull()
     })
 
     it('keeps the list and the drawer when the reload after a change fails', async () => {
@@ -1518,7 +1539,7 @@ describe('InvestmentsView', () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       vi.mocked(holdingsApi.deleteStockHolding).mockResolvedValue(undefined)
       const { wrapper } = await mountView({ query: '?filter=STOCKS', rows: [stockRow] })
-      await bodyRows(wrapper)[0].trigger('click')
+      await rowOf(wrapper, 'PETR4').trigger('click')
       await flushPromises()
       expect(typeLabels(wrapper)).toEqual(['Ação PN', 'FII'])
       vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([stockRow])
@@ -1537,7 +1558,7 @@ describe('InvestmentsView', () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       vi.mocked(holdingsApi.deleteStockLot).mockResolvedValue(undefined)
       const { wrapper } = await mountView({ query: '?filter=STOCKS', rows: [stockRow] })
-      await bodyRows(wrapper)[0].trigger('click')
+      await rowOf(wrapper, 'PETR4').trigger('click')
       await flushPromises()
       vi.mocked(holdingsApi.findAllForReport).mockClear()
 
@@ -1554,11 +1575,13 @@ describe('InvestmentsView', () => {
     it('opens the purchase modal from the row without opening the drawer', async () => {
       const { wrapper, holdingsListStore } = await mountView({ rows: [stockRow] })
 
-      await bodyRows(wrapper)[0].get('[data-testid="row-add-position"]').trigger('click')
+      await rowOf(wrapper, 'PETR4').get('[data-testid="row-add-position"]').trigger('click')
       await flushPromises()
 
       expect(drawerOpen()).toBe(false)
-      expect(document.body.querySelector('.modal-card-title')?.textContent).toBe('Registrar compra')
+      expect(document.body.querySelector('[data-testid="modal-title"]')?.textContent).toBe(
+        'Registrar compra',
+      )
       expect(holdingsListStore.loadIfStale).not.toHaveBeenCalled()
     })
   })
@@ -1708,7 +1731,7 @@ describe('InvestmentsView load failure', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
-    expect(wrapper.find('table.inv-table').exists()).toBe(false)
+    expect(wrapper.find('table[data-testid="data-table"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Nenhum investimento aqui')
 
     vi.mocked(holdingsListStore.loadIfStale).mockClear()
@@ -1767,10 +1790,10 @@ describe('InvestmentsView filters on a phone', () => {
     setPhoneViewport(true)
     const { wrapper } = await mountView({ query: '?filter=STOCKS&hideFrozen=true' })
 
-    expect(wrapper.find('.filter-rail').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="filter-rail"]').exists()).toBe(false)
     const button = wrapper.get('[data-testid="open-filters"]')
     expect(button.attributes('aria-label')).toBe('Filtros, 2 ativos')
-    expect(button.get('.rail-count').text()).toBe('2')
+    expect(button.get('[data-testid="open-filters-count"]').text()).toBe('2')
   })
 
   it('applies filters while the panel stays open and returns focus when it closes', async () => {
@@ -1802,6 +1825,6 @@ describe('InvestmentsView filters on a phone', () => {
     await flushPromises()
 
     expect(document.body.querySelector('[data-testid="filter-panel"]')).toBeNull()
-    expect(wrapper.find('.filter-rail').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="filter-rail"]').exists()).toBe(true)
   })
 })

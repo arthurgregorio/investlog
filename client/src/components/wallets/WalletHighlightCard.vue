@@ -6,7 +6,7 @@ defineProps<{ label: string; rail: WalletHighlightRail }>()
 
 <template>
   <div class="wd-highlight-cell is-flex is-align-items-center is-gap-3">
-    <span class="wd-rail" :class="`wd-rail-${rail}`" />
+    <span data-testid="highlight-rail" class="wd-rail" :class="`wd-rail-${rail}`" />
     <div class="is-flex-grow-1">
       <div class="is-size-7 has-text-weight-semibold has-text-muted">{{ label }}</div>
       <slot>

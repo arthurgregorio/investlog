@@ -82,7 +82,10 @@ describe('TrustedDevicesModal', () => {
 
     const wrapper = mountModal()
     await flushPromises()
-    await wrapper.findAll('button[aria-label="Revogar dispositivo"]')[0].trigger('click')
+    const chromeDevice = wrapper
+      .findAll('[data-testid="trusted-device"]')
+      .find((device) => device.text().includes('Chrome em Windows'))!
+    await chromeDevice.get('button[aria-label="Revogar dispositivo"]').trigger('click')
     await flushPromises()
 
     expect(authApi.revokeTrustedDevice).not.toHaveBeenCalled()

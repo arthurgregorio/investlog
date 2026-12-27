@@ -21,6 +21,9 @@ import { setPhoneViewport } from '@/test/viewport'
 import { holdingRow } from '@/test/holdingRowFixture'
 import { pagedResponse } from '@/test/pagedResponseFixture'
 import { walletResponse } from '@/test/walletResponseFixture'
+import { buttonByText } from '@/test/queries'
+import WalletHighlightCard from '@/components/wallets/WalletHighlightCard.vue'
+import Card from '@/components/ui/Card.vue'
 
 vi.mock('@/api/walletMoves', () => ({ walletMovesApi: { move: vi.fn() } }))
 vi.mock('@/api/walletLedger', () => ({ walletLedgerApi: { findAll: vi.fn() } }))
@@ -94,6 +97,12 @@ function control(wrapper: ReturnType<typeof mount>, testId: string) {
 
 function headerCell(wrapper: ReturnType<typeof mount>, label: string) {
   return wrapper.findAll('thead th').find((cell) => cell.text() === label)!
+}
+
+function holdingRowOf(wrapper: ReturnType<typeof mount>, ticker: string) {
+  return wrapper
+    .findAll('[data-testid="holding-row"]')
+    .find((row) => row.get('[data-testid="open-holding"]').text() === ticker)!
 }
 
 function flushPromises() {
@@ -262,12 +271,16 @@ describe('WalletDetailView', () => {
 
     const rows = wrapper.findAll('[data-testid="ledger-row"]')
     expect(rows).toHaveLength(2)
-    expect(rows[0].text()).toContain('ITUB4')
-    expect(rows[0].text()).toContain('Resgate')
-    expect(rows[0].get('[data-testid="ledger-amount"]').text()).toContain('150,00')
-    expect(rows[1].text()).toContain('Saída')
-    expect(rows[1].text()).toContain('Outra carteira')
-    expect(rows[1].text()).toContain('Tudo')
+    const rowOfEvent = (event: string) =>
+      rows.find((row) => row.get('[data-testid="ledger-event"]').text() === event)!
+    const withdrawal = rowOfEvent('Resgate')
+    const moveOut = rowOfEvent('Saída')
+    expect(withdrawal.text()).toContain('ITUB4')
+    expect(withdrawal.text()).toContain('Resgate')
+    expect(withdrawal.get('[data-testid="ledger-amount"]').text()).toContain('150,00')
+    expect(moveOut.text()).toContain('Saída')
+    expect(moveOut.text()).toContain('Outra carteira')
+    expect(moveOut.text()).toContain('Tudo')
   })
 
   it('shows an empty ledger when nothing was recorded', async () => {
@@ -301,18 +314,21 @@ describe('WalletDetailView', () => {
     expect(wrapper.text()).toContain('Mover investimentos')
     expect(wrapper.find('[data-testid="move-origin"]').exists()).toBe(false)
     expect(holdingsApi.findAll).toHaveBeenCalledWith({ walletId: 'wallet-1', size: 500 })
-    expect(wrapper.find('.move-item.is-selected').exists()).toBe(false)
+    const selectedItems = wrapper
+      .findAll('[data-testid="move-item"]')
+      .filter((item) => item.classes().includes('is-selected'))
+    expect(selectedItems).toHaveLength(0)
   })
 
   it('gives each holding row the drawer button and the buy and price buttons, with no wallet column', async () => {
     const { wrapper } = await mountView(detailOf())
 
-    const row = wrapper.find('tr.inv-row')
-    expect(row.get('button.open-holding').text()).toBe('PETR4')
+    const row = wrapper.find('[data-testid="holding-row"]')
+    expect(row.get('button[data-testid="open-holding"]').text()).toBe('PETR4')
     expect(row.find('[data-testid="row-add-position"]').exists()).toBe(true)
     expect(row.find('[data-testid="row-update-price"]').exists()).toBe(true)
-    expect(row.find('.wallet-ref').exists()).toBe(false)
-    expect(row.find('.chev').exists()).toBe(false)
+    expect(row.find('[data-testid="wallet-ref"]').exists()).toBe(false)
+    expect(row.find('[class*="mdi-chevron"]').exists()).toBe(false)
   })
 
   it('puts the investments and the wallet ledger in one tabbed card, investments first', async () => {
@@ -321,25 +337,26 @@ describe('WalletDetailView', () => {
     walletLedgerStore.totalElements = 3
     await flushPromises()
 
-    const card = wrapper.find('.table-card')
-    const tabs = card.findAll('.tabs li')
+    const card = wrapper.find('[data-testid="wallet-tabs"]')
+    const tabs = card.findAll('[role="tab"]')
     expect(tabs).toHaveLength(2)
     expect(tabs[0].text()).toMatch(/^Investimentos\s*7$/)
     expect(tabs[1].text()).toMatch(/^Movimentações\s*3$/)
-    expect(tabs[0].classes()).toContain('is-active')
+    expect(tabs[0].attributes('aria-selected')).toBe('true')
     expect(card.find('[data-testid="wallet-ledger"]').exists()).toBe(true)
-    expect(card.find('table.inv-table').exists()).toBe(true)
+    expect(card.find('table[data-testid="data-table"]').exists()).toBe(true)
   })
 
   it('switches to the move history tab', async () => {
     const { wrapper } = await mountView(detailOf())
 
-    await wrapper.findAll('.tabs li a')[1].trigger('click')
+    const tab = (label: string) =>
+      wrapper.findAll('[role="tab"]').find((candidate) => candidate.text().startsWith(label))!
+    await tab('Movimentações').trigger('click')
     await flushPromises()
 
-    const tabs = wrapper.findAll('.tabs li')
-    expect(tabs[0].classes()).not.toContain('is-active')
-    expect(tabs[1].classes()).toContain('is-active')
+    expect(tab('Investimentos').attributes('aria-selected')).toBe('false')
+    expect(tab('Movimentações').attributes('aria-selected')).toBe('true')
   })
 
   it('labels each delta chip with its period when there is history', async () => {
@@ -386,13 +403,18 @@ describe('WalletDetailView', () => {
   it('sorts the investments by Ativo, Preço atual, Valor atual and Resultado, highest result first', async () => {
     const { wrapper } = await mountView(detailOf())
 
-    expect(wrapper.findAll('thead th.sort-th').map((cell) => cell.text())).toEqual([
+    const sortableHeaders = wrapper
+      .findAll('thead th')
+      .filter((cell) => cell.find('[data-testid="sort-icon"]').exists())
+    expect(sortableHeaders.map((cell) => cell.text())).toEqual([
       'Ativo',
       'Preço atual',
       'Valor atual',
       'Resultado',
     ])
-    expect(headerCell(wrapper, 'Resultado').find('.sort-icon-active').exists()).toBe(true)
+    expect(headerCell(wrapper, 'Resultado').get('[data-testid="sort-icon"]').classes()).toContain(
+      'sort-icon-active',
+    )
   })
 
   it('reloads the first page with the toggled sort when a header is clicked', async () => {
@@ -406,7 +428,9 @@ describe('WalletDetailView', () => {
       ['all', 0, { walletId: 'wallet-1', size: 10, sort: 'asset,asc' }],
       ['all', 0, { walletId: 'wallet-1', size: 10, sort: 'asset,desc' }],
     ])
-    expect(headerCell(wrapper, 'Ativo').find('.sort-icon-active').exists()).toBe(true)
+    expect(headerCell(wrapper, 'Ativo').get('[data-testid="sort-icon"]').classes()).toContain(
+      'sort-icon-active',
+    )
   })
 
   it('keeps the chosen sort when paging', async () => {
@@ -442,7 +466,7 @@ describe('WalletDetailView', () => {
 
   it('closes the holding drawer when the sort changes', async () => {
     const { wrapper } = await mountView(detailOf())
-    await wrapper.find('tr.inv-row').trigger('click')
+    await wrapper.find('[data-testid="holding-row"]').trigger('click')
     await flushPromises()
 
     await headerCell(wrapper, 'Preço atual').trigger('click')
@@ -500,7 +524,10 @@ describe('WalletDetailView', () => {
       detailOf({ largestHoldingName: 'Petrobras', largestHoldingShare: 81.05 }),
     )
 
-    expect(wrapper.find('.message.is-warning').exists()).toBe(false)
+    const warnings = wrapper
+      .findAllComponents({ name: 'BMessage' })
+      .filter((message) => message.props('type') === 'is-warning')
+    expect(warnings).toHaveLength(0)
     expect(wrapper.find('[data-testid="highlight-largest"]').text()).toContain('81,05%')
   })
 
@@ -517,16 +544,16 @@ describe('WalletDetailView', () => {
 
     expect(wrapper.text()).toContain('PETR4')
 
-    await wrapper.find('tr.inv-row').trigger('click')
+    await wrapper.find('[data-testid="holding-row"]').trigger('click')
     await flushPromises()
 
     expect(document.body.querySelector('[data-testid="holding-drawer"]')).not.toBeNull()
-    expect(wrapper.find('tr.inv-row').classes()).toContain('is-current')
+    expect(wrapper.find('[data-testid="holding-row"]').classes()).toContain('is-current')
   })
 
   it('closes the holding drawer when the wallet reloads', async () => {
     const { wrapper, router } = await mountView(detailOf())
-    await wrapper.find('tr.inv-row').trigger('click')
+    await wrapper.find('[data-testid="holding-row"]').trigger('click')
     await flushPromises()
 
     await router.push('/wallets/wallet-2')
@@ -538,7 +565,7 @@ describe('WalletDetailView', () => {
   it('keeps the drawer when a reload empties the list but its holding is still there', async () => {
     vi.mocked(holdingsApi.findAll).mockResolvedValue(pagedResponse([mockRow], { size: 2000 }))
     const { wrapper, holdingsListStore } = await mountView(detailOf())
-    await wrapper.find('tr.inv-row').trigger('click')
+    await wrapper.find('[data-testid="holding-row"]').trigger('click')
     await flushPromises()
 
     holdingsListStore.rows = []
@@ -555,19 +582,20 @@ describe('WalletDetailView', () => {
       { ...mockRow, id: 'holding-2', ticker: 'VALE3' },
     ])
 
-    const rows = wrapper.findAll('tr.inv-row')
-    const badge = rows[0].find('[data-testid="frozen-tag"]')
+    const frozenRow = holdingRowOf(wrapper, 'PETR4')
+    const activeRow = holdingRowOf(wrapper, 'VALE3')
+    const badge = frozenRow.find('[data-testid="frozen-tag"]')
     expect(badge.attributes('title')).toBe('Congelado')
     expect(badge.attributes('aria-label')).toBe('Congelado')
     expect(badge.find('.mdi-snowflake').exists()).toBe(true)
-    expect(rows[0].findAll('.ticker-badge')).toHaveLength(1)
-    expect(rows[0].find('.ticker-badge').attributes('data-testid')).toBe('frozen-tag')
-    expect(rows[0].find('.t-ticker').text()).toBe('PETR4')
-    expect(rows[0].text()).not.toContain('Congelado')
-    expect(rows[0].classes()).toContain('is-frozen')
-    expect(rows[1].find('[data-testid="frozen-tag"]').exists()).toBe(false)
-    expect(rows[1].find('.ticker-badge').exists()).toBe(true)
-    expect(rows[1].classes()).not.toContain('is-frozen')
+    expect(frozenRow.find('[data-testid="ticker-badge"]').exists()).toBe(false)
+    expect(frozenRow.get('[data-testid="frozen-tag"]').classes()).toContain('ticker-badge')
+    expect(frozenRow.find('[data-testid="open-holding"]').text()).toBe('PETR4')
+    expect(frozenRow.text()).not.toContain('Congelado')
+    expect(frozenRow.classes()).toContain('is-frozen')
+    expect(activeRow.find('[data-testid="frozen-tag"]').exists()).toBe(false)
+    expect(activeRow.find('[data-testid="ticker-badge"]').exists()).toBe(true)
+    expect(activeRow.classes()).not.toContain('is-frozen')
   })
 
   it('swaps a frozen fund square for the snowflake badge too', async () => {
@@ -575,10 +603,10 @@ describe('WalletDetailView', () => {
       { ...mockRow, kind: 'FUNDS', ticker: 'Tesouro Selic', name: '', frozen: true },
     ])
 
-    const row = wrapper.find('tr.inv-row')
+    const row = wrapper.find('[data-testid="holding-row"]')
     expect(row.find('[data-testid="frozen-tag"]').attributes('title')).toBe('Congelado')
-    expect(row.findAll('.ticker-badge')).toHaveLength(1)
-    expect(row.find('.ticker-badge').attributes('data-testid')).toBe('frozen-tag')
+    expect(row.find('[data-testid="ticker-badge"]').exists()).toBe(false)
+    expect(row.get('[data-testid="frozen-tag"]').classes()).toContain('ticker-badge')
     expect(row.text()).not.toContain('Congelado')
     expect(row.classes()).toContain('is-frozen')
   })
@@ -587,7 +615,7 @@ describe('WalletDetailView', () => {
     const { wrapper } = await mountView(detailOf(), [])
 
     expect(wrapper.text()).toContain('Nenhum investimento nesta carteira')
-    expect(wrapper.find('table.inv-table').exists()).toBe(false)
+    expect(wrapper.find('table[data-testid="data-table"]').exists()).toBe(false)
   })
 
   it('says the wallet was not found, leads back to the wallets and requests nothing else', async () => {
@@ -603,7 +631,7 @@ describe('WalletDetailView', () => {
     expect(walletLedgerStore.load).not.toHaveBeenCalled()
     expect(holdingsApi.findAllForReport).not.toHaveBeenCalled()
 
-    await wrapper.get('button').trigger('click')
+    await buttonByText(wrapper, 'Carteiras').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('wallets')
   })
@@ -624,7 +652,7 @@ describe('WalletDetailView', () => {
   it('goes back to the wallets list', async () => {
     const { wrapper, router } = await mountView(detailOf())
 
-    await wrapper.find('button').trigger('click')
+    await buttonByText(wrapper, 'Carteiras').trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('wallets')
@@ -640,7 +668,7 @@ describe('WalletDetailView', () => {
     const { wrapper, router } = await mountView(detailOf())
 
     const item = wrapper
-      .findAll('[data-testid="wallet-actions"] .dropdown-item')
+      .findAll('[data-testid="wallet-actions"] [role="listitem"]')
       .find((element) => element.text() === 'Ver investimentos')
     await item!.trigger('click')
     await flushPromises()
@@ -654,7 +682,7 @@ describe('WalletDetailView', () => {
 
     const actions = wrapper.find('[data-testid="wallet-actions"]')
     expect(actions.find('button').text()).toBe('Ações')
-    expect(actions.findAll('.dropdown-item').map((item) => item.text())).toEqual([
+    expect(actions.findAll('[role="listitem"]').map((item) => item.text())).toEqual([
       'Ver investimentos',
       'Mover',
       'Reinvestir',
@@ -795,25 +823,29 @@ describe('WalletDetailView', () => {
       }),
     )
 
-    const strip = wrapper.find('.wd-highlight-strip')
-    expect(strip.findAll('.wd-highlight-cell')).toHaveLength(3)
+    const strip = wrapper.find('[data-testid="highlight-strip"]')
+    expect(wrapper.findAllComponents(WalletHighlightCard)).toHaveLength(3)
     expect(strip.text()).toContain('Melhor desempenho')
     expect(strip.text()).toContain('Pior desempenho')
     expect(strip.text()).toContain('Maior posição')
 
     const best = wrapper.find('[data-testid="highlight-best"]')
     expect(best.text()).toContain('ITUB4')
-    expect(best.find('.gl-up').text()).toBe('+39,71%')
+    const bestValue = best.get('[data-testid="highlight-value"]')
+    expect(bestValue.classes()).toContain('gl-up')
+    expect(bestValue.text()).toBe('+39,71%')
     const worst = wrapper.find('[data-testid="highlight-worst"]')
     expect(worst.text()).toContain('TRXF11')
-    expect(worst.find('.gl-down').text()).toBe('−11,22%')
+    const worstValue = worst.get('[data-testid="highlight-value"]')
+    expect(worstValue.classes()).toContain('gl-down')
+    expect(worstValue.text()).toBe('−11,22%')
     expect(wrapper.find('[data-testid="highlight-largest"]').text()).toContain('41,10%')
   })
 
   it('keeps every card free of the bottom margin that Bulma adds, so the page gap sets the spacing', async () => {
     const { wrapper } = await mountView(detailOf())
 
-    const cards = wrapper.findAll('.page > .card')
+    const cards = wrapper.findAllComponents(Card)
     expect(cards.length).toBeGreaterThanOrEqual(4)
     expect(cards.every((card) => card.classes().includes('mb-0'))).toBe(true)
   })
@@ -875,12 +907,12 @@ describe('WalletDetailView', () => {
     it('shows the investments table overlay only while the holdings are loading', async () => {
       const { wrapper, holdingsListStore } = await mountView(detailOf())
 
-      expect(wrapper.find('.table-card .loading-overlay').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="wallet-tabs"] .loading-overlay').exists()).toBe(false)
 
       holdingsListStore.loading = true
       await flushPromises()
       expect(wrapper.findAll('.loading-overlay')).toHaveLength(1)
-      expect(wrapper.find('.table-card .loading-overlay').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="wallet-tabs"] .loading-overlay').exists()).toBe(true)
 
       holdingsListStore.loading = false
       await flushPromises()
@@ -947,7 +979,7 @@ describe('WalletDetailView load failure', () => {
     await flushPromises()
 
     expect(wrapper.text()).not.toContain('Adicione um investimento para começar')
-    expect(wrapper.find('table.inv-table').exists()).toBe(false)
+    expect(wrapper.find('table[data-testid="data-table"]').exists()).toBe(false)
     await wrapper.get('[data-testid="load-error"] button').trigger('click')
 
     expect(holdingsListStore.loadIfStale).toHaveBeenCalled()
@@ -955,7 +987,7 @@ describe('WalletDetailView load failure', () => {
 
   it('keeps the page and the drawer when a later reload fails, and retries only the detail', async () => {
     const { wrapper, walletDetailStore, holdingsListStore } = await mountView(detailOf())
-    await wrapper.find('tr.inv-row').trigger('click')
+    await wrapper.find('[data-testid="holding-row"]').trigger('click')
     await flushPromises()
     vi.mocked(walletDetailStore.load).mockClear()
 
@@ -964,7 +996,7 @@ describe('WalletDetailView load failure', () => {
     holdingsListStore.loaded = false
     await flushPromises()
 
-    expect(wrapper.find('tr.inv-row').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="holding-row"]').exists()).toBe(true)
     expect(document.body.querySelector('[data-testid="holding-drawer"]')).not.toBeNull()
     await wrapper.get('[data-testid="load-error"] button').trigger('click')
 

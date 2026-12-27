@@ -85,6 +85,14 @@ function draftRows(wrapper: VueWrapper) {
   return wrapper.findAll('[data-testid="income-draft"]')
 }
 
+function draftTicker(row: ReturnType<typeof draftRows>[number]) {
+  return row.get('[data-testid="draft-ticker"]').text().split(/\s+/)[0]
+}
+
+function draftRow(wrapper: VueWrapper, ticker: string) {
+  return draftRows(wrapper).find((row) => draftTicker(row) === ticker)!
+}
+
 function registerButton(wrapper: VueWrapper) {
   return wrapper.get('[data-testid="income-register"]')
 }
@@ -135,8 +143,8 @@ describe('IncomeEntryView', () => {
       'Exterior',
       'Vendidas',
     ])
-    expect(groups[0]!.text()).toBe('BBAS3 · Banco do Brasil ON')
-    expect(groups[2]!.text()).toBe('FIQE3 · Unifique ON')
+    expect(wrapper.get('optgroup[label="Ações e FIIs"]').text()).toBe('BBAS3 · Banco do Brasil ON')
+    expect(wrapper.get('optgroup[label="Vendidas"]').text()).toBe('FIQE3 · Unifique ON')
   })
 
   it('starts with an empty list that cannot be registered', async () => {
@@ -166,17 +174,14 @@ describe('IncomeEntryView', () => {
     await addPayment(wrapper, 'vcit', '1,48', '0,44')
     await addPayment(wrapper, 'fiqe', '54,00')
 
-    const rows = draftRows(wrapper)
-    expect(rows.map((row) => row.get('.t-ticker').text().split(/\s+/)[0])).toEqual([
-      'FIQE3',
-      'VCIT',
-      'BBAS3',
-    ])
-    expect(rows[0]!.text()).toContain('Vendida')
-    expect(rows[0]!.text()).toContain('21/12/2026')
-    expect(rows[2]!.text()).toContain('R$ 96,00')
-    expect(rows[2]!.text()).toContain('R$ 16,80')
-    expect(rows[2]!.text()).toContain('R$ 79,20')
+    expect(draftRows(wrapper).map(draftTicker)).toEqual(['FIQE3', 'VCIT', 'BBAS3'])
+    const sold = draftRow(wrapper, 'FIQE3')
+    expect(sold.text()).toContain('Vendida')
+    expect(sold.text()).toContain('21/12/2026')
+    const taxed = draftRow(wrapper, 'BBAS3')
+    expect(taxed.text()).toContain('R$ 96,00')
+    expect(taxed.text()).toContain('R$ 16,80')
+    expect(taxed.text()).toContain('R$ 79,20')
     const totals = wrapper.get('[data-testid="income-totals"]').text()
     expect(totals).toContain('Proventos na lista3')
     expect(totals).toContain('Caixa de Ações e FIIsR$ 133,20')
@@ -195,7 +200,7 @@ describe('IncomeEntryView', () => {
     await dateField.setValue('10/12/2026')
     await addPayment(wrapper, 'bbas', '312,00')
 
-    expect(draftRows(wrapper)[0]!.text()).toContain('10/12/2026')
+    expect(draftRow(wrapper, 'BBAS3').text()).toContain('10/12/2026')
     expect(calendar.classes()).not.toContain('is-active')
   })
 
@@ -219,10 +224,10 @@ describe('IncomeEntryView', () => {
     await addPayment(wrapper, 'bbas', '10,00')
     await addPayment(wrapper, 'vcit', '2,00')
 
-    await draftRows(wrapper)[0]!.get('[data-testid="draft-remove"]').trigger('click')
+    await draftRow(wrapper, 'VCIT').get('[data-testid="draft-remove"]').trigger('click')
     expect(draftRows(wrapper)).toHaveLength(1)
 
-    await draftRows(wrapper)[0]!.get('[data-testid="draft-edit"]').trigger('click')
+    await draftRow(wrapper, 'BBAS3').get('[data-testid="draft-edit"]').trigger('click')
     const modal = wrapper.findComponent(IncomeModal)
     expect(modal.props()).toMatchObject({ draft: true, holdingLabel: 'BBAS3' })
     await inputOf(wrapper, 'income-gross').setValue('12,00')
@@ -230,9 +235,9 @@ describe('IncomeEntryView', () => {
     await flushPromises()
 
     expect(wrapper.findComponent(IncomeModal).exists()).toBe(false)
-    expect(draftRows(wrapper)[0]!.text()).toContain('R$ 12,00')
+    expect(draftRow(wrapper, 'BBAS3').text()).toContain('R$ 12,00')
 
-    await draftRows(wrapper)[0]!.get('[data-testid="draft-edit"]').trigger('click')
+    await draftRow(wrapper, 'BBAS3').get('[data-testid="draft-edit"]').trigger('click')
     await wrapper.get('[aria-label="Fechar"]').trigger('click')
     expect(wrapper.findComponent(IncomeModal).exists()).toBe(false)
     expect(incomeApi.createMany).not.toHaveBeenCalled()
@@ -284,27 +289,27 @@ describe('IncomeEntryView', () => {
     await register(wrapper)
 
     expect(router.currentRoute.value.name).toBe('income-entry')
-    const [vcit, bbas] = draftRows(wrapper)
-    expect(vcit!.classes()).toContain('has-error')
-    expect(vcit!.text()).toContain('Este investimento não existe mais')
-    expect(bbas!.text()).toContain('A data não pode ser futura')
+    const vcit = draftRow(wrapper, 'VCIT')
+    expect(vcit.classes()).toContain('has-error')
+    expect(vcit.text()).toContain('Este investimento não existe mais')
+    expect(draftRow(wrapper, 'BBAS3').text()).toContain('A data não pode ser futura')
     const refusal = wrapper.get('[data-testid="income-refusal"]')
     expect(refusal.text()).toContain('Nada foi registrado')
     expect(refusal.text()).toContain('Corrija ou remova os proventos marcados na lista')
     expect(registerButton(wrapper).attributes('disabled')).toBeDefined()
 
-    await vcit!.get('[data-testid="draft-remove"]').trigger('click')
+    await vcit.get('[data-testid="draft-remove"]').trigger('click')
     expect(wrapper.get('[data-testid="income-refusal"]').text()).toContain(
       'Corrija ou remova o provento marcado na lista e tente de novo.',
     )
 
-    await draftRows(wrapper)[0]!.get('[data-testid="draft-edit"]').trigger('click')
+    await draftRow(wrapper, 'BBAS3').get('[data-testid="draft-edit"]').trigger('click')
     await inputOf(wrapper, 'income-gross').setValue('11,00')
     await wrapper.get('[data-testid="income-submit"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="income-refusal"]').exists()).toBe(false)
-    expect(draftRows(wrapper)[0]!.classes()).not.toContain('has-error')
+    expect(draftRow(wrapper, 'BBAS3').classes()).not.toContain('has-error')
     expect(registerButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 

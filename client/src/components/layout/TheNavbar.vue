@@ -79,6 +79,7 @@ async function logout() {
       </RouterLink>
       <div class="app-header-spacer" />
       <button
+        data-testid="currency-toggle"
         type="button"
         class="base-chip currency-toggle"
         :aria-label="`Moeda de exibição: ${currencyStore.displayCurrency}. Clique para alternar.`"
@@ -92,8 +93,8 @@ async function logout() {
           <div class="app-header-user" role="button" aria-label="Menu do usuário">
             <Avatar :initials="profile ? initials(profile.name) : '?'" />
             <div class="nu-meta">
-              <div class="nu-name">{{ profile?.name ?? '...' }}</div>
-              <div class="nu-sub">{{ profile?.email ?? '' }}</div>
+              <div data-testid="user-menu-name" class="nu-name">{{ profile?.name ?? '...' }}</div>
+              <div data-testid="user-menu-detail" class="nu-sub">{{ profile?.email ?? '' }}</div>
             </div>
             <b-icon icon="menu-down" size="is-small" />
           </div>
@@ -105,6 +106,7 @@ async function logout() {
             <button
               v-for="accentKey in accents"
               :key="accentKey"
+              data-testid="accent-swatch"
               type="button"
               class="accent-swatch"
               :class="{ active: appearance.accent === accentKey }"
@@ -164,7 +166,7 @@ async function logout() {
         <hr class="dropdown-divider" />
 
         <b-dropdown-item custom aria-role="menuitem">
-          <div class="version-line">{{ versionLabel }}</div>
+          <div data-testid="version-line" class="version-line">{{ versionLabel }}</div>
         </b-dropdown-item>
       </b-dropdown>
     </div>

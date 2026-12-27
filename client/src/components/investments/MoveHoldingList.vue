@@ -72,8 +72,8 @@ function secondLine(holding: HoldingRow): string {
         :color="badgeColor(holding.ticker, holding.kind)"
       />
       <div class="move-item-meta">
-        <div class="t-ticker">{{ displayName(holding) }}</div>
-        <div class="t-name">{{ secondLine(holding) }}</div>
+        <div data-testid="move-item-name" class="t-ticker">{{ displayName(holding) }}</div>
+        <div data-testid="move-item-detail" class="t-name">{{ secondLine(holding) }}</div>
       </div>
       <b-field
         v-if="takesQuantity(holding) && selected[holding.id] && !moveAll"

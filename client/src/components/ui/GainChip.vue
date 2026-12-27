@@ -27,9 +27,11 @@ const dir = computed(() => {
 </script>
 
 <template>
-  <span v-if="value == null" class="gl-empty">—</span>
-  <span v-else class="gl" :class="[`gl-${dir}`, { 'gl-stacked': stacked }]">
+  <span v-if="value == null" data-testid="gain-empty" class="gl-empty">—</span>
+  <span v-else data-testid="gain" class="gl" :class="[`gl-${dir}`, { 'gl-stacked': stacked }]">
     <span>{{ fmt.moneySigned(value, cur, { compact }) }}</span>
-    <span v-if="pct != null" class="gl-pct">{{ fmt.pctSigned(pct) }}</span>
+    <span v-if="pct != null" data-testid="gain-percentage" class="gl-pct">{{
+      fmt.pctSigned(pct)
+    }}</span>
   </span>
 </template>

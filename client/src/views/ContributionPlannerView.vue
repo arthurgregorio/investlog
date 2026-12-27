@@ -278,7 +278,7 @@ function goBack() {
           </div>
           <div class="table-wrap">
             <div class="table-scroll">
-              <table class="inv-table">
+              <table data-testid="data-table" class="inv-table">
                 <thead>
                   <tr>
                     <th>Classe</th>

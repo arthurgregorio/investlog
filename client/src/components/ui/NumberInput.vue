@@ -75,9 +75,9 @@ function onInput(value: string) {
 }
 </script>
 <template>
-  <div v-if="hasAddon" class="field has-addons mb-0">
+  <div v-if="hasAddon" class="field has-addons mb-0" data-testid="number-addons">
     <div v-if="prefix" class="control">
-      <span class="button is-static">{{ prefix }}</span>
+      <span class="button is-static" data-testid="number-addon">{{ prefix }}</span>
     </div>
     <b-input
       type="text"
@@ -92,7 +92,7 @@ function onInput(value: string) {
       @update:model-value="onInput"
     />
     <div v-if="suffix" class="control">
-      <span class="button is-static">{{ suffix }}</span>
+      <span class="button is-static" data-testid="number-addon">{{ suffix }}</span>
     </div>
   </div>
   <b-input

@@ -13,16 +13,16 @@ describe('CurrencyRateRow', () => {
   it('marks the base currency instead of offering an input', () => {
     const wrapper = mountRow({ currencyCode: 'BRL', rate: 1 })
 
-    expect(wrapper.get('.cur-chip').text()).toBe('BRL')
-    expect(wrapper.get('.rate-base').text()).toContain('Moeda base')
+    expect(wrapper.get('[data-testid="currency-chip"]').text()).toBe('BRL')
+    expect(wrapper.get('[data-testid="rate-base"]').text()).toContain('Moeda base')
     expect(wrapper.find('input').exists()).toBe(false)
   })
 
   it('shows the stored rate against the base currency symbol', () => {
     const wrapper = mountRow()
 
-    expect(wrapper.get('.rate-input').text()).toContain('1 USD =')
-    expect(wrapper.get('.button.is-static').text()).toBe('R$')
+    expect(wrapper.get('[data-testid="rate-input"]').text()).toContain('1 USD =')
+    expect(wrapper.get('[data-testid="number-addon"]').text()).toBe('R$')
     expect(wrapper.get('input').element.value).toBe('5,2')
   })
 

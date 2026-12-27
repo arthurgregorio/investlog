@@ -61,17 +61,20 @@ function confirmDelete() {
 <template>
   <EntityCard :name="user.name">
     <template #tags>
-      <b-tag :type="user.role === 'ADMIN' ? 'is-primary' : 'is-dark'">{{
+      <b-tag data-testid="user-role-tag" :type="user.role === 'ADMIN' ? 'is-primary' : 'is-dark'">{{
         roleLabel[user.role]
       }}</b-tag>
-      <b-tag :type="statusTagType[user.status]">{{ statusLabel[user.status] }}</b-tag>
-      <b-tag v-if="user.totpEnabled" type="is-info">2FA ativo</b-tag>
+      <b-tag data-testid="user-status-tag" :type="statusTagType[user.status]">{{
+        statusLabel[user.status]
+      }}</b-tag>
+      <b-tag v-if="user.totpEnabled" data-testid="user-totp-tag" type="is-info">2FA ativo</b-tag>
     </template>
 
     <template #foot>
       <p class="set-desc m-0">{{ user.email }}</p>
       <b-dropdown
         v-if="hasActions"
+        data-testid="user-actions"
         aria-role="list"
         position="is-bottom-left"
         :triggers="['hover', 'click']"

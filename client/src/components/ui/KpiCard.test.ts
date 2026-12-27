@@ -9,17 +9,22 @@ describe('KpiCard', () => {
     })
 
     expect(wrapper.classes()).toContain('kpi-card')
-    expect(wrapper.get('.kpi-label').text()).toBe('Total investido')
+    expect(wrapper.get('[data-testid="kpi-label"]').text()).toBe('Total investido')
     expect(wrapper.get('[data-testid="kpi-invested"]').text()).toBe('R$ 1,2k')
   })
 
   it('applies the value class to the value only', () => {
     const wrapper = mount(KpiCard, {
-      props: { label: 'Resultado', value: '+R$ 10,00', valueClass: 'gl-up' },
+      props: {
+        label: 'Resultado',
+        value: '+R$ 10,00',
+        valueClass: 'gl-up',
+        valueTestId: 'kpi-result',
+      },
     })
 
-    expect(wrapper.get('.kpi-value').classes()).toContain('gl-up')
-    expect(wrapper.get('.kpi-label').classes()).not.toContain('gl-up')
+    expect(wrapper.get('[data-testid="kpi-result"]').classes()).toContain('gl-up')
+    expect(wrapper.get('[data-testid="kpi-label"]').classes()).not.toContain('gl-up')
   })
 
   it('renders the foot slot inside the KPI foot', () => {
@@ -28,6 +33,6 @@ describe('KpiCard', () => {
       slots: { foot: '<span class="kpi-sub">corretagem e custos</span>' },
     })
 
-    expect(wrapper.get('.kpi-foot .kpi-sub').text()).toBe('corretagem e custos')
+    expect(wrapper.get('[data-testid="kpi-foot"] .kpi-sub').text()).toBe('corretagem e custos')
   })
 })

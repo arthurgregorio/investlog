@@ -41,6 +41,10 @@ function mountRail(props: Partial<RailProps> = {}) {
   })
 }
 
+function railGroup(wrapper: ReturnType<typeof mountRail>, legend: string) {
+  return wrapper.findAll('fieldset').find((group) => group.get('legend').text() === legend)!
+}
+
 describe('InvestmentsFilterRail', () => {
   it('heads the rail with the number of active filters and a clear button', async () => {
     const wrapper = mountRail()
@@ -73,13 +77,14 @@ describe('InvestmentsFilterRail', () => {
 
   it('counts the classes only once the counts are known', () => {
     expect(
-      mountRail()
-        .findAll('fieldset')[0]
-        .findAll('.rail-side')
+      railGroup(mountRail(), 'Tipo de carteira')
+        .findAll('[data-testid="rail-side"]')
         .map((count) => count.text()),
     ).toEqual(['16', '9', '3', '4'])
     expect(
-      mountRail({ classCounts: {} }).findAll('fieldset')[0].findAll('.rail-side'),
+      railGroup(mountRail({ classCounts: {} }), 'Tipo de carteira').findAll(
+        '[data-testid="rail-side"]',
+      ),
     ).toHaveLength(0)
   })
 
@@ -93,9 +98,8 @@ describe('InvestmentsFilterRail', () => {
       false,
     )
     expect(
-      wrapper
-        .findAll('fieldset')[1]
-        .findAll('.rail-side')
+      railGroup(wrapper, 'Carteiras')
+        .findAll('[data-testid="rail-side"]')
         .map((count) => count.text()),
     ).toEqual(['8', '1'])
     await wrapper.get('[data-testid="wallet-wallet-2"]').trigger('change')

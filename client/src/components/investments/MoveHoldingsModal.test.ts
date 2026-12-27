@@ -90,6 +90,16 @@ async function submit(wrapper: ModalWrapper) {
   await flushPromises()
 }
 
+function moveItem(wrapper: ModalWrapper, name: string) {
+  const item = wrapper
+    .findAll('[data-testid="move-item"]')
+    .find((candidate) => candidate.get('[data-testid="move-item-name"]').text() === name)
+  if (!item) {
+    throw new Error(`No movable holding reads "${name}"`)
+  }
+  return item
+}
+
 describe('MoveHoldingsModal', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -184,7 +194,7 @@ describe('MoveHoldingsModal', () => {
       ],
     )
 
-    expect(wrapper.find('.move-item.is-selected').exists()).toBe(true)
+    expect(moveItem(wrapper, 'HGLG11').classes()).toContain('is-selected')
     expect(wrapper.find('[data-testid="move-quantity"]').exists()).toBe(false)
   })
 
@@ -218,7 +228,7 @@ describe('MoveHoldingsModal', () => {
       'As carteiras devem ter a mesma moeda',
     )
     expect(wrapper.emitted('close')).toBeUndefined()
-    expect(wrapper.find('.move-item.is-selected').exists()).toBe(true)
+    expect(moveItem(wrapper, 'PETR4').classes()).toContain('is-selected')
   })
 
   it('covers the movable list while it loads and leaves once it arrives', async () => {

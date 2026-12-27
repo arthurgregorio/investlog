@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import OverviewView from './OverviewView.vue'
+import { buttonByText } from '@/test/queries'
 import { ModalKey } from '@/composables/useModals'
 import { useOverviewStore } from '@/stores/overview'
 import { useWalletsStore } from '@/stores/wallets'
@@ -185,9 +186,15 @@ describe('OverviewView', () => {
     await flushPromises()
 
     const rows = wrapper.findAll('[data-testid="goal-row"]')
-    expect(rows.map((row) => row.find('.type-name').text())).toEqual(['Longo prazo', 'Curto prazo'])
+    expect(rows.map((row) => row.find('[data-testid="type-name"]').text())).toEqual([
+      'Longo prazo',
+      'Curto prazo',
+    ])
     expect(wrapper.text()).toContain('Objetivos')
-    await rows[1].find('button').trigger('click')
+    const shortTerm = rows.find(
+      (row) => row.get('[data-testid="type-name"]').text() === 'Curto prazo',
+    )!
+    await buttonByText(shortTerm, 'Ver').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ strategy: 'strategy-short', tab: 'goal' })
   })
@@ -195,8 +202,8 @@ describe('OverviewView', () => {
   it('renders only the heading, with no header button, while there is no summary', async () => {
     const { wrapper } = await mountView({ summary: null })
 
-    expect(wrapper.find('.page-title').text()).toBe('Visão geral')
-    expect(wrapper.find('.head-actions').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="page-title"]').text()).toBe('Visão geral')
+    expect(wrapper.find('[data-testid="page-actions"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="overview-health-card"]').exists()).toBe(false)
   })
 
@@ -206,7 +213,7 @@ describe('OverviewView', () => {
       series: [],
     })
 
-    expect(wrapper.find('.empty-title').text()).toBe('Nada para resumir ainda')
+    expect(wrapper.find('[data-testid="empty-state-title"]').text()).toBe('Nada para resumir ainda')
     expect(wrapper.find('[data-testid="overview-health-card"]').exists()).toBe(false)
 
     await wrapper
@@ -228,13 +235,15 @@ describe('OverviewView', () => {
     expect(wrapper.get('[data-testid="current-value"]').text()).toBe('+R$ 2,0k')
     expect(wrapper.find('.patrimony-chart-stub').exists()).toBe(true)
     expect(wrapper.find('[data-testid="this-month-card"]').exists()).toBe(true)
-    expect(wrapper.get('.section-label').text()).toBe('Onde está o dinheiro')
+    expect(wrapper.get('[data-testid="section-label"]').text()).toBe('Onde está o dinheiro')
     expect(
       wrapper
         .findAll('[data-testid="type-summary-card"]')
-        .map((card) => card.get('.type-name').text()),
+        .map((card) => card.get('[data-testid="type-name"]').text()),
     ).toEqual(['Ações', 'Cripto', 'Fundos'])
-    expect(wrapper.get('[data-testid="cash-summary-card"] .type-value').text()).toBe('R$ 500,00')
+    expect(wrapper.get('[data-testid="cash-summary-card"] [data-testid="type-value"]').text()).toBe(
+      'R$ 500,00',
+    )
   })
 
   it('hides the month card until the month summary arrives', async () => {
@@ -281,7 +290,10 @@ describe('OverviewView', () => {
       wallets: [walletOf('1', 'STOCKS')],
     })
 
-    await wrapper.findAll('[data-testid="type-create"]')[0]!.trigger('click')
+    const cryptoCard = wrapper
+      .findAll('[data-testid="type-summary-card"]')
+      .find((card) => card.get('[data-testid="type-name"]').text() === 'Cripto')!
+    await cryptoCard.get('[data-testid="type-create"]').trigger('click')
 
     expect(modals.openCreateWallet).toHaveBeenCalledWith('CRYPTO')
   })

@@ -40,13 +40,13 @@ describe('TotpVerifyStep', () => {
   it('shows the boxes in the error state when the code was rejected', () => {
     const wrapper = mount(TotpVerifyStep, { props: { submitting: false, invalid: true } })
 
-    expect(wrapper.find('.totp-code').classes()).toContain('is-invalid')
+    expect(wrapper.find('[data-testid="totp-code"]').classes()).toContain('is-invalid')
     expect(wrapper.find('button[type="submit"]').text()).toBe('Entrar')
   })
 
   it('does not offer the QR code that belongs to the enrollment step', () => {
     const wrapper = mount(TotpVerifyStep, { props: { submitting: false } })
 
-    expect(wrapper.find('img.auth-totp-qr').exists()).toBe(false)
+    expect(wrapper.find('img[data-testid="totp-qr"]').exists()).toBe(false)
   })
 })

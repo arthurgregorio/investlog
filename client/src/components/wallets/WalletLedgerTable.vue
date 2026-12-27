@@ -140,7 +140,7 @@ async function onPageChange(page: number) {
     <div v-else-if="walletLedgerStore.rows.length > 0" class="table-wrap">
       <b-loading :is-full-page="false" :model-value="walletLedgerStore.loading" />
       <div class="table-scroll">
-        <table class="inv-table" :class="{ 'phone-table': isPhone }">
+        <table data-testid="data-table" class="inv-table" :class="{ 'phone-table': isPhone }">
           <thead v-if="!isPhone">
             <tr>
               <th>Data</th>
@@ -163,7 +163,11 @@ async function onPageChange(page: number) {
                 <td>
                   <span class="t-ticker">{{ investment(entry) }}</span>
                   <div>
-                    <span class="wallet-ledger-event" :class="EVENT_TYPES[entry.type].tone">
+                    <span
+                      data-testid="ledger-event"
+                      class="wallet-ledger-event"
+                      :class="EVENT_TYPES[entry.type].tone"
+                    >
                       <b-icon :icon="EVENT_TYPES[entry.type].icon" size="is-small" />
                       {{ EVENT_TYPES[entry.type].label }}
                     </span>
@@ -203,10 +207,16 @@ async function onPageChange(page: number) {
               <template v-else>
                 <td>{{ fmt.date(entry.date) }}</td>
                 <td>
-                  <span class="t-ticker">{{ investment(entry) }}</span>
+                  <span data-testid="ledger-investment" class="t-ticker">{{
+                    investment(entry)
+                  }}</span>
                 </td>
                 <td>
-                  <span class="wallet-ledger-event" :class="EVENT_TYPES[entry.type].tone">
+                  <span
+                    data-testid="ledger-event"
+                    class="wallet-ledger-event"
+                    :class="EVENT_TYPES[entry.type].tone"
+                  >
                     <b-icon :icon="EVENT_TYPES[entry.type].icon" size="is-small" />
                     {{ EVENT_TYPES[entry.type].label }}
                   </span>

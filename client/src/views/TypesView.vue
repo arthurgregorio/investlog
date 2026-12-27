@@ -55,7 +55,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <p class="set-desc">{{ copy.description }}</p>
+    <p data-testid="settings-description" class="set-desc">{{ copy.description }}</p>
 
     <LoadError v-if="typesListStore.error" @retry="typesListStore.load()" />
 

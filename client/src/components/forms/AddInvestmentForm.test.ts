@@ -7,6 +7,7 @@ import type { AddInvestmentForm as AddInvestmentFormState } from '@/composables/
 import type { WalletKind, WalletResponse } from '@/types'
 import { defaultStrategy, strategy } from '@/test/strategyFixtures'
 import { walletResponse } from '@/test/walletResponseFixture'
+import { fieldByLabel } from '@/test/queries'
 
 vi.mock('@/api/holdings', () => ({
   holdingsApi: { getIssuers: vi.fn().mockResolvedValue([]) },
@@ -58,14 +59,22 @@ function mountForm(form: AddInvestmentFormState) {
 }
 
 function labelsOf(wrapper: VueWrapper) {
-  return wrapper.findAll('label.label').map((label) => {
-    const tooltip = label.find('.tooltip-content')
-    return tooltip.exists() ? label.text().replace(tooltip.text(), '').trim() : label.text()
-  })
+  return wrapper
+    .findAll('label')
+    .filter((label) => !label.find('input').exists())
+    .map((label) => {
+      const tooltip = label.find('.tooltip-content')
+      return tooltip.exists() ? label.text().replace(tooltip.text(), '').trim() : label.text()
+    })
+}
+
+function inputStartingWith(wrapper: VueWrapper, text: string) {
+  const label = wrapper.findAll('label').find((candidate) => candidate.text().startsWith(text))!
+  return wrapper.get<HTMLInputElement>(`[id="${label.attributes('for')}"]`)
 }
 
 function tooltipsOf(wrapper: VueWrapper) {
-  return wrapper.findAll('label.label .tooltip-content').map((tooltip) => tooltip.text())
+  return wrapper.findAll('label .tooltip-content').map((tooltip) => tooltip.text())
 }
 
 describe('AddInvestmentForm', () => {
@@ -175,9 +184,9 @@ describe('AddInvestmentForm', () => {
       const form = buildForm()
       const wrapper = mountForm(form)
 
-      const [quantityInput, priceInput, currentPriceInput] = wrapper.findAll(
-        'input[inputmode]:not([inputmode="none"])',
-      )
+      const quantityInput = fieldByLabel(wrapper, 'Quantidade')
+      const priceInput = fieldByLabel(wrapper, 'Preço na aquisição')
+      const currentPriceInput = inputStartingWith(wrapper, 'Preço atual (opcional)')
       await quantityInput.setValue('12,5')
       await priceInput.setValue('36,90')
       await currentPriceInput.setValue('40,00')
@@ -191,7 +200,7 @@ describe('AddInvestmentForm', () => {
       const form = buildForm({ quantity: 5 })
       const wrapper = mountForm(form)
 
-      await wrapper.findAll('input[inputmode]:not([inputmode="none"])')[0].setValue('')
+      await fieldByLabel(wrapper, 'Quantidade').setValue('')
 
       expect(form.quantity).toBe('')
     })
@@ -213,19 +222,17 @@ describe('AddInvestmentForm', () => {
         }),
       )
 
-      expect(wrapper.findAll('.button.is-static').map((prefix) => prefix.text())).toEqual([
-        'US$',
-        'US$',
-      ])
+      expect(
+        wrapper.findAll('[data-testid="number-addon"]').map((prefix) => prefix.text()),
+      ).toEqual(['US$', 'US$'])
     })
 
     it('falls back to the BRL symbol when the selected wallet is not in the list', () => {
       const wrapper = mountForm(buildForm({ walletId: 'missing' }))
 
-      expect(wrapper.findAll('.button.is-static').map((prefix) => prefix.text())).toEqual([
-        'R$',
-        'R$',
-      ])
+      expect(
+        wrapper.findAll('[data-testid="number-addon"]').map((prefix) => prefix.text()),
+      ).toEqual(['R$', 'R$'])
     })
   })
 
@@ -316,12 +323,11 @@ describe('AddInvestmentForm', () => {
     it('shows the two fee rate fields empty and without a currency prefix', () => {
       const wrapper = mountForm(buildForm({ kind: 'FUNDS' }))
 
-      const [administrationInput, performanceInput] = wrapper.findAll(
-        'input[inputmode]:not([inputmode="none"])',
-      )
+      const administrationInput = fieldByLabel(wrapper, 'Taxa de administração (% a.a.)')
+      const performanceInput = fieldByLabel(wrapper, 'Taxa de performance (%)')
       expect((administrationInput.element as HTMLInputElement).value).toBe('')
       expect((performanceInput.element as HTMLInputElement).value).toBe('')
-      expect(wrapper.findAll('.button.is-static')).toHaveLength(2)
+      expect(wrapper.findAll('[data-testid="number-addon"]')).toHaveLength(2)
     })
 
     it('shows the rates already held by the form', () => {
@@ -329,9 +335,8 @@ describe('AddInvestmentForm', () => {
         buildForm({ kind: 'FUNDS', administrationFeeRate: 1.5, performanceFeeRate: 20 }),
       )
 
-      const [administrationInput, performanceInput] = wrapper.findAll(
-        'input[inputmode]:not([inputmode="none"])',
-      )
+      const administrationInput = fieldByLabel(wrapper, 'Taxa de administração (% a.a.)')
+      const performanceInput = fieldByLabel(wrapper, 'Taxa de performance (%)')
       expect((administrationInput.element as HTMLInputElement).value).toBe('1,50')
       expect((performanceInput.element as HTMLInputElement).value).toBe('20,00')
     })
@@ -340,9 +345,8 @@ describe('AddInvestmentForm', () => {
       const form = buildForm({ kind: 'FUNDS' })
       const wrapper = mountForm(form)
 
-      const [administrationInput, performanceInput] = wrapper.findAll(
-        'input[inputmode]:not([inputmode="none"])',
-      )
+      const administrationInput = fieldByLabel(wrapper, 'Taxa de administração (% a.a.)')
+      const performanceInput = fieldByLabel(wrapper, 'Taxa de performance (%)')
       await administrationInput.setValue('1,50')
       await performanceInput.setValue('0,00')
 
@@ -354,9 +358,8 @@ describe('AddInvestmentForm', () => {
       const form = buildForm({ kind: 'FUNDS', administrationFeeRate: 1.5, performanceFeeRate: 20 })
       const wrapper = mountForm(form)
 
-      const [administrationInput, performanceInput] = wrapper.findAll(
-        'input[inputmode]:not([inputmode="none"])',
-      )
+      const administrationInput = fieldByLabel(wrapper, 'Taxa de administração (% a.a.)')
+      const performanceInput = fieldByLabel(wrapper, 'Taxa de performance (%)')
       await administrationInput.setValue('')
       await performanceInput.setValue('')
 
@@ -369,9 +372,8 @@ describe('AddInvestmentForm', () => {
       const wrapper = mountForm(form)
 
       await wrapper.find('input[placeholder="ex.: Tesouro Selic 2029"]').setValue('Tesouro Selic')
-      const [, , amountInput, currentValueInput] = wrapper.findAll(
-        'input[inputmode]:not([inputmode="none"])',
-      )
+      const amountInput = fieldByLabel(wrapper, 'Valor aportado')
+      const currentValueInput = inputStartingWith(wrapper, 'Valor atual (opcional)')
       await amountInput.setValue('1500,00')
       await currentValueInput.setValue('1520,50')
 
@@ -386,7 +388,8 @@ describe('AddInvestmentForm', () => {
       const form = buildForm()
       const wrapper = mountForm(form)
 
-      await wrapper.findAll('input[type="radio"]')[2].setValue(true)
+      const fundsOption = wrapper.findAll('label').find((label) => label.text() === 'Fundos')!
+      await fundsOption.get('input[type="radio"]').setValue(true)
 
       expect(form.kind).toBe('FUNDS')
     })
@@ -415,9 +418,9 @@ describe('AddInvestmentForm', () => {
         const wrapper = mountForm(buildForm({ kind, walletsOfKind: [], walletId: '' }))
 
         expect(wrapper.text()).toContain(`Nenhuma carteira de ${label} ainda.`)
-        expect(wrapper.find('.fixed-grid').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="investment-grid"]').exists()).toBe(false)
 
-        await wrapper.find('.form-notice button').trigger('click')
+        await wrapper.find('[data-testid="form-notice"] button').trigger('click')
 
         expect(wrapper.emitted('create-wallet')).toEqual([[kind]])
       },
@@ -431,8 +434,15 @@ describe('AddInvestmentForm', () => {
         const wrapper = mountForm(buildForm({ kind }))
 
         const [thirds, halves] = kind === 'FUNDS' ? [9, 6] : [9, 2]
-        expect(wrapper.findAll('.grid > .cell.is-col-span-2')).toHaveLength(thirds)
-        expect(wrapper.findAll('.grid > .cell.is-col-span-3')).toHaveLength(halves)
+        const cells = wrapper
+          .findAll('[data-testid="investment-grid"] > div')
+          .filter((cell) => cell.classes().includes('cell'))
+        expect(cells.filter((cell) => cell.classes().includes('is-col-span-2'))).toHaveLength(
+          thirds,
+        )
+        expect(cells.filter((cell) => cell.classes().includes('is-col-span-3'))).toHaveLength(
+          halves,
+        )
         expect(wrapper.find('.help').exists()).toBe(false)
         expect(tooltipsOf(wrapper)).toEqual([
           ...(kind === 'FUNDS'

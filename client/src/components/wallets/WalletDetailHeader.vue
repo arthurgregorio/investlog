@@ -121,11 +121,15 @@ const highlights = computed<Highlight[]>(() => [
               />
             </div>
             <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-1 mt-1">
-              <span class="type-tag" :class="`tt-${detail.kind.toLowerCase()}`">
+              <span
+                data-testid="type-tag"
+                class="type-tag"
+                :class="`tt-${detail.kind.toLowerCase()}`"
+              >
                 {{ walletType.label }}
               </span>
-              <span class="wd-currency">{{ detail.currency }}</span>
-              <span class="wd-activity">{{ activitySummary }}</span>
+              <span data-testid="wallet-currency" class="wd-currency">{{ detail.currency }}</span>
+              <span data-testid="wallet-activity" class="wd-activity">{{ activitySummary }}</span>
             </div>
           </div>
         </div>
@@ -153,9 +157,12 @@ const highlights = computed<Highlight[]>(() => [
             <div class="kpi-label">Resultado</div>
             <div class="wd-figure-value" :class="resultDirection" data-testid="wallet-result">
               {{ fmt.moneySigned(detail.gain, detail.currency) }}
-              <span v-if="detail.gainPct != null" class="wd-figure-pct">{{
-                fmt.pctSigned(detail.gainPct)
-              }}</span>
+              <span
+                v-if="detail.gainPct != null"
+                data-testid="figure-percentage"
+                class="wd-figure-pct"
+                >{{ fmt.pctSigned(detail.gainPct) }}</span
+              >
             </div>
           </div>
         </div>
@@ -212,7 +219,7 @@ const highlights = computed<Highlight[]>(() => [
       </div>
     </CardBody>
 
-    <div class="wd-highlight-strip">
+    <div data-testid="highlight-strip" class="wd-highlight-strip">
       <WalletHighlightCard
         v-for="highlight in highlights"
         :key="highlight.testId"
@@ -225,7 +232,11 @@ const highlights = computed<Highlight[]>(() => [
           class="is-flex is-align-items-center is-justify-content-space-between mt-1"
         >
           <span class="has-text-weight-bold">{{ highlight.name }}</span>
-          <span class="has-text-weight-bold is-size-6" :class="highlight.valueClass">
+          <span
+            data-testid="highlight-value"
+            class="has-text-weight-bold is-size-6"
+            :class="highlight.valueClass"
+          >
             {{ highlight.value }}
           </span>
         </div>

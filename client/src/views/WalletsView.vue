@@ -103,7 +103,7 @@ function showInvestments(wallet: WalletResponse) {
       </template>
     </EmptyState>
 
-    <div v-else class="entity-grid">
+    <div v-else data-testid="entity-grid" class="entity-grid">
       <WalletCard
         v-for="wallet in walletsStore.wallets"
         :key="wallet.id"

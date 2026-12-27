@@ -57,6 +57,7 @@ function money(amount: number): string {
 
 <template>
   <tr
+    data-testid="holding-row"
     class="inv-row"
     :class="{ 'is-current': current, 'is-frozen': row.frozen }"
     @click="emit('open')"
@@ -67,6 +68,7 @@ function money(amount: number): string {
         <TickerBadge v-else :ticker="displayName" :color="badgeColor(row.ticker, row.kind)" />
         <div class="name-meta">
           <button
+            data-testid="open-holding"
             type="button"
             class="t-ticker open-holding"
             aria-haspopup="dialog"
@@ -77,8 +79,15 @@ function money(amount: number): string {
           </button>
           <HoldingSubtitle :holding="row" />
           <template v-if="phone">
-            <div v-if="quantityAtPrice" class="t-name c-num phone-wrap">{{ quantityAtPrice }}</div>
+            <div
+              v-if="quantityAtPrice"
+              data-testid="phone-quantity"
+              class="t-name c-num phone-wrap"
+            >
+              {{ quantityAtPrice }}
+            </div>
             <WalletKindMeta
+              data-testid="phone-kind"
               class="phone-kind"
               :kind="row.kind"
               :wallet-name="walletName"
@@ -90,6 +99,7 @@ function money(amount: number): string {
     </td>
     <td
       v-if="phone"
+      data-testid="phone-figures"
       class="c-num has-text-right phone-figures"
       :colspan="spanActions ? 2 : undefined"
     >
@@ -109,23 +119,26 @@ function money(amount: number): string {
           :tag-label="holdingTypeLabel(row)"
         />
       </td>
-      <td class="c-num has-text-right">
+      <td data-testid="row-cell-quantity" class="c-num has-text-right">
         {{ isFund || row.quantity == null ? '—' : fmt.qty(row.quantity) }}
       </td>
-      <td class="c-num has-text-right has-text-weight-semibold">
+      <td
+        data-testid="row-cell-average-price"
+        class="c-num has-text-right has-text-weight-semibold"
+      >
         <span v-if="averagePrice == null" class="gl-empty">—</span>
         <template v-else>{{ money(averagePrice) }}</template>
       </td>
-      <td class="c-num has-text-right">
+      <td data-testid="row-cell-current-price" class="c-num has-text-right">
         <span v-if="isFund || row.currentPrice == null" class="gl-empty">—</span>
         <template v-else>{{ money(row.currentPrice) }}</template>
       </td>
-      <td class="c-num has-text-right has-text-weight-bold">
+      <td data-testid="row-cell-value" class="c-num has-text-right has-text-weight-bold">
         <span v-if="row.currentValue == null" class="gl-empty">—</span>
         <template v-else>{{ money(row.currentValue) }}</template>
         <RowValueDate v-if="valueNote" :note="valueNote" />
       </td>
-      <td class="c-num has-text-right">
+      <td data-testid="row-cell-gain" class="c-num has-text-right">
         <GainChip :value="gain?.amount ?? null" :pct="row.gainPct" :cur="gain?.currency" stacked />
       </td>
       <td class="c-act is-wide">

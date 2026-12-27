@@ -38,6 +38,7 @@ const tagLabel = computed(() => props.holding.segmentLabel ?? props.holding.type
         <template v-if="compact">
           <slot />
           <WalletKindMeta
+            data-testid="phone-kind"
             class="phone-kind"
             :kind="holding.kind"
             :tag-label="tagLabel"

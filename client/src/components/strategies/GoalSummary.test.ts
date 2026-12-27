@@ -4,6 +4,7 @@ import { createTestingPinia } from '@pinia/testing'
 import GoalSummary from './GoalSummary.vue'
 import { goalDetail, incomeGoal, reserveGoal } from '@/test/goalFixtures'
 import { strategy } from '@/test/strategyFixtures'
+import { buttonByText } from '@/test/queries'
 import type { GoalDetail } from '@/types'
 
 const push = vi.fn()
@@ -49,7 +50,7 @@ describe('GoalSummary', () => {
     expect(card(summary, 'progress').text()).toBe('68%')
     expect(card(summary, 'forecast').text()).toBe('dez/30')
     expect(card(summary, 'return').classes()).toContain('gl-up')
-    expect(summary.find('.fixed-grid').classes()).toContain('has-3-cols')
+    expect(summary.find('[data-testid="goal-cards"]').classes()).toContain('has-3-cols')
   })
 
   it('shows four cards for an income goal', () => {
@@ -58,7 +59,7 @@ describe('GoalSummary', () => {
     )
 
     expect(card(summary, 'income').text()).toContain('100,67')
-    expect(summary.find('.fixed-grid').classes()).toContain('has-4-cols-desktop')
+    expect(summary.find('[data-testid="goal-cards"]').classes()).toContain('has-4-cols-desktop')
   })
 
   it('shows the reserve cards', () => {
@@ -76,7 +77,7 @@ describe('GoalSummary', () => {
 
     expect(messageKeys(summary)).toEqual(['ipca-off'])
     expect(summary.text()).toContain('Ative-a em Preços e Moedas.')
-    await summary.find('button').trigger('click')
+    await buttonByText(summary, 'Preços e Moedas').trigger('click')
     expect(push).toHaveBeenCalledWith({ name: 'settings-price-currencies' })
   })
 
@@ -100,7 +101,7 @@ describe('GoalSummary', () => {
   it('shows nothing for the goal of another strategy', () => {
     const summary = mountSummary(noInflation(false), 'ADMIN', 'strategy-short')
 
-    expect(summary.find('.fixed-grid').exists()).toBe(false)
+    expect(summary.find('[data-testid="goal-cards"]').exists()).toBe(false)
     expect(messageKeys(summary)).toEqual([])
   })
 })

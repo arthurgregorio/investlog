@@ -80,7 +80,7 @@ describe('ReinvestDestinationSelect', () => {
     const wrapper = mountSelect({ groups: [], currency: 'USD' })
 
     expect(wrapper.find('.help').exists()).toBe(false)
-    expect(wrapper.get('.message').text()).toBe(
+    expect(wrapper.get('[data-testid="reinvest-no-destination"]').text()).toBe(
       'Nenhum outro investimento ativo em carteiras de USD para receber o reinvestimento.',
     )
   })

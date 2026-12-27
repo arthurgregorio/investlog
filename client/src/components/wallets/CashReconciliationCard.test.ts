@@ -79,18 +79,30 @@ function mountCard(reconciliation = reconciliationOf()) {
   return activeWrapper
 }
 
-function byTestId(wrapper: VueWrapper, testId: string, index = 0) {
-  return wrapper.findAll(`[data-testid="${testId}"]`)[index]!
+type Scope = Pick<ReturnType<VueWrapper['get']>, 'get'>
+
+function sourceOf(wrapper: VueWrapper, label: string) {
+  return wrapper
+    .findAll('[data-testid="reconciliation-source"]')
+    .find((source) => source.text().includes(label))!
 }
 
-function inputOf(wrapper: VueWrapper, testId: string, index = 0) {
-  const element = byTestId(wrapper, testId, index)
+function destinationLine(wrapper: VueWrapper, title: string) {
+  return wrapper
+    .findAll('[data-testid="reconciliation-line"]')
+    .find((line) => line.get('[data-testid="reconciliation-line-title"]').text() === title)!
+}
+
+function inputOf(scope: Scope, testId: string) {
+  const element = scope.get(`[data-testid="${testId}"]`)
   const tag = element.element.tagName
   return tag === 'INPUT' || tag === 'SELECT' ? element : element.get('input, select')
 }
 
-async function chooseDestination(wrapper: VueWrapper, label: string, index = 0) {
-  const line = byTestId(wrapper, 'reconciliation-line', index)
+async function chooseDestination(wrapper: VueWrapper, label: string, title?: string) {
+  const line = title
+    ? destinationLine(wrapper, title)
+    : wrapper.get('[data-testid="reconciliation-line"]')
   await line
     .findAll('button')
     .find((button) => button.text() === label)!
@@ -125,8 +137,8 @@ describe('CashReconciliationCard', () => {
     )
 
     expect(wrapper.text()).toContain('Resgates e proventos que formaram este caixa')
-    expect(byTestId(wrapper, 'reconciliation-source', 0).text()).toContain('Resgate · 06/10/2026')
-    const payment = byTestId(wrapper, 'reconciliation-source', 1)
+    expect(sourceOf(wrapper, 'Resgate').text()).toContain('Resgate · 06/10/2026')
+    const payment = sourceOf(wrapper, 'Dividendo')
     expect(payment.text()).toContain('Dividendo · 06/10/2026')
     expect(payment.find('.mdi-hand-coin-outline').exists()).toBe(true)
   })
@@ -204,7 +216,8 @@ describe('CashReconciliationCard', () => {
     const wrapper = mountCard()
 
     expect(
-      byTestId(wrapper, 'reconciliation-destination')
+      wrapper
+        .get('[data-testid="reconciliation-destination"]')
         .findAll('option[value]')
         .map((option) => option.text()),
     ).toEqual(['Ações Brasil · Ações · BRL', 'Reserva · Ações · USD'])
@@ -251,7 +264,7 @@ describe('CashReconciliationCard', () => {
     await inputOf(wrapper, 'reconciliation-bank').setValue(' Itaú ')
     await inputOf(wrapper, 'reconciliation-amount').setValue('600,00')
     await wrapper.get('[data-testid="reconciliation-add-line"]').trigger('click')
-    await chooseDestination(wrapper, 'Continua em caixa', 1)
+    await chooseDestination(wrapper, 'Continua em caixa', 'Destino 2')
 
     expect(wrapper.get('[data-testid="reconciliation-remaining"]').text()).toBe(
       'Fica em caixa: US$ 400,00',
@@ -309,8 +322,8 @@ describe('CashReconciliationCard', () => {
     expect(
       wrapper.findAll('[data-testid="reconciliation-line-title"]').map((title) => title.text()),
     ).toEqual(['Destino 1', 'Destino 2'])
-    await chooseDestination(wrapper, 'Banco', 1)
-    await inputOf(wrapper, 'reconciliation-amount', 1).setValue('300,00')
+    await chooseDestination(wrapper, 'Banco', 'Destino 2')
+    await inputOf(destinationLine(wrapper, 'Destino 2'), 'reconciliation-amount').setValue('300,00')
 
     expect(wrapper.get('[data-testid="reconciliation-remaining"]').text()).toBe(
       'Excede o caixa em US$ 100,00',
@@ -359,7 +372,7 @@ describe('CashReconciliationCard', () => {
     await fillTwoBankLines(wrapper)
 
     await submit(wrapper)
-    await inputOf(wrapper, 'reconciliation-amount').setValue('100,00')
+    await inputOf(destinationLine(wrapper, 'Destino 1'), 'reconciliation-amount').setValue('100,00')
     confirm()
     await flushPromises()
 
@@ -374,8 +387,8 @@ describe('CashReconciliationCard', () => {
     await chooseDestination(wrapper, 'Banco')
     await inputOf(wrapper, 'reconciliation-amount').setValue('600,00')
     await wrapper.get('[data-testid="reconciliation-add-line"]').trigger('click')
-    await chooseDestination(wrapper, 'Banco', 1)
-    await inputOf(wrapper, 'reconciliation-amount', 1).setValue('300,00')
+    await chooseDestination(wrapper, 'Banco', 'Destino 2')
+    await inputOf(destinationLine(wrapper, 'Destino 2'), 'reconciliation-amount').setValue('300,00')
   }
 
   it('sends only the lines still unregistered when a failed reconciliation is retried', async () => {

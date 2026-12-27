@@ -23,8 +23,8 @@ describe('ThisMonthCard', () => {
   it('lists the month figures under month-specific labels', () => {
     const wrapper = mountCard()
 
-    expect(wrapper.get('.sub-caption').text()).toBe('nov/26 até hoje')
-    expect(wrapper.findAll('.type-name').map((name) => name.text())).toEqual([
+    expect(wrapper.get('[data-testid="sub-caption"]').text()).toBe('nov/26 até hoje')
+    expect(wrapper.findAll('[data-testid="type-name"]').map((name) => name.text())).toEqual([
       'Aportes no mês',
       'Lucro realizado no mês',
       'Variação do resultado atual',
@@ -99,14 +99,18 @@ describe('ThisMonthCard', () => {
     expect(wrapper.get('[data-testid="best-mover"]').text()).toContain('Fundo X')
     expect(wrapper.get('[data-testid="best-mover"]').text()).toContain('+3,00%')
     expect(wrapper.get('[data-testid="worst-mover"]').classes()).toContain('is-missing')
-    expect(wrapper.get('[data-testid="worst-mover"] .type-name').text()).toBe('Nenhuma queda')
+    expect(wrapper.get('[data-testid="worst-mover"] [data-testid="type-name"]').text()).toBe(
+      'Nenhuma queda',
+    )
 
     const unnamed = mountCard({
       bestMover: null,
       worstMover: { kind: 'STOCKS', ticker: null, name: null, changePct: -1 },
     })
-    expect(unnamed.get('[data-testid="worst-mover"] .type-name').text()).toBe('—')
-    expect(unnamed.get('[data-testid="best-mover"] .type-name').text()).toBe('Nenhuma alta')
+    expect(unnamed.get('[data-testid="worst-mover"] [data-testid="type-name"]').text()).toBe('—')
+    expect(unnamed.get('[data-testid="best-mover"] [data-testid="type-name"]').text()).toBe(
+      'Nenhuma alta',
+    )
   })
 
   it('keeps both mover tiles without data when there is no price history', () => {
@@ -115,8 +119,8 @@ describe('ThisMonthCard', () => {
     for (const testId of ['best-mover', 'worst-mover']) {
       const tile = wrapper.get(`[data-testid="${testId}"]`)
       expect(tile.classes()).toContain('is-missing')
-      expect(tile.get('.type-name').text()).toBe('Sem histórico')
-      expect(tile.get('.type-value').text()).toBe('—')
+      expect(tile.get('[data-testid="type-name"]').text()).toBe('Sem histórico')
+      expect(tile.get('[data-testid="type-value"]').text()).toBe('—')
     }
   })
 
@@ -130,8 +134,8 @@ describe('ThisMonthCard', () => {
       worstMover: null,
     })
 
-    expect(wrapper.get('.empty-title').text()).toBe('Nada neste mês ainda')
-    expect(wrapper.get('.empty-text').text()).toContain('em nov/26')
+    expect(wrapper.get('[data-testid="empty-state-title"]').text()).toBe('Nada neste mês ainda')
+    expect(wrapper.get('[data-testid="empty-state-text"]').text()).toContain('em nov/26')
     expect(wrapper.find('[data-testid="month-contributions"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="price-status"]').text()).toBe('Posições atualizadas')
   })

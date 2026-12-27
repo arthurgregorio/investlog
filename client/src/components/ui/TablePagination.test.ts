@@ -8,7 +8,7 @@ describe('TablePagination', () => {
       props: { page: 0, pageSize: 20, totalElements: 20 },
     })
 
-    expect(wrapper.find('.table-foot').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="table-foot"]').exists()).toBe(false)
   })
 
   it('renders the pager once the rows span more than one page', () => {
@@ -16,7 +16,7 @@ describe('TablePagination', () => {
       props: { page: 0, pageSize: 20, totalElements: 21 },
     })
 
-    expect(wrapper.find('.table-foot .pagination').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="table-foot"] nav').exists()).toBe(true)
   })
 
   it('emits the zero-based page the pager moved to', async () => {
@@ -24,8 +24,8 @@ describe('TablePagination', () => {
       props: { page: 1, pageSize: 10, totalElements: 35 },
     })
 
-    await wrapper.get('.pagination-next').trigger('click')
-    await wrapper.get('.pagination-previous').trigger('click')
+    await wrapper.get('[aria-label="Próxima página"]').trigger('click')
+    await wrapper.get('[aria-label="Página anterior"]').trigger('click')
 
     expect(wrapper.emitted('page-change')).toEqual([[2], [0]])
   })

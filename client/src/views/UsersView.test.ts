@@ -73,17 +73,21 @@ async function confirmDialog(label: string) {
 }
 
 function cardOf(wrapper: VueWrapper, name: string) {
-  return wrapper.findAll('.entity-card').find((card) => card.find('.entity-name').text() === name)!
+  return wrapper
+    .findAll('[data-testid="entity-card"]')
+    .find((card) => card.find('[data-testid="entity-name"]').text() === name)!
 }
 
 function actionLabels(wrapper: VueWrapper, name: string) {
   return cardOf(wrapper, name)
+    .get('[data-testid="user-actions"]')
     .findAll('.dropdown-item')
     .map((item) => item.text())
 }
 
 async function chooseAction(wrapper: VueWrapper, name: string, label: string) {
   const item = cardOf(wrapper, name)
+    .get('[data-testid="user-actions"]')
     .findAll('.dropdown-item')
     .find((candidate) => candidate.text() === label)!
   await item.trigger('click')
@@ -114,28 +118,33 @@ describe('UsersView', () => {
       userOf({ id: 'user-4', name: 'Carlos', status: 'PENDING' }),
     ])
 
-    expect(wrapper.findAll('.entity-card')).toHaveLength(4)
+    expect(wrapper.findAll('[data-testid="entity-card"]')).toHaveLength(4)
     expect(cardOf(wrapper, 'Joao').text()).toContain('joao@example.com')
     expect(cardOf(wrapper, 'Joao').text()).toContain('Usuário')
     expect(cardOf(wrapper, 'Joao').text()).toContain('Aprovado')
     expect(cardOf(wrapper, 'Joao').text()).toContain('2FA ativo')
     expect(cardOf(wrapper, 'Admin').text()).toContain('Administrador')
     expect(cardOf(wrapper, 'Admin').text()).not.toContain('2FA ativo')
-    expect(cardOf(wrapper, 'Ana').find('.tag.is-danger').text()).toBe('Bloqueado')
-    expect(cardOf(wrapper, 'Carlos').find('.tag.is-warning').text()).toBe('Pendente')
-    expect(cardOf(wrapper, 'Joao').find('.tag.is-success').text()).toBe('Aprovado')
+    const statusTagOf = (name: string) =>
+      cardOf(wrapper, name).get('[data-testid="user-status-tag"]')
+    expect(statusTagOf('Ana').classes()).toContain('is-danger')
+    expect(statusTagOf('Ana').text()).toBe('Bloqueado')
+    expect(statusTagOf('Carlos').classes()).toContain('is-warning')
+    expect(statusTagOf('Carlos').text()).toBe('Pendente')
+    expect(statusTagOf('Joao').classes()).toContain('is-success')
+    expect(statusTagOf('Joao').text()).toBe('Aprovado')
   })
 
   it('renders no cards when there are no users', async () => {
     const { wrapper } = await mountView([])
 
-    expect(wrapper.findAll('.entity-card')).toHaveLength(0)
+    expect(wrapper.findAll('[data-testid="entity-card"]')).toHaveLength(0)
   })
 
   it('offers the acting admin no actions on their own approved row', async () => {
     const { wrapper } = await mountView([self])
 
-    expect(cardOf(wrapper, 'Admin').find('.dropdown').exists()).toBe(false)
+    expect(cardOf(wrapper, 'Admin').find('[data-testid="user-actions"]').exists()).toBe(false)
   })
 
   it('offers only Aprovar on a pending row that belongs to the acting admin', async () => {

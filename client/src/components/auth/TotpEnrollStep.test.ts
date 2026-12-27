@@ -38,7 +38,7 @@ describe('TotpEnrollStep', () => {
   it('renders the enrollment QR code it is given', () => {
     const wrapper = mountStep()
 
-    const qrImage = wrapper.find('img.auth-totp-qr')
+    const qrImage = wrapper.find('img[data-testid="totp-qr"]')
     expect(qrImage.exists()).toBe(true)
     expect(qrImage.attributes('src')).toBe('data:image/png;base64,abc')
   })
@@ -70,7 +70,7 @@ describe('TotpEnrollStep', () => {
   it('shows the boxes in the error state when the code was rejected', () => {
     const wrapper = mountStep({ invalid: true })
 
-    expect(wrapper.find('.totp-code').classes()).toContain('is-invalid')
+    expect(wrapper.find('[data-testid="totp-code"]').classes()).toContain('is-invalid')
     expect(wrapper.find('button[type="submit"]').text()).toBe('Confirmar')
   })
 

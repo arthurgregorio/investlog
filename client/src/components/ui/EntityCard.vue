@@ -6,23 +6,23 @@ defineProps<{ name: string }>()
 </script>
 
 <template>
-  <Card class="entity-card">
+  <Card data-testid="entity-card" class="entity-card">
     <slot name="decoration" />
     <CardBody>
-      <div class="entity-head">
+      <div data-testid="entity-head" class="entity-head">
         <slot name="leading" />
         <div class="entity-titles">
-          <div class="entity-name">{{ name }}</div>
-          <div v-if="$slots.tags" class="entity-tags">
+          <div data-testid="entity-name" class="entity-name">{{ name }}</div>
+          <div v-if="$slots.tags" data-testid="entity-tags" class="entity-tags">
             <slot name="tags" />
           </div>
         </div>
-        <div v-if="$slots.actions" class="entity-actions">
+        <div v-if="$slots.actions" data-testid="entity-actions" class="entity-actions">
           <slot name="actions" />
         </div>
       </div>
       <slot />
-      <div v-if="$slots.foot" class="entity-foot">
+      <div v-if="$slots.foot" data-testid="entity-foot" class="entity-foot">
         <slot name="foot" />
       </div>
     </CardBody>

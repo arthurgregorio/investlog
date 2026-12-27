@@ -23,24 +23,32 @@ function legendRows(wrapper: ReturnType<typeof mountLegend>) {
   return wrapper.findAll('[data-testid="allocation-legend-entry"]')
 }
 
+function legendRow(wrapper: ReturnType<typeof mountLegend>, label: string) {
+  return legendRows(wrapper).find((row) =>
+    row.get('[data-testid="legend-label"]').text().startsWith(label),
+  )!
+}
+
 describe('AllocationLegend', () => {
   it('renders one row per entry with its colour, label, share and compact value', () => {
     const [first, second] = legendRows(mountLegend())
 
-    expect((first.get('.legend-dot').element as HTMLElement).style.background).toBe(
+    expect((first.get('[data-testid="legend-dot"]').element as HTMLElement).style.background).toBe(
       'var(--chart-1)',
     )
-    expect(first.get('.legend-label').text()).toContain('PETR4')
-    expect(first.get('.legend-pct').text()).toBe('60,00%')
-    expect(first.get('.legend-value').text()).toBe('R$ 6,0k')
-    expect(second.get('.legend-label').text()).toBe('Outros')
+    expect(first.get('[data-testid="legend-label"]').text()).toContain('PETR4')
+    expect(first.get('[data-testid="legend-pct"]').text()).toBe('60,00%')
+    expect(first.get('[data-testid="legend-value"]').text()).toBe('R$ 6,0k')
+    expect(second.get('[data-testid="legend-label"]').text()).toBe('Outros')
   })
 
   it('shows the entry name only when there is one', () => {
-    const [first, second] = legendRows(mountLegend())
+    const wrapper = mountLegend()
+    const first = legendRow(wrapper, 'PETR4')
+    const second = legendRow(wrapper, 'Outros')
 
-    expect(first.get('.legend-label').text()).toContain('Petrobras')
-    expect(second.findAll('.legend-label span')).toHaveLength(1)
+    expect(first.get('[data-testid="legend-label"]').text()).toContain('Petrobras')
+    expect(second.findAll('[data-testid="legend-label"] span')).toHaveLength(1)
   })
 
   it('marks a row named by its maturity so the date can wrap and stay visible', () => {
@@ -52,13 +60,16 @@ describe('AllocationLegend', () => {
         detailed: true,
       },
     })
-    const [undatedRow, datedRow] = legendRows(wrapper)
+    const undatedRow = legendRow(wrapper, 'PETR4')
+    const datedRow = legendRow(wrapper, 'LCA')
 
-    expect(undatedRow!.classes()).not.toContain('has-maturity')
-    expect(undatedRow!.get('.legend-label .has-text-muted').classes()).toContain('ml-2')
-    expect(datedRow!.classes()).toContain('has-maturity')
-    expect(datedRow!.get('.legend-maturity').text()).toBe('Vence em 15/01/2027')
-    expect(datedRow!.get('.legend-maturity').classes()).not.toContain('ml-2')
+    expect(undatedRow.classes()).not.toContain('has-maturity')
+    expect(undatedRow.get('[data-testid="legend-name"]').classes()).toContain('ml-2')
+    expect(datedRow.classes()).toContain('has-maturity')
+    const maturity = datedRow.get('[data-testid="legend-name"]')
+    expect(maturity.classes()).toContain('legend-maturity')
+    expect(maturity.text()).toBe('Vence em 15/01/2027')
+    expect(maturity.classes()).not.toContain('ml-2')
   })
 
   it('leaves out the share bars in the compact layout', () => {
@@ -74,6 +85,8 @@ describe('AllocationLegend', () => {
     expect(wrapper.get('[data-testid="allocation-legend"]').classes()).toContain('is-detailed')
     expect(wrapper.findAll('progress')).toHaveLength(2)
     expect(wrapper.get('progress').attributes('value')).toBe('100')
-    expect(legendRows(wrapper)[0].get('.legend-value').text()).toBe('R$ 6.000,00')
+    expect(legendRow(wrapper, 'PETR4').get('[data-testid="legend-value"]').text()).toBe(
+      'R$ 6.000,00',
+    )
   })
 })
