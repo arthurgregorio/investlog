@@ -27,7 +27,9 @@ fallback as `stockpricesync`. The two CoinGecko calls are shared by every tenant
 isolates its inputs: tickers and wallet currencies that do not match `^[A-Za-z0-9]{1,20}$` and
 `^[A-Za-z]{3,5}$` are dropped and logged before any call, and when CoinGecko answers a batch with
 400/404/414/422 the service retries one ticker (resolve) or one currency (prices) at a time and
-skips only the one that fails, while a 5xx, 429 or network error still skips the run. At the API
+skips only the one that fails, while a 5xx, 429 or network error still skips the run. A run where no
+resolve or no price request succeeded is logged once as failed and `syncPrices()` returns `false`, so
+the scheduler logs no completion; the manual trigger still answers 204. At the API
 boundary the wallet `currency` is the `CurrencyCode` enum (`WalletCreateRequest`), and the crypto
 `ticker` carries the same pattern plus `@Size` (`CryptoHoldingCreateRequest`,
 `CryptoHoldingUpdateRequest`). Wallets stored before that can still hold another currency.
@@ -41,17 +43,17 @@ URL and the auth header name are plain properties with their real defaults decla
 `api.coingecko.com`/`x-cg-demo-api-key`) — not a plan/tier abstraction, and not duplicated as
 constants in `CoinGeckoHttpClientsConfiguration`. A paid CoinGecko Pro account sets
 `COINGECKO_BASE_URL` and `COINGECKO_API_KEY_HEADER` (`https://pro-api.coingecko.com/api/v3` /
-`x-cg-pro-api-key`); the two are deliberately **not** passed through `compose.yaml` the way `COINGECKO_KEY` is —
-`compose.yaml`'s `environment:` block always sets whatever it lists, blank or not, and Spring's
+`x-cg-pro-api-key`); the two are deliberately **not** passed through `build-from-source/compose.yaml` the way `COINGECKO_KEY` is —
+its `environment:` block always sets whatever it lists, blank or not, and Spring's
 `${VAR:default}` only falls back on a fully-absent key, not an empty one, so a blank passthrough
 would silently override the YAML default with an empty string and break the `RestClient` with
-`URI with undefined scheme`. Skipping them in `compose.yaml` keeps the key genuinely absent for
+`URI with undefined scheme`. Skipping them there keeps the key genuinely absent for
 the packaged stack, so `application.yaml`'s default actually applies; a Pro-plan user adds
 both variables in their own Compose customization instead. The header is
 added only when `investlog.coingecko.api-key`/`COINGECKO_KEY` is non-blank; both endpoints used
 here work fully keyless on the demo tier, a key just raises the
-practical rate ceiling. `CryptoPriceSyncRepository.updatePrice` matches on ticker **and** wallet currency
-(joined through `finances.wallets`, filtered to `kind = 'CRYPTO'`) since, unlike stocks which are
+practical rate ceiling. `CryptoPriceSyncRepository` reads each `ACTIVE` holding with its wallet currency
+(joined through `finances.wallets`, filtered to `kind = 'CRYPTO'`) and prices it by ticker **and** that currency since, unlike stocks which are
 always BRL on B3, a crypto wallet can be BRL or USD — the same ticker can need two different
 prices written to two different sets of rows in the same sync run. Tests stub both CoinGecko
 endpoints with WireMock, including a fixture that only returns the canonical coin for a

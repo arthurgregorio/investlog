@@ -7,7 +7,7 @@
 #
 # Usage: ./load-sample-data.sh [--container NAME] [--db NAME] [--user NAME]
 #   --container (default investlog-postgres): the running Postgres container name —
-#     matches what both compose.yaml and build-from-source/compose.yaml already name it.
+#     matches what build-from-source/compose.yaml already names it.
 #   --db (default investlog): the database to load the sample data into.
 #   --user (default sa_investlog): the Postgres user to connect as.
 #   All flags are optional and order-independent; override just what you need.
