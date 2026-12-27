@@ -210,7 +210,7 @@ function openPlanner() {
 
         <GoalSummary v-if="activeTab === GOAL_TAB && !selected.default" :strategy="selected" />
 
-        <Card class="table-card mb-0">
+        <Card class="table-card">
           <b-tabs v-model="activeTab" class="wd-tabs" :animated="false">
             <b-tab-item
               :disabled="selected.default"

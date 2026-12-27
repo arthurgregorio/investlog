@@ -40,7 +40,7 @@ function confirmRevoke(id: string, label: string) {
     <LoadError v-if="trustedDevicesStore.error" @retry="trustedDevicesStore.load()" />
     <p
       v-else-if="!trustedDevicesStore.loading && trustedDevicesStore.devices.length === 0"
-      class="has-text-grey"
+      class="has-text-muted"
     >
       Nenhum dispositivo confiável no momento.
     </p>

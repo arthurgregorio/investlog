@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import DateInput from '@/components/ui/DateInput.vue'
 import FieldLabel from '@/components/ui/FieldLabel.vue'
@@ -9,6 +9,8 @@ import { fmt } from '@/composables/useFormat'
 import { MATURITY_YEARS_RANGE } from '@/utils/maturity'
 import type { AddInvestmentForm } from '@/composables/useAddInvestmentForm'
 import type { WalletKind } from '@/types'
+
+const fieldId = useId()
 
 const props = defineProps<{ form: AddInvestmentForm }>()
 const emit = defineEmits<{ 'create-wallet': [WalletKind] }>()
@@ -59,7 +61,7 @@ const kindLabelPt = computed(() =>
 <template>
   <div class="form-stack">
     <b-field label="Tipo de investimento">
-      <b-field grouped>
+      <b-field grouped role="radiogroup" aria-label="Tipo de investimento">
         <b-radio-button
           v-for="opt in KIND_OPTS"
           :key="opt.value"
@@ -90,16 +92,31 @@ const kindLabelPt = computed(() =>
 
     <div v-else class="fixed-grid has-6-cols">
       <div class="grid is-gap-2">
-        <b-field label="Carteira" :class="THIRD">
-          <b-select v-model="form.walletId" expanded>
+        <b-field :label-for="`${fieldId}-carteira`" label="Carteira" :class="THIRD">
+          <b-select
+            :id="`${fieldId}-carteira`"
+            v-model="form.walletId"
+            :compat-fallthrough="false"
+            expanded
+          >
             <option v-for="opt in walletOptions" :key="opt.value" :value="opt.value">
               {{ opt.label }}
             </option>
           </b-select>
         </b-field>
 
-        <b-field :label="form.kind === 'CRYPTO' ? 'Tipo (opcional)' : 'Tipo'" :class="THIRD">
-          <b-select v-model="form.typeId" expanded data-testid="type-select">
+        <b-field
+          :label-for="`${fieldId}-type-id`"
+          :label="form.kind === 'CRYPTO' ? 'Tipo (opcional)' : 'Tipo'"
+          :class="THIRD"
+        >
+          <b-select
+            :id="`${fieldId}-type-id`"
+            v-model="form.typeId"
+            :compat-fallthrough="false"
+            expanded
+            data-testid="type-select"
+          >
             <option v-if="form.kind === 'CRYPTO'" value="">Sem tipo</option>
             <option v-for="holdingType in kindTypes" :key="holdingType.id" :value="holdingType.id">
               {{ holdingType.name }}
@@ -107,8 +124,14 @@ const kindLabelPt = computed(() =>
           </b-select>
         </b-field>
 
-        <b-field label="Segmento (opcional)" :class="THIRD">
-          <b-select v-model="form.segmentId" expanded data-testid="segment-select">
+        <b-field :label-for="`${fieldId}-segmento`" label="Segmento (opcional)" :class="THIRD">
+          <b-select
+            :id="`${fieldId}-segmento`"
+            v-model="form.segmentId"
+            :compat-fallthrough="false"
+            expanded
+            data-testid="segment-select"
+          >
             <option value="">Sem segmento</option>
             <option
               v-for="segment in typesListStore.segments"
@@ -121,30 +144,55 @@ const kindLabelPt = computed(() =>
         </b-field>
 
         <template v-if="form.kind !== 'FUNDS'">
-          <b-field :label="form.kind === 'CRYPTO' ? 'Sigla / código' : 'Ticker'" :class="THIRD">
-            <b-input v-model="ticker" :placeholder="form.kind === 'CRYPTO' ? 'BTC' : 'PETR4'" />
-          </b-field>
-          <b-field label="Nome (opcional)" :class="THIRD">
+          <b-field
+            :label-for="`${fieldId}-ticker`"
+            :label="form.kind === 'CRYPTO' ? 'Sigla / código' : 'Ticker'"
+            :class="THIRD"
+          >
             <b-input
+              :id="`${fieldId}-ticker`"
+              v-model="ticker"
+              :compat-fallthrough="false"
+              :placeholder="form.kind === 'CRYPTO' ? 'BTC' : 'PETR4'"
+            />
+          </b-field>
+          <b-field :label-for="`${fieldId}-nome`" label="Nome (opcional)" :class="THIRD">
+            <b-input
+              :id="`${fieldId}-nome`"
               v-model="form.name"
+              :compat-fallthrough="false"
               :placeholder="form.kind === 'CRYPTO' ? 'Bitcoin' : 'Petrobras'"
             />
           </b-field>
-          <b-field label="Data da aquisição" :class="THIRD">
-            <DateInput v-model="form.date" />
+          <b-field
+            :label-for="`${fieldId}-data-da-aquisicao`"
+            label="Data da aquisição"
+            :class="THIRD"
+          >
+            <DateInput v-model="form.date" :input-id="`${fieldId}-data-da-aquisicao`" />
           </b-field>
-          <b-field label="Quantidade" :class="THIRD">
-            <NumberInput v-model="form.quantity" mode="decimal" placeholder="0" />
-          </b-field>
-          <b-field label="Preço na aquisição" :class="THIRD">
+          <b-field :label-for="`${fieldId}-quantidade`" label="Quantidade" :class="THIRD">
             <NumberInput
+              :id="`${fieldId}-quantidade`"
+              v-model="form.quantity"
+              mode="decimal"
+              placeholder="0"
+            />
+          </b-field>
+          <b-field
+            :label-for="`${fieldId}-preco-na-aquisicao`"
+            label="Preço na aquisição"
+            :class="THIRD"
+          >
+            <NumberInput
+              :id="`${fieldId}-preco-na-aquisicao`"
               v-model="form.price"
               :mode="form.kind === 'CRYPTO' ? 'decimal' : 'cents'"
               placeholder="0,00"
               :prefix="sym"
             />
           </b-field>
-          <b-field :class="THIRD">
+          <b-field :label-for="`${fieldId}-preco-atual`" :class="THIRD">
             <template #label>
               <FieldLabel
                 text="Preço atual (opcional)"
@@ -152,6 +200,7 @@ const kindLabelPt = computed(() =>
               />
             </template>
             <NumberInput
+              :id="`${fieldId}-preco-atual`"
               v-model="form.currentPrice"
               :mode="form.kind === 'CRYPTO' ? 'decimal' : 'cents'"
               placeholder="0,00"
@@ -161,47 +210,85 @@ const kindLabelPt = computed(() =>
         </template>
 
         <template v-else>
-          <b-field label="Nome do fundo" :class="HALF">
-            <b-input v-model="form.name" placeholder="ex.: Tesouro Selic 2029" />
+          <b-field :label-for="`${fieldId}-nome-do-fundo`" label="Nome do fundo" :class="HALF">
+            <b-input
+              :id="`${fieldId}-nome-do-fundo`"
+              v-model="form.name"
+              :compat-fallthrough="false"
+              placeholder="ex.: Tesouro Selic 2029"
+            />
           </b-field>
-          <b-field label="Vencimento (opcional)" :class="HALF">
+          <b-field :label-for="`${fieldId}-vencimento`" label="Vencimento (opcional)" :class="HALF">
             <DateInput
               v-model="form.maturityDate"
+              :input-id="`${fieldId}-vencimento`"
               :years-range="MATURITY_YEARS_RANGE"
               data-testid="maturity-date"
             />
           </b-field>
-          <b-field label="Taxa de administração (% a.a.)" :class="THIRD">
-            <NumberInput v-model="form.administrationFeeRate" placeholder="0,00" />
+          <b-field
+            :label-for="`${fieldId}-taxa-de-administracao`"
+            label="Taxa de administração (% a.a.)"
+            :class="THIRD"
+          >
+            <NumberInput
+              :id="`${fieldId}-taxa-de-administracao`"
+              v-model="form.administrationFeeRate"
+              placeholder="0,00"
+            />
           </b-field>
-          <b-field label="Taxa de performance (%)" :class="THIRD">
-            <NumberInput v-model="form.performanceFeeRate" placeholder="0,00" />
+          <b-field
+            :label-for="`${fieldId}-taxa-de-performance`"
+            label="Taxa de performance (%)"
+            :class="THIRD"
+          >
+            <NumberInput
+              :id="`${fieldId}-taxa-de-performance`"
+              v-model="form.performanceFeeRate"
+              placeholder="0,00"
+            />
           </b-field>
-          <b-field label="Data do aporte" :class="THIRD">
-            <DateInput v-model="form.date" />
+          <b-field :label-for="`${fieldId}-data-do-aporte`" label="Data do aporte" :class="THIRD">
+            <DateInput v-model="form.date" :input-id="`${fieldId}-data-do-aporte`" />
           </b-field>
-          <b-field label="Valor aportado" :class="HALF">
-            <NumberInput v-model="form.amount" placeholder="0,00" :prefix="sym" />
+          <b-field :label-for="`${fieldId}-valor-aportado`" label="Valor aportado" :class="HALF">
+            <NumberInput
+              :id="`${fieldId}-valor-aportado`"
+              v-model="form.amount"
+              placeholder="0,00"
+              :prefix="sym"
+            />
           </b-field>
-          <b-field :class="HALF">
+          <b-field :label-for="`${fieldId}-valor-atual`" :class="HALF">
             <template #label>
               <FieldLabel
                 text="Valor atual (opcional)"
                 tip="Saldo atual do fundo, para calcular o rendimento."
               />
             </template>
-            <NumberInput v-model="form.currentValue" placeholder="0,00" :prefix="sym" />
+            <NumberInput
+              :id="`${fieldId}-valor-atual`"
+              v-model="form.currentValue"
+              placeholder="0,00"
+              :prefix="sym"
+            />
           </b-field>
         </template>
 
-        <b-field :class="HALF">
+        <b-field :label-for="`${fieldId}-estrategia`" :class="HALF">
           <template #label>
             <FieldLabel
               text="Estratégia"
               tip="Sem escolha, o investimento entra em Sem estratégia · Não definida."
             />
           </template>
-          <b-select v-model="form.strategyId" expanded data-testid="strategy-select">
+          <b-select
+            :id="`${fieldId}-estrategia`"
+            v-model="form.strategyId"
+            :compat-fallthrough="false"
+            expanded
+            data-testid="strategy-select"
+          >
             <option
               v-for="strategy in strategiesStore.strategies"
               :key="strategy.id"
@@ -211,8 +298,14 @@ const kindLabelPt = computed(() =>
             </option>
           </b-select>
         </b-field>
-        <b-field label="Classe" :class="HALF">
-          <b-select v-model="form.strategyClassId" expanded data-testid="strategy-class-select">
+        <b-field :label-for="`${fieldId}-classe`" label="Classe" :class="HALF">
+          <b-select
+            :id="`${fieldId}-classe`"
+            v-model="form.strategyClassId"
+            :compat-fallthrough="false"
+            expanded
+            data-testid="strategy-class-select"
+          >
             <option
               v-for="strategyClass in strategyClasses"
               :key="strategyClass.id"

@@ -28,7 +28,7 @@ const outlined = computed(() =>
 </script>
 
 <template>
-  <Card class="mb-0">
+  <Card>
     <CardBody>
       <div
         v-for="row in outlined"
@@ -44,7 +44,7 @@ const outlined = computed(() =>
               </span>
               <div class="goal-name">
                 <div class="type-name">{{ row.name }}</div>
-                <div class="is-size-7 has-text-grey">{{ goalRowSubtitle(row.goal) }}</div>
+                <div class="is-size-7 has-text-muted">{{ goalRowSubtitle(row.goal) }}</div>
               </div>
             </div>
           </div>
@@ -58,7 +58,7 @@ const outlined = computed(() =>
               max="100"
               :value="goalBarValue(row.goal.percentage)"
             />
-            <div class="is-size-7 has-text-grey">{{ goalRowCaption(row.goal) }}</div>
+            <div class="is-size-7 has-text-muted">{{ goalRowCaption(row.goal) }}</div>
           </div>
           <div class="column is-1-tablet is-hidden-mobile has-text-right">
             <div class="type-value">{{ fmt.qty(row.goal.percentage) }}%</div>

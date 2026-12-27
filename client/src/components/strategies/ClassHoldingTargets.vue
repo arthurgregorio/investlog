@@ -116,7 +116,7 @@ async function save() {
 </script>
 
 <template>
-  <Card class="table-card mb-0" data-testid="class-holding-targets">
+  <Card class="table-card" data-testid="class-holding-targets">
     <div class="card-body is-flex is-flex-direction-column is-gap-2">
       <div
         class="is-flex is-flex-wrap-wrap is-align-items-center is-justify-content-space-between is-gap-3"
@@ -148,7 +148,7 @@ async function save() {
       />
       <p
         v-else-if="!loading && !error"
-        class="is-size-7 has-text-grey mb-0"
+        class="is-size-7 has-text-muted mb-0"
         data-testid="class-holdings-empty"
       >
         Nenhum investimento nesta classe ainda. Distribua investimentos de Sem estratégia para
@@ -195,8 +195,8 @@ async function save() {
               </td>
               <td class="c-num has-text-right has-text-weight-semibold">
                 <template v-if="targets[holding.id] === ''">
-                  <span class="has-text-grey">{{ fmt.pct(effectiveTarget(holding)) }}</span>
-                  <div class="is-size-7 has-text-grey">do restante</div>
+                  <span class="has-text-muted">{{ fmt.pct(effectiveTarget(holding)) }}</span>
+                  <div class="is-size-7 has-text-muted">do restante</div>
                 </template>
                 <template v-else>{{ fmt.pct(effectiveTarget(holding)) }}</template>
               </td>

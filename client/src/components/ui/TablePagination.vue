@@ -19,6 +19,8 @@ const hasSeveralPages = computed(() => props.totalElements > props.pageSize)
       :per-page="pageSize"
       order="is-right"
       simple
+      aria-previous-label="Página anterior"
+      aria-next-label="Próxima página"
       @change="(pageNumber: number) => emit('page-change', pageNumber - 1)"
     />
   </div>
@@ -28,5 +30,9 @@ const hasSeveralPages = computed(() => props.totalElements > props.pageSize)
 .table-foot {
   padding: 12px 16px;
   border-top: 1px solid var(--border);
+}
+
+.table-foot :deep(.info) {
+  margin-inline-end: 0.5rem;
 }
 </style>
