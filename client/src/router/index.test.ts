@@ -323,3 +323,18 @@ describe('router auth guard', () => {
     })
   })
 })
+
+describe('router views', () => {
+  it('loads every view on demand', async () => {
+    vi.resetModules()
+    const { router } = await import('./index')
+    const records = router.getRoutes().filter((record) => !record.redirect)
+
+    expect(records.length).toBeGreaterThan(0)
+    for (const record of records) {
+      const load = record.components!.default as () => Promise<{ default: unknown }>
+      expect(load).toBeTypeOf('function')
+      expect((await load()).default).toBeDefined()
+    }
+  })
+})
