@@ -1,6 +1,7 @@
 package br.com.investlog.server.notifications.scheduler
 
 import br.com.investlog.server.mail.services.MailMessage
+import br.com.investlog.server.mail.services.MailSendOutcome
 import br.com.investlog.server.mail.services.MailSender
 import br.com.investlog.server.notifications.repositories.NotificationDeliveryRepository
 import br.com.investlog.server.notifications.repositories.NotificationRecipient
@@ -28,7 +29,8 @@ class PerformanceReportScheduler(
 
     @Scheduled(cron = "0 0 7 * * *", zone = SCHEDULING_ZONE)
     fun sendReports() {
-        val periods = ReportPeriod.dueOn(LocalDate.now(clock.withZone(ZoneId.of(SCHEDULING_ZONE))))
+        val today = LocalDate.now(clock.withZone(ZoneId.of(SCHEDULING_ZONE)))
+        val periods = (DAYS_LOOKED_BACK - 1 downTo 0L).flatMap { daysAgo -> ReportPeriod.dueOn(today.minusDays(daysAgo)) }
         val recipients = notificationRecipientRepository.findAll()
 
         for (period in periods) {
@@ -45,34 +47,42 @@ class PerformanceReportScheduler(
             return
         }
 
-        try {
-            val report = performanceReportService.build(recipient, period)
-
-            if (report == null) {
-                notificationDeliveryRepository.release(recipient.id, deliveryKind, period.endDate)
-                logger.info { "Skipped $deliveryKind for user ${recipient.id}: no wallet snapshot on ${period.endDate}" }
-                return
-            }
-
-            val view = PerformanceReportView.of(report)
-
-            mailSender.send(
-                MailMessage(
-                    to = listOf(recipient.email),
-                    subject = view.subject,
-                    templateName = TEMPLATE_NAME,
-                    variables = mapOf("report" to view),
-                    accentColor = recipient.accentColor,
-                )
-            )
+        val outcome = try {
+            send(recipient, period)
         } catch (exception: Exception) {
-            notificationDeliveryRepository.release(recipient.id, deliveryKind, period.endDate)
             logger.error(exception) { "Could not send $deliveryKind for user ${recipient.id} and period ending ${period.endDate}" }
+            MailSendOutcome.FAILED
         }
+
+        if (outcome != MailSendOutcome.SENT) {
+            notificationDeliveryRepository.release(recipient.id, deliveryKind, period.endDate)
+        }
+    }
+
+    private fun send(recipient: NotificationRecipient, period: ReportPeriod): MailSendOutcome {
+        val report = performanceReportService.build(recipient, period)
+
+        if (report == null) {
+            logger.info { "Skipped ${period.kind.deliveryKind} for user ${recipient.id}: no wallet snapshot on ${period.endDate}" }
+            return MailSendOutcome.SKIPPED
+        }
+
+        val view = PerformanceReportView.of(report)
+
+        return mailSender.send(
+            MailMessage(
+                to = listOf(recipient.email),
+                subject = view.subject,
+                templateName = TEMPLATE_NAME,
+                variables = mapOf("report" to view),
+                accentColor = recipient.accentColor,
+            )
+        )
     }
 
     companion object {
         private const val SCHEDULING_ZONE = "America/Sao_Paulo"
         private const val TEMPLATE_NAME = "performance-report"
+        private const val DAYS_LOOKED_BACK = 3L
     }
 }
