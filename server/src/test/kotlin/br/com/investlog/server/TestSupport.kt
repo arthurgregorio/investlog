@@ -1,5 +1,6 @@
 package br.com.investlog.server
 
+import br.com.investlog.server.config.InvestlogConfigurations
 import br.com.investlog.server.mail.repositories.MailServerUpdate
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
 import br.com.investlog.server.mail.rest.payloads.MailSecurity
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Duration
 import java.time.LocalDate
 
 fun assertAmount(expected: String, actual: BigDecimal?) {
@@ -36,6 +38,23 @@ fun classpathResource(path: String): String =
 
 fun period(kind: PerformanceReportKind, startDate: String, endDate: String) =
     ReportPeriod(kind, LocalDate.parse(startDate), LocalDate.parse(endDate))
+
+fun lockoutConfigurations(
+    totp: InvestlogConfigurations.Security.Totp,
+    login: InvestlogConfigurations.Security.Login,
+) = InvestlogConfigurations(
+    demoMode = InvestlogConfigurations.DemoMode(enabled = false),
+    security = InvestlogConfigurations.Security(
+        adminDefaultPassword = "admin",
+        totp = totp,
+        login = login,
+        trustedDevice = InvestlogConfigurations.Security.TrustedDevice(expiry = Duration.ofDays(30)),
+    ),
+    googleAuth = InvestlogConfigurations.GoogleAuth(enabled = false, clientId = "", clientSecret = "", clientBaseUrl = ""),
+    brApi = InvestlogConfigurations.BrApi(baseUrl = "", token = ""),
+    coinGecko = InvestlogConfigurations.CoinGecko(baseUrl = "", apiKey = "", apiKeyHeader = ""),
+    awesomeApi = InvestlogConfigurations.AwesomeApi(baseUrl = ""),
+)
 
 fun textPartsOf(message: MimeMessage): List<String> = generateSequence(listOf(message.content)) { contents ->
     contents.filterIsInstance<MimeMultipart>()
