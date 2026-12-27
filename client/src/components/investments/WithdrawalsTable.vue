@@ -31,9 +31,9 @@ function profitPercentage(withdrawal: ResultRow): number | null {
           <th class="c-num has-text-right">Quantidade</th>
           <th class="c-num has-text-right">Preço na venda</th>
           <th class="c-num has-text-right">Valor bruto</th>
-          <th class="c-num has-text-right">Custos</th>
+          <th class="c-num has-text-right">Taxas e impostos</th>
           <th class="c-num has-text-right">Valor líquido</th>
-          <th class="c-num has-text-right">Custo</th>
+          <th class="c-num has-text-right">Custo da posição</th>
           <th class="c-num has-text-right">Resultado</th>
         </tr>
       </thead>
@@ -81,9 +81,3 @@ function profitPercentage(withdrawal: ResultRow): number | null {
     </table>
   </div>
 </template>
-
-<style scoped>
-.withdrawals-table > tbody > tr > td.c-num {
-  white-space: nowrap;
-}
-</style>

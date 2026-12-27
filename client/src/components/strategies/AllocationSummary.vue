@@ -63,7 +63,7 @@ const frozenValue = computed(() =>
   </b-message>
 
   <div class="fixed-grid has-3-cols has-1-cols-mobile mb-0">
-    <div class="grid">
+    <div class="grid is-gap-2.5">
       <div class="cell">
         <KpiCard
           label="Valor atual da estratégia"

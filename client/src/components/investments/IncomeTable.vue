@@ -71,9 +71,3 @@ const emit = defineEmits<{ edit: [income: IncomeRow]; remove: [income: IncomeRow
     </table>
   </div>
 </template>
-
-<style scoped>
-.income-table > tbody > tr > td.c-num {
-  white-space: nowrap;
-}
-</style>

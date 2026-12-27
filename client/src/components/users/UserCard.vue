@@ -59,7 +59,7 @@ function confirmDelete() {
 </script>
 
 <template>
-  <EntityCard :name="user.name" class="mb-0">
+  <EntityCard :name="user.name">
     <template #tags>
       <b-tag :type="user.role === 'ADMIN' ? 'is-primary' : 'is-dark'">{{ user.role }}</b-tag>
       <b-tag :type="statusTagType[user.status]">{{ user.status }}</b-tag>

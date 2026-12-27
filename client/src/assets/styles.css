@@ -171,7 +171,7 @@ a {
   border-radius: 2px 2px 0 0;
 }
 
-.topnav-items .nav-item:first-child {
+.topnav-items > :first-child {
   margin-left: -15px;
 }
 
@@ -435,7 +435,7 @@ a {
 .page > .fixed-grid > .grid {
   margin-bottom: 0;
 
-  --bulma-grid-gap: 1rem;
+  --bulma-grid-gap: 1.25rem;
 }
 
 .chart-wrap {
@@ -514,7 +514,7 @@ a {
 .entity-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 16px;
+  gap: 20px;
 }
 
 .trusted-device-row {
@@ -629,7 +629,7 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 16px;
+  gap: 20px;
 }
 
 .investments-main {
@@ -768,6 +768,10 @@ a {
 
 .c-num {
   font-variant-numeric: tabular-nums;
+}
+
+td.c-num {
+  white-space: nowrap;
 }
 
 .c-act {

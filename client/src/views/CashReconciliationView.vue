@@ -64,7 +64,7 @@ async function onRegistered(descriptions: string[]) {
     />
 
     <template v-if="loaded">
-      <Card v-if="initialCount > 0" class="mb-0" data-testid="reconciliation-progress">
+      <Card v-if="initialCount > 0" data-testid="reconciliation-progress">
         <CardBody>
           <div class="is-flex is-justify-content-space-between is-size-7 mb-2">
             <strong>{{ reconciledCount }} de {{ initialCount }} carteiras conciliadas</strong>

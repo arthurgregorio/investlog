@@ -116,7 +116,7 @@ function goToWallets() {
 
       <WalletPerformanceCard :detail="detail" />
 
-      <Card class="mb-0" data-testid="allocation-card">
+      <Card data-testid="allocation-card">
         <CardBody>
           <AllocationDonut
             :rows="allocationRows"
