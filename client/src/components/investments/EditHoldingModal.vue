@@ -131,7 +131,6 @@ async function submit() {
       props.detail.id,
       editedDetails.value,
     )
-    if (classChanged.value) strategiesStore.refresh()
     emit('updated')
     toast.open({ message: 'Investimento atualizado.', type: 'is-success' })
     emit('close')

@@ -17,11 +17,12 @@ import { useDisplayMoney } from '@/composables/useDisplayMoney'
 import { fmt } from '@/composables/useFormat'
 import { useHoldingDetail } from '@/composables/useHoldingDetail'
 import { useAuthStore } from '@/stores/auth'
-import { useWalletsStore } from '@/stores/wallets'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { holdingTypeLabel } from '@/utils/holdingLabels'
 import { badgeColor } from '@/utils/walletTypes'
 import type { LedgerRow } from '@/utils/holdingLedger'
 import type { FundHoldingDetail, HoldingRow, IncomeValues, StockHoldingDetail } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 type HoldingModal =
   | 'addPosition'
@@ -46,12 +47,10 @@ const props = defineProps<{ row: HoldingRow; convertToDisplayCurrency: boolean }
 const emit = defineEmits<{
   close: []
   deleted: []
-  positionAdded: []
   relocated: []
 }>()
 
 const auth = useAuthStore()
-const walletsStore = useWalletsStore()
 const { displayAmount, formatDisplayAmount } = useDisplayMoney()
 const {
   detail,
@@ -61,6 +60,7 @@ const {
   hasMore,
   loadingPage,
   pageFailed,
+  loadFailed,
   load,
   loadMore,
   refresh,
@@ -69,11 +69,9 @@ const {
   confirmRemoveEntry,
   confirmRemoveWithdrawal,
   confirmRemoveIncome,
-  refreshAfterIncomeChange,
 } = useHoldingDetail(() => props.row, {
-  onChanged: () => emit('positionAdded'),
+  onChanged: invalidatePortfolio,
   onRemoved: () => emit('deleted'),
-  onCashChanged: () => void walletsStore.refresh(),
 })
 
 const titleId = useId()
@@ -227,6 +225,7 @@ function editIncome(entry: LedgerRow) {
 // through the same signal a removal uses.
 async function onWithdrawn(completed: boolean) {
   if (completed) {
+    invalidatePortfolio()
     emit('deleted')
     return
   }
@@ -383,7 +382,8 @@ onMounted(() => {
         </div>
       </header>
 
-      <template v-if="detail">
+      <LoadError v-if="loadFailed" class="drawer-section" @retry="load" />
+      <template v-else-if="detail">
         <dl class="drawer-section drawer-stats" data-testid="drawer-stats">
           <div v-for="stat in stats" :key="stat.label" class="drawer-stat">
             <dt class="drawer-label">{{ stat.label }}</dt>
@@ -442,7 +442,7 @@ onMounted(() => {
     :holding-label="displayName"
     :entry="editedIncome ?? undefined"
     :initial-type="stockDetail?.lastIncomeType ?? undefined"
-    @saved="refreshAfterIncomeChange"
+    @saved="refresh"
     @close="closeModal"
   />
 

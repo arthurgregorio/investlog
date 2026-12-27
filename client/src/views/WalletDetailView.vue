@@ -17,12 +17,14 @@ import { holdingsApi } from '@/api/holdings'
 import { useWalletActions } from '@/composables/useWalletActions'
 import { useAuthStore } from '@/stores/auth'
 import { useHoldingsListStore } from '@/stores/holdingsList'
+import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useWalletDetailStore } from '@/stores/walletDetail'
 import { useWalletLedgerStore } from '@/stores/walletLedger'
-import { useWalletsStore } from '@/stores/wallets'
 import { WALLET_KIND_GROUPINGS } from '@/utils/allocation'
 import type { HoldingRow } from '@/types'
 import { DEFAULT_SORT, nextSort, sortParam, type InvestmentSort } from '@/utils/investmentSort'
+import LoadError from '@/components/ui/LoadError.vue'
+import { useLazyResource } from '@/composables/useLazyResource'
 
 const PAGE_SIZE = 10
 
@@ -30,7 +32,6 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const walletDetailStore = useWalletDetailStore()
-const walletsStore = useWalletsStore()
 const holdingsListStore = useHoldingsListStore()
 const walletLedgerStore = useWalletLedgerStore()
 
@@ -41,28 +42,17 @@ const moveModalOpen = ref(false)
 const reinvestModalOpen = ref(false)
 const transferModalOpen = ref(false)
 const withdrawCashModalOpen = ref(false)
-const allocationRows = ref<HoldingRow[]>([])
+const {
+  data: allocationRows,
+  error: allocationFailure,
+  refresh: loadAllocationRows,
+  reset: resetAllocationRows,
+} = useLazyResource<HoldingRow[]>(
+  () => holdingsApi.findAllForReport({ walletId: walletId.value }),
+  () => [],
+)
 const sort = ref<InvestmentSort>({ ...DEFAULT_SORT })
 const { renameWallet, confirmRemoveWallet } = useWalletActions(detail)
-
-async function loadAllocationRows() {
-  const requestedWalletId = walletId.value
-  const rows = await holdingsApi.findAllForReport({ walletId: requestedWalletId })
-  if (requestedWalletId === walletId.value) allocationRows.value = rows
-}
-
-async function loadAll() {
-  holdingsTable.value?.closeDrawer()
-  await Promise.all([
-    loadAllocationRows(),
-    walletDetailStore.load(walletId.value),
-    loadHoldingsPage(0),
-    walletLedgerStore.load(walletId.value, 0),
-  ])
-}
-
-onMounted(loadAll)
-watch(walletId, loadAll)
 
 function loadHoldingsPage(page: number) {
   return holdingsListStore.loadKind('all', page, {
@@ -72,6 +62,38 @@ function loadHoldingsPage(page: number) {
   })
 }
 
+async function showWallet() {
+  holdingsTable.value?.closeDrawer()
+  moveModalOpen.value = false
+  reinvestModalOpen.value = false
+  transferModalOpen.value = false
+  withdrawCashModalOpen.value = false
+  resetAllocationRows()
+  sort.value = { ...DEFAULT_SORT }
+  holdingsListStore.reset()
+  walletLedgerStore.reset()
+  await Promise.all([
+    loadAllocationRows(),
+    walletDetailStore.load(walletId.value),
+    loadHoldingsPage(0),
+    walletLedgerStore.load(walletId.value, 0),
+  ])
+}
+
+onMounted(showWallet)
+watch(walletId, (shownWalletId) => {
+  if (shownWalletId) showWallet()
+})
+
+reloadWhenPortfolioChanges(() =>
+  Promise.all([
+    loadAllocationRows(),
+    walletDetailStore.loadIfStale(),
+    holdingsListStore.loadIfStale(),
+    walletLedgerStore.loadIfStale(),
+  ]),
+)
+
 function changeSort(key: string) {
   const next = nextSort(sort.value, key)
   if (!next) return
@@ -80,8 +102,15 @@ function changeSort(key: string) {
   loadHoldingsPage(0)
 }
 
-async function onPositionsChanged() {
-  await Promise.all([loadAll(), walletsStore.refresh()])
+function onPositionsRelocated() {
+  holdingsTable.value?.closeDrawer()
+  invalidatePortfolio()
+  loadHoldingsPage(0)
+  walletLedgerStore.load(walletId.value, 0)
+}
+
+function retryDetail() {
+  return detail.value ? walletDetailStore.loadIfStale() : showWallet()
 }
 
 function goToWallets() {
@@ -93,6 +122,8 @@ function goToWallets() {
   <div class="page">
     <b-loading :is-full-page="false" :model-value="walletDetailStore.loading" />
 
+    <LoadError v-if="walletDetailStore.error" @retry="retryDetail" />
+
     <template v-if="detail">
       <div>
         <b-button type="is-ghost" icon-left="arrow-left" size="is-small" @click="goToWallets">
@@ -102,6 +133,7 @@ function goToWallets() {
 
       <WalletDetailHeader
         :detail="detail"
+        :holding-rows="allocationRows"
         :is-admin="auth.isAdmin"
         @rename="renameWallet"
         @remove="confirmRemoveWallet"
@@ -118,7 +150,9 @@ function goToWallets() {
 
       <Card class="mb-0" data-testid="allocation-card">
         <CardBody>
+          <LoadError v-if="allocationFailure" @retry="loadAllocationRows" />
           <AllocationDonut
+            v-else
             :rows="allocationRows"
             :currency="detail.currency"
             :groupings="WALLET_KIND_GROUPINGS[detail.kind]"
@@ -131,14 +165,23 @@ function goToWallets() {
         :currency="detail.currency"
         :holdings-count="holdingsListStore.totalElements"
       >
+        <LoadError v-if="holdingsListStore.error" @retry="holdingsListStore.loadIfStale()" />
         <EmptyState
-          v-if="holdingsListStore.loaded && holdingsListStore.rows.length === 0"
+          v-if="
+            holdingsListStore.loaded &&
+            holdingsListStore.rows.length === 0 &&
+            !holdingsTable?.overlayOpen
+          "
           icon="wallet-outline"
           title="Nenhum investimento nesta carteira"
           text="Adicione um investimento para começar a acompanhar esta carteira."
         />
         <HoldingsTable
-          v-else
+          v-else-if="
+            !holdingsListStore.error ||
+            holdingsListStore.rows.length > 0 ||
+            holdingsTable?.overlayOpen
+          "
           ref="holdingsTable"
           :rows="holdingsListStore.rows"
           :loading="holdingsListStore.loading"
@@ -152,9 +195,8 @@ function goToWallets() {
           :cash-currency="detail.currency"
           @sort="changeSort"
           @page-change="loadHoldingsPage"
-          @holding-changed="loadAll"
-          @position-added="loadAll"
-          @relocated="onPositionsChanged"
+          @position-added="invalidatePortfolio"
+          @relocated="onPositionsRelocated"
           @transfer-cash="transferModalOpen = true"
           @withdraw-cash="withdrawCashModalOpen = true"
         />
@@ -163,14 +205,14 @@ function goToWallets() {
       <MoveHoldingsModal
         v-if="moveModalOpen"
         :origin-wallet-id="detail.id"
-        @moved="onPositionsChanged"
+        @moved="onPositionsRelocated"
         @close="moveModalOpen = false"
       />
 
       <ReinvestModal
         v-if="reinvestModalOpen"
         :wallet-id="detail.id"
-        @reinvested="onPositionsChanged"
+        @reinvested="onPositionsRelocated"
         @close="reinvestModalOpen = false"
       />
 
@@ -180,7 +222,7 @@ function goToWallets() {
         :wallet-name="detail.name"
         :currency="detail.currency"
         :cash="detail.cash"
-        @transferred="onPositionsChanged"
+        @transferred="onPositionsRelocated"
         @close="transferModalOpen = false"
       />
 
@@ -190,7 +232,7 @@ function goToWallets() {
         :wallet-name="detail.name"
         :currency="detail.currency"
         :cash="detail.cash"
-        @withdrawn="onPositionsChanged"
+        @withdrawn="onPositionsRelocated"
         @close="withdrawCashModalOpen = false"
       />
     </template>

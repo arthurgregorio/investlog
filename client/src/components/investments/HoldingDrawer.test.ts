@@ -7,6 +7,7 @@ import { resultsApi } from '@/api/results'
 import { useAuthStore } from '@/stores/auth'
 import { incomeApi } from '@/api/income'
 import { useCurrencyStore } from '@/stores/currency'
+import { useOverviewStore } from '@/stores/overview'
 import { useReinvestmentsStore } from '@/stores/reinvestments'
 import { useWalletsStore } from '@/stores/wallets'
 import { stubIntersectionObserver } from '@/test/intersectionObserver'
@@ -978,7 +979,7 @@ describe('HoldingDrawer', () => {
         expect.objectContaining({ name: 'Novo nome' }),
       )
       expect(holdingsApi.getFundHolding).toHaveBeenCalledTimes(2)
-      expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+      expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
       expect(wrapper.find('.modal-card').exists()).toBe(false)
     })
   })
@@ -1044,13 +1045,13 @@ describe('HoldingDrawer', () => {
       'freezes an open $label holding, reloads its detail and reports the change',
       async ({ row, detail, updateHolding, getHolding }) => {
         updateHolding.mockResolvedValue(detail())
-        const wrapper = await mountLoadedDrawer(row, detail())
+        await mountLoadedDrawer(row, detail())
 
         await chooseAction('Congelar')
 
         expect(updateHolding).toHaveBeenCalledWith(row.walletId, row.id, { frozen: true })
         expect(getHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
       },
     )
 
@@ -1058,13 +1059,13 @@ describe('HoldingDrawer', () => {
       'unfreezes a frozen $label holding',
       async ({ row, detail, updateHolding, getHolding }) => {
         updateHolding.mockResolvedValue(detail())
-        const wrapper = await mountLoadedDrawer(frozenOf(row), detail())
+        await mountLoadedDrawer(frozenOf(row), detail())
 
         await chooseAction('Descongelar')
 
         expect(updateHolding).toHaveBeenCalledWith(row.walletId, row.id, { frozen: false })
         expect(getHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
       },
     )
 
@@ -1081,12 +1082,28 @@ describe('HoldingDrawer', () => {
 
     it('reports nothing and keeps the drawer as it was when the toggle is rejected', async () => {
       vi.mocked(holdingsApi.updateStockHolding).mockRejectedValue(new Error('500'))
-      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithoutWithdrawals())
+      await mountLoadedDrawer(stockRow, stockDetailWithoutWithdrawals())
 
       await chooseAction('Congelar')
 
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(1)
-      expect(wrapper.emitted('positionAdded')).toBeUndefined()
+      expect(useOverviewStore().invalidate).not.toHaveBeenCalled()
+    })
+
+    it('reports a freeze that is saved after the drawer is gone', async () => {
+      let saved = () => {}
+      vi.mocked(holdingsApi.updateStockHolding).mockReturnValue(
+        new Promise((resolve) => (saved = () => resolve(stockDetailWithoutWithdrawals()))),
+      )
+      const wrapper = await mountLoadedDrawer(stockRow, stockDetailWithoutWithdrawals())
+      await chooseAction('Congelar')
+      const { invalidate } = useOverviewStore()
+
+      wrapper.unmount()
+      saved()
+      await flushPromises()
+
+      expect(invalidate).toHaveBeenCalledOnce()
     })
 
     it('keeps every other action available on a frozen holding', async () => {
@@ -1117,7 +1134,7 @@ describe('HoldingDrawer', () => {
 
         expect(deleteEntry).toHaveBeenCalledWith(row.walletId, row.id, entryId)
         expect(getHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
         expect(wrapper.emitted('close')).toBeUndefined()
       },
     )
@@ -1154,7 +1171,7 @@ describe('HoldingDrawer', () => {
 
       expect(holdingsApi.deleteStockLot).not.toHaveBeenCalled()
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(1)
-      expect(wrapper.emitted('positionAdded')).toBeUndefined()
+      expect(useOverviewStore().invalidate).not.toHaveBeenCalled()
     })
   })
 
@@ -1168,7 +1185,7 @@ describe('HoldingDrawer', () => {
 
       expect(resultsApi.deleteStockWithdrawal).toHaveBeenCalledWith('wallet-1', 'holding-1', 'w-2')
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
-      expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+      expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
     })
 
     it('words the stock dialog and toast as a sale', async () => {
@@ -1222,7 +1239,7 @@ describe('HoldingDrawer', () => {
 
       expect(resultsApi.deleteStockWithdrawal).toHaveBeenCalledWith('wallet-1', 'holding-1', 'w-1')
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(1)
-      expect(wrapper.emitted('positionAdded')).toBeUndefined()
+      expect(useOverviewStore().invalidate).not.toHaveBeenCalled()
     })
   })
 
@@ -1283,7 +1300,7 @@ describe('HoldingDrawer', () => {
             : { [dateField]: purchase.date, quantity: 3, price: purchase.unitPrice },
         )
         expect(getHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
         expect(wrapper.find('.modal-card').exists()).toBe(false)
         expect(document.body.textContent).toContain(
           isFund ? 'Aporte atualizado!' : 'Compra atualizada!',
@@ -1307,7 +1324,7 @@ describe('HoldingDrawer', () => {
       )
       expect(wrapper.find('.modal-card').exists()).toBe(true)
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(1)
-      expect(wrapper.emitted('positionAdded')).toBeUndefined()
+      expect(useOverviewStore().invalidate).not.toHaveBeenCalled()
     })
 
     it('discards the changes when the dialog is cancelled', async () => {
@@ -1434,7 +1451,7 @@ describe('HoldingDrawer', () => {
           expect.objectContaining({ quantity: 10, price: 30 }),
         )
         expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
         expect(wrapper.find('.modal-card').exists()).toBe(false)
       })
 
@@ -1473,7 +1490,7 @@ describe('HoldingDrawer', () => {
           expect.objectContaining({ amount: 500 }),
         )
         expect(holdingsApi.getFundHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
       })
 
       it('closes the modal without recording anything when cancelled', async () => {
@@ -1485,7 +1502,7 @@ describe('HoldingDrawer', () => {
 
         expect(wrapper.find('.modal-card').exists()).toBe(false)
         expect(holdingsApi.addStockLot).not.toHaveBeenCalled()
-        expect(wrapper.emitted('positionAdded')).toBeUndefined()
+        expect(useOverviewStore().invalidate).not.toHaveBeenCalled()
         expect(wrapper.emitted('close')).toBeUndefined()
       })
     })
@@ -1506,7 +1523,7 @@ describe('HoldingDrawer', () => {
           currentPrice: 40,
         })
         expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
       })
 
       it('pre-fills the current price of a crypto and saves the new one', async () => {
@@ -1576,7 +1593,7 @@ describe('HoldingDrawer', () => {
           expect.objectContaining({ quantity: 50, unitPrice: 40 }),
         )
         expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
         expect(wrapper.emitted('deleted')).toBeUndefined()
       })
 
@@ -1592,7 +1609,7 @@ describe('HoldingDrawer', () => {
         await flushPromises()
 
         expect(wrapper.emitted('deleted')).toHaveLength(1)
-        expect(wrapper.emitted('positionAdded')).toBeUndefined()
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
         expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(1)
       })
 
@@ -1629,7 +1646,7 @@ describe('HoldingDrawer', () => {
           'holding-3',
           expect.objectContaining({ quantity: 0.1, unitPrice: 190000 }),
         )
-        expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+        expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
       })
     })
 
@@ -1899,7 +1916,7 @@ describe('HoldingDrawer', () => {
       expect(actionLabels()).not.toContain('Registrar provento')
     })
 
-    it('records a payment on a frozen stock and reloads the history and the wallets', async () => {
+    it('records a payment on a frozen stock and reloads the history', async () => {
       vi.mocked(incomeApi.create).mockResolvedValue()
       const wrapper = await mountPaidDrawer({ ...stockRow, frozen: true })
 
@@ -1912,8 +1929,7 @@ describe('HoldingDrawer', () => {
         expect.objectContaining({ type: 'INTEREST_ON_EQUITY', grossAmount: 40, tax: 0 }),
       )
       expect(holdingsApi.getStockHolding).toHaveBeenCalledTimes(2)
-      expect(useWalletsStore().refresh).toHaveBeenCalledTimes(1)
-      expect(wrapper.emitted('positionAdded')).toHaveLength(1)
+      expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
       expect(document.body.querySelector('.modal-card')).toBeNull()
     })
 
@@ -1943,7 +1959,22 @@ describe('HoldingDrawer', () => {
       await confirmDialog('Remover')
 
       expect(incomeApi.remove).toHaveBeenCalledWith('wallet-1', 'holding-1', 'income-1')
-      expect(useWalletsStore().refresh).toHaveBeenCalledTimes(1)
+      expect(useOverviewStore().invalidate).toHaveBeenCalledOnce()
     })
+  })
+})
+
+describe('HoldingDrawer load failure', () => {
+  it('shows the error with a retry that asks for the holding again', async () => {
+    vi.mocked(holdingsApi.getStockHolding).mockReset()
+    vi.mocked(holdingsApi.getStockHolding).mockRejectedValue(new Error('500'))
+    mountDrawer(stockRow)
+    await flushPromises()
+    vi.mocked(holdingsApi.getStockHolding).mockClear()
+
+    document.body.querySelector<HTMLButtonElement>('[data-testid="load-error"] button')!.click()
+    await flushPromises()
+
+    expect(holdingsApi.getStockHolding).toHaveBeenCalledOnce()
   })
 })

@@ -268,7 +268,6 @@ describe('EditHoldingModal', () => {
     expect(document.body.textContent).toContain('Investimento atualizado.')
     expect(wrapper.emitted('updated')).toHaveLength(1)
     expect(wrapper.emitted('close')).toHaveLength(1)
-    expect(useStrategiesStore().refresh).not.toHaveBeenCalled()
   })
 
   it('clears the maturity date and the fee rates of a fund', async () => {
@@ -313,7 +312,7 @@ describe('EditHoldingModal', () => {
     expect(sentDetails().strategyClassId).toBeNull()
   })
 
-  it('sends a picked class and reloads the strategies', async () => {
+  it('sends a picked class and reports it', async () => {
     const wrapper = mountModal('STOCKS', stockDetail({ strategyClassId: undefined }))
     await flushPromises()
 
@@ -322,7 +321,7 @@ describe('EditHoldingModal', () => {
 
     const firstClassId = strategy().classes[0].id
     expect(sentDetails().strategyClassId).toBe(firstClassId)
-    expect(useStrategiesStore().refresh).toHaveBeenCalledTimes(1)
+    expect(wrapper.emitted('updated')).toHaveLength(1)
   })
 
   it.each([

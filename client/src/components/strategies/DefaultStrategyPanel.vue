@@ -1,29 +1,36 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import ClassHoldingIdentity from '@/components/strategies/ClassHoldingIdentity.vue'
 import { strategiesApi } from '@/api/strategies'
+import { useLazyResource } from '@/composables/useLazyResource'
 import { holdingCountLabel } from '@/utils/allocationLabels'
 import type { ClassHolding, Strategy } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const props = defineProps<{ strategy: Strategy }>()
 const emit = defineEmits<{ distribute: [classId: string] }>()
 
-const holdings = ref<ClassHolding[]>([])
-const loading = ref(false)
-
 const undefinedClass = computed(() => props.strategy.classes[0])
 
-async function load() {
-  if (!undefinedClass.value) return
-  loading.value = true
-  try {
-    holdings.value = await strategiesApi.findClassHoldings(undefinedClass.value.id)
-  } finally {
-    loading.value = false
-  }
-}
+const {
+  data: holdings,
+  loading,
+  error,
+  refresh,
+  reset,
+} = useLazyResource<ClassHolding[]>(
+  () => strategiesApi.findClassHoldings(undefinedClass.value!.id),
+  () => [],
+)
 
-watch(() => props.strategy, load, { immediate: true })
+watch(
+  () => props.strategy,
+  (strategy, previous) => {
+    if (strategy.id !== previous?.id) reset()
+    if (undefinedClass.value) return refresh()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -49,7 +56,7 @@ watch(() => props.strategy, load, { immediate: true })
       <b-button
         type="is-primary"
         icon-left="swap-horizontal"
-        :disabled="holdings.length === 0"
+        :disabled="!!error || holdings.length === 0"
         data-testid="distribute-holdings"
         @click="emit('distribute', undefinedClass.id)"
       >
@@ -58,8 +65,9 @@ watch(() => props.strategy, load, { immediate: true })
     </div>
     <div class="table-wrap is-relative">
       <b-loading :is-full-page="false" :model-value="loading" />
+      <LoadError v-if="error" @retry="refresh" />
       <p
-        v-if="!loading && holdings.length === 0"
+        v-else-if="!loading && holdings.length === 0"
         class="card-body has-text-grey"
         data-testid="undefined-empty"
       >
