@@ -5,6 +5,7 @@ import AppModal from '@/components/ui/AppModal.vue'
 import { fmt } from '@/composables/useFormat'
 import { useTrustedDevicesStore } from '@/stores/trustedDevices'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const emit = defineEmits<{ close: [] }>()
 
@@ -36,8 +37,9 @@ function confirmRevoke(id: string, label: string) {
     @close="emit('close')"
   >
     <b-loading :is-full-page="false" :model-value="trustedDevicesStore.loading" />
+    <LoadError v-if="trustedDevicesStore.error" @retry="trustedDevicesStore.load()" />
     <p
-      v-if="!trustedDevicesStore.loading && trustedDevicesStore.devices.length === 0"
+      v-else-if="!trustedDevicesStore.loading && trustedDevicesStore.devices.length === 0"
       class="has-text-muted"
     >
       Nenhum dispositivo confiável no momento.

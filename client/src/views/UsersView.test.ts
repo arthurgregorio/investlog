@@ -341,3 +341,18 @@ describe('UsersView', () => {
     expect(wrapper.find('.loading-overlay').exists()).toBe(false)
   })
 })
+
+describe('UsersView load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper, usersAdminStore } = await mountView([])
+    usersAdminStore.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+
+    vi.mocked(usersAdminStore.load).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(usersAdminStore.load).toHaveBeenCalledOnce()
+  })
+})
