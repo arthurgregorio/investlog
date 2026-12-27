@@ -30,6 +30,7 @@ import br.com.investlog.server.shared.exceptions.TooManyTotpAttemptsException
 import br.com.investlog.server.shared.exceptions.TotpAlreadyEnabledException
 import br.com.investlog.server.shared.exceptions.TotpRequiredException
 import br.com.investlog.server.shared.exceptions.UserNotApprovedException
+import br.com.investlog.server.shared.exceptions.UserOwnsDataException
 import br.com.investlog.server.shared.exceptions.WithdrawalNotDeletableException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.validation.ConstraintViolationException
@@ -212,6 +213,15 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         val message = ex.message ?: "Este resgate não pode ser desfeito"
 
         val problemDetail = ProblemDetail.forStatusAndDetail(CONFLICT, message)
+        problemDetail.setProperty("timestamp", Instant.now())
+
+        return problemDetail
+    }
+
+    @ExceptionHandler(UserOwnsDataException::class)
+    fun handleUserOwnsData(ex: UserOwnsDataException): ProblemDetail {
+
+        val problemDetail = ProblemDetail.forStatusAndDetail(CONFLICT, ex.message)
         problemDetail.setProperty("timestamp", Instant.now())
 
         return problemDetail
