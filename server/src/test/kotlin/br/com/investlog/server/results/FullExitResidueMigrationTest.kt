@@ -2,9 +2,9 @@ package br.com.investlog.server.results
 
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.assertAmount
-import br.com.investlog.server.classpathResource
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
+import br.com.investlog.server.executeResource
 import br.com.investlog.server.jooq.finances.enums.HoldingStatus
 import br.com.investlog.server.jooq.finances.enums.WalletKind
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
@@ -146,10 +146,6 @@ class FullExitResidueMigrationTest : BaseIntegrationTest() {
             .fetch()
             .associate { record -> record.get(RESULTS.ID)!! to record.get(RESULTS.COST_BASIS)!! }
 
-    private fun runMigration() {
-        dsl.execute(classpathResource(MIGRATION_SQL))
-    }
-
     @Test
     fun `the migration moves each completed stock or crypto residue onto its most recent result and nothing else`() {
         val stockWithResidue = createStockHolding("PETR4", "3", "10")
@@ -186,7 +182,7 @@ class FullExitResidueMigrationTest : BaseIntegrationTest() {
         assertAmount("0.0000000003", overviewCostBasis(stockWithResidue))
         assertAmount("-0.0000000004", overviewCostBasis(cryptoOverRecorded))
 
-        runMigration()
+        dsl.executeResource(MIGRATION_SQL)
 
         assertAmount("10.0000000003", costBasisOfResult(laterDatedResult))
         assertAmount("19.9999999997", costBasisOfResult(earlierDatedResult))
@@ -217,7 +213,7 @@ class FullExitResidueMigrationTest : BaseIntegrationTest() {
     fun `running the migration again changes nothing`() {
         val before = dsl.select(RESULTS.ID, RESULTS.COST_BASIS).from(RESULTS).orderBy(RESULTS.ID).fetch().intoMaps()
 
-        runMigration()
+        dsl.executeResource(MIGRATION_SQL)
 
         val after = dsl.select(RESULTS.ID, RESULTS.COST_BASIS).from(RESULTS).orderBy(RESULTS.ID).fetch().intoMaps()
         assertEquals(before, after)

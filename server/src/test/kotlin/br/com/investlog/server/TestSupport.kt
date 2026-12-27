@@ -9,6 +9,7 @@ import br.com.investlog.server.notifications.services.ReportPeriod
 import dev.samstevens.totp.code.DefaultCodeGenerator
 import jakarta.mail.internet.MimeMessage
 import jakarta.mail.internet.MimeMultipart
+import org.jooq.DSLContext
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import java.math.BigDecimal
@@ -38,6 +39,10 @@ fun classpathResource(path: String): String =
 
 fun period(kind: PerformanceReportKind, startDate: String, endDate: String) =
     ReportPeriod(kind, LocalDate.parse(startDate), LocalDate.parse(endDate))
+
+fun DSLContext.executeResource(path: String) {
+    execute(classpathResource(path))
+}
 
 fun lockoutConfigurations(
     totp: InvestlogConfigurations.Security.Totp,

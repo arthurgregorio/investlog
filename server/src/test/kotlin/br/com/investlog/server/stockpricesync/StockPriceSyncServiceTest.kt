@@ -2,9 +2,8 @@ package br.com.investlog.server.stockpricesync
 
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.classpathResource
-import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.postPricedStockHolding
 import br.com.investlog.server.stockHolding
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.stockpricesync.services.StockPriceSyncService
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
@@ -96,22 +95,17 @@ class StockPriceSyncServiceTest : BaseIntegrationTest() {
         wireMockServer.stop()
     }
 
-    private fun createHolding(ticker: String, currentPrice: BigDecimal): StockHoldingResponse =
-        postStockHolding(walletId, stockTypeId, ticker, "2024-01-15", "100", "$currentPrice", currentPrice = "$currentPrice", name = ticker)
-
-    private fun fetchHolding(holdingId: UUID): StockHoldingResponse = stockHolding(walletId, holdingId)
-
     @Test
     fun `updates the price for a ticker brapi resolves, leaves not-found and failing tickers untouched`() {
-        val resolved = createHolding("WEGE3", BigDecimal("40.00"))
-        val notFound = createHolding("TUPY3", BigDecimal("15.00"))
-        val serverError = createHolding("VIVT3", BigDecimal("35.00"))
+        val resolved = postPricedStockHolding(walletId, stockTypeId, "WEGE3", BigDecimal("40.00"))
+        val notFound = postPricedStockHolding(walletId, stockTypeId, "TUPY3", BigDecimal("15.00"))
+        val serverError = postPricedStockHolding(walletId, stockTypeId, "VIVT3", BigDecimal("35.00"))
 
         stockPriceSyncService.syncPrices()
 
-        assertEquals(BigDecimal("44.26"), fetchHolding(resolved.id).currentPrice)
-        assertEquals(BigDecimal("15.00"), fetchHolding(notFound.id).currentPrice)
-        assertEquals(BigDecimal("35.00"), fetchHolding(serverError.id).currentPrice)
+        assertEquals(BigDecimal("44.26"), stockHolding(walletId, resolved.id).currentPrice)
+        assertEquals(BigDecimal("15.00"), stockHolding(walletId, notFound.id).currentPrice)
+        assertEquals(BigDecimal("35.00"), stockHolding(walletId, serverError.id).currentPrice)
     }
 
     companion object {

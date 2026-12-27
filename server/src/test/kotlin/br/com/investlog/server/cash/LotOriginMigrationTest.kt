@@ -1,9 +1,9 @@
 package br.com.investlog.server.cash
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.classpathResource
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
+import br.com.investlog.server.executeResource
 import br.com.investlog.server.post
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.jooq.finances.enums.LotOrigin
@@ -92,10 +92,6 @@ class LotOriginMigrationTest : BaseIntegrationTest() {
     private fun createStock(walletId: UUID, stockTypeId: UUID, ticker: String): UUID =
         postStockHolding(walletId, stockTypeId, ticker, "2024-01-10", "10", "10", "20", name = "Holding $ticker").id
 
-    private fun runMigration() {
-        dsl.execute(classpathResource(MIGRATION_SQL))
-    }
-
     private fun stockOrigins(walletId: UUID): Map<String, List<LotOrigin?>> =
         dsl.select(STOCK_HOLDINGS.TICKER, STOCK_LOTS.ORIGIN)
             .from(STOCK_LOTS)
@@ -118,7 +114,7 @@ class LotOriginMigrationTest : BaseIntegrationTest() {
     @Test
     fun `the migration tags reinvestment and move lots and leaves purchases alone, also on a second run`() {
         repeat(2) {
-            runMigration()
+            dsl.executeResource(MIGRATION_SQL)
 
             assertEquals(
                 mapOf(

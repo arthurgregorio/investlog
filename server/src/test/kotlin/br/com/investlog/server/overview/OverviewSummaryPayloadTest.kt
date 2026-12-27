@@ -1,11 +1,11 @@
 package br.com.investlog.server.overview
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.get
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -16,14 +16,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class OverviewSummaryPayloadTest : BaseIntegrationTest() {
+class OverviewSummaryPayloadTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
 
     lateinit var stockTypeId: UUID
 
-    @BeforeAll
+    @BeforeEach
     fun setup() {
         restTestClient.put()
             .uri("/private/v1/currency-rates/USD")
@@ -41,15 +41,13 @@ class OverviewSummaryPayloadTest : BaseIntegrationTest() {
             .responseBody!!
             .id
 
-        val brlWalletId = createWallet("Summary BRL", "BRL")
-        val usdWalletId = createWallet("Summary USD", "USD")
+        val brlWalletId = createWallet("Summary BRL", "STOCKS", "BRL")
+        val usdWalletId = createWallet("Summary USD", "STOCKS", "USD")
 
         createStockHolding(brlWalletId, "SMBRL3", currentPrice = "50.00", quantity = "10", price = "45.00")
         createStockHolding(usdWalletId, "SMUSD3", currentPrice = "110.00", quantity = "2", price = "100.00")
         createStockHolding(usdWalletId, "SMNPR3", currentPrice = null, quantity = "3", price = "33.33")
     }
-
-    private fun createWallet(name: String, currency: String): UUID = createWallet(name, "STOCKS", currency)
 
     private fun createStockHolding(walletId: UUID, ticker: String, currentPrice: String?, quantity: String, price: String) {
         postStockHolding(walletId, stockTypeId, ticker, "2025-01-15", quantity, price, currentPrice)

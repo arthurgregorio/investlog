@@ -2,9 +2,8 @@ package br.com.investlog.server.stockpricesync
 
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.classpathResource
-import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.postPricedStockHolding
 import br.com.investlog.server.stockHolding
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.stockpricesync.services.StockPriceSyncService
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
@@ -80,14 +79,9 @@ class StockPriceSyncWrongTokenTest : BaseIntegrationTest() {
         wireMockServer.stop()
     }
 
-    private fun createHolding(ticker: String, currentPrice: BigDecimal): StockHoldingResponse =
-        postStockHolding(walletId, stockTypeId, ticker, "2024-01-15", "100", "$currentPrice", currentPrice = "$currentPrice", name = ticker)
-
-    private fun fetchHolding(holdingId: UUID): StockHoldingResponse = stockHolding(walletId, holdingId)
-
     @Test
     fun `a misconfigured token never reaches the real quote stub, ticker keeps its last-known price`() {
-        val holding = createHolding("WEGE3", BigDecimal("40.00"))
+        val holding = postPricedStockHolding(walletId, stockTypeId, "WEGE3", BigDecimal("40.00"))
 
         stockPriceSyncService.syncPrices()
 
@@ -95,7 +89,7 @@ class StockPriceSyncWrongTokenTest : BaseIntegrationTest() {
             getRequestedFor(urlPathEqualTo("/v2/stocks/quote"))
                 .withHeader("Authorization", equalTo("Bearer wrong-token"))
         )
-        assertEquals(BigDecimal("40.00"), fetchHolding(holding.id).currentPrice)
+        assertEquals(BigDecimal("40.00"), stockHolding(walletId, holding.id).currentPrice)
     }
 
     companion object {

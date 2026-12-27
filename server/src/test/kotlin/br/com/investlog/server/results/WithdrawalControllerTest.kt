@@ -1,6 +1,7 @@
 package br.com.investlog.server.results
 
 import br.com.investlog.server.assertAmount
+import br.com.investlog.server.createFundHolding
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
 import br.com.investlog.server.holdingledger.rest.payloads.HoldingLedgerEntryType
@@ -11,7 +12,6 @@ import br.com.investlog.server.expectDetail
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
 import br.com.investlog.server.postCryptoHolding
-import br.com.investlog.server.postFundHolding
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
@@ -80,9 +80,6 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
         currentPrice: String,
     ): UUID =
         postStockHolding(stocksWalletId, stockTypeId, ticker, "2024-01-15", quantity, price, currentPrice, "Holding $ticker").id
-
-    private fun createFundHolding(name: String, contribution: String, currentValue: String): UUID =
-        postFundHolding(fundsWalletId, fundTypeId, name, "2024-01-10", contribution, currentValue).id
 
     private fun withdrawFromStock(holdingId: UUID, body: String) =
         exchange(HttpMethod.POST, "/private/v1/wallets/$stocksWalletId/stock-holdings/$holdingId/withdrawals", body)
@@ -241,7 +238,7 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     @Test
     fun `a fund withdrawal reduces current value and records a proportional cost basis`() {
 
-        val holdingId = createFundHolding("Tesouro IPCA+", "5000.00", "10000.00")
+        val holdingId = createFundHolding(fundsWalletId, fundTypeId, "Tesouro IPCA+", "5000.00", "10000.00")
 
         withdrawFromFund(holdingId, """{"resultDate":"2026-09-19","amount":2500.00}""")
             .expectStatus().isCreated()
@@ -259,7 +256,7 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     @Test
     fun `a fund withdrawal larger than the current value is rejected and writes nothing`() {
 
-        val holdingId = createFundHolding("Fundo Pequeno", "1000.00", "1200.00")
+        val holdingId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Pequeno", "1000.00", "1200.00")
         val resultsBefore = countResults()
 
         withdrawFromFund(holdingId, """{"resultDate":"2026-09-19","amount":1500.00}""")
@@ -339,7 +336,7 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     @Test
     fun `a fund holding's ledger lists its withdrawals alongside its contributions`() {
 
-        val holdingId = createFundHolding("Fundo Multimercado", "4000.00", "4000.00")
+        val holdingId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Multimercado", "4000.00", "4000.00")
 
         withdrawFromFund(holdingId, """{"resultDate":"2026-09-19","amount":1000.00,"fees":5,"taxes":10}""")
             .expectStatus().isCreated()
@@ -410,7 +407,7 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     @Test
     fun `deleting a fund withdrawal restores the withdrawn amount to the current value`() {
 
-        val holdingId = createFundHolding("Fundo Cambial", "3000.00", "3000.00")
+        val holdingId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Cambial", "3000.00", "3000.00")
 
         withdrawFromFund(holdingId, """{"resultDate":"2026-09-19","amount":800.00}""")
             .expectStatus().isCreated()
@@ -610,7 +607,7 @@ class WithdrawalControllerTest : BaseIntegrationTest() {
     @Test
     fun `withdrawing a whole fund completes it and deleting that withdrawal reactivates it`() {
 
-        val holdingId = createFundHolding("Fundo Resgate Total", "1000.00", "1500.00")
+        val holdingId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Resgate Total", "1000.00", "1500.00")
 
         withdrawFromFund(holdingId, """{"resultDate":"2026-09-19","amount":1500.00}""")
             .expectStatus().isCreated()

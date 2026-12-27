@@ -5,9 +5,8 @@ import br.com.investlog.server.classpathResource
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.cryptoHolding
 import br.com.investlog.server.post
-import br.com.investlog.server.postCryptoHolding
+import br.com.investlog.server.postPricedCryptoHolding
 import br.com.investlog.server.shared.activeConnections
-import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.cryptopricesync.services.CryptoPriceSyncService
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
@@ -81,9 +80,6 @@ class CryptoPriceSyncServiceTest : IsolatedIntegrationTest() {
     private fun createWallet(name: String, currency: String): UUID =
         createWallet(name, "crypto", currency)
 
-    private fun createHolding(walletId: UUID, ticker: String, currentPrice: BigDecimal): CryptoHoldingResponse =
-        postCryptoHolding(walletId, ticker, "2024-01-15", "1", "$currentPrice", currentPrice = "$currentPrice", name = ticker)
-
     @Test
     fun `does not call CoinGecko when there are no crypto holdings to sync`() {
         cryptoPriceSyncService.syncPrices()
@@ -94,9 +90,9 @@ class CryptoPriceSyncServiceTest : IsolatedIntegrationTest() {
 
     @Test
     fun `resolves collision-prone tickers to the canonical coin and prices them in each wallet's currency, leaving unresolved tickers untouched`() {
-        val bitcoinBrl = createHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
-        val ethereumUsd = createHolding(usdWalletId, "ETH", BigDecimal("1500.00"))
-        val unresolved = createHolding(brlWalletId, "ZZZNOPE", BigDecimal("1.00"))
+        val bitcoinBrl = postPricedCryptoHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
+        val ethereumUsd = postPricedCryptoHolding(usdWalletId, "ETH", BigDecimal("1500.00"))
+        val unresolved = postPricedCryptoHolding(brlWalletId, "ZZZNOPE", BigDecimal("1.00"))
 
         cryptoPriceSyncService.syncPrices()
 
@@ -112,7 +108,7 @@ class CryptoPriceSyncServiceTest : IsolatedIntegrationTest() {
                 .atPriority(1)
                 .willReturn(aResponse().withStatus(500))
         )
-        val bitcoinBefore = createHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
+        val bitcoinBefore = postPricedCryptoHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
 
         cryptoPriceSyncService.syncPrices()
 
@@ -126,7 +122,7 @@ class CryptoPriceSyncServiceTest : IsolatedIntegrationTest() {
                 .atPriority(1)
                 .willReturn(aResponse().withStatus(500))
         )
-        val solana = createHolding(brlWalletId, "SOL", BigDecimal("900.00"))
+        val solana = postPricedCryptoHolding(brlWalletId, "SOL", BigDecimal("900.00"))
 
         cryptoPriceSyncService.syncPrices()
 
@@ -135,9 +131,9 @@ class CryptoPriceSyncServiceTest : IsolatedIntegrationTest() {
 
     @Test
     fun `no transaction is open while CoinGecko answers, and what the user changes meanwhile is kept`() {
-        val untouched = createHolding(usdWalletId, "DOGE", BigDecimal("1.00"))
-        val repriced = createHolding(brlWalletId, "DOGE", BigDecimal("2.00"))
-        val soldBefore = createHolding(brlWalletId, "PAST", BigDecimal("3.00"))
+        val untouched = postPricedCryptoHolding(usdWalletId, "DOGE", BigDecimal("1.00"))
+        val repriced = postPricedCryptoHolding(brlWalletId, "DOGE", BigDecimal("2.00"))
+        val soldBefore = postPricedCryptoHolding(brlWalletId, "PAST", BigDecimal("3.00"))
         sell(brlWalletId, soldBefore.id)
         wireMockServer.resetAll()
         wireMockServer.stubFor(

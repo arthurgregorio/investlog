@@ -151,6 +151,25 @@ fun BaseIntegrationTest.postFundHolding(
     cookie,
 )
 
+fun BaseIntegrationTest.createFundHolding(
+    walletId: UUID,
+    typeId: UUID,
+    name: String,
+    contribution: String,
+    currentValue: String,
+): UUID = postFundHolding(walletId, typeId, name, "2024-01-10", contribution, currentValue).id
+
+fun BaseIntegrationTest.postPricedStockHolding(
+    walletId: UUID,
+    typeId: UUID,
+    ticker: String,
+    price: BigDecimal,
+): StockHoldingResponse =
+    postStockHolding(walletId, typeId, ticker, "2024-01-15", "100", "$price", currentPrice = "$price", name = ticker)
+
+fun BaseIntegrationTest.postPricedCryptoHolding(walletId: UUID, ticker: String, price: BigDecimal): CryptoHoldingResponse =
+    postCryptoHolding(walletId, ticker, "2024-01-15", "1", "$price", currentPrice = "$price", name = ticker)
+
 fun BaseIntegrationTest.addStockLot(walletId: UUID, holdingId: UUID, lotDate: String, quantity: String, price: String) =
     post("/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots", lotJson(lotDate, quantity, price))
 

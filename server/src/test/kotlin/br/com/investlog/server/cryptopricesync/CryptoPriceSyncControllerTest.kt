@@ -3,8 +3,7 @@ package br.com.investlog.server.cryptopricesync
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.classpathResource
 import br.com.investlog.server.cryptoHolding
-import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
-import br.com.investlog.server.postCryptoHolding
+import br.com.investlog.server.postPricedCryptoHolding
 import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import com.github.tomakehurst.wiremock.WireMockServer
@@ -66,11 +65,6 @@ class CryptoPriceSyncControllerTest : BaseIntegrationTest() {
         wireMockServer.stop()
     }
 
-    private fun createHolding(ticker: String, currentPrice: BigDecimal): CryptoHoldingResponse =
-        postCryptoHolding(walletId, ticker, "2024-01-15", "1", "$currentPrice", currentPrice = "$currentPrice", name = ticker)
-
-    private fun fetchHolding(holdingId: UUID): CryptoHoldingResponse = cryptoHolding(walletId, holdingId)
-
     @Test
     fun `admin forces a sync run even when the toggle is disabled`() {
         restTestClient.patch()
@@ -80,14 +74,14 @@ class CryptoPriceSyncControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isOk()
 
-        val holding = createHolding("BTC", BigDecimal("300000.00"))
+        val holding = postPricedCryptoHolding(walletId, "BTC", BigDecimal("300000.00"))
 
         restTestClient.post()
             .uri("/private/v1/crypto-price-sync")
             .exchange()
             .expectStatus().isNoContent()
 
-        assertEquals(BigDecimal("329117"), fetchHolding(holding.id).currentPrice)
+        assertEquals(BigDecimal("329117"), cryptoHolding(walletId, holding.id).currentPrice)
     }
 
     @Test

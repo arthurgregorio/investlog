@@ -1,6 +1,6 @@
 package br.com.investlog.server.mail
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.mail.repositories.MailSettingsRepository
 import br.com.investlog.server.mail.services.MailMessage
 import br.com.investlog.server.mail.services.MailSender
@@ -19,7 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class MailSenderLogInjectionTest : BaseIntegrationTest() {
+class MailSenderLogInjectionTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var mailSender: MailSender

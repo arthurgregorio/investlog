@@ -2,12 +2,12 @@ package br.com.investlog.server.holdingledger
 
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.assertAmount
+import br.com.investlog.server.createFundHolding
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
 import br.com.investlog.server.post
 import br.com.investlog.server.postCryptoHolding
-import br.com.investlog.server.postFundHolding
 import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.holdingledger.rest.payloads.HoldingLedgerEntryType
@@ -149,7 +149,7 @@ class HoldingLedgerControllerTest : BaseIntegrationTest() {
 
     @Test
     fun `a fund lists contributions and exits without quantity or unit price`() {
-        val holdingId = createFundHolding("Fundo Histórico", "4000.00", "4000.00")
+        val holdingId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Histórico", "4000.00", "4000.00")
         post(
             "fund",
             fundsWalletId,
@@ -174,7 +174,7 @@ class HoldingLedgerControllerTest : BaseIntegrationTest() {
     @Test
     fun `a crypto holding lists its lots and a reinvestment keeps its own type`() {
         val holdingId = createCryptoHolding("HST")
-        val destinationId = createFundHolding("Fundo Destino", "100.00", "100.00")
+        val destinationId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Destino", "100.00", "100.00")
 
         restTestClient.post()
             .uri("/private/v1/reinvestments")
@@ -223,7 +223,7 @@ class HoldingLedgerControllerTest : BaseIntegrationTest() {
 
     @Test
     fun `a holding without purchases has no first purchase date`() {
-        val holdingId = createFundHolding("Fundo Sem Aporte", "100.00", "100.00")
+        val holdingId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Sem Aporte", "100.00", "100.00")
         val contributionId = restTestClient.contributionsOf(fundsWalletId, holdingId).single().id
 
         restTestClient.delete()
@@ -313,7 +313,7 @@ class HoldingLedgerControllerTest : BaseIntegrationTest() {
     @Test
     fun `crypto and fund details carry no income figures`() {
         val cryptoHoldingId = createCryptoHolding("NOINC")
-        val fundHoldingId = createFundHolding("Fundo Sem Provento", "100.00", "100.00")
+        val fundHoldingId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Sem Provento", "100.00", "100.00")
 
         detail("crypto", cryptoWalletId, cryptoHoldingId)
             .jsonPath("$.incomeTotal").doesNotExist()
@@ -345,6 +345,4 @@ class HoldingLedgerControllerTest : BaseIntegrationTest() {
     private fun createCryptoHolding(ticker: String): UUID =
         postCryptoHolding(cryptoWalletId, ticker, "2024-01-15", "2", "100.00", "100.00", name = ticker).id
 
-    private fun createFundHolding(name: String, contribution: String, currentValue: String): UUID =
-        postFundHolding(fundsWalletId, fundTypeId, name, "2024-01-10", contribution, currentValue).id
 }

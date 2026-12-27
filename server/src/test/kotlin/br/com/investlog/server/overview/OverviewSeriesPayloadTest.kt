@@ -1,13 +1,13 @@
 package br.com.investlog.server.overview
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.get
 import br.com.investlog.server.postCryptoHolding
 import br.com.investlog.server.postFundHolding
 import br.com.investlog.server.postStockHolding
-import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -17,7 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class OverviewSeriesPayloadTest : BaseIntegrationTest() {
+class OverviewSeriesPayloadTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -25,7 +25,7 @@ class OverviewSeriesPayloadTest : BaseIntegrationTest() {
     lateinit var stockTypeId: UUID
     lateinit var fundTypeId: UUID
 
-    @BeforeAll
+    @BeforeEach
     fun setup() {
         restTestClient.put()
             .uri("/private/v1/currency-rates/USD")

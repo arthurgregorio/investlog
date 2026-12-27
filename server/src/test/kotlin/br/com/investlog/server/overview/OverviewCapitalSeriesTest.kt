@@ -51,8 +51,8 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
             .responseBody!!
             .id
 
-        realWalletId = createWallet("Capital Real", "BRL")
-        val dollarWalletId = createWallet("Capital Dólar", "USD")
+        realWalletId = createWallet("Capital Real", "STOCKS", "BRL")
+        val dollarWalletId = createWallet("Capital Dólar", "STOCKS", "USD")
 
         tradedHoldingId = createStock(realWalletId, "CAPX3", "2025-01-10", "10", "30")
         val sourceHoldingId = createStock(realWalletId, "CAPZ3", "2025-01-11", "10", "10")
@@ -74,8 +74,6 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
             """.trimIndent(),
         )
     }
-
-    private fun createWallet(name: String, currency: String): UUID = createWallet(name, "STOCKS", currency)
 
     private fun createStock(walletId: UUID, ticker: String, lotDate: String, quantity: String, price: String): UUID =
         postStockHolding(walletId, stockTypeId, ticker, lotDate, quantity, price, "50").id
@@ -134,7 +132,7 @@ class OverviewCapitalSeriesTest : BaseIntegrationTest() {
         assertEquals(cents(summaryBefore.totalCostBasis + summaryBefore.totalCash), cents(before.ownMoney + before.reinvestedProfit))
         assertEquals(BigDecimal("1250.00"), cents(before.totalInvested))
 
-        val destinationWalletId = createWallet("Capital Destino", "BRL")
+        val destinationWalletId = createWallet("Capital Destino", "STOCKS", "BRL")
         post("/private/v1/wallets/$realWalletId/moves", """{"destinationWalletId":"$destinationWalletId","items":[{"holdingId":"$tradedHoldingId","quantity":3}]}""")
 
         val after = overviewSeries().last()

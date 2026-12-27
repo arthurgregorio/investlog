@@ -3,6 +3,7 @@ package br.com.investlog.server.reinvestments
 import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.assertAmountAtScale8
 import br.com.investlog.server.create
+import br.com.investlog.server.createFundHolding
 import br.com.investlog.server.createHoldingType
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.exchange
@@ -20,7 +21,6 @@ import br.com.investlog.server.jooq.finances.tables.references.REINVESTMENTS
 import br.com.investlog.server.jooq.finances.tables.references.RESULTS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
-import br.com.investlog.server.postFundHolding
 import br.com.investlog.server.postStockHolding
 import org.jooq.DSLContext
 import org.jooq.Table
@@ -63,7 +63,7 @@ class ReinvestmentControllerTest : IsolatedIntegrationTest() {
         stockTypeId = createHoldingType("Ação Reinvestimento", "STOCKS")
         fundTypeId = createHoldingType("Fundo Reinvestimento", "FUNDS")
 
-        treasuryFundId = createFundHolding("Tesouro Selic", "1000", "1000")
+        treasuryFundId = createFundHolding(fundsWalletId, fundTypeId, "Tesouro Selic", "1000", "1000")
     }
 
     private fun createStockHolding(
@@ -87,9 +87,6 @@ class ReinvestmentControllerTest : IsolatedIntegrationTest() {
             }
             """.trimIndent(),
         ).id
-
-    private fun createFundHolding(name: String, contribution: String, currentValue: String): UUID =
-        postFundHolding(fundsWalletId, fundTypeId, name, "2024-01-10", contribution, currentValue).id
 
     private fun reinvest(body: String) = exchange(HttpMethod.POST, "/private/v1/reinvestments", body)
 
@@ -251,7 +248,7 @@ class ReinvestmentControllerTest : IsolatedIntegrationTest() {
     fun `reinvesting more than the remaining position is rejected`() {
 
         val holdingId = createStockHolding(stocksWalletId, "GGBR4", "10", "10.00", "12.00")
-        val fundId = createFundHolding("Fundo DI", "100", "100")
+        val fundId = createFundHolding(fundsWalletId, fundTypeId, "Fundo DI", "100", "100")
 
         assertNothingWritten {
             stockReinvestment(holdingId, "FUNDS", fundId, "11", "12.00").expectStatus().isBadRequest()
@@ -305,7 +302,7 @@ class ReinvestmentControllerTest : IsolatedIntegrationTest() {
     @Test
     fun `a fund source reinvests an amount and reduces its current value`() {
 
-        val fundId = createFundHolding("Fundo Multimercado", "1000", "1200")
+        val fundId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Multimercado", "1000", "1200")
         val itauId = createStockHolding(stocksWalletId, "ITSA4", "10", "10.00", "10.00")
 
         reinvest(
@@ -427,7 +424,7 @@ class ReinvestmentControllerTest : IsolatedIntegrationTest() {
     fun `reinvesting into a frozen fund is rejected with 409 and writes nothing`() {
 
         val sourceId = createStockHolding(stocksWalletId, "TAEE11", "10", "10.00", "12.00")
-        val frozenFundId = createFundHolding("Fundo Congelado", "100", "100")
+        val frozenFundId = createFundHolding(fundsWalletId, fundTypeId, "Fundo Congelado", "100", "100")
         freeze("/private/v1/wallets/$fundsWalletId/fund-holdings/$frozenFundId")
 
         assertNothingWritten {

@@ -3,11 +3,10 @@ package br.com.investlog.server.cryptopricesync
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.createWallet
 import br.com.investlog.server.cryptoHolding
-import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.cryptopricesync.services.CryptoPriceSyncService
 import br.com.investlog.server.jooq.finances.tables.references.CRYPTO_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
-import br.com.investlog.server.postCryptoHolding
+import br.com.investlog.server.postPricedCryptoHolding
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
@@ -61,9 +60,6 @@ class CryptoPriceSyncIsolationTest : BaseIntegrationTest() {
     private fun createWallet(name: String, currency: String): UUID =
         createWallet(name, "crypto", currency).also { createdWalletIds += it }
 
-    private fun createHolding(walletId: UUID, ticker: String, currentPrice: BigDecimal): CryptoHoldingResponse =
-        postCryptoHolding(walletId, ticker, "2024-01-15", "1", "$currentPrice", currentPrice = "$currentPrice", name = ticker)
-
     private fun fetchPrice(walletId: UUID, holdingId: UUID): BigDecimal =
         cryptoHolding(walletId, holdingId).currentPrice!!
 
@@ -116,9 +112,9 @@ class CryptoPriceSyncIsolationTest : BaseIntegrationTest() {
         val brlWalletId = createWallet("Isolation BRL", "BRL")
         val usdWalletId = createWallet("Isolation USD", "USD")
         val poisonedWalletId = createWallet("Isolation poisoned", "BRL")
-        val bitcoin = createHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
-        val ethereum = createHolding(usdWalletId, "ETH", BigDecimal("1500.00"))
-        createHolding(poisonedWalletId, "BTC", BigDecimal("1.00"))
+        val bitcoin = postPricedCryptoHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
+        val ethereum = postPricedCryptoHolding(usdWalletId, "ETH", BigDecimal("1500.00"))
+        postPricedCryptoHolding(poisonedWalletId, "BTC", BigDecimal("1.00"))
         storeAsLegacyCurrency(poisonedWalletId, "x".repeat(400))
         stubMarkets("btc,eth", MARKETS_BTC_ETH)
         stubPrices("bitcoin,ethereum", "brl,usd", PRICES_BTC_ETH)
@@ -133,9 +129,9 @@ class CryptoPriceSyncIsolationTest : BaseIntegrationTest() {
     fun `a malformed ticker stored before validation does not stop the other tenants' prices`() {
         val brlWalletId = createWallet("Isolation BRL", "BRL")
         val usdWalletId = createWallet("Isolation USD", "USD")
-        val bitcoin = createHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
-        val ethereum = createHolding(usdWalletId, "ETH", BigDecimal("1500.00"))
-        val poisoned = createHolding(brlWalletId, "SOL", BigDecimal("900.00"))
+        val bitcoin = postPricedCryptoHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
+        val ethereum = postPricedCryptoHolding(usdWalletId, "ETH", BigDecimal("1500.00"))
+        val poisoned = postPricedCryptoHolding(brlWalletId, "SOL", BigDecimal("900.00"))
         overwriteTicker(poisoned.id, "bad ticker,with&junk" + "y".repeat(300))
         stubMarkets("btc,eth", MARKETS_BTC_ETH)
         stubPrices("bitcoin,ethereum", "brl,usd", PRICES_BTC_ETH)
@@ -150,9 +146,9 @@ class CryptoPriceSyncIsolationTest : BaseIntegrationTest() {
     @Test
     fun `a ticker CoinGecko rejects does not stop the tickers it accepts`() {
         val brlWalletId = createWallet("Isolation BRL", "BRL")
-        val bitcoin = createHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
-        val ethereum = createHolding(brlWalletId, "ETH", BigDecimal("9000.00"))
-        val rejected = createHolding(brlWalletId, "ZZZBAD", BigDecimal("1.00"))
+        val bitcoin = postPricedCryptoHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
+        val ethereum = postPricedCryptoHolding(brlWalletId, "ETH", BigDecimal("9000.00"))
+        val rejected = postPricedCryptoHolding(brlWalletId, "ZZZBAD", BigDecimal("1.00"))
         stubMarketsRejected("btc,eth,zzzbad")
         stubMarkets("btc", MARKETS_BTC)
         stubMarkets("eth", MARKETS_ETH)
@@ -171,9 +167,9 @@ class CryptoPriceSyncIsolationTest : BaseIntegrationTest() {
         val brlWalletId = createWallet("Isolation BRL", "BRL")
         val usdWalletId = createWallet("Isolation USD", "USD")
         val rejectedWalletId = createWallet("Isolation rejected", "BRL")
-        val bitcoin = createHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
-        val ethereum = createHolding(usdWalletId, "ETH", BigDecimal("1500.00"))
-        val rejected = createHolding(rejectedWalletId, "BTC", BigDecimal("1.00"))
+        val bitcoin = postPricedCryptoHolding(brlWalletId, "BTC", BigDecimal("300000.00"))
+        val ethereum = postPricedCryptoHolding(usdWalletId, "ETH", BigDecimal("1500.00"))
+        val rejected = postPricedCryptoHolding(rejectedWalletId, "BTC", BigDecimal("1.00"))
         storeAsLegacyCurrency(rejectedWalletId, "XYZ")
         stubMarkets("btc,eth", MARKETS_BTC_ETH)
         stubPricesRejected("bitcoin,ethereum", "brl,usd,xyz")
@@ -191,8 +187,8 @@ class CryptoPriceSyncIsolationTest : BaseIntegrationTest() {
     @Test
     fun `a run where CoinGecko rejects every ticker is not a completed one`() {
         val brlWalletId = createWallet("Isolation BRL", "BRL")
-        val bitcoin = createHolding(brlWalletId, "BADONE", BigDecimal("1.00"))
-        createHolding(brlWalletId, "BADTWO", BigDecimal("2.00"))
+        val bitcoin = postPricedCryptoHolding(brlWalletId, "BADONE", BigDecimal("1.00"))
+        postPricedCryptoHolding(brlWalletId, "BADTWO", BigDecimal("2.00"))
         stubMarketsRejected("badone,badtwo")
         stubMarketsRejected("badone")
         stubMarketsRejected("badtwo")

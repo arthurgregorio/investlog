@@ -2,10 +2,9 @@ package br.com.investlog.server.stockpricesync
 
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.classpathResource
-import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.postPricedStockHolding
 import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.stockHolding
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import com.github.tomakehurst.wiremock.WireMockServer
@@ -70,11 +69,6 @@ class StockPriceSyncControllerTest : BaseIntegrationTest() {
         wireMockServer.stop()
     }
 
-    private fun createHolding(ticker: String, currentPrice: BigDecimal): StockHoldingResponse =
-        postStockHolding(walletId, stockTypeId, ticker, "2024-01-15", "100", "$currentPrice", currentPrice = "$currentPrice", name = ticker)
-
-    private fun fetchHolding(holdingId: UUID): StockHoldingResponse = stockHolding(walletId, holdingId)
-
     @Test
     fun `admin forces a sync run even when the toggle is disabled`() {
         restTestClient.patch()
@@ -84,14 +78,14 @@ class StockPriceSyncControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isOk()
 
-        val holding = createHolding("FSYN3", BigDecimal("10.00"))
+        val holding = postPricedStockHolding(walletId, stockTypeId, "FSYN3", BigDecimal("10.00"))
 
         restTestClient.post()
             .uri("/private/v1/stock-price-sync")
             .exchange()
             .expectStatus().isNoContent()
 
-        assertEquals(BigDecimal("44.26"), fetchHolding(holding.id).currentPrice)
+        assertEquals(BigDecimal("44.26"), stockHolding(walletId, holding.id).currentPrice)
     }
 
     @Test
