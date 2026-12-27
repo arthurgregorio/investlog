@@ -14,6 +14,8 @@ import type {
   StockHoldingDetail,
   WalletKind,
 } from '@/types'
+import { FAILURE_SHOWN_ON_SCREEN } from './errorDisplay'
+import type { ErrorDisplay } from './errorDisplay'
 
 const HOLDING_PATH: Record<WalletKind, string> = {
   STOCKS: 'stock-holdings',
@@ -67,16 +69,19 @@ export interface HoldingsFilterParams {
 // walletId[]=a form.
 const REPEATED_KEYS = { indexes: null } as const
 
+const FAILURE_SHOWN_IN_FORM = { inlineErrorStatuses: 'any' } as const
+
 function findLedger(
   kind: WalletKind,
   walletId: string,
   holdingId: string,
   params: LedgerPageParams,
+  display?: ErrorDisplay,
 ): Promise<Slice<HoldingLedgerEntry>> {
   return apiClient
     .get<Slice<HoldingLedgerEntry>>(
       `/wallets/${walletId}/${HOLDING_PATH[kind]}/${holdingId}/ledger`,
-      { params },
+      { params, inlineErrorStatuses: params.page > 0 ? 'any' : undefined, ...display },
     )
     .then((r) => r.data)
 }
@@ -89,23 +94,43 @@ function reportFileName(contentDisposition: unknown): string {
 }
 
 export const holdingsApi = {
-  getStockLedger(walletId: string, holdingId: string, params: LedgerPageParams) {
-    return findLedger('STOCKS', walletId, holdingId, params)
+  getStockLedger(
+    walletId: string,
+    holdingId: string,
+    params: LedgerPageParams,
+    display?: ErrorDisplay,
+  ) {
+    return findLedger('STOCKS', walletId, holdingId, params, display)
   },
 
-  getCryptoLedger(walletId: string, holdingId: string, params: LedgerPageParams) {
-    return findLedger('CRYPTO', walletId, holdingId, params)
+  getCryptoLedger(
+    walletId: string,
+    holdingId: string,
+    params: LedgerPageParams,
+    display?: ErrorDisplay,
+  ) {
+    return findLedger('CRYPTO', walletId, holdingId, params, display)
   },
 
-  getFundLedger(walletId: string, holdingId: string, params: LedgerPageParams) {
-    return findLedger('FUNDS', walletId, holdingId, params)
+  getFundLedger(
+    walletId: string,
+    holdingId: string,
+    params: LedgerPageParams,
+    display?: ErrorDisplay,
+  ) {
+    return findLedger('FUNDS', walletId, holdingId, params, display)
   },
 
   findAll(
     params: HoldingsFilterParams & { sort?: string; page?: number; size?: number },
+    display?: ErrorDisplay,
   ): Promise<PagedResponse<HoldingRow>> {
     return apiClient
-      .get<PagedResponse<HoldingRow>>('/holdings', { params, paramsSerializer: REPEATED_KEYS })
+      .get<PagedResponse<HoldingRow>>('/holdings', {
+        params,
+        paramsSerializer: REPEATED_KEYS,
+        ...display,
+      })
       .then((r) => r.data)
   },
 
@@ -113,9 +138,13 @@ export const holdingsApi = {
     return apiClient.get<string[]>('/holdings/issuers').then((r) => r.data)
   },
 
-  findAllForReport(params: HoldingsFilterParams): Promise<HoldingRow[]> {
+  findAllForReport(params: HoldingsFilterParams, display?: ErrorDisplay): Promise<HoldingRow[]> {
     return apiClient
-      .get<HoldingRow[]>('/holdings/report', { params, paramsSerializer: REPEATED_KEYS })
+      .get<HoldingRow[]>('/holdings/report', {
+        params,
+        paramsSerializer: REPEATED_KEYS,
+        ...display,
+      })
       .then((r) => r.data)
   },
 
@@ -126,6 +155,7 @@ export const holdingsApi = {
         paramsSerializer: REPEATED_KEYS,
         responseType: 'blob',
         signal,
+        ...FAILURE_SHOWN_ON_SCREEN,
       })
       .then((response) =>
         response.status === 204
@@ -139,9 +169,13 @@ export const holdingsApi = {
 
   // --- Stock holdings ---
 
-  getStockHolding(walletId: string, holdingId: string): Promise<StockHoldingDetail> {
+  getStockHolding(
+    walletId: string,
+    holdingId: string,
+    display?: ErrorDisplay,
+  ): Promise<StockHoldingDetail> {
     return apiClient
-      .get<StockHoldingDetail>(`/wallets/${walletId}/stock-holdings/${holdingId}`)
+      .get<StockHoldingDetail>(`/wallets/${walletId}/stock-holdings/${holdingId}`, display)
       .then((r) => r.data)
   },
 
@@ -172,6 +206,7 @@ export const holdingsApi = {
       .put<HoldingDetail>(
         `/wallets/${walletId}/${HOLDING_PATH[kind]}/${holdingId}/details`,
         payload,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then((r) => r.data)
   },
@@ -198,15 +233,23 @@ export const holdingsApi = {
     payload: { lotDate: string; quantity: number; price: number },
   ): Promise<LotDetail> {
     return apiClient
-      .post<LotDetail>(`/wallets/${walletId}/stock-holdings/${holdingId}/lots`, payload)
+      .post<LotDetail>(
+        `/wallets/${walletId}/stock-holdings/${holdingId}/lots`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then((r) => r.data)
   },
 
   // --- Crypto holdings ---
 
-  getCryptoHolding(walletId: string, holdingId: string): Promise<CryptoHoldingDetail> {
+  getCryptoHolding(
+    walletId: string,
+    holdingId: string,
+    display?: ErrorDisplay,
+  ): Promise<CryptoHoldingDetail> {
     return apiClient
-      .get<CryptoHoldingDetail>(`/wallets/${walletId}/crypto-holdings/${holdingId}`)
+      .get<CryptoHoldingDetail>(`/wallets/${walletId}/crypto-holdings/${holdingId}`, display)
       .then((r) => r.data)
   },
 
@@ -249,15 +292,23 @@ export const holdingsApi = {
     payload: { lotDate: string; quantity: number; price: number },
   ): Promise<LotDetail> {
     return apiClient
-      .post<LotDetail>(`/wallets/${walletId}/crypto-holdings/${holdingId}/lots`, payload)
+      .post<LotDetail>(
+        `/wallets/${walletId}/crypto-holdings/${holdingId}/lots`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then((r) => r.data)
   },
 
   // --- Fund holdings ---
 
-  getFundHolding(walletId: string, holdingId: string): Promise<FundHoldingDetail> {
+  getFundHolding(
+    walletId: string,
+    holdingId: string,
+    display?: ErrorDisplay,
+  ): Promise<FundHoldingDetail> {
     return apiClient
-      .get<FundHoldingDetail>(`/wallets/${walletId}/fund-holdings/${holdingId}`)
+      .get<FundHoldingDetail>(`/wallets/${walletId}/fund-holdings/${holdingId}`, display)
       .then((r) => r.data)
   },
 
@@ -306,6 +357,7 @@ export const holdingsApi = {
       .post<ContributionDetail>(
         `/wallets/${walletId}/fund-holdings/${holdingId}/contributions`,
         payload,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then((r) => r.data)
   },
@@ -339,7 +391,11 @@ export const holdingsApi = {
     payload: LotUpdatePayload,
   ): Promise<LotDetail> {
     return apiClient
-      .patch<LotDetail>(`/wallets/${walletId}/stock-holdings/${holdingId}/lots/${lotId}`, payload)
+      .patch<LotDetail>(
+        `/wallets/${walletId}/stock-holdings/${holdingId}/lots/${lotId}`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then((r) => r.data)
   },
 
@@ -350,7 +406,11 @@ export const holdingsApi = {
     payload: LotUpdatePayload,
   ): Promise<LotDetail> {
     return apiClient
-      .patch<LotDetail>(`/wallets/${walletId}/crypto-holdings/${holdingId}/lots/${lotId}`, payload)
+      .patch<LotDetail>(
+        `/wallets/${walletId}/crypto-holdings/${holdingId}/lots/${lotId}`,
+        payload,
+        FAILURE_SHOWN_IN_FORM,
+      )
       .then((r) => r.data)
   },
 
@@ -364,6 +424,7 @@ export const holdingsApi = {
       .patch<ContributionDetail>(
         `/wallets/${walletId}/fund-holdings/${holdingId}/contributions/${contributionId}`,
         payload,
+        FAILURE_SHOWN_IN_FORM,
       )
       .then((r) => r.data)
   },

@@ -4,7 +4,7 @@ import { holdingsApi } from '@/api/holdings'
 import type { WalletMoveItemPayload } from '@/api/walletMoves'
 import { useWalletsStore } from '@/stores/wallets'
 import { useWalletMovesStore } from '@/stores/walletMoves'
-import { problemDetailMessage } from '@/utils/apiErrors'
+import { failureMessage } from '@/utils/apiErrors'
 import { sortHoldingsByDisplayName } from '@/utils/sortHoldingsByDisplayName'
 import type { HoldingRow } from '@/types'
 
@@ -138,7 +138,7 @@ export function useMoveHoldingsForm(
       toast.open({ message: 'Investimentos movidos!', type: 'is-success' })
       onDone?.()
     } catch (caughtError) {
-      error.value = problemDetailMessage(caughtError) ?? 'Não foi possível mover os investimentos.'
+      error.value = failureMessage(caughtError) ?? 'Não foi possível mover os investimentos.'
     } finally {
       submitting.value = false
     }

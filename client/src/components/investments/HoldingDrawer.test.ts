@@ -686,7 +686,9 @@ describe('HoldingDrawer', () => {
         await flushPromises()
 
         expect(getHolding).toHaveBeenCalledTimes(1)
-        expect(getHolding).toHaveBeenCalledWith(row.walletId, row.id)
+        expect(getHolding).toHaveBeenCalledWith(row.walletId, row.id, {
+          inlineErrorStatuses: 'any',
+        })
         for (const other of kindCases.filter((kindCase) => kindCase.row.kind !== row.kind)) {
           expect(other.getHolding).not.toHaveBeenCalled()
         }
@@ -1837,6 +1839,7 @@ describe('HoldingDrawer', () => {
             page: 1,
             size: 10,
           },
+          undefined,
         )
         expect(observer.active()).toHaveLength(1)
       },
@@ -1877,10 +1880,15 @@ describe('HoldingDrawer', () => {
       await deleteButton(ledgerItems(wrapper)[25]).trigger('click')
       await confirmDialog('Remover')
 
-      expect(stock.getLedger).toHaveBeenLastCalledWith('wallet-1', 'holding-1', {
-        page: 0,
-        size: 30,
-      })
+      expect(stock.getLedger).toHaveBeenLastCalledWith(
+        'wallet-1',
+        'holding-1',
+        {
+          page: 0,
+          size: 30,
+        },
+        undefined,
+      )
       expect(ledgerItems(wrapper)).toHaveLength(30)
     })
   })

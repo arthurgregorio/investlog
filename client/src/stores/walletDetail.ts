@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { computed } from 'vue'
 import { walletDetailApi } from '@/api/walletDetail'
 import { useLazyResource } from '@/composables/useLazyResource'
 import type { WalletDetail } from '@/types'
@@ -30,7 +31,10 @@ export const useWalletDetailStore = defineStore('walletDetail', () => {
     resource.reset()
   }
 
+  const notFound = computed(() => resource.loaded.value && resource.data.value === null)
+
   return {
+    notFound,
     detail: resource.data,
     loading: resource.loading,
     loaded: resource.loaded,

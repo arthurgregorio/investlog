@@ -8,6 +8,7 @@ import NumberInput from '@/components/ui/NumberInput.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import { useNotificationPreferencesStore } from '@/stores/notificationPreferences'
+import type { ErrorDisplay } from '@/api/errorDisplay'
 import { problemDetailMessage } from '@/utils/apiErrors'
 import type {
 NotificationPreferencesRequest,
@@ -70,10 +71,11 @@ document.getElementById(CONCENTRATION_SECTION_ID)?.scrollIntoView()
 { immediate: true },
 )
 
-function saveChanges(changes: Partial<NotificationPreferencesRequest>) {
+function saveChanges(changes: Partial<NotificationPreferencesRequest>, display?: ErrorDisplay) {
 const save = previousSave.then(() => {
 const current = preferences.value as NotificationPreferencesResponse
-return notificationPreferencesStore.save({
+return notificationPreferencesStore.save(
+{
 periodicReportFrequency: current.periodicReportFrequency,
 monthEndReportEnabled: current.monthEndReportEnabled,
 frozenAlertEnabled: current.frozenAlertEnabled,
@@ -83,7 +85,9 @@ maturityAlertDaysBefore: current.maturityAlertDaysBefore,
 concentrationAlertEnabled: current.concentrationAlertEnabled,
 concentrationAlertLimitPercentage: current.concentrationAlertLimitPercentage,
 ...changes,
-})
+},
+display,
+)
 })
 previousSave = save.catch(() => undefined)
 return save
@@ -122,7 +126,7 @@ error.value = refusal
 return
 }
 try {
-await saveChanges({ [field]: value })
+await saveChanges({ [field]: value }, { inlineErrorStatuses: [400] })
 error.value = undefined
 } catch (failure) {
 error.value = problemDetailMessage(failure)

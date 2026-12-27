@@ -14,7 +14,9 @@ describe('DefaultStrategyPanel', () => {
     const wrapper = mount(DefaultStrategyPanel, { props: { strategy: defaultStrategy() } })
     await flushPromises()
 
-    expect(strategiesApi.findClassHoldings).toHaveBeenCalledWith('class-undefined')
+    expect(strategiesApi.findClassHoldings).toHaveBeenCalledWith('class-undefined', {
+      inlineErrorStatuses: 'any',
+    })
     expect(wrapper.find('input').attributes('disabled')).toBeDefined()
     expect(wrapper.text()).toContain('Sem meta · 2 investimentos')
     expect(wrapper.findAll('[data-testid="undefined-holding"]')).toHaveLength(1)
