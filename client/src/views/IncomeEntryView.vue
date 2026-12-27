@@ -15,7 +15,7 @@ import { incomeApi } from '@/api/income'
 import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useAuthStore } from '@/stores/auth'
 import { invalidatePortfolio, reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
-import { refusalMessage } from '@/utils/apiErrors'
+import { failureMessage } from '@/utils/apiErrors'
 import type { IncomeDraft } from '@/utils/incomeDrafts'
 import type { IncomeHolding, IncomeLineError, IncomeValues } from '@/types'
 import LoadError from '@/components/ui/LoadError.vue'
@@ -109,7 +109,7 @@ async function register() {
     for (const lineError of lineErrorsOf(error)) {
       sent[lineError.index]!.error = lineError.message
     }
-    failure.value = refusalMessage(error) ?? 'Não foi possível registrar os proventos.'
+    failure.value = failureMessage(error) ?? 'Não foi possível registrar os proventos.'
     await nextTick()
     refusalBox.value?.scrollIntoView({ block: 'nearest' })
     return

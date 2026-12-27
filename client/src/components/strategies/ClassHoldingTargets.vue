@@ -18,6 +18,7 @@ import {
 } from '@/utils/strategyTargets'
 import type { ClassHolding, StrategyClass } from '@/types'
 import LoadError from '@/components/ui/LoadError.vue'
+import { FAILURE_SHOWN_ON_SCREEN } from '@/api/errorDisplay'
 
 const props = defineProps<{ strategyClass: StrategyClass }>()
 
@@ -34,7 +35,7 @@ const {
   set: setHoldings,
   reset,
 } = useLazyResource<ClassHolding[]>(
-  () => strategiesApi.findClassHoldings(props.strategyClass.id),
+  () => strategiesApi.findClassHoldings(props.strategyClass.id, FAILURE_SHOWN_ON_SCREEN),
   () => [],
 )
 const targets = ref<Record<string, PercentageDraft>>({})

@@ -9,7 +9,7 @@ import { cashApi } from '@/api/cash'
 import { fmt } from '@/composables/useFormat'
 import { useRatesStore } from '@/stores/rates'
 import { useWalletsStore } from '@/stores/wallets'
-import { problemDetailMessage } from '@/utils/apiErrors'
+import { failureMessage } from '@/utils/apiErrors'
 import { crossRate } from '@/utils/crossRate'
 import { toIsoDate } from '@/utils/isoDate'
 import { INCOME_TYPE_LABELS } from '@/utils/incomeLabels'
@@ -195,7 +195,7 @@ async function submit() {
   } catch (caughtError) {
     const unconfirmed = isAxiosError(caughtError) && !caughtError.response
     error.value =
-      problemDetailMessage(caughtError) ??
+      failureMessage(caughtError) ??
       (unconfirmed
         ? 'Não foi possível confirmar se o registro foi feito. Confira o caixa da carteira antes de tentar novamente.'
         : 'Não foi possível registrar a conciliação.')
