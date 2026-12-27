@@ -271,6 +271,7 @@ describe('PriceCurrenciesView', () => {
 
     expect(wrapper.find('.message').exists()).toBe(false)
     expect(switches(wrapper).every((toggle) => !toggle.element.disabled)).toBe(true)
+    expect(wrapper.get<HTMLSelectElement>('select').element.disabled).toBe(false)
     expect(
       wrapper
         .findAll<HTMLButtonElement>('.set-action-item button')
@@ -289,6 +290,7 @@ describe('PriceCurrenciesView', () => {
     )
     expect(wrapper.findAll('.notification')).toHaveLength(0)
     expect(switches(wrapper).every((toggle) => toggle.element.disabled)).toBe(true)
+    expect(wrapper.get<HTMLSelectElement>('select').element.disabled).toBe(true)
     expect(
       wrapper
         .findAll<HTMLButtonElement>('.set-action-item button')

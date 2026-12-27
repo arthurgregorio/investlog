@@ -95,7 +95,7 @@ class HoldingsOverviewRepository(
             .join(strategyClasses).on(strategyClasses.ID.eq(holdingClasses.STRATEGY_CLASS_ID))
             .join(strategies).on(strategies.ID.eq(strategyClasses.STRATEGY_ID))
             .where(baseCondition).and(kindCondition).and(typeLabelCondition).and(walletIdCondition).and(frozenCondition).and(searchCondition)
-            .orderBy(sortFields)
+            .orderBy(sortFields + overview.EXTERNAL_ID.asc())
             .limit(pageable.pageSize)
             .offset(pageable.offset.toInt())
             .fetch { record ->

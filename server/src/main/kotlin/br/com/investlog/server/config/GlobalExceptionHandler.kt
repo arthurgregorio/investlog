@@ -9,7 +9,9 @@ import br.com.investlog.server.shared.exceptions.FrozenHoldingException
 import br.com.investlog.server.shared.exceptions.HoldingTypeKindInUseException
 import br.com.investlog.server.shared.exceptions.HoldingTypeKindMismatchException
 import br.com.investlog.server.shared.exceptions.InvalidCashOperationException
+import br.com.investlog.server.shared.exceptions.InvalidConfigurationValueException
 import br.com.investlog.server.shared.exceptions.InvalidCredentialsException
+import br.com.investlog.server.shared.exceptions.InvalidCurrencyCodeException
 import br.com.investlog.server.shared.exceptions.InvalidIncomeBatchException
 import br.com.investlog.server.shared.exceptions.InvalidIncomeException
 import br.com.investlog.server.shared.exceptions.InvalidLotUpdateException
@@ -31,6 +33,8 @@ import br.com.investlog.server.shared.exceptions.TooManyTotpAttemptsException
 import br.com.investlog.server.shared.exceptions.TotpAlreadyEnabledException
 import br.com.investlog.server.shared.exceptions.TotpRequiredException
 import br.com.investlog.server.shared.exceptions.UserNotApprovedException
+import br.com.investlog.server.shared.exceptions.UserOwnsDataException
+import br.com.investlog.server.shared.exceptions.WalletKindMismatchException
 import br.com.investlog.server.shared.exceptions.WithdrawalNotDeletableException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.validation.ConstraintViolationException
@@ -48,6 +52,7 @@ import org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT
 import org.springframework.http.HttpStatusCode
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
+import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -75,6 +80,24 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, "Falha na validação dos dados enviados")
         problemDetail.title = "Erro de validação"
         problemDetail.setProperty("errors", errors)
+        problemDetail.setProperty("timestamp", Instant.now())
+
+        return ResponseEntity.status(BAD_REQUEST).body(problemDetail)
+    }
+
+    override fun handleHttpMessageNotReadable(
+        ex: HttpMessageNotReadableException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+
+        val invalidCurrency = generateSequence<Throwable>(ex) { it.cause }
+            .filterIsInstance<InvalidCurrencyCodeException>()
+            .firstOrNull()
+            ?: return super.handleHttpMessageNotReadable(ex, headers, status, request)
+
+        val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, invalidCurrency.message)
         problemDetail.setProperty("timestamp", Instant.now())
 
         return ResponseEntity.status(BAD_REQUEST).body(problemDetail)
@@ -125,6 +148,17 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     fun handleInvalidWithdrawal(ex: InvalidWithdrawalException): ProblemDetail {
 
         val message = ex.message ?: "Resgate inválido"
+
+        val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, message)
+        problemDetail.setProperty("timestamp", Instant.now())
+
+        return problemDetail
+    }
+
+    @ExceptionHandler(WalletKindMismatchException::class)
+    fun handleWalletKindMismatch(ex: WalletKindMismatchException): ProblemDetail {
+
+        val message = ex.message ?: "Esta carteira não aceita esse tipo de investimento"
 
         val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, message)
         problemDetail.setProperty("timestamp", Instant.now())
@@ -187,6 +221,17 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         return problemDetail
     }
 
+    @ExceptionHandler(InvalidConfigurationValueException::class)
+    fun handleInvalidConfigurationValue(ex: InvalidConfigurationValueException): ProblemDetail {
+
+        val message = ex.message ?: "Valor de configuração inválido"
+
+        val problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, message)
+        problemDetail.setProperty("timestamp", Instant.now())
+
+        return problemDetail
+    }
+
     @ExceptionHandler(InvalidIncomeException::class)
     fun handleInvalidIncome(ex: InvalidIncomeException): ProblemDetail {
         val message = ex.message ?: "Provento inválido"
@@ -220,6 +265,15 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
         val message = ex.message ?: "Este resgate não pode ser desfeito"
 
         val problemDetail = ProblemDetail.forStatusAndDetail(CONFLICT, message)
+        problemDetail.setProperty("timestamp", Instant.now())
+
+        return problemDetail
+    }
+
+    @ExceptionHandler(UserOwnsDataException::class)
+    fun handleUserOwnsData(ex: UserOwnsDataException): ProblemDetail {
+
+        val problemDetail = ProblemDetail.forStatusAndDetail(CONFLICT, ex.message)
         problemDetail.setProperty("timestamp", Instant.now())
 
         return problemDetail
