@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 
 data class WalletCreateRequest(
-    @field:NotBlank
+    @field:NotBlank(message = "O nome da carteira é obrigatório")
     val name: String,
     @field:NotNull
     val kind: WalletKind,

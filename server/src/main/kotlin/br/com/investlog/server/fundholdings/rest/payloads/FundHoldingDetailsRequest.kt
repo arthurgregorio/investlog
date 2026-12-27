@@ -15,7 +15,7 @@ import java.util.UUID
 
 data class FundHoldingDetailsRequest(
     @field:JsonDeserialize(using = TrimmedStringDeserializer::class)
-    @field:NotBlank(message = "nome é obrigatório")
+    @field:NotBlank(message = "O nome do fundo é obrigatório")
     @field:Size(max = MAXIMUM_HOLDING_NAME_LENGTH, message = HOLDING_NAME_TOO_LONG)
     val name: String,
     @field:NotNull
@@ -23,10 +23,10 @@ data class FundHoldingDetailsRequest(
     val segmentId: UUID? = null,
     val strategyClassId: UUID? = null,
     val maturityDate: LocalDate? = null,
-    @field:PositiveOrZero
+    @field:PositiveOrZero(message = "A taxa de administração não pode ser negativa")
     @field:BoundedAmount
     val administrationFeeRate: BigDecimal? = null,
-    @field:PositiveOrZero
+    @field:PositiveOrZero(message = "A taxa de performance não pode ser negativa")
     @field:BoundedAmount
     val performanceFeeRate: BigDecimal? = null,
     @field:JsonDeserialize(using = TrimmedStringDeserializer::class)

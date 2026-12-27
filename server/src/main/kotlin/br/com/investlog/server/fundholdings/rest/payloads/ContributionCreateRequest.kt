@@ -10,7 +10,7 @@ data class ContributionCreateRequest(
     @field:NotNull
     val contributionDate: LocalDate,
     @field:NotNull
-    @field:Positive
+    @field:Positive(message = "O valor do aporte deve ser maior que zero")
     @field:BoundedAmount
     val amount: BigDecimal
 )

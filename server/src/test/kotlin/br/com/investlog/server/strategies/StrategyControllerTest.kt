@@ -116,7 +116,7 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .body("""{"name":""}""")
             .exchange()
             .expectStatus().isBadRequest()
-            .expectErrors("must not be blank")
+            .expectErrors("O nome da estratégia é obrigatório")
     }
 
     @Test
@@ -164,7 +164,7 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .expectStatus().isBadRequest()
             .expectBody()
             .jsonPath("$.title").isEqualTo("Erro de validação")
-            .jsonPath("$.errors").isEqualTo(listOf("must not be blank"))
+            .jsonPath("$.errors").isEqualTo(listOf("O nome da classe é obrigatório"))
     }
 
     @Test
@@ -273,7 +273,7 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .body("""{"holdings":[]}""")
             .exchange()
             .expectStatus().isBadRequest()
-            .expectErrors("must not be empty")
+            .expectErrors("Selecione ao menos um investimento")
     }
 
     @Test
@@ -326,7 +326,7 @@ class StrategyControllerTest : BaseIntegrationTest() {
             .expectStatus().isBadRequest()
             .expectBody()
             .jsonPath("$.title").isEqualTo("Erro de validação")
-            .jsonPath("$.errors").isEqualTo(listOf("must be less than or equal to 100"))
+            .jsonPath("$.errors").isEqualTo(listOf("A meta deve estar entre 0 e 100"))
     }
 
     @Test

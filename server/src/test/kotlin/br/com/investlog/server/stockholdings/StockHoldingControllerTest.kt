@@ -501,11 +501,11 @@ class StockHoldingControllerTest : BaseIntegrationTest() {
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-15","quantity":0}""")
             .expectStatus().isBadRequest()
-            .expectErrors("must be greater than 0")
+            .expectErrors("A quantidade deve ser maior que zero")
 
         patchLot(holding.id, lot.id, """{"lotDate":"2024-01-15","price":-1}""")
             .expectStatus().isBadRequest()
-            .expectErrors("must be greater than or equal to 0")
+            .expectErrors("O preço unitário não pode ser negativo")
 
         val storedLot = lotsOf(holding.id).single()
         assertEquals(0, storedLot.quantity.compareTo(BigDecimal("100")))

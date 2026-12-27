@@ -5,7 +5,7 @@ import jakarta.validation.constraints.PositiveOrZero
 import java.math.BigDecimal
 
 data class CryptoHoldingUpdateRequest(
-    @field:PositiveOrZero
+    @field:PositiveOrZero(message = "O preço atual não pode ser negativo")
     @field:BoundedUnitValue
     val currentPrice: BigDecimal? = null,
     val frozen: Boolean? = null,
