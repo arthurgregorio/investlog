@@ -17,6 +17,7 @@ const {
   googleAuthEnabled,
   passwordRecoveryEnabled,
   qrCodeDataUri,
+  secretKey,
   title,
   subtitle,
   toggleRegister,
@@ -65,6 +66,7 @@ const {
       v-else-if="step === 'enroll'"
       :submitting="submitting"
       :qr-code-data-uri="qrCodeDataUri"
+      :secret-key="secretKey"
       :invalid="Boolean(error)"
       @submit="submitEnrollment"
     />
