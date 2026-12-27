@@ -48,7 +48,7 @@ class StockHoldingService(
 
     @Transactional
     fun create(walletExternalId: UUID, request: StockHoldingCreateRequest): StockHoldingResponse {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         return holdingRepo.create(
             walletInternalId = walletId,
             typeInternalId = holdingTypeService.resolveId(request.typeId, WalletKind.STOCKS),
@@ -108,14 +108,14 @@ class StockHoldingService(
 
     @Transactional
     fun delete(walletExternalId: UUID, holdingExternalId: UUID) {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         val deleted = holdingRepo.deleteByExternalId(walletId, holdingExternalId)
         if (deleted == 0) throw NotFoundException("Posição de ação não encontrada: $holdingExternalId")
     }
 
     @Transactional
     fun addLot(walletExternalId: UUID, holdingExternalId: UUID, request: LotCreateRequest): LotResponse {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de ação não encontrada: $holdingExternalId")
         if (holdingRepo.isFrozen(holdingId)) {
@@ -126,7 +126,7 @@ class StockHoldingService(
 
     @Transactional
     fun deleteLot(walletExternalId: UUID, holdingExternalId: UUID, lotExternalId: UUID) {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de ação não encontrada: $holdingExternalId")
         val deleted = lotRepo.deleteByExternalId(holdingId, lotExternalId)
@@ -140,7 +140,7 @@ class StockHoldingService(
         lotExternalId: UUID,
         request: LotUpdateRequest,
     ): LotResponse {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de ação não encontrada: $holdingExternalId")
         val lot = lotRepo.updateLot(holdingId, lotExternalId, request)

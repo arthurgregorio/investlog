@@ -45,6 +45,7 @@ class WalletService(
     @Transactional
     fun delete(externalId: UUID) {
         val userId = currentUserProvider.getCurrentUser().id
+        walletRepository.lockAllOfUser(userId)
         if (walletRepository.deleteByExternalId(userId, externalId) == 0) {
             throw NotFoundException("Carteira $externalId não encontrada")
         }
@@ -53,6 +54,13 @@ class WalletService(
     fun resolveId(externalId: UUID): Long {
         val userId = currentUserProvider.getCurrentUser().id
         return walletRepository.findInternalId(userId, externalId)
+            ?: throw NotFoundException("Carteira $externalId não encontrada")
+    }
+
+    @Transactional
+    fun lockId(externalId: UUID): Long {
+        val userId = currentUserProvider.getCurrentUser().id
+        return walletRepository.lockByExternalId(userId, externalId)
             ?: throw NotFoundException("Carteira $externalId não encontrada")
     }
 }

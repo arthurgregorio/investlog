@@ -48,7 +48,7 @@ class CryptoHoldingService(
 
     @Transactional
     fun create(walletExternalId: UUID, request: CryptoHoldingCreateRequest): CryptoHoldingResponse {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         return holdingRepo.create(
             walletInternalId = walletId,
             typeInternalId = request.typeId?.let { typeId -> holdingTypeService.resolveId(typeId, WalletKind.CRYPTO) },
@@ -108,7 +108,7 @@ class CryptoHoldingService(
 
     @Transactional
     fun delete(walletExternalId: UUID, holdingExternalId: UUID) {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         if (holdingRepo.deleteByExternalId(walletId, holdingExternalId) == 0) {
             throw NotFoundException("Posição de criptomoeda não encontrada: $holdingExternalId")
         }
@@ -116,7 +116,7 @@ class CryptoHoldingService(
 
     @Transactional
     fun addLot(walletExternalId: UUID, holdingExternalId: UUID, request: LotCreateRequest): LotResponse {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de criptomoeda não encontrada: $holdingExternalId")
         if (holdingRepo.isFrozen(holdingId)) {
@@ -127,7 +127,7 @@ class CryptoHoldingService(
 
     @Transactional
     fun deleteLot(walletExternalId: UUID, holdingExternalId: UUID, lotExternalId: UUID) {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de criptomoeda não encontrada: $holdingExternalId")
         if (lotRepo.deleteByExternalId(holdingId, lotExternalId) == 0) {
@@ -142,7 +142,7 @@ class CryptoHoldingService(
         lotExternalId: UUID,
         request: LotUpdateRequest,
     ): LotResponse {
-        val walletId = walletService.resolveId(walletExternalId)
+        val walletId = walletService.lockId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de criptomoeda não encontrada: $holdingExternalId")
         val lot = lotRepo.updateLot(holdingId, lotExternalId, request)

@@ -12,6 +12,7 @@ import br.com.investlog.server.walletmoves.repositories.MoveWallet
 import br.com.investlog.server.walletmoves.repositories.WalletMoveRepository
 import br.com.investlog.server.walletmoves.rest.payloads.WalletMoveItemRequest
 import br.com.investlog.server.walletmoves.rest.payloads.WalletMoveRequest
+import br.com.investlog.server.wallets.repositories.WalletRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -27,6 +28,7 @@ class WalletMoveService(
     private val walletMoveRepository: WalletMoveRepository,
     private val movableHoldingRepository: MovableHoldingRepository,
     private val cashService: CashService,
+    private val walletRepository: WalletRepository,
 ) {
 
     @Transactional
@@ -54,6 +56,8 @@ class WalletMoveService(
         if (items.map { item -> item.holdingId }.distinct().size != items.size) {
             throw InvalidWalletMoveException("Um investimento não pode ser listado mais de uma vez")
         }
+
+        walletRepository.lockWallets(listOf(origin.id, destination.id))
 
         val movedAt = LocalDate.now(MOVE_ZONE)
 

@@ -9,6 +9,7 @@ import br.com.investlog.server.stockincome.rest.payloads.IncomeBatchLineRequest
 import br.com.investlog.server.stockincome.rest.payloads.IncomeBatchRequest
 import br.com.investlog.server.stockincome.rest.payloads.IncomeLineError
 import br.com.investlog.server.stockincome.rest.payloads.IncomeRequest
+import br.com.investlog.server.wallets.repositories.WalletRepository
 import jakarta.validation.Validator
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -22,11 +23,13 @@ import java.util.UUID
 class StockIncomeService(
     private val stockIncomeRepository: StockIncomeRepository,
     private val cashService: CashService,
+    private val walletRepository: WalletRepository,
     private val validator: Validator,
     private val clock: Clock,
 ) {
     @Transactional
     fun create(userId: Long, walletId: UUID, holdingId: UUID, request: IncomeRequest) {
+        walletRepository.lockByExternalId(userId, walletId)
         val internalHoldingId = requireHolding(userId, walletId, holdingId)
         requireNotInTheFuture(request)
         stockIncomeRepository.insert(internalHoldingId, request)
@@ -34,6 +37,7 @@ class StockIncomeService(
 
     @Transactional
     fun update(userId: Long, walletId: UUID, holdingId: UUID, incomeId: UUID, request: IncomeRequest) {
+        walletRepository.lockByExternalId(userId, walletId)
         val internalIncomeId = requireIncome(userId, walletId, holdingId, incomeId)
         requireNotInTheFuture(request)
         stockIncomeRepository.update(internalIncomeId, request)
@@ -42,12 +46,14 @@ class StockIncomeService(
 
     @Transactional
     fun delete(userId: Long, walletId: UUID, holdingId: UUID, incomeId: UUID) {
+        walletRepository.lockByExternalId(userId, walletId)
         stockIncomeRepository.delete(requireIncome(userId, walletId, holdingId, incomeId))
         requireCashStillCovered(userId, walletId)
     }
 
     @Transactional
     fun createBatch(userId: Long, request: IncomeBatchRequest) {
+        walletRepository.lockAllOfUser(userId)
         val lines = request.payments!!.map { line -> line ?: IncomeBatchLineRequest() }
         val holdingIds = stockIncomeRepository.findHoldingIds(userId, lines.mapNotNull { line -> line.holdingId })
 
