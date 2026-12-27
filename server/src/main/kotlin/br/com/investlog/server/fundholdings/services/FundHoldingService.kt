@@ -1,5 +1,6 @@
 package br.com.investlog.server.fundholdings.services
 
+import br.com.investlog.server.cash.services.CashService
 import br.com.investlog.server.fundholdings.repositories.FundContributionRepository
 import br.com.investlog.server.fundholdings.repositories.FundHoldingRepository
 import br.com.investlog.server.fundholdings.rest.payloads.ContributionCreateRequest
@@ -31,6 +32,7 @@ class FundHoldingService(
     private val holdingTypeService: HoldingTypeService,
     private val segmentService: SegmentService,
     private val strategyClassService: StrategyClassService,
+    private val cashService: CashService,
     private val holdingRepo: FundHoldingRepository,
     private val contributionRepo: FundContributionRepository,
 ) {
@@ -49,18 +51,20 @@ class FundHoldingService(
     @Transactional
     fun create(walletExternalId: UUID, request: FundHoldingCreateRequest): FundHoldingResponse {
         val walletId = walletService.lockId(walletExternalId)
-        return holdingRepo.create(
-            walletInternalId = walletId,
-            typeInternalId = holdingTypeService.resolveId(request.typeId, WalletKind.FUNDS),
-            segmentInternalId = request.segmentId?.let(segmentService::resolveId),
-            strategyClassInternalId = strategyClassService.resolveId(request.strategyClassId),
-            name = request.name,
-            currentValue = request.currentValue,
-            administrationFeeRate = request.administrationFeeRate,
-            performanceFeeRate = request.performanceFeeRate,
-            maturityDate = request.maturityDate,
-            contribution = request.contribution,
-        )
+        return cashService.keepingCashCovered(listOf(walletId)) {
+            holdingRepo.create(
+                walletInternalId = walletId,
+                typeInternalId = holdingTypeService.resolveId(request.typeId, WalletKind.FUNDS),
+                segmentInternalId = request.segmentId?.let(segmentService::resolveId),
+                strategyClassInternalId = strategyClassService.resolveId(request.strategyClassId),
+                name = request.name,
+                currentValue = request.currentValue,
+                administrationFeeRate = request.administrationFeeRate,
+                performanceFeeRate = request.performanceFeeRate,
+                maturityDate = request.maturityDate,
+                contribution = request.contribution,
+            )
+        }
     }
 
     @Transactional
@@ -119,7 +123,10 @@ class FundHoldingService(
     @Transactional
     fun delete(walletExternalId: UUID, holdingExternalId: UUID) {
         val walletId = walletService.lockId(walletExternalId)
-        if (holdingRepo.deleteByExternalId(walletId, holdingExternalId) == 0) {
+        val deleted = cashService.keepingCashCovered(listOf(walletId)) {
+            holdingRepo.deleteByExternalId(walletId, holdingExternalId)
+        }
+        if (deleted == 0) {
             throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
         }
     }
@@ -132,7 +139,9 @@ class FundHoldingService(
         if (holdingRepo.isFrozen(holdingId)) {
             throw FrozenHoldingException("Esta posição está congelada e não aceita novos aportes")
         }
-        return contributionRepo.addContribution(holdingId, request)
+        return cashService.keepingCashCovered(listOf(walletId)) {
+            contributionRepo.addContribution(holdingId, request)
+        }
     }
 
     @Transactional
@@ -155,7 +164,8 @@ class FundHoldingService(
         val walletId = walletService.lockId(walletExternalId)
         val holdingId = holdingRepo.findInternalId(walletId, holdingExternalId)
             ?: throw NotFoundException("Posição de fundo não encontrada: $holdingExternalId")
-        return contributionRepo.updateContribution(holdingId, contributionExternalId, request)
-            ?: throw NotFoundException("Aporte não encontrado: $contributionExternalId")
+        return cashService.keepingCashCovered(listOf(walletId)) {
+            contributionRepo.updateContribution(holdingId, contributionExternalId, request)
+        } ?: throw NotFoundException("Aporte não encontrado: $contributionExternalId")
     }
 }
