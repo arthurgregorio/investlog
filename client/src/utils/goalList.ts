@@ -1,3 +1,4 @@
+import type { MdiIconName } from '@/components/ui/mdiIcons'
 import { fmt } from '@/composables/useFormat'
 import { GOAL_TYPES, missingMonthsLabel, monthsLabel } from '@/utils/goalLabels'
 import type { GoalListEntry, GoalStatus, GoalType } from '@/types'
@@ -10,7 +11,7 @@ export interface GoalOutlook {
 
 const WARNING_STATUSES: GoalStatus[] = ['BEHIND', 'UNREACHABLE', 'MISSING']
 
-const ICONS: Record<GoalType, string> = {
+const ICONS: Record<GoalType, MdiIconName> = {
   NET_WORTH: 'flag-checkered',
   MONTHLY_INCOME: 'cash-multiple',
   EMERGENCY_RESERVE: 'shield-check-outline',
@@ -29,7 +30,7 @@ export function goalTypeLabel(type: GoalType): string {
   return GOAL_TYPES.find((goalType) => goalType.value === type)!.label
 }
 
-export function goalIcon(type: GoalType): string {
+export function goalIcon(type: GoalType): MdiIconName {
   return ICONS[type]
 }
 

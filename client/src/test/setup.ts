@@ -1,8 +1,9 @@
 import { afterEach } from 'vitest'
 import { config, enableAutoUnmount } from '@vue/test-utils'
-import Buefy from 'buefy'
+import { buefy } from '@/plugins/buefy'
+import { mdiIcons } from '@/plugins/mdiIcons'
 
-config.global.plugins = [Buefy]
+config.global.plugins = [buefy, mdiIcons]
 
 enableAutoUnmount(afterEach)
 
