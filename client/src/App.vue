@@ -21,7 +21,8 @@ const { dark, accent } = storeToRefs(appearance)
 const theme = computed(() => (dark.value ? 'dark' : 'light'))
 const route = useRoute()
 const showAppShell = computed(
-  () => auth.session?.status === 'APPROVED' && !isPublicRoute(route.name),
+  () =>
+    auth.session?.status === 'APPROVED' && route.matched.length > 0 && !isPublicRoute(route.name),
 )
 
 useInactivityLogout()
