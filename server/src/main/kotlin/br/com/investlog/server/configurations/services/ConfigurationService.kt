@@ -1,8 +1,10 @@
 package br.com.investlog.server.configurations.services
 
 import br.com.investlog.server.configurations.ConfigurationKey
+import br.com.investlog.server.configurations.SnapshotRetention
 import br.com.investlog.server.configurations.repositories.ConfigurationRepository
 import br.com.investlog.server.configurations.rest.payloads.ConfigurationResponse
+import br.com.investlog.server.shared.exceptions.InvalidConfigurationValueException
 import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.shared.security.DemoModeGuard
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -34,12 +36,22 @@ class ConfigurationService(
 
     fun isEnabled(key: ConfigurationKey): Boolean = cache[key.key].toBoolean()
 
+    fun snapshotRetention(): SnapshotRetention {
+        val storedValue = cache[ConfigurationKey.SNAPSHOT_RETENTION.key]
+
+        return SnapshotRetention.entries.find { it.name == storedValue } ?: SnapshotRetention.FOREVER
+    }
+
     @Transactional
     fun update(key: String, value: String): ConfigurationResponse {
         demoModeGuard.assertNotDemoMode()
 
         val configurationKey = ConfigurationKey.entries.find { it.key == key }
             ?: throw NotFoundException("Configuração $key não encontrada")
+
+        if (value !in configurationKey.acceptedValues) {
+            throw InvalidConfigurationValueException("Valor inválido para a configuração $key")
+        }
 
         val response = configurationRepository.update(configurationKey.key, value)
             ?: throw NotFoundException("Configuração $key não encontrada")
