@@ -34,6 +34,11 @@ export const router = createRouter({
       name: 'income-entry',
       component: () => import('@/views/IncomeEntryView.vue'),
     },
+    {
+      path: '/overview/renda-fixa',
+      name: 'overview-fixed-income',
+      component: () => import('@/views/FixedIncomeView.vue'),
+    },
     { path: '/wallets', name: 'wallets', component: () => import('@/views/WalletsView.vue') },
     {
       path: '/wallets/conciliar',

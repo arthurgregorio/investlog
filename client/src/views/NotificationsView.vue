@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, useId } from 'vue'
+import { nextTick, onMounted, reactive, ref, useId, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import FieldLabel from '@/components/ui/FieldLabel.vue'
@@ -16,6 +17,7 @@ PeriodicReportFrequency,
 import LoadError from '@/components/ui/LoadError.vue'
 
 const fieldId = useId()
+const route = useRoute()
 
 const FREQUENCY_OPTIONS: { value: PeriodicReportFrequency; label: string }[] = [
 { value: 'DAILY', label: 'Diário' },
@@ -41,6 +43,11 @@ const MAXIMUM_GAIN_ERROR = 'O ganho mínimo não pode passar de 100%.'
 const DAYS_BEFORE_TIP = 'Quantos dias antes do vencimento o primeiro aviso é enviado.'
 const FRACTIONAL_DAYS_ERROR = 'A antecedência deve ser um número inteiro de 1 a 365.'
 
+const CONCENTRATION_LIMIT_TIP =
+'Vale só para você. De 1% a 100% do patrimônio; o padrão é 10%.'
+const CONCENTRATION_LIMIT_ERROR = 'O limite deve ficar entre 1% e 100%.'
+const CONCENTRATION_SECTION_ID = 'concentration'
+
 const notificationPreferencesStore = useNotificationPreferencesStore()
 const { preferences, loading, error: loadFailure } = storeToRefs(notificationPreferencesStore)
 
@@ -50,6 +57,18 @@ let previousSave: Promise<unknown> = Promise.resolve()
 onMounted(() => {
 notificationPreferencesStore.load()
 })
+
+// The page scrolls inside .app-content and its sections only exist once loaded, so the router's
+// hash handling cannot reach them.
+watch(
+() => preferences.value !== null,
+async (loaded) => {
+if (!loaded || route.hash !== `#${CONCENTRATION_SECTION_ID}`) return
+await nextTick()
+document.getElementById(CONCENTRATION_SECTION_ID)?.scrollIntoView()
+},
+{ immediate: true },
+)
 
 function saveChanges(changes: Partial<NotificationPreferencesRequest>) {
 const save = previousSave.then(() => {
@@ -61,6 +80,8 @@ frozenAlertEnabled: current.frozenAlertEnabled,
 frozenAlertMinimumGainPercentage: current.frozenAlertMinimumGainPercentage,
 maturityAlertEnabled: current.maturityAlertEnabled,
 maturityAlertDaysBefore: current.maturityAlertDaysBefore,
+concentrationAlertEnabled: current.concentrationAlertEnabled,
+concentrationAlertLimitPercentage: current.concentrationAlertLimitPercentage,
 ...changes,
 })
 })
@@ -82,7 +103,10 @@ throw error
 }
 
 function useCommittedNumber(
-field: 'frozenAlertMinimumGainPercentage' | 'maturityAlertDaysBefore',
+field:
+| 'frozenAlertMinimumGainPercentage'
+| 'maturityAlertDaysBefore'
+| 'concentrationAlertLimitPercentage',
 refusalOf: (value: number) => string | undefined,
 ) {
 const draft = ref<number | ''>()
@@ -115,13 +139,17 @@ value > MAXIMUM_GAIN_PERCENTAGE ? MAXIMUM_GAIN_ERROR : undefined,
 const daysBefore = useCommittedNumber('maturityAlertDaysBefore', (value) =>
 Number.isInteger(value) ? undefined : FRACTIONAL_DAYS_ERROR,
 )
+
+const concentrationLimit = useCommittedNumber('concentrationAlertLimitPercentage', (value) =>
+value < 1 || value > 100 ? CONCENTRATION_LIMIT_ERROR : undefined,
+)
 </script>
 
 <template>
 <div class="page page-narrow">
 <PageHeader
 title="Notificações"
-description="Escolha quais e-mails você quer receber sobre seus investimentos."
+description="Escolha quais e-mails você quer receber e quando um aviso aparece."
 />
 
 <b-message
@@ -268,6 +296,54 @@ data-testid="days-before"
 @update:model-value="daysBefore.draft = $event"
 @blur="daysBefore.commit"
 @keydown.enter="daysBefore.commit"
+/>
+</b-field>
+</div>
+</div>
+</SettingsSection>
+
+<SettingsSection
+:id="CONCENTRATION_SECTION_ID"
+title="Concentração por emissor"
+description="Mostra um aviso na página Renda fixa quando um emissor sem cobertura do FGC passa do limite. Não envia e-mail."
+:loading="loading"
+>
+<div v-if="preferences" class="fixed-grid has-4-cols">
+<div class="grid is-gap-2">
+<div
+class="cell is-col-span-3 is-col-span-4-mobile is-flex is-align-items-flex-end pb-2"
+>
+<b-switch
+:key="`concentration-alert-${switchesRevision}`"
+:model-value="preferences.concentrationAlertEnabled"
+data-testid="concentration-alert-switch"
+@update:model-value="
+(enabled: boolean) => saveSwitch({ concentrationAlertEnabled: enabled })
+"
+>
+Avisar quando um emissor sem cobertura passar do limite
+</b-switch>
+</div>
+<b-field
+:label-for="`${fieldId}-limite-por-emissor`"
+class="cell is-col-span-4-mobile mb-0"
+:type="concentrationLimit.error ? 'is-danger' : undefined"
+:message="concentrationLimit.error"
+>
+<template #label>
+<FieldLabel text="Limite (% do patrimônio)" :tip="CONCENTRATION_LIMIT_TIP" />
+</template>
+<NumberInput
+:id="`${fieldId}-limite-por-emissor`"
+:model-value="
+concentrationLimit.draft ?? preferences.concentrationAlertLimitPercentage
+"
+suffix="%"
+:disabled="!preferences.concentrationAlertEnabled"
+data-testid="concentration-limit"
+@update:model-value="concentrationLimit.draft = $event"
+@blur="concentrationLimit.commit"
+@keydown.enter="concentrationLimit.commit"
 />
 </b-field>
 </div>
