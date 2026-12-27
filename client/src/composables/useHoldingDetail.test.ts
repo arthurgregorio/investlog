@@ -383,8 +383,9 @@ describe('useHoldingDetail', () => {
     vi.mocked(holdingsApi.getStockHolding).mockRejectedValue(new Error('500'))
     const { holding } = setup(stockRow)
 
-    await expect(holding.load()).rejects.toThrow('500')
+    await holding.load()
 
+    expect(holding.loadFailed.value).toBe(true)
     expect(holding.loading.value).toBe(false)
     expect(holding.detail.value).toBeNull()
     expect(holding.ledger.value).toEqual([])

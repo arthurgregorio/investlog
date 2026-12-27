@@ -13,6 +13,7 @@ import {
 import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useTypesListStore } from '@/stores/typesList'
 import { useAuthStore } from '@/stores/auth'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const typesListStore = useTypesListStore()
 const auth = useAuthStore()
@@ -56,8 +57,10 @@ onMounted(() => {
 
     <p class="set-desc">{{ copy.description }}</p>
 
+    <LoadError v-if="typesListStore.error" @retry="typesListStore.load()" />
+
     <EmptyState
-      v-if="typesListStore.loaded && types.length === 0"
+      v-else-if="typesListStore.loaded && types.length === 0"
       icon="shape-outline"
       :title="copy.emptyTitle"
       :text="copy.emptyText"

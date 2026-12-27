@@ -2,7 +2,7 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDialog, useToast } from 'buefy'
 import { walletsApi } from '@/api/wallets'
-import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
+import { safeHtml, ignoreRejection, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import type { WalletDetail } from '@/types'
 
@@ -22,13 +22,13 @@ export function useWalletActions(detail: MaybeRefOrGetter<WalletDetail | null>) 
       confirmText: 'Salvar',
       cancelText: 'Cancelar',
       trapFocus: true,
-      onConfirm: async (newName: string) => {
+      onConfirm: ignoreRejection(async (newName: string) => {
         const trimmedName = newName.trim()
         if (!trimmedName || trimmedName === wallet.name) return
         await walletsApi.update(wallet.id, { name: trimmedName })
         toast.open({ message: 'Carteira renomeada.', type: 'is-success' })
         invalidatePortfolio()
-      },
+      }),
     })
   }
 

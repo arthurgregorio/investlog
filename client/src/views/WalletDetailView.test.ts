@@ -909,3 +909,67 @@ describe('WalletDetailView', () => {
     expect(walletDetailStore.load).not.toHaveBeenCalled()
   })
 })
+
+describe('WalletDetailView load failure', () => {
+  it('shows one error for the wallet and loads it again on retry', async () => {
+    const { wrapper } = await mountView(null)
+    const walletDetailStore = useWalletDetailStore()
+    walletDetailStore.error = new Error('500')
+    await flushPromises()
+    vi.mocked(walletDetailStore.load).mockClear()
+
+    expect(wrapper.findAll('[data-testid="load-error"]')).toHaveLength(1)
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(walletDetailStore.load).toHaveBeenCalledExactlyOnceWith('wallet-1')
+  })
+
+  it('shows the error in place of the investments table and retries it', async () => {
+    const { wrapper } = await mountView(detailOf(), [])
+    const holdingsListStore = useHoldingsListStore()
+    holdingsListStore.error = new Error('500')
+    holdingsListStore.loaded = false
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Adicione um investimento para começar')
+    expect(wrapper.find('table.inv-table').exists()).toBe(false)
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(holdingsListStore.loadIfStale).toHaveBeenCalled()
+  })
+
+  it('keeps the page and the drawer when a later reload fails, and retries only the detail', async () => {
+    const { wrapper, walletDetailStore, holdingsListStore } = await mountView(detailOf())
+    await wrapper.find('tr.inv-row').trigger('click')
+    await flushPromises()
+    vi.mocked(walletDetailStore.load).mockClear()
+
+    walletDetailStore.error = new Error('500')
+    holdingsListStore.error = new Error('500')
+    holdingsListStore.loaded = false
+    await flushPromises()
+
+    expect(wrapper.find('tr.inv-row').exists()).toBe(true)
+    expect(document.body.querySelector('[data-testid="holding-drawer"]')).not.toBeNull()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(walletDetailStore.loadIfStale).toHaveBeenCalledOnce()
+    expect(walletDetailStore.load).not.toHaveBeenCalled()
+    expect(document.body.querySelector('[data-testid="holding-drawer"]')).not.toBeNull()
+    wrapper.unmount()
+  })
+
+  it('shows the error in place of the allocation chart and asks for the rows again', async () => {
+    vi.mocked(holdingsApi.findAllForReport).mockRejectedValue(new Error('500'))
+    const { wrapper } = await mountView(detailOf())
+    await flushPromises()
+    vi.mocked(holdingsApi.findAllForReport).mockClear()
+
+    const card = wrapper.get('[data-testid="allocation-card"]')
+    await card.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(holdingsApi.findAllForReport).toHaveBeenCalledExactlyOnceWith({ walletId: 'wallet-1' })
+    vi.mocked(holdingsApi.findAllForReport).mockResolvedValue([])
+  })
+})

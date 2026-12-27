@@ -100,6 +100,7 @@ export function useHoldingDetail(
 
   const detail = ref<HoldingDetail | null>(null)
   const loading = ref(false)
+  const loadFailed = ref(false)
   const isFund = computed(() => toValue(row).kind === 'FUNDS')
 
   const entries = ref<HoldingLedgerEntry[]>([])
@@ -136,6 +137,7 @@ export function useHoldingDetail(
       entries.value = slice.content
       hasMore.value = !slice.last
       pageFailed.value = false
+      loadFailed.value = false
       loadedPages = Math.ceil(slice.content.length / LEDGER_PAGE_SIZE)
     } finally {
       if (requested === generation) reloading = false
@@ -166,8 +168,11 @@ export function useHoldingDetail(
 
   async function load() {
     loading.value = true
+    loadFailed.value = false
     try {
       await reload()
+    } catch {
+      loadFailed.value = true
     } finally {
       loading.value = false
     }
@@ -264,6 +269,7 @@ export function useHoldingDetail(
     hasMore,
     loadingPage,
     pageFailed,
+    loadFailed,
     load,
     loadMore,
     refresh,

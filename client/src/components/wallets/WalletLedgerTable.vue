@@ -9,6 +9,7 @@ import { INCOME_TYPE_LABELS } from '@/utils/incomeLabels'
 import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { useWalletLedgerStore } from '@/stores/walletLedger'
 import type { WalletLedgerEntry, WalletLedgerEventType } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 interface EventTypeMeta {
   label: string
@@ -132,7 +133,8 @@ async function onPageChange(page: number) {
 
 <template>
   <div data-testid="wallet-ledger">
-    <div v-if="walletLedgerStore.rows.length > 0" class="table-wrap">
+    <LoadError v-if="walletLedgerStore.error" @retry="walletLedgerStore.loadIfStale()" />
+    <div v-else-if="walletLedgerStore.rows.length > 0" class="table-wrap">
       <b-loading :is-full-page="false" :model-value="walletLedgerStore.loading" />
       <div class="table-scroll">
         <table class="inv-table">

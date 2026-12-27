@@ -1515,6 +1515,21 @@ describe('InvestmentsView', () => {
       expect(document.body.querySelector('.modal.is-active')).not.toBeNull()
     })
 
+    it('keeps the list and the drawer when the reload after a change fails', async () => {
+      vi.mocked(holdingsApi.updateStockHolding).mockResolvedValue({ ...stockDetail, frozen: true })
+      const { wrapper, holdingsListStore } = await openStockDrawer()
+      vi.mocked(holdingsListStore.loadIfStale).mockImplementation(async () => {
+        holdingsListStore.error = new Error('500')
+        holdingsListStore.loaded = false
+      })
+
+      await freezeFromDrawer()
+
+      expect(drawerOpen()).toBe(true)
+      expect(bodyRows(wrapper)).toHaveLength(1)
+      expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    })
+
     it('reloads the held types after a holding is removed', async () => {
       vi.mocked(holdingsApi.getStockHolding).mockResolvedValue(stockDetail)
       vi.mocked(holdingsApi.deleteStockHolding).mockResolvedValue(undefined)
@@ -1697,5 +1712,24 @@ describe('InvestmentsView', () => {
 
       expect(wrapper.find('.loading-overlay').exists()).toBe(false)
     })
+  })
+})
+
+describe('InvestmentsView load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper } = await mountView({ rows: [] })
+    const holdingsListStore = useHoldingsListStore()
+    holdingsListStore.error = new Error('500')
+    holdingsListStore.loaded = false
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.find('table.inv-table').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Nenhum investimento aqui')
+
+    vi.mocked(holdingsListStore.loadIfStale).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(holdingsListStore.loadIfStale).toHaveBeenCalledOnce()
   })
 })

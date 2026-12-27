@@ -14,6 +14,7 @@ import { problemDetailMessage } from '@/utils/apiErrors'
 import { chartColor } from '@/utils/allocation'
 import { holdingCountLabel, targetLabel, type PlanHoldingRow } from '@/utils/allocationLabels'
 import type { ContributionPlan, HoldingAllocation, StrategyAllocation } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const DEBOUNCE_MS = 300
 
@@ -25,6 +26,7 @@ const strategiesStore = useStrategiesStore()
 const amount = ref<number | ''>('')
 const {
   data: allocation,
+  error: allocationFailure,
   load: fetchAllocation,
   refresh: refetchAllocation,
   reset: resetAllocation,
@@ -135,6 +137,13 @@ const headline = computed(() => {
     : strategyName.value
 })
 
+const loadFailure = computed(() => strategiesStore.error ?? allocationFailure.value)
+
+async function retry() {
+  await Promise.all([strategiesStore.load(), fetchAllocation()])
+  await loadPlan()
+}
+
 function loadAllocation() {
   resetAllocation()
   return fetchAllocation()
@@ -241,7 +250,10 @@ function goBack() {
         </div>
       </aside>
 
-      <div class="investments-main is-flex is-flex-direction-column is-gap-2.5">
+      <div v-if="loadFailure" class="investments-main">
+        <LoadError @retry="retry" />
+      </div>
+      <div v-else class="investments-main is-flex is-flex-direction-column is-gap-2.5">
         <b-message
           v-if="planError"
           type="is-warning"

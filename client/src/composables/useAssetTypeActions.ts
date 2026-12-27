@@ -1,6 +1,6 @@
 import { computed, ref, type Ref } from 'vue'
 import { useDialog, useToast } from 'buefy'
-import { safeHtml, useConfirmDialog } from '@/composables/useConfirmDialog'
+import { safeHtml, ignoreRejection, useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useTypesListStore } from '@/stores/typesList'
 import type { AssetType, HoldingType } from '@/types'
 
@@ -76,12 +76,12 @@ export function useAssetTypeActions(kind: Ref<AssetTypeKind>) {
       inputAttrs: { placeholder: 'Nome do segmento' },
       confirmText: 'Criar',
       cancelText: 'Cancelar',
-      onConfirm: async (name: string) => {
+      onConfirm: ignoreRejection(async (name: string) => {
         const trimmedName = name.trim()
         if (!trimmedName) return
         await typesListStore.addSegment(trimmedName)
         notify('criado')
-      },
+      }),
     })
   }
 
@@ -96,12 +96,12 @@ export function useAssetTypeActions(kind: Ref<AssetTypeKind>) {
       inputAttrs: { value: type.name, placeholder: 'Nome do segmento' },
       confirmText: 'Salvar',
       cancelText: 'Cancelar',
-      onConfirm: async (name: string) => {
+      onConfirm: ignoreRejection(async (name: string) => {
         const trimmedName = name.trim()
         if (!trimmedName || trimmedName === type.name) return
         await typesListStore.updateSegment(type.id, trimmedName)
         notify('renomeado')
-      },
+      }),
     })
   }
 

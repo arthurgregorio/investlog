@@ -50,6 +50,19 @@ describe('usePagedResource', () => {
     expect(fetchPage).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps the rows when the same query fails and drops those of another query', async () => {
+    const { fetchPage, resource } = setUp()
+    await resource.load()
+
+    fetchPage.mockRejectedValueOnce(new Error('500'))
+    await resource.refresh()
+    expect(resource.rows.value).toEqual(['all-0'])
+
+    fetchPage.mockRejectedValueOnce(new Error('500'))
+    await resource.load({ filters: 'funds' })
+    expect(resource.rows.value).toEqual([])
+  })
+
   it('always fetches on revalidate()', async () => {
     const { fetchPage, resource } = setUp()
 

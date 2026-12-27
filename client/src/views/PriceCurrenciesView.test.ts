@@ -324,3 +324,47 @@ describe('PriceCurrenciesView', () => {
     expect(wrapper.find('.loading-overlay').exists()).toBe(false)
   })
 })
+
+describe('PriceCurrenciesView rate load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper, ratesStore } = await mountView()
+    ratesStore.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+
+    vi.mocked(ratesStore.load).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(ratesStore.load).toHaveBeenCalledOnce()
+  })
+})
+
+describe('PriceCurrenciesView configuration load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper, configurationsStore } = await mountView()
+    configurationsStore.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Atualizar cotação do dólar automaticamente')
+
+    vi.mocked(configurationsStore.load).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(configurationsStore.load).toHaveBeenCalledOnce()
+  })
+})
+
+describe('PriceCurrenciesView failed save', () => {
+  it('puts a toggle that could not be saved back to the saved position', async () => {
+    const { wrapper, configurationsStore } = await mountView()
+    vi.mocked(configurationsStore.updateConfiguration).mockRejectedValue(new Error('500'))
+    const toggle = () => wrapper.get<HTMLInputElement>('.switch input[type="checkbox"]')
+
+    await toggle().setValue(true)
+    await flushPromises()
+
+    expect(toggle().element.checked).toBe(false)
+  })
+})

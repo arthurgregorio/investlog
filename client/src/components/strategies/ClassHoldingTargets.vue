@@ -16,6 +16,7 @@ import {
   type PercentageDraft,
 } from '@/utils/strategyTargets'
 import type { ClassHolding, StrategyClass } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const props = defineProps<{ strategyClass: StrategyClass }>()
 
@@ -25,6 +26,7 @@ const strategiesStore = useStrategiesStore()
 const {
   data: holdings,
   loading,
+  error,
   load,
   refresh,
   set: setHoldings,
@@ -42,7 +44,15 @@ function resetDraft() {
   )
 }
 
-watch(holdings, resetDraft)
+function isEdited(holding: ClassHolding) {
+  return (targets.value[holding.id] ?? '') !== (holding.targetPercentage ?? '')
+}
+
+watch(holdings, (_reloaded, previous) => {
+  const edited = previous.filter(isEdited).map((holding) => [holding.id, targets.value[holding.id]])
+  resetDraft()
+  Object.assign(targets.value, Object.fromEntries(edited))
+})
 
 watch(
   () => props.strategyClass.id,
@@ -59,11 +69,7 @@ const share = computed(() => blankShare(drafts.value))
 const blankCount = computed(() => drafts.value.filter((target) => target === '').length)
 const valid = computed(() => holdingTargetsValid(drafts.value))
 const hasHoldings = computed(() => holdings.value.length > 0)
-const dirty = computed(() =>
-  holdings.value.some(
-    (holding) => (targets.value[holding.id] ?? '') !== (holding.targetPercentage ?? ''),
-  ),
-)
+const dirty = computed(() => holdings.value.some(isEdited))
 const classTarget = computed(() => props.strategyClass.targetPercentage ?? 0)
 
 reloadWhenPortfolioChanges(() => {
@@ -141,7 +147,7 @@ async function save() {
         :value="Math.min(typed, 100)"
       />
       <p
-        v-else-if="!loading"
+        v-else-if="!loading && !error"
         class="is-size-7 has-text-grey mb-0"
         data-testid="class-holdings-empty"
       >
@@ -150,6 +156,7 @@ async function save() {
       </p>
     </div>
 
+    <LoadError v-if="error" @retry="refresh" />
     <div v-if="loading || hasHoldings" class="table-wrap is-relative">
       <b-loading :is-full-page="false" :model-value="loading" />
       <div class="table-scroll">

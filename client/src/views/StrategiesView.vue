@@ -19,6 +19,7 @@ import { reloadWhenPortfolioChanges } from '@/stores/invalidatePortfolio'
 import { useStrategiesStore } from '@/stores/strategies'
 import { holdingCountLabel } from '@/utils/allocationLabels'
 import type { Strategy, StrategyAllocation } from '@/types'
+import LoadError from '@/components/ui/LoadError.vue'
 
 const ALLOCATION_TAB = 0
 const CLASSES_TAB = 1
@@ -35,6 +36,7 @@ const expandedAllocationClassId = ref<string | null>(null)
 const activeTab = ref(ALLOCATION_TAB)
 const allocation = ref<StrategyAllocation | null>(null)
 const creating = ref(false)
+const allocationFailed = ref(false)
 const distributeFromClassId = ref<string | null>(null)
 const distributeKey = ref(0)
 
@@ -72,12 +74,19 @@ let allocationRequest = 0
 
 async function loadAllocation(strategy: Strategy | undefined) {
   const request = ++allocationRequest
+  allocationFailed.value = false
   if (!strategy || strategy.default) {
     allocation.value = null
     return
   }
-  const loaded = await strategiesApi.findAllocation(strategy.id)
-  if (request === allocationRequest) allocation.value = loaded
+  try {
+    const loaded = await strategiesApi.findAllocation(strategy.id)
+    if (request === allocationRequest) allocation.value = loaded
+  } catch {
+    if (request !== allocationRequest) return
+    allocation.value = null
+    allocationFailed.value = true
+  }
 }
 
 watch(() => strategiesStore.strategies, pickInitial)
@@ -146,7 +155,12 @@ function openPlanner() {
       </b-button>
     </PageHeader>
 
-    <div class="investments-body">
+    <LoadError v-if="strategiesStore.error" @retry="strategiesStore.load()" />
+
+    <div
+      v-if="!strategiesStore.error || strategiesStore.strategies.length > 0"
+      class="investments-body"
+    >
       <StrategyRail
         :strategies="strategiesStore.strategies"
         :selected-id="selectedId"
@@ -180,8 +194,9 @@ function openPlanner() {
               :header-attrs="{ title: selected.default ? 'Sem metas para comparar' : undefined }"
             >
               <template #header><span>Alocação</span></template>
+              <LoadError v-if="allocationFailed" @retry="loadAllocation(selected)" />
               <ClassAllocationTable
-                v-if="allocation"
+                v-else-if="allocation"
                 v-model:expanded-class-id="expandedAllocationClassId"
                 :allocation="allocation"
               />

@@ -387,3 +387,18 @@ describe('TypesView', () => {
     })
   })
 })
+
+describe('TypesView load failure', () => {
+  it('shows the error in place of the content and retries', async () => {
+    const { wrapper, typesListStore } = await mountView()
+    typesListStore.error = new Error('500')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+
+    vi.mocked(typesListStore.load).mockClear()
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+
+    expect(typesListStore.load).toHaveBeenCalledOnce()
+  })
+})
