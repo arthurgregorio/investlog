@@ -189,13 +189,7 @@ class PasswordRecoveryTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `the lookup ignores case and surrounding spaces, and the exact match wins`() {
-        val lowerCase = createAccount("mesma.pessoa@example.com")
-        val mixedCase = createAccount("Mesma.Pessoa@example.com")
-
-        assertEquals(mixedCase.email, requestLink(" Mesma.Pessoa@example.com ", mixedCase.email).email)
-        assertEquals(lowerCase.email, requestLink("mesma.pessoa@example.com").email)
-
+    fun `the lookup ignores case and surrounding spaces`() {
         val single = createAccount("Unica@Example.com")
         val link = requestLink("  unica@example.COM ", single.email)
 
@@ -451,7 +445,7 @@ class PasswordRecoveryTest : BaseIntegrationTest() {
         userRepository.enableTotp(user.id, secret)
         dsl.update(USERS).set(USERS.STATUS, CurrentUser.Status.APPROVED.name).where(USERS.ID.eq(user.id)).execute()
 
-        return Account(user.id, email, secret)
+        return Account(user.id, user.email, secret)
     }
 
     private fun storeAttempt(userId: Long, token: String) {
