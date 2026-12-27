@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, useId } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useToast } from 'buefy'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import { useStrategiesStore } from '@/stores/strategies'
@@ -58,7 +58,13 @@ function resetDraft() {
     : [blankClass()]
 }
 
-watch(() => props.strategy, resetDraft, { immediate: true })
+watch(
+  () => props.strategy,
+  (strategy, previous) => {
+    if (strategy.id !== previous?.id || !differsFrom(previous)) resetDraft()
+  },
+  { immediate: true },
+)
 
 const savedClasses = computed(
   () => new Map(props.strategy.classes.map((strategyClass) => [strategyClass.id, strategyClass])),
@@ -72,19 +78,21 @@ const namesFilled = computed(
   () => !!name.value.trim() && classes.value.every((strategyClass) => !!strategyClass.name.trim()),
 )
 
-const dirty = computed(() => {
-  if (name.value.trim() !== props.strategy.name) return true
-  if (props.strategy.classes.length === 0) return !classes.value.every(isBlank)
-  if (classes.value.length !== props.strategy.classes.length) return true
+function differsFrom(strategy: Strategy): boolean {
+  if (name.value.trim() !== strategy.name) return true
+  if (strategy.classes.length === 0) return !classes.value.every(isBlank)
+  if (classes.value.length !== strategy.classes.length) return true
   return classes.value.some((draft, index) => {
-    const saved = props.strategy.classes[index]
+    const saved = strategy.classes[index]
     return (
       draft.id !== saved.id ||
       draft.name.trim() !== saved.name ||
       Number(draft.targetPercentage) !== Number(saved.targetPercentage)
     )
   })
-})
+}
+
+const dirty = computed(() => differsFrom(props.strategy))
 
 const canSave = computed(() => dirty.value && sumReached.value && namesFilled.value)
 
@@ -113,16 +121,19 @@ async function save() {
   if (!canSave.value) return
   saving.value = true
   const strategyId = props.strategy.id
+  const newName = name.value.trim()
   const typedClasses = classes.value.map((strategyClass) => ({
     id: strategyClass.id,
     name: strategyClass.name.trim(),
     targetPercentage: Number(strategyClass.targetPercentage),
   }))
   try {
-    if (name.value.trim() !== props.strategy.name) {
-      await strategiesStore.rename(strategyId, name.value.trim())
+    if (newName !== props.strategy.name) {
+      await strategiesStore.rename(strategyId, newName)
     }
     await strategiesStore.saveClasses(strategyId, typedClasses)
+    await nextTick()
+    if (props.strategy.id === strategyId) resetDraft()
     toast.open({ message: 'Estratégia salva.', type: 'is-success' })
   } finally {
     saving.value = false

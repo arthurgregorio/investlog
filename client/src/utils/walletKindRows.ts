@@ -1,3 +1,4 @@
+import type { MdiIconName } from '@/components/ui/mdiIcons'
 import { WALLET_TYPES } from '@/utils/walletTypes'
 import type { KindSummary, WalletKind } from '@/types'
 
@@ -5,7 +6,7 @@ export interface WalletKindRow {
   key: WalletKind
   label: string
   accent: string
-  icon: string
+  icon: MdiIconName
   invested: number
   currentValue: number
   gain: number | null
