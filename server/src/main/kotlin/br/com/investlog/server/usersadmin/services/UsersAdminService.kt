@@ -9,6 +9,7 @@ import br.com.investlog.server.shared.exceptions.AccountNotLocalException
 import br.com.investlog.server.shared.exceptions.InvalidUserStatusTransitionException
 import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.shared.exceptions.SelfActionNotAllowedException
+import br.com.investlog.server.shared.exceptions.UserOwnsDataException
 import br.com.investlog.server.shared.security.AuthProvider
 import br.com.investlog.server.shared.security.CurrentUser
 import br.com.investlog.server.shared.security.CurrentUser.Status
@@ -93,6 +94,7 @@ class UsersAdminService(
         val user = requireUser(externalId)
         requireNotSelf(caller, user)
         demoModeGuard.assertNotProtectedAdminAccount(user.email!!)
+        requireNoOwnedData(user)
         usersAdminRepository.deleteByExternalId(externalId)
     }
 
@@ -111,6 +113,14 @@ class UsersAdminService(
         loginAttemptLimiter.clearAllFor(user.email!!)
 
         return usersAdminRepository.updatePasswordHash(user.id!!, passwordEncoder.encode(request.newPassword)!!)
+    }
+
+    private fun requireNoOwnedData(user: UsersRecord) {
+        usersAdminRepository.lockById(user.id!!)
+
+        if (usersAdminRepository.ownsWalletOrStrategy(user.id!!)) {
+            throw UserOwnsDataException(USER_OWNS_DATA_MESSAGE)
+        }
     }
 
     private fun updateStatus(externalId: UUID, status: Status): UserAdminResponse {
@@ -134,5 +144,11 @@ class UsersAdminService(
         if (Status.valueOf(user.status!!) != expected) {
             throw InvalidUserStatusTransitionException("Não é possível $action um usuário cujo status atual não é ${expected.name}")
         }
+    }
+
+    companion object {
+        private const val USER_OWNS_DATA_MESSAGE =
+            "Este usuário ainda tem carteiras ou estratégias e não pode ser removido. " +
+                "Ele precisa excluir esses dados antes. Enquanto isso, você pode bloqueá-lo."
     }
 }

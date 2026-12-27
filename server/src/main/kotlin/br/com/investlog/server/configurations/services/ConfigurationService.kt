@@ -13,6 +13,8 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.web.PagedModel
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.util.concurrent.ConcurrentHashMap
 
 private val logger = KotlinLogging.logger {}
@@ -56,8 +58,16 @@ class ConfigurationService(
         val response = configurationRepository.update(configurationKey.key, value)
             ?: throw NotFoundException("Configuração $key não encontrada")
 
-        cache[configurationKey.key] = value
+        cacheAfterCommit(configurationKey.key, value)
 
         return response
+    }
+
+    private fun cacheAfterCommit(key: String, value: String) {
+        TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+            override fun afterCommit() {
+                cache[key] = value
+            }
+        })
     }
 }
