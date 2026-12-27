@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { createTestingPinia, type TestingPinia } from '@pinia/testing'
 import TrustedDevicesModal from './TrustedDevicesModal.vue'
+import { useTrustedDevicesStore } from '@/stores/trustedDevices'
 import { authApi } from '@/api/auth'
 import { expectDialogShowsLiterally } from '@/test/expectDialogShowsLiterally'
 import { waitForDialogToClose } from '@/test/waitForDialogToClose'
@@ -174,3 +175,19 @@ describe('TrustedDevicesModal', () => {
 function flushPromises() {
   return new Promise((resolve) => setTimeout(resolve, 0))
 }
+
+describe('TrustedDevicesModal load failure', () => {
+  it('shows the error instead of an empty list, and loads again on retry', async () => {
+    pinia = createTestingPinia()
+    mountModal()
+    const trustedDevicesStore = useTrustedDevicesStore()
+    trustedDevicesStore.error = new Error('500')
+    await flushPromises()
+    vi.mocked(trustedDevicesStore.load).mockClear()
+
+    expect(document.body.textContent).not.toContain('Nenhum dispositivo')
+    document.body.querySelector<HTMLButtonElement>('[data-testid="load-error"] button')!.click()
+
+    expect(trustedDevicesStore.load).toHaveBeenCalledOnce()
+  })
+})

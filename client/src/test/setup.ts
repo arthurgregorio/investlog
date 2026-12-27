@@ -1,8 +1,10 @@
 import { afterEach } from 'vitest'
-import { config } from '@vue/test-utils'
+import { config, enableAutoUnmount } from '@vue/test-utils'
 import Buefy from 'buefy'
 
 config.global.plugins = [Buefy]
+
+enableAutoUnmount(afterEach)
 
 afterEach(() => {
   // b-dropdown's append-to-body teleports outside the wrapper, so each mount leaves

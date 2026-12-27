@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import { walletsApi } from '@/api/wallets'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { useWalletsStore } from '@/stores/wallets'
 import { useRatesStore } from '@/stores/rates'
 import type { WalletKind } from '@/types'
@@ -40,7 +41,8 @@ async function submit() {
       kind: kind.value,
       currency: currency.value,
     })
-    await walletsStore.refresh()
+    invalidatePortfolio()
+    await walletsStore.load()
     emit('created', wallet.id, kind.value)
     emit('close')
     toast.open({ message: 'Carteira criada!', type: 'is-success' })

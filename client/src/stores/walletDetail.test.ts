@@ -62,6 +62,19 @@ describe('useWalletDetailStore', () => {
     expect(store.loading).toBe(false)
   })
 
+  it('load() drops the previous wallet while another one loads, and after it fails', async () => {
+    vi.mocked(walletDetailApi.get).mockResolvedValueOnce(mockDetail)
+    const store = useWalletDetailStore()
+    await store.load('wallet-1')
+    vi.mocked(walletDetailApi.get).mockRejectedValueOnce(new Error('offline'))
+
+    const loading = store.load('wallet-2')
+    expect(store.detail).toBeNull()
+    await loading
+
+    expect(store.detail).toBeNull()
+  })
+
   it('refresh() re-requests the wallet currently held', async () => {
     vi.mocked(walletDetailApi.get).mockResolvedValue(mockDetail)
     const store = useWalletDetailStore()
@@ -96,7 +109,9 @@ describe('useWalletDetailStore', () => {
     vi.mocked(walletDetailApi.get).mockRejectedValue(new Error('boom'))
     const store = useWalletDetailStore()
 
-    await expect(store.load('wallet-1')).rejects.toThrow('boom')
+    await store.load('wallet-1')
+
+    expect(store.error).toEqual(new Error('boom'))
 
     expect(store.loading).toBe(false)
   })

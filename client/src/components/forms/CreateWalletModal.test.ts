@@ -129,7 +129,7 @@ describe('CreateWalletModal', () => {
       kind: 'STOCKS',
       currency: 'BRL',
     })
-    expect(useWalletsStore().refresh).toHaveBeenCalled()
+    expect(useWalletsStore().invalidate).toHaveBeenCalled()
     expect(wrapper.emitted('created')).toEqual([['wallet-new', 'STOCKS']])
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
@@ -160,7 +160,7 @@ describe('CreateWalletModal', () => {
 
     expect(wrapper.emitted('close')).toBeUndefined()
     expect(wrapper.emitted('created')).toBeUndefined()
-    expect(useWalletsStore().refresh).not.toHaveBeenCalled()
+    expect(useWalletsStore().invalidate).not.toHaveBeenCalled()
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
 
     vi.mocked(walletsApi.create).mockResolvedValueOnce(createdWallet())

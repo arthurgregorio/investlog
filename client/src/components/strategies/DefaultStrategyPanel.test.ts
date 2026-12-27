@@ -40,3 +40,21 @@ describe('DefaultStrategyPanel', () => {
     expect(strategiesApi.findClassHoldings).not.toHaveBeenCalled()
   })
 })
+
+describe('DefaultStrategyPanel load failure', () => {
+  it('shows the error in place of the empty note and retries', async () => {
+    vi.mocked(strategiesApi.findClassHoldings).mockReset()
+    vi.mocked(strategiesApi.findClassHoldings)
+      .mockRejectedValueOnce(new Error('500'))
+      .mockResolvedValue([])
+    const wrapper = mount(DefaultStrategyPanel, { props: { strategy: defaultStrategy() } })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="undefined-empty"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="undefined-empty"]').exists()).toBe(true)
+  })
+})
