@@ -1,3 +1,5 @@
 package br.com.investlog.server.shared.exceptions
 
-class DemoModeProtectedAccountException(message: String) : RuntimeException(message)
+import org.springframework.http.HttpStatus.FORBIDDEN
+
+class DemoModeProtectedAccountException(message: String) : DomainException(FORBIDDEN, message)

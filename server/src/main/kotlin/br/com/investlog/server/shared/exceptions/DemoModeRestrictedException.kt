@@ -1,3 +1,5 @@
 package br.com.investlog.server.shared.exceptions
 
-class DemoModeRestrictedException(message: String) : RuntimeException(message)
+import org.springframework.http.HttpStatus.FORBIDDEN
+
+class DemoModeRestrictedException(message: String) : DomainException(FORBIDDEN, message, "demo_mode")

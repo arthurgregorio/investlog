@@ -5,7 +5,9 @@ import br.com.investlog.server.shared.exceptions.BaseCurrencyRateException
 import br.com.investlog.server.shared.exceptions.CashNotCoveredException
 import br.com.investlog.server.shared.exceptions.DemoModeProtectedAccountException
 import br.com.investlog.server.shared.exceptions.DemoModeRestrictedException
+import br.com.investlog.server.shared.exceptions.DomainException
 import br.com.investlog.server.shared.exceptions.FrozenHoldingException
+import br.com.investlog.server.shared.exceptions.GoogleAccountEmailInUseException
 import br.com.investlog.server.shared.exceptions.HoldingTypeKindInUseException
 import br.com.investlog.server.shared.exceptions.HoldingTypeKindMismatchException
 import br.com.investlog.server.shared.exceptions.InvalidCashOperationException
@@ -43,6 +45,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatus.BAD_REQUEST
 import org.springframework.http.HttpStatus.CONFLICT
 import org.springframework.http.HttpStatus.FORBIDDEN
+import org.springframework.http.HttpStatus.I_AM_A_TEAPOT
 import org.springframework.http.HttpStatus.NOT_FOUND
 import org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
 import org.springframework.http.HttpStatus.UNAUTHORIZED
@@ -94,6 +97,21 @@ class DomainExceptionResponseTest {
         }
     }
 
+    @Test
+    fun `answers a domain exception the handler has never heard of from its own declaration`() {
+        val exception = object : DomainException(I_AM_A_TEAPOT, "brand new", "brand_new") {
+
+            override fun responseProperties(): Map<String, Any> = mapOf("retryAfterSeconds" to 30)
+        }
+
+        mockMvcThrowing(exception).get("/throw").andExpect {
+            status { isEqualTo(I_AM_A_TEAPOT.value()) }
+            jsonPath("$.detail") { value("brand new") }
+            jsonPath("$.error") { value("brand_new") }
+            jsonPath("$.retryAfterSeconds") { value(30) }
+        }
+    }
+
     private fun mockMvcThrowing(exception: Exception): MockMvc = MockMvcBuilders
         .standaloneSetup(ThrowingController(exception))
         .setControllerAdvice(GlobalExceptionHandler())
@@ -109,6 +127,7 @@ class DomainExceptionResponseTest {
             mapping(DemoModeProtectedAccountException("protected account"), FORBIDDEN),
             mapping(DemoModeRestrictedException("demo mode"), FORBIDDEN, "demo_mode"),
             mapping(FrozenHoldingException("frozen holding"), CONFLICT),
+            mapping(GoogleAccountEmailInUseException("e-mail in use"), CONFLICT),
             mapping(HoldingTypeKindInUseException("kind in use"), CONFLICT),
             mapping(HoldingTypeKindMismatchException("kind mismatch"), BAD_REQUEST),
             mapping(InvalidCashOperationException("cash operation"), BAD_REQUEST),

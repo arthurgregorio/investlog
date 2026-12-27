@@ -1,3 +1,5 @@
 package br.com.investlog.server.shared.exceptions
 
-class SelfActionNotAllowedException(message: String) : RuntimeException(message)
+import org.springframework.http.HttpStatus.BAD_REQUEST
+
+class SelfActionNotAllowedException(message: String) : DomainException(BAD_REQUEST, message)

@@ -1,3 +1,5 @@
 package br.com.investlog.server.shared.exceptions
 
-class CashNotCoveredException(message: String) : RuntimeException(message)
+import org.springframework.http.HttpStatus.CONFLICT
+
+class CashNotCoveredException(message: String) : DomainException(CONFLICT, message)

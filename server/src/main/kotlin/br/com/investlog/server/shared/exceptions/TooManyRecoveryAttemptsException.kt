@@ -1,3 +1,5 @@
 package br.com.investlog.server.shared.exceptions
 
-class TooManyRecoveryAttemptsException(message: String) : RuntimeException(message)
+import org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
+
+class TooManyRecoveryAttemptsException(message: String) : DomainException(TOO_MANY_REQUESTS, message, "too_many_recovery_attempts")

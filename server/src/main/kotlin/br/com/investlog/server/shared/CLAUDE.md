@@ -8,10 +8,10 @@ and `CurrentUserProvider`/`SecurityContextCurrentUserProvider` — see `auth/CLA
 
 `shared/utils` — `pagedModelOf(content, pageable, total)`, the single place jOOQ page results become `org.springframework.data.web.PagedModel<T>` for collection endpoints.
 
-`shared/exceptions` — domain exceptions (`NotFoundException`, `InvalidCredentialsException`,
-`InvalidTotpCodeException`, `TotpAlreadyEnabledException`, `TotpRequiredException`,
-`UserNotApprovedException`, `SelfActionNotAllowedException`), each mapped by
-`GlobalExceptionHandler` to a `ProblemDetail`.
+`shared/exceptions` — domain exceptions. Each one extends `DomainException` and declares its `status`
+and, when the client needs to tell it apart, its `errorCode`; one that adds response properties
+overrides `responseProperties()`. `GlobalExceptionHandler` turns any of them into a `ProblemDetail`
+without knowing the subclass, so a new exception needs no change there.
 
 - `spring-data-commons` provides `Pageable`/`Page`/`PagedModel` and the MVC argument-resolver
   auto-configuration for paginated collection endpoints (default page size 20, configured via

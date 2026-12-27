@@ -1,3 +1,5 @@
 package br.com.investlog.server.shared.exceptions
 
-class InvalidWalletMoveException(message: String) : RuntimeException(message)
+import org.springframework.http.HttpStatus.BAD_REQUEST
+
+class InvalidWalletMoveException(message: String) : DomainException(BAD_REQUEST, message)

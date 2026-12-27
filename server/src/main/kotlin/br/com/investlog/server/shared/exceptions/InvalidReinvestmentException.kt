@@ -1,3 +1,5 @@
 package br.com.investlog.server.shared.exceptions
 
-class InvalidReinvestmentException(message: String) : RuntimeException(message)
+import org.springframework.http.HttpStatus.BAD_REQUEST
+
+class InvalidReinvestmentException(message: String) : DomainException(BAD_REQUEST, message)
