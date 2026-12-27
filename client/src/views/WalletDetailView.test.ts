@@ -7,6 +7,7 @@ import HoldingsTable from '@/components/investments/HoldingsTable.vue'
 import TransferCashModal from '@/components/wallets/TransferCashModal.vue'
 import MoveHoldingsModal from '@/components/investments/MoveHoldingsModal.vue'
 import WithdrawCashModal from '@/components/wallets/WithdrawCashModal.vue'
+import { invalidatePortfolio } from '@/stores/invalidatePortfolio'
 import { useWalletDetailStore } from '@/stores/walletDetail'
 import { useHoldingsListStore } from '@/stores/holdingsList'
 import { useAuthStore } from '@/stores/auth'
@@ -603,6 +604,37 @@ describe('WalletDetailView', () => {
 
     expect(wrapper.text()).toContain('Nenhum investimento nesta carteira')
     expect(wrapper.find('table.inv-table').exists()).toBe(false)
+  })
+
+  it('says the wallet was not found, leads back to the wallets and requests nothing else', async () => {
+    const { wrapper, router, walletDetailStore, walletLedgerStore } = await mountView(null)
+    vi.mocked(walletLedgerStore.load).mockClear()
+    vi.mocked(holdingsApi.findAllForReport).mockClear()
+
+    walletDetailStore.loaded = true
+    await router.push('/wallets/wallet-2')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Carteira não encontrada')
+    expect(walletLedgerStore.load).not.toHaveBeenCalled()
+    expect(holdingsApi.findAllForReport).not.toHaveBeenCalled()
+
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('wallets')
+  })
+
+  it('reloads only the wallet itself while it is unknown', async () => {
+    const { walletDetailStore, holdingsListStore } = await mountView(null)
+    walletDetailStore.loaded = true
+    vi.mocked(holdingsApi.findAllForReport).mockClear()
+
+    invalidatePortfolio()
+    await flushPromises()
+
+    expect(walletDetailStore.loadIfStale).toHaveBeenCalled()
+    expect(holdingsListStore.loadIfStale).not.toHaveBeenCalled()
+    expect(holdingsApi.findAllForReport).not.toHaveBeenCalled()
   })
 
   it('goes back to the wallets list', async () => {

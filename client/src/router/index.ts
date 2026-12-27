@@ -87,6 +87,11 @@ export const router = createRouter({
       name: 'settings-email',
       component: () => import('@/views/EmailSettingsView.vue'),
     },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/NotFoundView.vue'),
+    },
   ],
   scrollBehavior() {
     return { top: 0 }

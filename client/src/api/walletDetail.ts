@@ -1,8 +1,14 @@
 import { apiClient } from './client'
 import type { WalletDetail } from '@/types'
 
+const UNKNOWN_WALLET_STATUSES = [400, 404]
+
 export const walletDetailApi = {
-  get(walletId: string): Promise<WalletDetail> {
-    return apiClient.get<WalletDetail>(`/wallets/${walletId}/detail`).then((r) => r.data)
+  get(walletId: string): Promise<WalletDetail | null> {
+    return apiClient
+      .get<WalletDetail>(`/wallets/${walletId}/detail`, {
+        validateStatus: (status) => status === 200 || UNKNOWN_WALLET_STATUSES.includes(status),
+      })
+      .then((response) => (response.status === 200 ? response.data : null))
   },
 }
