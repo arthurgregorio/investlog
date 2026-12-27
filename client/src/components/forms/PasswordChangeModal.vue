@@ -2,10 +2,10 @@
 import { computed, ref, watch, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
-import PasswordRequirementHint from '@/components/forms/PasswordRequirementHint.vue'
+import NewPasswordFields from '@/components/forms/NewPasswordFields.vue'
 import { profileApi } from '@/api/profile'
 import { hasErrorCode, problemDetailMessage } from '@/utils/apiErrors'
-import { meetsPasswordRequirements } from '@/utils/passwordRules'
+import { isAcceptedNewPassword } from '@/utils/passwordRules'
 
 const fieldId = useId()
 
@@ -20,15 +20,10 @@ const submitting = ref(false)
 const currentPasswordError = ref('')
 const newPasswordError = ref('')
 
-const passwordsMatch = computed(
-  () => confirmPassword.value.length === 0 || newPassword.value === confirmPassword.value,
-)
-
 const valid = computed(
   () =>
     currentPassword.value.trim().length > 0 &&
-    meetsPasswordRequirements(newPassword.value) &&
-    newPassword.value === confirmPassword.value,
+    isAcceptedNewPassword(newPassword.value, confirmPassword.value),
 )
 
 watch(currentPassword, () => {
@@ -65,7 +60,11 @@ async function submit() {
   <AppModal
     title="Trocar senha"
     subtitle="Informe sua senha atual e escolha a nova senha."
+    submit-label="Salvar"
+    :submitting="submitting"
+    :submit-disabled="!valid"
     @close="emit('close')"
+    @submit="submit"
   >
     <div class="form-stack">
       <b-field
@@ -83,45 +82,11 @@ async function submit() {
           autofocus
         />
       </b-field>
-      <div class="field-with-hint">
-        <b-field
-          :label-for="`${fieldId}-nova-senha`"
-          label="Nova senha"
-          :type="newPasswordError ? 'is-danger' : undefined"
-          :message="newPasswordError || undefined"
-        >
-          <b-input
-            :id="`${fieldId}-nova-senha`"
-            v-model="newPassword"
-            :compat-fallthrough="false"
-            type="password"
-            password-reveal
-          />
-        </b-field>
-        <PasswordRequirementHint :password="newPassword" />
-      </div>
-      <b-field
-        :label-for="`${fieldId}-confirmar-nova-senha`"
-        label="Confirmar nova senha"
-        :type="passwordsMatch ? undefined : 'is-danger'"
-        :message="passwordsMatch ? undefined : 'As senhas não coincidem.'"
-      >
-        <b-input
-          :id="`${fieldId}-confirmar-nova-senha`"
-          v-model="confirmPassword"
-          :compat-fallthrough="false"
-          type="password"
-          password-reveal
-        />
-      </b-field>
+      <NewPasswordFields
+        v-model:password="newPassword"
+        v-model:confirmation="confirmPassword"
+        :error="newPasswordError"
+      />
     </div>
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')"
-        >Cancelar</b-button
-      >
-      <b-button type="is-success" :disabled="!valid" :loading="submitting" @click="submit">
-        Salvar
-      </b-button>
-    </template>
   </AppModal>
 </template>

@@ -48,7 +48,7 @@ async function chooseDestination(wrapper: VueWrapper, walletId: string) {
 }
 
 function submitButton(wrapper: VueWrapper) {
-  return wrapper.get('[data-testid="transfer-submit"]')
+  return wrapper.get('[data-testid="modal-submit"]')
 }
 
 afterEach(() => {

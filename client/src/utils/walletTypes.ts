@@ -6,6 +6,8 @@ export const WALLET_TYPES: Record<WalletKind, WalletTypeMeta> = {
   FUNDS: { label: 'Fundos', accent: 'var(--wt-funds)', icon: 'office-building-outline' },
 }
 
+export const WALLET_KINDS = Object.keys(WALLET_TYPES) as WalletKind[]
+
 export function walletOptionLabel(wallet: WalletResponse): string {
   return `${wallet.name} · ${WALLET_TYPES[wallet.kind].label} · ${wallet.currency}`
 }

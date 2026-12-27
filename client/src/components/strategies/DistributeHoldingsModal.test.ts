@@ -39,7 +39,7 @@ function optionTexts(wrapper: VueWrapper, testId: string) {
 }
 
 function submitButton(wrapper: VueWrapper) {
-  return wrapper.find('[data-testid="distribute-submit"]')
+  return wrapper.find('[data-testid="modal-submit"]')
 }
 
 beforeEach(() => {

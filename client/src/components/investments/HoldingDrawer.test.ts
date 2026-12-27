@@ -1711,7 +1711,7 @@ describe('HoldingDrawer', () => {
 
         await control(wrapper, 'reinvest-destination').setValue('holding-9')
         await control(wrapper, 'reinvest-quantity').setValue('10')
-        await wrapper.find('[data-testid="reinvest-submit"]').trigger('click')
+        await wrapper.find('[data-testid="modal-submit"]').trigger('click')
         await flushPromises()
 
         expect(reinvestmentsStore.reinvest).toHaveBeenCalledTimes(1)
@@ -1931,7 +1931,7 @@ describe('HoldingDrawer', () => {
 
     async function typeGross(wrapper: VueWrapper, value: string) {
       await modalField(wrapper, 'Valor bruto').setValue(value)
-      await wrapper.get('[data-testid="income-submit"]').trigger('click')
+      await wrapper.get('[data-testid="modal-submit"]').trigger('click')
       await flushPromises()
     }
 

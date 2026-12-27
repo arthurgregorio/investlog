@@ -51,7 +51,13 @@ onMounted(load)
     title="Mover investimentos"
     subtitle="Leve investimentos para outra carteira do mesmo tipo e moeda, mantendo o histórico de compras."
     wide
+    submit-label="Mover"
+    submit-icon="swap-horizontal"
+    submit-type="is-primary"
+    :submitting="submitting"
+    :submit-disabled="!valid"
     @close="emit('close')"
+    @submit="submit"
   >
     <b-message v-if="error" type="is-danger" size="is-small" data-testid="move-error">
       {{ error }}
@@ -123,21 +129,5 @@ onMounted(load)
       @select="select"
       @update-quantity="setQuantity"
     />
-
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')"
-        >Cancelar</b-button
-      >
-      <b-button
-        type="is-primary"
-        icon-left="swap-horizontal"
-        :disabled="!valid"
-        :loading="submitting"
-        data-testid="move-submit"
-        @click="submit"
-      >
-        Mover
-      </b-button>
-    </template>
   </AppModal>
 </template>

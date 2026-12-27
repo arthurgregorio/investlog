@@ -10,7 +10,7 @@ import { fmt } from '@/composables/useFormat'
 import { MATURITY_YEARS_RANGE } from '@/utils/maturity'
 import type { AddInvestmentForm } from '@/composables/useAddInvestmentForm'
 import type { WalletKind } from '@/types'
-import type { MdiIconName } from '@/components/ui/mdiIcons'
+import { WALLET_KINDS, WALLET_TYPES } from '@/utils/walletTypes'
 
 const fieldId = useId()
 
@@ -19,12 +19,6 @@ const emit = defineEmits<{ 'create-wallet': [WalletKind] }>()
 
 const typesListStore = useTypesListStore()
 const strategiesStore = useStrategiesStore()
-
-const KIND_OPTS: { value: WalletKind; label: string; icon: MdiIconName }[] = [
-  { value: 'STOCKS', label: 'Ações', icon: 'trending-up' },
-  { value: 'CRYPTO', label: 'Cripto', icon: 'bitcoin' },
-  { value: 'FUNDS', label: 'Fundos', icon: 'office-building-outline' },
-]
 
 const THIRD = 'cell is-col-span-2 is-col-span-6-mobile'
 const HALF = 'cell is-col-span-3 is-col-span-6-mobile'
@@ -65,14 +59,14 @@ const kindLabelPt = computed(() =>
     <b-field label="Tipo de investimento">
       <b-field grouped role="radiogroup" aria-label="Tipo de investimento">
         <b-radio-button
-          v-for="opt in KIND_OPTS"
-          :key="opt.value"
+          v-for="walletKind in WALLET_KINDS"
+          :key="walletKind"
           v-model="form.kind"
-          :native-value="opt.value"
+          :native-value="walletKind"
           type="is-primary"
         >
-          <b-icon :icon="opt.icon" size="is-small" />
-          <span>{{ opt.label }}</span>
+          <b-icon :icon="WALLET_TYPES[walletKind].icon" size="is-small" />
+          <span>{{ WALLET_TYPES[walletKind].label }}</span>
         </b-radio-button>
       </b-field>
     </b-field>

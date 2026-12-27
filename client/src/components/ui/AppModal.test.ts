@@ -105,4 +105,65 @@ describe('AppModal', () => {
       expect(wrapper.emitted('close')).toBeUndefined()
     })
   })
+
+  describe('with a submit label', () => {
+    function form() {
+      return document.body.querySelector('form')!
+    }
+
+    function submitButton() {
+      return document.body.querySelector<HTMLButtonElement>('[data-testid="modal-submit"]')!
+    }
+
+    it('renders the standard footer inside a form, with the action as its submit button', () => {
+      mountModal({ submitLabel: 'Salvar' })
+
+      expect(submitButton().textContent?.trim()).toBe('Salvar')
+      expect(submitButton().type).toBe('submit')
+      expect(form().contains(submitButton())).toBe(true)
+      expect(document.body.querySelector('[data-testid="modal-footer"]')?.textContent).toContain(
+        'Cancelar',
+      )
+    })
+
+    it('renders no form without one', () => {
+      mountModal()
+
+      expect(document.body.querySelector('form')).toBeNull()
+    })
+
+    it('emits submit once when the form is submitted', async () => {
+      const wrapper = mountModal({ submitLabel: 'Salvar' })
+
+      submitButton().click()
+      await flushPromises()
+
+      expect(wrapper.emitted('submit')).toHaveLength(1)
+    })
+
+    it.each([{ submitting: true }, { submitDisabled: true }])(
+      'ignores a submit while %o',
+      async (state) => {
+        const wrapper = mountModal({ submitLabel: 'Salvar', ...state })
+
+        form().dispatchEvent(new Event('submit', { cancelable: true }))
+        await flushPromises()
+
+        expect(wrapper.emitted('submit')).toBeUndefined()
+      },
+    )
+
+    it('emits close from "Cancelar" without submitting', async () => {
+      const wrapper = mountModal({ submitLabel: 'Salvar' })
+
+      const cancel = [...document.body.querySelectorAll('button')].find(
+        (button) => button.textContent?.trim() === 'Cancelar',
+      )
+      cancel?.click()
+      await flushPromises()
+
+      expect(wrapper.emitted('close')).toHaveLength(1)
+      expect(wrapper.emitted('submit')).toBeUndefined()
+    })
+  })
 })

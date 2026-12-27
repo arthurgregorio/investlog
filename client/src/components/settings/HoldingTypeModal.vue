@@ -3,15 +3,13 @@ import { computed, ref, useId } from 'vue'
 import { useToast } from 'buefy'
 import AppModal from '@/components/ui/AppModal.vue'
 import { useTypesListStore } from '@/stores/typesList'
-import { WALLET_TYPES } from '@/utils/walletTypes'
+import { WALLET_KINDS, WALLET_TYPES } from '@/utils/walletTypes'
 import type { HoldingType, WalletKind } from '@/types'
 
 const fieldId = useId()
 
 const props = defineProps<{ holdingType: HoldingType | null }>()
 const emit = defineEmits<{ close: [] }>()
-
-const KINDS: WalletKind[] = ['STOCKS', 'CRYPTO', 'FUNDS']
 
 const toast = useToast()
 const typesListStore = useTypesListStore()
@@ -27,7 +25,7 @@ const valid = computed(() => trimmedName.value.length > 0 && selectedKinds.value
 async function submit() {
   if (!valid.value || submitting.value) return
   submitting.value = true
-  const kinds = KINDS.filter((kind) => selectedKinds.value.includes(kind))
+  const kinds = WALLET_KINDS.filter((kind) => selectedKinds.value.includes(kind))
   try {
     if (props.holdingType) {
       await typesListStore.updateHoldingType(props.holdingType.id, trimmedName.value, kinds)
@@ -46,7 +44,11 @@ async function submit() {
   <AppModal
     :title="isEdit ? 'Editar tipo' : 'Novo tipo'"
     subtitle="Escolha em quais tipos de carteira ele pode ser usado."
+    :submit-label="isEdit ? 'Salvar' : 'Criar'"
+    :submitting="submitting"
+    :submit-disabled="!valid"
     @close="emit('close')"
+    @submit="submit"
   >
     <b-field :label-for="`${fieldId}-nome`" label="Nome">
       <b-input
@@ -60,7 +62,7 @@ async function submit() {
     <b-field label="Aplica-se a">
       <div class="is-flex is-flex-wrap-wrap is-gap-2" role="group" aria-label="Aplica-se a">
         <b-checkbox
-          v-for="kind in KINDS"
+          v-for="kind in WALLET_KINDS"
           :key="kind"
           v-model="selectedKinds"
           :native-value="kind"
@@ -70,19 +72,5 @@ async function submit() {
         </b-checkbox>
       </div>
     </b-field>
-    <template #footer>
-      <b-button outlined type="is-danger" :disabled="submitting" @click="emit('close')"
-        >Cancelar</b-button
-      >
-      <b-button
-        type="is-success"
-        :disabled="!valid"
-        :loading="submitting"
-        data-testid="holding-type-submit"
-        @click="submit"
-      >
-        {{ isEdit ? 'Salvar' : 'Criar' }}
-      </b-button>
-    </template>
   </AppModal>
 </template>
