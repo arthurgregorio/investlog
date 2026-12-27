@@ -133,7 +133,7 @@ function labelTexts(wrapper: VueWrapper) {
 }
 
 function submitButton(wrapper: VueWrapper) {
-  return wrapper.find('[data-testid="edit-holding-submit"]')
+  return wrapper.find('[data-testid="modal-submit"]')
 }
 
 async function save(wrapper: VueWrapper) {

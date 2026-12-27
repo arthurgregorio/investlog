@@ -23,6 +23,7 @@ function mountModal(
   } = {},
 ) {
   return mount(WithdrawModal, {
+    attachTo: document.body,
     props: {
       holdingId: 'holding-1',
       walletId: 'wallet-1',

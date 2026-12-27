@@ -1,9 +1,9 @@
 import { computed, ref } from 'vue'
-import { toIsoDate } from '@/utils/isoDate'
+import { fromIsoDate, toIsoDate } from '@/utils/isoDate'
 import type { IncomeType, IncomeValues } from '@/types'
 
 export function useIncomeFields(entry?: IncomeValues, initialType: IncomeType = 'DIVIDEND') {
-  const date = ref<Date | null>(entry ? new Date(`${entry.incomeDate}T00:00:00`) : new Date())
+  const date = ref<Date | null>(entry ? fromIsoDate(entry.incomeDate) : new Date())
   const type = ref<IncomeType>(entry?.type ?? initialType)
   const grossAmount = ref<number | ''>(entry?.grossAmount ?? '')
   const tax = ref<number | ''>(entry?.tax || '')

@@ -135,7 +135,7 @@ Claude reads or edits a file there.
 | `utils/` | Presentation maps and pure helpers → `utils/CLAUDE.md` |
 | `views/` | Route views → `views/CLAUDE.md` |
 | `components/ui/` | Presentational primitives used across views (`AppModal`, `Card`, `EmptyState`, `TablePagination`, `SegmentedControl`, `DateInput`, `NumberInput`, …) → `components/ui/CLAUDE.md` |
-| `components/forms/` | Add/edit modals and their field groups — `AddInvestmentModal`/`AddInvestmentForm`, `CreateWalletModal`, the password modals with `PasswordRequirementHint`, `TrustedDevicesModal` |
+| `components/forms/` | Add/edit modals and their field groups — `AddInvestmentModal`/`AddInvestmentForm`, `CreateWalletModal`, the password modals with `NewPasswordFields` and `PasswordRequirementHint`, `TrustedDevicesModal` |
 | `components/investments/` | The holdings table, its filter rail, the holding drawer and every position modal → `components/investments/CLAUDE.md` |
 | `components/charts/` | The Chart.js wrappers, the allocation donut and its legend → `components/charts/CLAUDE.md` |
 | `components/overview/` | `OverviewView`'s cards → `components/overview/CLAUDE.md` |

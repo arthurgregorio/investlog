@@ -78,7 +78,11 @@ async function mountModal(
   const pinia = createTestingPinia()
   const reinvestmentsStore = useReinvestmentsStore()
 
-  const wrapper = mount(ReinvestModal, { props, global: { plugins: [pinia] } })
+  const wrapper = mount(ReinvestModal, {
+    props,
+    global: { plugins: [pinia] },
+    attachTo: document.body,
+  })
   await flushPromises()
   return { wrapper, reinvestmentsStore }
 }
@@ -100,7 +104,7 @@ function optionTexts(wrapper: ModalWrapper, testId: string) {
 }
 
 async function submit(wrapper: ModalWrapper) {
-  await wrapper.find('[data-testid="reinvest-submit"]').trigger('click')
+  await wrapper.find('[data-testid="modal-submit"]').trigger('click')
   await flushPromises()
 }
 
@@ -218,7 +222,7 @@ describe('ReinvestModal', () => {
     const destinationHelp = wrapper.get('.help')
     expect(destinationHelp.classes()).toContain('is-danger')
     expect(destinationHelp.text()).toContain('BTC não tem preço atual')
-    expect(wrapper.find('[data-testid="reinvest-submit"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-testid="modal-submit"]').attributes('disabled')).toBeDefined()
   })
 
   it('blocks a quantity larger than what is available', async () => {
@@ -231,7 +235,7 @@ describe('ReinvestModal', () => {
     await control(wrapper, 'reinvest-quantity').setValue('101')
 
     expect(wrapper.text()).toContain('Maior que o disponível')
-    expect(wrapper.find('[data-testid="reinvest-submit"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-testid="modal-submit"]').attributes('disabled')).toBeDefined()
   })
 
   it("shows the server's rejection and keeps the modal open with the values entered", async () => {
@@ -326,6 +330,7 @@ describe('ReinvestModal', () => {
       const wrapper = mount(ReinvestModal, {
         props: { walletId: 'wallet-funds', preselectedHoldingId: fund.id },
         global: { plugins: [pinia] },
+        attachTo: document.body,
       })
       await flushPromises()
       return { wrapper, reinvestmentsStore }

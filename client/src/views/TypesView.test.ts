@@ -93,7 +93,7 @@ async function toggleKind(kind: string) {
 }
 
 function modalSubmit() {
-  return document.body.querySelector('[data-testid="holding-type-submit"]') as HTMLButtonElement
+  return document.body.querySelector('[data-testid="modal-submit"]') as HTMLButtonElement
 }
 
 function tableNames(wrapper: VueWrapper) {

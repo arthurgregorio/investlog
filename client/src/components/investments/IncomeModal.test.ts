@@ -39,7 +39,7 @@ function inputOf(wrapper: VueWrapper, testId: string) {
 }
 
 function submitButton(wrapper: VueWrapper) {
-  return wrapper.get('[data-testid="income-submit"]')
+  return wrapper.get('[data-testid="modal-submit"]')
 }
 
 describe('IncomeModal', () => {

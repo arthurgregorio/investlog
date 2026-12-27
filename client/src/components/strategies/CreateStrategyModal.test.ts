@@ -23,7 +23,7 @@ describe('CreateStrategyModal', () => {
       attachTo: document.body,
     })
 
-    const button = activeWrapper.find('[data-testid="create-strategy"]')
+    const button = activeWrapper.find('[data-testid="modal-submit"]')
     expect(button.attributes('disabled')).toBeDefined()
 
     await activeWrapper.find('input[data-testid="new-strategy-name"]').setValue('  Aposentadoria ')
@@ -35,7 +35,7 @@ describe('CreateStrategyModal', () => {
     expect(activeWrapper.emitted('close')).toHaveLength(1)
   })
 
-  it('creates on Enter and closes from Cancelar without creating', async () => {
+  it('creates when the form is submitted and closes from Cancelar without creating', async () => {
     const pinia = createTestingPinia()
     const store = useStrategiesStore(pinia)
     vi.mocked(store.create).mockResolvedValue(strategy())
@@ -45,11 +45,11 @@ describe('CreateStrategyModal', () => {
     })
 
     const input = activeWrapper.find('input[data-testid="new-strategy-name"]')
-    await input.trigger('keyup.enter')
+    await activeWrapper.find('form').trigger('submit')
     expect(store.create).not.toHaveBeenCalled()
 
     await input.setValue('Renda')
-    await input.trigger('keyup.enter')
+    await activeWrapper.find('form').trigger('submit')
     await flushPromises()
     expect(store.create).toHaveBeenCalledWith('Renda')
 

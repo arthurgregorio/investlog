@@ -19,3 +19,7 @@ export function meetsPasswordRequirements(password: string): boolean {
   const status = passwordRequirementStatus(password)
   return status.minLength && status.hasUppercase && status.hasNumber
 }
+
+export function isAcceptedNewPassword(password: string, confirmation: string): boolean {
+  return meetsPasswordRequirements(password) && password === confirmation
+}

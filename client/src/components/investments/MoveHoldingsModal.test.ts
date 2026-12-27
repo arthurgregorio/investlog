@@ -67,7 +67,11 @@ async function mountModal(
   walletsStore.walletById = (id: string) => wallets.find((wallet) => wallet.id === id)
   const walletMovesStore = useWalletMovesStore()
 
-  const wrapper = mount(MoveHoldingsModal, { props, global: { plugins: [pinia] } })
+  const wrapper = mount(MoveHoldingsModal, {
+    props,
+    global: { plugins: [pinia] },
+    attachTo: document.body,
+  })
   await flushPromises()
   return { wrapper, walletMovesStore }
 }
@@ -86,7 +90,7 @@ async function chooseDestination(wrapper: ModalWrapper, id: string) {
 }
 
 async function submit(wrapper: ModalWrapper) {
-  await wrapper.find('[data-testid="move-submit"]').trigger('click')
+  await wrapper.find('[data-testid="modal-submit"]').trigger('click')
   await flushPromises()
 }
 
@@ -208,7 +212,7 @@ describe('MoveHoldingsModal', () => {
     await control(wrapper, 'move-quantity').setValue('31')
 
     expect(wrapper.text()).toContain('Maior que o disponível')
-    expect(wrapper.find('[data-testid="move-submit"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-testid="modal-submit"]').attributes('disabled')).toBeDefined()
   })
 
   it("shows the server's rejection and keeps the modal open with the selection", async () => {
