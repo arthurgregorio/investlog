@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="26-1600-1" author="${claude}">
+        <sql>
+            CREATE TABLE finances.ipca_index (
+                reference_month DATE PRIMARY KEY CHECK (EXTRACT(DAY FROM reference_month) = 1),
+                variation NUMERIC NOT NULL,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
+        </sql>
+        <rollback>
+            <sql>DROP TABLE finances.ipca_index;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="26-1600-2" author="${claude}">
+        <sql>INSERT INTO system.configurations (key, value) VALUES ('ipca_sync_enabled', 'false');</sql>
+        <rollback>
+            <sql>DELETE FROM system.configurations WHERE key = 'ipca_sync_enabled';</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

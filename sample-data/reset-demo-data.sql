@@ -39,6 +39,10 @@ DELETE FROM finances.currency_rates;
 INSERT INTO finances.currency_rates (currency_code, rate)
 VALUES ('BRL', 1), ('USD', 5.18);
 
+-- 3b. The IPCA series is global and sample-data.sql only fills the months it does not find, so the demo's
+--     goals are reloaded against the same values every night.
+DELETE FROM finances.ipca_index;
+
 -- 4. Every non-admin account. Safe now that all non-admin wallets are already gone —
 --    deleting a user with a remaining wallet would otherwise violate wallets.user_id's FK.
 --    trusted_devices.user_id has no ON DELETE CASCADE either, so their devices go first.

@@ -494,6 +494,11 @@ a {
   padding-inline: 0;
 }
 
+.month-row + .month-row {
+  border-top: 1px solid var(--border-2);
+  padding-top: 14px;
+}
+
 .result-row {
   display: flex;
   align-items: center;
@@ -1042,6 +1047,10 @@ td.c-num {
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.rail-option .rail-progress {
+  height: 6px;
 }
 
 .rail-side {

@@ -199,6 +199,18 @@ async function mountApp(options: {
 }
 
 describe('App', () => {
+  it('waits for the route before showing the app shell, so a public page never flashes it', async () => {
+    const pinia = createTestingPinia()
+    useAuthStore().session = sessionWithStatus('APPROVED')
+
+    activeWrapper = mount(App, {
+      global: { plugins: [pinia, makeRouter()], stubs: { TheNavbar: NavbarStub } },
+    })
+    await flushPromises()
+
+    expect(activeWrapper.find('.navbar-stub').exists()).toBe(false)
+  })
+
   beforeEach(() => {
     document.documentElement.removeAttribute('data-theme')
     document.documentElement.removeAttribute('data-accent')
