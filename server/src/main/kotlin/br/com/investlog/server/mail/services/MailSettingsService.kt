@@ -34,7 +34,7 @@ class MailSettingsService(
 
         val update = MailServerUpdate(
             host = request.host.trim(),
-            port = request.port,
+            port = request.port!!,
             security = request.security,
             username = request.username?.trim()?.ifEmpty { null },
             passwordCiphertext = request.password?.ifBlank { null }?.let(mailPasswordCipher::encrypt),

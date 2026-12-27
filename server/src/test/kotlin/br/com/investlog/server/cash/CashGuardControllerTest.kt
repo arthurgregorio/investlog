@@ -315,9 +315,45 @@ class CashGuardControllerTest : BaseIntegrationTest() {
             "/private/v1/wallets/$walletId/cash-withdrawals",
             """{"withdrawalDate":"2024-03-10","amount":5}""",
         ).expectStatus().isBadRequest()
-        detail.expectDetail("Maior que o caixa disponível em 01/04/2024 (R$ 3,00)")
+        detail.expectDetail(strandedBy("o resgate", "01/04/2024"))
         assertAmount("8", cashOf(walletId))
     }
+
+    @Test
+    fun `a transfer or bank withdrawal that leaves a later one short names it and its date`() {
+        val walletId = createWallet("Guarda Posterior")
+        val destinationId = createWallet("Guarda Posterior Destino")
+        val holdingId = createStockHolding(walletId, "CSNA3", "2024-01-10", "10", "8")
+        sell(walletId, "stock-holdings", holdingId)
+        assertEquals(201, withdrawToBank(walletId, "2024-07-21", "60"))
+
+        exchange(
+            HttpMethod.POST,
+            "/private/v1/wallets/$walletId/cash-withdrawals",
+            """{"withdrawalDate":"2024-03-01","amount":30}""",
+        ).expectStatus().isBadRequest().expectDetail(strandedBy("a transferência ou o saque", "21/07/2024"))
+        exchange(
+            HttpMethod.POST,
+            "/private/v1/wallets/$walletId/cash-transfers",
+            """{"destinationWalletId":"$destinationId","transferDate":"2024-03-01","amount":30}""",
+        ).expectStatus().isBadRequest().expectDetail(strandedBy("a transferência ou o saque", "21/07/2024"))
+        exchange(
+            HttpMethod.POST,
+            "/private/v1/wallets/$walletId/cash-withdrawals",
+            """{"withdrawalDate":"2024-03-01","amount":90}""",
+        ).expectStatus().isBadRequest().expectDetail("Maior que o caixa disponível em 01/03/2024 (R$ 80,00)")
+        exchange(
+            HttpMethod.POST,
+            "/private/v1/wallets/$walletId/cash-transfers",
+            """{"destinationWalletId":"$destinationId","transferDate":"2024-03-01","amount":90}""",
+        ).expectStatus().isBadRequest().expectDetail("Maior que o caixa disponível em 01/03/2024 (R$ 80,00)")
+
+        assertAmount("20", cashOf(walletId))
+        assertAmount("0", cashOf(destinationId))
+    }
+
+    private fun strandedBy(operation: String, date: String) =
+        "Essa saída deixaria sem caixa $operation de $date. Use um valor menor ou uma data posterior."
 
     private fun chargedSale(walletId: UUID, holdingId: UUID, date: String, fees: String) {
         assertEquals(

@@ -4,9 +4,11 @@ import br.com.investlog.server.cash.repositories.CashReplayEvent
 import br.com.investlog.server.shared.utils.DATE_FORMAT
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.util.UUID
 
 data class CashShortfall(
     val walletName: String,
+    val eventId: UUID,
     val eventType: String,
     val date: LocalDate,
     val available: BigDecimal,

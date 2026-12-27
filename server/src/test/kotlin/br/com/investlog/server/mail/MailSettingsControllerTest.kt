@@ -94,10 +94,60 @@ class MailSettingsControllerTest : IsolatedIntegrationTest() {
             .expectStatus().isBadRequest()
             .expectBody()
             .jsonPath("$.errors.length()").isEqualTo(4)
-            .jsonPath("$.errors[?(@ == 'host não pode estar em branco')]").exists()
-            .jsonPath("$.errors[?(@ == 'port deve estar entre 1 e 65535')]").exists()
-            .jsonPath("$.errors[?(@ == 'fromAddress deve ser um e-mail válido')]").exists()
-            .jsonPath("$.errors[?(@ == 'publicUrl deve ser um endereço http ou https absoluto')]").exists()
+            .jsonPath("$.errors[?(@ == 'O servidor é obrigatório')]").exists()
+            .jsonPath("$.errors[?(@ == 'A porta deve estar entre 1 e 65535')]").exists()
+            .jsonPath("$.errors[?(@ == 'O e-mail do remetente deve ser um e-mail válido')]").exists()
+            .jsonPath("$.errors[?(@ == 'A URL pública deve começar com http:// ou https://')]").exists()
+    }
+
+    @Test
+    fun `an empty field is reported once, by the name the screen shows`() {
+        listOf("", "   ").forEach { publicUrl ->
+            restTestClient.put()
+                .uri(SETTINGS_URI)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(settingsBody(publicUrl = publicUrl))
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectErrors("A URL pública é obrigatória")
+        }
+
+        restTestClient.put()
+            .uri(SETTINGS_URI)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"host":"","port":25,"security":"NONE","fromAddress":"","publicUrl":"https://investlog.example.com"}""")
+            .exchange()
+            .expectStatus().isBadRequest()
+            .expectBody()
+            .jsonPath("$.errors.length()").isEqualTo(2)
+            .jsonPath("$.errors[?(@ == 'O servidor é obrigatório')]").exists()
+            .jsonPath("$.errors[?(@ == 'O e-mail do remetente é obrigatório')]").exists()
+    }
+
+    @Test
+    fun `asks for the port when it is empty, missing or not a number`() {
+        val withoutPort = """{"host":"localhost","security":"NONE","fromAddress":"investlog@example.com","publicUrl":"https://investlog.example.com"}"""
+
+        listOf(settingsBody(port = null), withoutPort).forEach { body ->
+            restTestClient.put()
+                .uri(SETTINGS_URI)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectErrors("A porta deve ser um número entre 1 e 65535")
+        }
+
+        restTestClient.put()
+            .uri(SETTINGS_URI)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"host":"","port":null,"security":"NONE","fromAddress":"investlog@example.com","publicUrl":"https://investlog.example.com"}""")
+            .exchange()
+            .expectStatus().isBadRequest()
+            .expectBody()
+            .jsonPath("$.errors.length()").isEqualTo(2)
+            .jsonPath("$.errors[?(@ == 'O servidor é obrigatório')]").exists()
+            .jsonPath("$.errors[?(@ == 'A porta deve ser um número entre 1 e 65535')]").exists()
     }
 
     @Test
@@ -108,7 +158,7 @@ class MailSettingsControllerTest : IsolatedIntegrationTest() {
             .body(settingsBody(port = 65536))
             .exchange()
             .expectStatus().isBadRequest()
-            .expectErrors("port deve estar entre 1 e 65535")
+            .expectErrors("A porta deve estar entre 1 e 65535")
 
         restTestClient.put()
             .uri(SETTINGS_URI)
@@ -323,7 +373,7 @@ class MailSettingsControllerTest : IsolatedIntegrationTest() {
         dsl.select(MAIL_SETTINGS.PASSWORD_CIPHERTEXT).from(MAIL_SETTINGS).fetchSingle().value1()
 
     private fun settingsBody(
-        port: Int = greenMail.smtp.port,
+        port: Int? = greenMail.smtp.port,
         security: String = "NONE",
         password: String? = null,
         fromName: String = "InvestLog",
