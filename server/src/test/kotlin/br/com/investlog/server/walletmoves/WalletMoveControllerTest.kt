@@ -769,6 +769,64 @@ class WalletMoveControllerTest : BaseIntegrationTest() {
             }
     }
 
+    @Test
+    @Order(26)
+    fun `two holdings of one ticker moved together into an empty wallet end up merged`() {
+        val origin = createWallet("Origem Dupla", "stocks")
+        val destination = createWallet("Destino Dupla", "stocks")
+        val first = createStockHolding(origin, "FLRY3", "10", "10")
+        val second = createStockHolding(origin, "FLRY3", "30", "20")
+
+        move(origin, """{"destinationWalletId":"$destination","items":[{"holdingId":"$first"},{"holdingId":"$second"}]}""")
+            .expectStatus().isCreated()
+
+        assertEquals(0, positions(origin, "Holding FLRY3").size)
+        val merged = positions(destination, "Holding FLRY3").single()
+        assertAmount("40", merged.quantity)
+        assertAmount("700", merged.costBasis)
+    }
+
+    @Test
+    @Order(27)
+    fun `a partial move followed by a whole move of the same ticker merges into the copy`() {
+        val origin = createWallet("Origem Parcial Dupla", "stocks")
+        val destination = createWallet("Destino Parcial Dupla", "stocks")
+        val first = createStockHolding(origin, "HYPE3", "10", "10")
+        val second = createStockHolding(origin, "HYPE3", "30", "20")
+
+        move(
+            origin,
+            """{"destinationWalletId":"$destination","items":[{"holdingId":"$first","quantity":4},{"holdingId":"$second"}]}""",
+        ).expectStatus().isCreated()
+
+        assertAmount("6", positions(origin, "Holding HYPE3").single().quantity)
+        val merged = positions(destination, "Holding HYPE3").single()
+        assertAmount("34", merged.quantity)
+        assertAmount("640", merged.costBasis)
+    }
+
+    @Test
+    @Order(28)
+    fun `two funds merging into one destination add both values and contributions`() {
+        val origin = createWallet("Fundos Origem Dupla", "funds")
+        val destination = createWallet("Fundos Destino Dupla", "funds")
+        val first = createFundHolding(origin, "MXRF11", "1000", "1100")
+        val second = createFundHolding(origin, "MXRF11", "300", "400")
+        withdrawFromFund(origin, second, "100")
+        createFundHolding(destination, "MXRF11", "500", "550")
+
+        move(origin, """{"destinationWalletId":"$destination","items":[{"holdingId":"$first"},{"holdingId":"$second"}]}""")
+            .expectStatus().isCreated()
+
+        assertAmount("1725", activePosition(destination, "MXRF11").costBasis)
+        restTestClient.get()
+            .uri("/private/v1/holdings?walletId=$destination")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$.content[0].currentValue").isEqualTo(1950)
+    }
+
     private data class Classification(val typeLabel: String?, val segmentLabel: String?)
 
     private fun activeClassifications(walletId: UUID): List<Classification> {

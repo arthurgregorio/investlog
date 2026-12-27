@@ -203,7 +203,7 @@ class FundHoldingRepository(
             .and(FUND_HOLDINGS.EXTERNAL_ID.eq(externalId))
             .returning(FUND_HOLDINGS.ID)
             .fetchOne(FUND_HOLDINGS.ID) ?: return 0
-        dsl.deleteHoldingSnapshots(WalletKind.FUNDS, holdingId)
+        dsl.deleteHoldingSnapshots(WalletKind.FUNDS, listOf(holdingId))
         return 1
     }
 

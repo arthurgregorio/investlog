@@ -4,6 +4,7 @@ import br.com.investlog.server.shared.exceptions.InvalidStrategyException
 import br.com.investlog.server.shared.exceptions.NotFoundException
 import br.com.investlog.server.shared.security.CurrentUserProvider
 import br.com.investlog.server.strategies.repositories.HoldingClassRepository
+import br.com.investlog.server.strategies.repositories.StrategyClassDraft
 import br.com.investlog.server.strategies.repositories.StrategyClassRepository
 import br.com.investlog.server.strategies.repositories.StrategyClassRow
 import br.com.investlog.server.strategies.repositories.StrategyRepository
@@ -77,14 +78,17 @@ class StrategyService(
         strategyClassRepository.delete(removedIds)
         strategyClassRepository.releaseNames(keptIds)
 
-        requested.forEachIndexed { position, requestedClass ->
-            val existingClass = requestedClass.id?.let(existing::getValue)
-            if (existingClass != null) {
-                strategyClassRepository.update(existingClass.id, requestedClass.name, requestedClass.targetPercentage, position)
-            } else {
-                strategyClassRepository.insert(strategy.id, requestedClass.name, requestedClass.targetPercentage, position)
-            }
-        }
+        strategyClassRepository.save(
+            strategy.id,
+            requested.mapIndexed { position, requestedClass ->
+                StrategyClassDraft(
+                    id = requestedClass.id?.let { classExternalId -> existing.getValue(classExternalId).id },
+                    name = requestedClass.name,
+                    targetPercentage = requestedClass.targetPercentage,
+                    position = position,
+                )
+            },
+        )
         strategyRepository.touch(strategy.id)
 
         return toResponses(listOf(strategy)).single()
