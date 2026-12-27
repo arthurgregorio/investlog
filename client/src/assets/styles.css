@@ -1151,7 +1151,7 @@ td.c-num {
   overflow-wrap: anywhere;
 }
 
-.rail-option .rail-progress {
+.progress.rail-progress {
   height: 6px;
 }
 
