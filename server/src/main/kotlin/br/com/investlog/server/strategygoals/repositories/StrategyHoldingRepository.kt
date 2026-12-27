@@ -21,6 +21,28 @@ class StrategyHoldingRepository(private val dsl: DSLContext) {
 
     private data class Exits(val quantity: BigDecimal?, val cost: BigDecimal, val proceeds: BigDecimal)
 
+    private val bookedValue = DSL.`when`(HOLDINGS_VALUED.STATUS.eq(HoldingStatus.COMPLETED), BigDecimal.ZERO)
+        .otherwise(DSL.coalesce(HOLDINGS_VALUED.CURRENT_VALUE_ANCHOR, HOLDINGS_VALUED.COST_BASIS_ANCHOR))
+
+    fun findStrategyValues(userId: Long): Map<Long, BigDecimal> {
+        val value = DSL.sum(bookedValue)
+
+        return dsl.select(STRATEGY_CLASSES.STRATEGY_ID, value)
+            .from(HOLDINGS_VALUED)
+            .join(HOLDING_STRATEGY_CLASSES)
+            .on(HOLDING_STRATEGY_CLASSES.KIND.eq(HOLDINGS_VALUED.KIND))
+            .and(HOLDING_STRATEGY_CLASSES.HOLDING_ID.eq(HOLDINGS_VALUED.HOLDING_ID))
+            .and(HOLDING_STRATEGY_CLASSES.USER_ID.eq(HOLDINGS_VALUED.USER_ID))
+            .join(STRATEGY_CLASSES).on(STRATEGY_CLASSES.ID.eq(HOLDING_STRATEGY_CLASSES.STRATEGY_CLASS_ID))
+            .join(STRATEGIES)
+            .on(STRATEGIES.ID.eq(STRATEGY_CLASSES.STRATEGY_ID))
+            .and(STRATEGIES.USER_ID.eq(HOLDINGS_VALUED.USER_ID))
+            .where(HOLDINGS_VALUED.USER_ID.eq(userId))
+            .groupBy(STRATEGY_CLASSES.STRATEGY_ID)
+            .fetch()
+            .associate { record -> record.get(STRATEGY_CLASSES.STRATEGY_ID)!! to record.get(value)!! }
+    }
+
     fun findEveryHolding(): List<CapturedHolding> {
         val exits = findExits()
         val income = findNetIncome()
@@ -31,12 +53,11 @@ class StrategyHoldingRepository(private val dsl: DSLContext) {
             HOLDINGS_VALUED.EXTERNAL_ID,
             HOLDINGS_VALUED.KIND,
             HOLDINGS_VALUED.USER_ID,
-            HOLDINGS_VALUED.STATUS,
             HOLDINGS_VALUED.QUANTITY,
             HOLDINGS_VALUED.CURRENT_PRICE,
             HOLDINGS_VALUED.COST_BASIS,
             HOLDINGS_VALUED.RATE,
-            HOLDINGS_VALUED.COST_BASIS_ANCHOR,
+            bookedValue,
             HOLDINGS_VALUED.CURRENT_VALUE_ANCHOR,
             STRATEGIES.ID,
             STRATEGIES.IS_DEFAULT,
@@ -62,7 +83,6 @@ class StrategyHoldingRepository(private val dsl: DSLContext) {
                 val holding = kind to record.get(HOLDINGS_VALUED.HOLDING_ID)!!
                 val exited = exits[holding]
                 val marketValue = record.get(HOLDINGS_VALUED.CURRENT_VALUE_ANCHOR)
-                val completed = record.get(HOLDINGS_VALUED.STATUS) == HoldingStatus.COMPLETED
                 val quantity = record.get(HOLDINGS_VALUED.QUANTITY)
 
                 CapturedHolding(
@@ -70,10 +90,7 @@ class StrategyHoldingRepository(private val dsl: DSLContext) {
                     userId = record.get(HOLDINGS_VALUED.USER_ID)!!,
                     strategyId = record.get(STRATEGIES.ID)!!.takeUnless { record.get(STRATEGIES.IS_DEFAULT)!! },
                     createdAt = record.get(createdAt)!!,
-                    value = when {
-                        completed -> BigDecimal.ZERO
-                        else -> marketValue ?: record.get(HOLDINGS_VALUED.COST_BASIS_ANCHOR)!!
-                    },
+                    value = record.get(bookedValue)!!,
                     valuedAtCost = marketValue == null,
                     quantity = quantity,
                     costBasis = record.get(HOLDINGS_VALUED.COST_BASIS)!!,

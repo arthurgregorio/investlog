@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+
+    <changeSet id="26-1620-1" author="${claude}">
+        <sql>
+            CREATE TYPE finances.goal_type AS ENUM ('NET_WORTH', 'MONTHLY_INCOME', 'EMERGENCY_RESERVE');
+
+            CREATE TABLE finances.strategy_goals (
+                id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                external_id UUID NOT NULL DEFAULT gen_random_uuid() UNIQUE,
+                strategy_id BIGINT NOT NULL UNIQUE REFERENCES finances.strategies(id) ON DELETE CASCADE,
+                goal_type finances.goal_type NOT NULL,
+                target_amount NUMERIC,
+                monthly_income NUMERIC,
+                income_yield NUMERIC,
+                monthly_cost NUMERIC,
+                coverage_months INTEGER,
+                monthly_contribution NUMERIC,
+                real_return NUMERIC,
+                start_date DATE,
+                anchor_date DATE,
+                start_value NUMERIC,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                CONSTRAINT strategy_goals_net_worth_fields CHECK (
+                    goal_type &lt;&gt; 'NET_WORTH' OR (
+                        target_amount IS NOT NULL AND monthly_contribution IS NOT NULL AND real_return IS NOT NULL
+                        AND start_date IS NOT NULL AND anchor_date IS NOT NULL AND start_value IS NOT NULL
+                    )
+                ),
+                CONSTRAINT strategy_goals_monthly_income_fields CHECK (
+                    goal_type &lt;&gt; 'MONTHLY_INCOME' OR (
+                        monthly_income IS NOT NULL AND income_yield IS NOT NULL AND monthly_contribution IS NOT NULL
+                        AND real_return IS NOT NULL AND start_date IS NOT NULL AND anchor_date IS NOT NULL
+                        AND start_value IS NOT NULL
+                    )
+                ),
+                CONSTRAINT strategy_goals_emergency_reserve_fields CHECK (
+                    goal_type &lt;&gt; 'EMERGENCY_RESERVE' OR (monthly_cost IS NOT NULL AND coverage_months IS NOT NULL)
+                )
+            );
+        </sql>
+        <rollback>
+            <sql>
+                DROP TABLE finances.strategy_goals;
+                DROP TYPE finances.goal_type;
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
