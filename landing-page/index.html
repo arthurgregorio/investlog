@@ -90,7 +90,7 @@
             "name": "Posso instalar o InvestLog no meu próprio servidor?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Sim. Ele roda com Docker: baixe o repositório no GitHub, execute docker compose up -d e acesse pelo navegador. Os seus registros ficam no banco de dados do seu servidor."
+              "text": "Sim. Ele roda com Docker: baixe o repositório no GitHub e, na pasta build-from-source, execute ./build.sh (ou ./build.ps1) para construir as imagens e depois docker compose up -d. É preciso ter o Docker com Compose v2 e o JDK 25. Depois é só acessar pelo navegador. Os seus registros ficam no banco de dados do seu servidor."
             }
           },
           {
@@ -338,7 +338,7 @@
         </details>
         <details>
           <summary>Posso instalar o InvestLog no meu próprio servidor?<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></summary>
-          <p>Sim. Ele roda com Docker: baixe o <a href="https://github.com/arthurgregorio/investlog" target="_blank" rel="noopener">repositório no GitHub</a>, execute <code>docker compose up -d</code> e acesse pelo navegador. Os seus registros ficam no banco de dados do seu servidor.</p>
+          <p>Sim. Ele roda com Docker: baixe o <a href="https://github.com/arthurgregorio/investlog" target="_blank" rel="noopener">repositório no GitHub</a> e, na pasta <code>build-from-source</code>, execute <code>./build.sh</code> (ou <code>./build.ps1</code>) para construir as imagens e depois <code>docker compose up -d</code>. É preciso ter o Docker com Compose v2 e o JDK 25. Depois é só acessar pelo navegador. Os seus registros ficam no banco de dados do seu servidor.</p>
         </details>
         <details>
           <summary>Como funcionam as estratégias e o planejador de aportes?<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></summary>
