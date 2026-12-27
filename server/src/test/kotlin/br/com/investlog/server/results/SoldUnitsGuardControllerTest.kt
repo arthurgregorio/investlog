@@ -1,16 +1,20 @@
 package br.com.investlog.server.results
 
+import br.com.investlog.server.quantityOf
+import br.com.investlog.server.status
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.assertAmount
+import br.com.investlog.server.create
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
 import br.com.investlog.server.jooq.finances.tables.references.HOLDINGS_OVERVIEW
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
+import br.com.investlog.server.ledger
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpMethod
-import org.springframework.http.MediaType
-import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
 import java.util.UUID
@@ -19,9 +23,6 @@ import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SoldUnitsGuardControllerTest : BaseIntegrationTest() {
-
-    @Autowired
-    lateinit var restTestClient: RestTestClient
 
     @Autowired
     lateinit var dsl: DSLContext
@@ -113,75 +114,17 @@ class SoldUnitsGuardControllerTest : BaseIntegrationTest() {
         return problem["detail"] as String
     }
 
-    private fun status(method: HttpMethod, uri: String, body: String? = null): Int =
-        exchange(method, uri, body).returnResult<String>().status.value()
-
-    private fun exchange(method: HttpMethod, uri: String, body: String?): RestTestClient.ResponseSpec {
-        val request = restTestClient.method(method).uri(uri)
-
-        return if (body == null) {
-            request.exchange()
-        } else {
-            request.contentType(MediaType.APPLICATION_JSON).body(body).exchange()
-        }
-    }
-
-    private fun created(uri: String, body: String): UUID {
-        val response = exchange(HttpMethod.POST, uri, body)
-            .expectStatus().isCreated()
-            .returnResult<Map<String, Any?>>()
-            .responseBody!!
-
-        return UUID.fromString(response["id"] as String)
-    }
-
-    private fun createHoldingType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
-
-    private fun createWallet(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
+    private fun created(uri: String, body: String): UUID =
+        UUID.fromString(create<Map<String, Any?>>(uri, body)["id"] as String)
 
     private fun contributionIdsOf(walletId: UUID): List<Any?> =
         ledger(walletId).filter { row -> row["type"] == "CONTRIBUTION" }.map { row -> row["id"] }
-
-    private fun ledger(walletId: UUID): List<Map<*, *>> {
-        val body = restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/ledger?size=100")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<Map<String, Any?>>()
-            .responseBody!!
-
-        return (body["content"] as List<*>).map { row -> row as Map<*, *> }
-    }
-
-    private fun quantityOf(holdingId: UUID): BigDecimal =
-        dsl.select(HOLDINGS_OVERVIEW.QUANTITY)
-            .from(HOLDINGS_OVERVIEW)
-            .where(HOLDINGS_OVERVIEW.EXTERNAL_ID.eq(holdingId))
-            .fetchSingle(HOLDINGS_OVERVIEW.QUANTITY)!!
 
     private fun costBasisOf(holdingId: UUID): BigDecimal =
         dsl.select(HOLDINGS_OVERVIEW.COST_BASIS)
             .from(HOLDINGS_OVERVIEW)
             .where(HOLDINGS_OVERVIEW.EXTERNAL_ID.eq(holdingId))
             .fetchSingle(HOLDINGS_OVERVIEW.COST_BASIS)!!
-
-    private fun assertAmount(expected: String, actual: BigDecimal) {
-        assertEquals(0, BigDecimal(expected).compareTo(actual), "expected $expected but was $actual")
-    }
 
     private companion object {
         private const val REFUSAL_FOR_LOTS =

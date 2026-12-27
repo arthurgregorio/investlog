@@ -1,10 +1,11 @@
 package br.com.investlog.server.overview
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.get
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
-import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -15,14 +16,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class OverviewSummaryPayloadTest : BaseIntegrationTest() {
+class OverviewSummaryPayloadTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
 
     lateinit var stockTypeId: UUID
 
-    @BeforeAll
+    @BeforeEach
     fun setup() {
         restTestClient.put()
             .uri("/private/v1/currency-rates/USD")
@@ -40,47 +41,21 @@ class OverviewSummaryPayloadTest : BaseIntegrationTest() {
             .responseBody!!
             .id
 
-        val brlWalletId = createWallet("Summary BRL", "BRL")
-        val usdWalletId = createWallet("Summary USD", "USD")
+        val brlWalletId = createWallet("Summary BRL", "STOCKS", "BRL")
+        val usdWalletId = createWallet("Summary USD", "STOCKS", "USD")
 
         createStockHolding(brlWalletId, "SMBRL3", currentPrice = "50.00", quantity = "10", price = "45.00")
         createStockHolding(usdWalletId, "SMUSD3", currentPrice = "110.00", quantity = "2", price = "100.00")
         createStockHolding(usdWalletId, "SMNPR3", currentPrice = null, quantity = "3", price = "33.33")
     }
 
-    private fun createWallet(name: String, currency: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"STOCKS","currency":"$currency"}""")
-            .exchange()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
-
     private fun createStockHolding(walletId: UUID, ticker: String, currentPrice: String?, quantity: String, price: String) {
-        val currentPriceField = currentPrice?.let { """"currentPrice":$it,""" } ?: ""
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$stockTypeId","ticker":"$ticker",$currentPriceField
-                   "lot":{"lotDate":"2025-01-15","quantity":$quantity,"price":$price}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
+        postStockHolding(walletId, stockTypeId, ticker, "2025-01-15", quantity, price, currentPrice)
     }
 
-    private fun summaryBody(): String =
-        restTestClient.get()
-            .uri("/private/v1/overview")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<String>()
-            .responseBody!!
+    private fun summaryBody(): String = get("/private/v1/overview")
 
     @Test
-    @Order(1)
     fun `the summary in the anchor currency converts every wallet at its stored rate`() {
         assertEquals(
             """{"displayCurrency":"BRL","totalCostBasis":2549.9300000000000000000000,"totalCurrentValue":2040.0000000000000000000000,"totalCash":0,"totalGain":-509.9300000000000000000000,"totalGainPct":-19.9978038600,"positionsValue":2040.0000000000000000000000,"ownMoney":2549.9300000000000000000000,"realizedProfit":0,"lifetimeResult":-509.9300000000000000000000,"lifetimeResultPct":-19.9978038600,"unpricedHoldingCount":1,"cashWalletCount":0,"kindSummaries":[{"kind":"STOCKS","holdingCount":3,"walletCount":2,"totalCostBasis":2549.9300000000000000000000,"totalCurrentValue":2040.0000000000000000000000,"totalGain":-509.9300000000000000000000,"totalGainPct":-19.9978038600}]}""",
@@ -89,7 +64,6 @@ class OverviewSummaryPayloadTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `the summary in another display currency divides by that currency's rate`() {
         restTestClient.patch()
             .uri("/private/v1/profile")

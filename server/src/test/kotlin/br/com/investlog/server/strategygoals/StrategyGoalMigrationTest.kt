@@ -19,12 +19,14 @@ class StrategyGoalMigrationTest : BaseIntegrationTest() {
 
     @Test
     fun `rolls back the goals table with its type and applies them again`() {
-        dataSource.rollbackFrom("26-1620-create-strategy-goals.xml")
+        try {
+            dataSource.rollbackFrom("26-1620-create-strategy-goals.xml")
 
-        assertEquals(false, exists("to_regclass('finances.strategy_goals')"))
-        assertEquals(false, exists("to_regtype('finances.goal_type')"))
-
-        dataSource.migrate()
+            assertEquals(false, exists("to_regclass('finances.strategy_goals')"))
+            assertEquals(false, exists("to_regtype('finances.goal_type')"))
+        } finally {
+            dataSource.migrate()
+        }
 
         assertEquals(true, exists("to_regclass('finances.strategy_goals')"))
         assertEquals(true, exists("to_regtype('finances.goal_type')"))

@@ -1,30 +1,38 @@
 package br.com.investlog.server.cash
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.addStockLot
+import br.com.investlog.server.assertAmountAtScale8
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
+import br.com.investlog.server.get
+import br.com.investlog.server.ledger
+import br.com.investlog.server.overview
+import br.com.investlog.server.post
+import br.com.investlog.server.postFundHolding
+import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.wallet
 import br.com.investlog.server.jooq.finances.enums.LotOrigin
 import br.com.investlog.server.jooq.finances.tables.references.FUND_CONTRIBUTIONS
 import br.com.investlog.server.jooq.finances.tables.references.FUND_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_HOLDINGS
 import br.com.investlog.server.jooq.finances.tables.references.STOCK_LOTS
 import br.com.investlog.server.jooq.finances.tables.references.WALLETS
-import br.com.investlog.server.overview.rest.payloads.PortfolioSummaryResponse
-import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.jooq.DSLContext
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.returnResult
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -53,129 +61,28 @@ class CashControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk()
     }
 
-    private fun createHoldingType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
-
-    private fun createWallet(name: String, kind: String = "stocks", currency: String = "BRL"): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"$currency"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
-
     private fun createStockHolding(walletId: UUID, ticker: String, lotDate: String, quantity: String, price: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$stockTypeId",
-                  "ticker":"$ticker",
-                  "name":"Holding $ticker",
-                  "currentPrice":50,
-                  "lot":{"lotDate":"$lotDate","quantity":$quantity,"price":$price}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-            .id
+        postStockHolding(walletId, stockTypeId, ticker, lotDate, quantity, price, "50", name = "Holding $ticker").id
 
     private fun createFundHolding(walletId: UUID, name: String, contributionDate: String, amount: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/fund-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$fundTypeId",
-                  "name":"$name",
-                  "currentValue":$amount,
-                  "contribution":{"contributionDate":"$contributionDate","amount":$amount}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<FundHoldingResponse>()
-            .responseBody!!
-            .id
-
-    private fun addStockLot(walletId: UUID, holdingId: UUID, lotDate: String, quantity: String, price: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/lots")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"lotDate":"$lotDate","quantity":$quantity,"price":$price}""")
-            .exchange()
-            .expectStatus().isCreated()
-    }
+        postFundHolding(walletId, fundTypeId, name, contributionDate, amount, amount).id
 
     private fun withdrawFromStock(walletId: UUID, holdingId: UUID, resultDate: String, quantity: String, unitPrice: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"resultDate":"$resultDate","quantity":$quantity,"unitPrice":$unitPrice}""")
-            .exchange()
-            .expectStatus().isCreated()
-    }
-
-    private fun transfer(originId: UUID, body: String) = restTestClient.post()
-        .uri("/private/v1/wallets/$originId/cash-transfers")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
-
-    private fun withdrawToBank(walletId: UUID, body: String) = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/cash-withdrawals")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
-
-    private fun wallet(walletId: UUID): WalletResponse = restTestClient.get()
-        .uri("/private/v1/wallets/$walletId")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-
-    private fun ledger(walletId: UUID): List<Map<*, *>> {
-        val body = restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/ledger?size=100")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<Map<String, Any?>>()
-            .responseBody!!
-
-        return (body["content"] as List<*>).map { row -> row as Map<*, *> }
-    }
-
-    private fun reconciliation(): List<Map<*, *>> = restTestClient.get()
-        .uri("/private/v1/cash-reconciliation")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<List<Map<String, Any?>>>()
-        .responseBody!!
-
-    private fun detail(body: Map<*, *>, key: String): String? = body[key]?.toString()
-
-    private fun assertAmount(expected: String, actual: Any?) {
-        assertNotNull(actual)
-        assertEquals(
-            BigDecimal(expected).setScale(8, RoundingMode.HALF_UP),
-            BigDecimal(actual.toString()).setScale(8, RoundingMode.HALF_UP),
+        post(
+            "/private/v1/wallets/$walletId/stock-holdings/$holdingId/withdrawals",
+            """{"resultDate":"$resultDate","quantity":$quantity,"unitPrice":$unitPrice}""",
         )
     }
+
+    private fun transfer(originId: UUID, body: String) =
+        exchange(HttpMethod.POST, "/private/v1/wallets/$originId/cash-transfers", body)
+
+    private fun withdrawToBank(walletId: UUID, body: String) =
+        exchange(HttpMethod.POST, "/private/v1/wallets/$walletId/cash-withdrawals", body)
+
+    private fun reconciliation(): List<Map<*, *>> = get<List<Map<String, Any?>>>("/private/v1/cash-reconciliation")
+
+    private fun detail(body: Map<*, *>, key: String): String? = body[key]?.toString()
 
     @Test
     fun `a withdrawal credits cash and a later purchase is paid from it before any new money`() {
@@ -186,18 +93,18 @@ class CashControllerTest : BaseIntegrationTest() {
 
         val rows = ledger(walletId)
         val purchase = rows.first { row -> row["type"] == "PURCHASE" && row["date"] == "2024-04-01" }
-        assertAmount("200", purchase["cashUsed"])
-        assertAmount("50", purchase["newMoney"])
-        assertAmount("0", purchase["cashBalance"])
+        assertAmountAtScale8("200", purchase["cashUsed"])
+        assertAmountAtScale8("50", purchase["newMoney"])
+        assertAmountAtScale8("0", purchase["cashBalance"])
 
         val withdrawal = rows.first { row -> row["type"] == "WITHDRAWAL" }
-        assertAmount("200", withdrawal["cashBalance"])
+        assertAmountAtScale8("200", withdrawal["cashBalance"])
 
         val firstPurchase = rows.first { row -> row["date"] == "2024-01-10" }
-        assertAmount("0", firstPurchase["cashUsed"])
-        assertAmount("300", firstPurchase["newMoney"])
+        assertAmountAtScale8("0", firstPurchase["cashUsed"])
+        assertAmountAtScale8("300", firstPurchase["newMoney"])
 
-        assertAmount("0", wallet(walletId).cash)
+        assertAmountAtScale8("0", wallet(walletId).cash)
     }
 
     @Test
@@ -208,9 +115,9 @@ class CashControllerTest : BaseIntegrationTest() {
         withdrawFromStock(walletId, holdingId, "2024-03-01", "2", "50")
 
         val wallet = wallet(walletId)
-        assertAmount("100", wallet.cash)
-        assertAmount("500", wallet.currentValue)
-        assertAmount("80", wallet.gain)
+        assertAmountAtScale8("100", wallet.cash)
+        assertAmountAtScale8("500", wallet.currentValue)
+        assertAmountAtScale8("80", wallet.gain)
         assertTrue(wallet.cashReconciled)
 
         val detail = restTestClient.get()
@@ -219,25 +126,18 @@ class CashControllerTest : BaseIntegrationTest() {
             .expectStatus().isOk()
             .returnResult<Map<String, Any?>>()
             .responseBody!!
-        assertAmount("100", detail["cash"])
-        assertAmount("500", detail["currentValue"])
-        assertAmount("80", detail["gain"])
+        assertAmountAtScale8("100", detail["cash"])
+        assertAmountAtScale8("500", detail["currentValue"])
+        assertAmountAtScale8("80", detail["gain"])
 
         val overviewAfter = overview()
-        assertAmount((overviewBefore.totalCash + BigDecimal("100")).toPlainString(), overviewAfter.totalCash)
+        assertAmountAtScale8((overviewBefore.totalCash + BigDecimal("100")).toPlainString(), overviewAfter.totalCash)
         assertEquals(
             0,
             (overviewAfter.totalCurrentValue - overviewAfter.totalCash)
                 .compareTo(overviewBefore.totalCurrentValue - overviewBefore.totalCash - BigDecimal("100")),
         )
     }
-
-    private fun overview(): PortfolioSummaryResponse = restTestClient.get()
-        .uri("/private/v1/overview")
-        .exchange()
-        .expectStatus().isOk()
-        .returnResult<PortfolioSummaryResponse>()
-        .responseBody!!
 
     @Test
     fun `two exits transferred across currencies pay for a purchase in the destination wallet`() {
@@ -255,30 +155,30 @@ class CashControllerTest : BaseIntegrationTest() {
             .expectStatus().isCreated()
             .returnResult<Map<String, Any?>>()
             .responseBody!!
-        assertAmount("2080", created["destinationAmount"])
+        assertAmountAtScale8("2080", created["destinationAmount"])
 
         createStockHolding(realWalletId, "ITUB4", "2024-02-06", "50", "45")
 
-        assertAmount("0", wallet(dollarWalletId).cash)
-        assertAmount("0", wallet(realWalletId).cash)
+        assertAmountAtScale8("0", wallet(dollarWalletId).cash)
+        assertAmountAtScale8("0", wallet(realWalletId).cash)
 
         val realRows = ledger(realWalletId)
         val purchase = realRows.first { row -> row["type"] == "PURCHASE" }
-        assertAmount("2080", purchase["cashUsed"])
-        assertAmount("170", purchase["newMoney"])
+        assertAmountAtScale8("2080", purchase["cashUsed"])
+        assertAmountAtScale8("170", purchase["newMoney"])
 
         val transferIn = realRows.first { row -> row["type"] == "TRANSFER_IN" }
         assertEquals("Caixa Dólar", transferIn["counterpartName"])
         assertEquals("USD", transferIn["originalCurrency"])
-        assertAmount("400", transferIn["originalAmount"])
-        assertAmount("5.2", transferIn["rate"])
-        assertAmount("2080", transferIn["amount"])
+        assertAmountAtScale8("400", transferIn["originalAmount"])
+        assertAmountAtScale8("5.2", transferIn["rate"])
+        assertAmountAtScale8("2080", transferIn["amount"])
         assertNull(transferIn["holdingName"])
 
         val transferOut = ledger(dollarWalletId).first { row -> row["type"] == "TRANSFER_OUT" }
         assertEquals("Caixa Real", transferOut["counterpartName"])
-        assertAmount("400", transferOut["amount"])
-        assertAmount("0", transferOut["cashBalance"])
+        assertAmountAtScale8("400", transferOut["amount"])
+        assertAmountAtScale8("0", transferOut["cashBalance"])
     }
 
     @Test
@@ -289,16 +189,20 @@ class CashControllerTest : BaseIntegrationTest() {
 
         transfer(realWalletId, """{"destinationWalletId":"$otherRealWalletId","transferDate":"2024-01-01","amount":10,"rate":2}""")
             .expectStatus().isBadRequest()
+            .expectDetail("Carteiras na mesma moeda não usam câmbio")
         transfer(realWalletId, """{"destinationWalletId":"$dollarWalletId","transferDate":"2024-01-01","amount":10}""")
             .expectStatus().isBadRequest()
+            .expectDetail("Informe o câmbio de BRL para USD")
         transfer(realWalletId, """{"destinationWalletId":"$realWalletId","transferDate":"2024-01-01","amount":10}""")
             .expectStatus().isBadRequest()
+            .expectDetail("A carteira de destino deve ser diferente da carteira de origem")
         transfer(realWalletId, """{"destinationWalletId":"${UUID.randomUUID()}","transferDate":"2024-01-01","amount":10}""")
             .expectStatus().isNotFound()
         transfer(UUID.randomUUID(), """{"destinationWalletId":"$realWalletId","transferDate":"2024-01-01","amount":10}""")
             .expectStatus().isNotFound()
         transfer(realWalletId, """{"destinationWalletId":"$otherRealWalletId","transferDate":"2024-01-01","amount":0}""")
             .expectStatus().isBadRequest()
+            .expectErrors("O valor deve ser maior que zero")
     }
 
     @Test
@@ -314,7 +218,7 @@ class CashControllerTest : BaseIntegrationTest() {
             .responseBody!!
         assertEquals("Maior que o caixa disponível em 01/02/2024 (R$ 0,00)", problem["detail"])
 
-        assertAmount("100", wallet(originId).cash)
+        assertAmountAtScale8("100", wallet(originId).cash)
     }
 
     @Test
@@ -328,12 +232,12 @@ class CashControllerTest : BaseIntegrationTest() {
             .returnResult<Map<String, Any?>>()
             .responseBody!!
         assertEquals("Itaú", created["bankName"])
-        assertAmount("50", wallet(walletId).cash)
+        assertAmountAtScale8("50", wallet(walletId).cash)
 
         val row = ledger(walletId).first { entry -> entry["type"] == "CASH_WITHDRAWAL" }
         assertEquals("Itaú", row["counterpartName"])
-        assertAmount("100", row["amount"])
-        assertAmount("50", row["cashBalance"])
+        assertAmountAtScale8("100", row["amount"])
+        assertAmountAtScale8("50", row["cashBalance"])
 
         val problem = withdrawToBank(walletId, """{"withdrawalDate":"2024-03-06","amount":60}""")
             .expectStatus().isBadRequest()
@@ -351,7 +255,7 @@ class CashControllerTest : BaseIntegrationTest() {
             .uri("/private/v1/wallets/$walletId/cash-withdrawals/${created["id"]}")
             .exchange()
             .expectStatus().isNoContent()
-        assertAmount("140", wallet(walletId).cash)
+        assertAmountAtScale8("140", wallet(walletId).cash)
 
         restTestClient.delete()
             .uri("/private/v1/wallets/$walletId/cash-withdrawals/${created["id"]}")
@@ -390,8 +294,8 @@ class CashControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isNoContent()
 
-        assertAmount("200", wallet(originId).cash)
-        assertAmount("0", wallet(destinationId).cash)
+        assertAmountAtScale8("200", wallet(originId).cash)
+        assertAmountAtScale8("0", wallet(destinationId).cash)
 
         restTestClient.delete()
             .uri("/private/v1/wallets/$originId/cash-transfers/$transferId")
@@ -418,7 +322,7 @@ class CashControllerTest : BaseIntegrationTest() {
             "O caixa deste resgate já saiu da carteira em 05/03/2024. Exclua a transferência ou o saque antes de desfazer o resgate.",
             problem["detail"],
         )
-        assertAmount("0", wallet(walletId).cash)
+        assertAmountAtScale8("0", wallet(walletId).cash)
     }
 
     @Test
@@ -443,7 +347,7 @@ class CashControllerTest : BaseIntegrationTest() {
             .expectStatus().isCreated()
 
         assertEquals(setOf(LotOrigin.PURCHASE, LotOrigin.REINVESTMENT), lotOrigins(destination))
-        assertAmount("0", wallet(walletId).cash)
+        assertAmountAtScale8("0", wallet(walletId).cash)
 
         val destinationWalletId = createWallet("Caixa Reinveste Destino")
         restTestClient.post()
@@ -459,7 +363,7 @@ class CashControllerTest : BaseIntegrationTest() {
             .where(WALLETS.EXTERNAL_ID.eq(destinationWalletId))
             .fetchSingle(STOCK_HOLDINGS.EXTERNAL_ID)!!
         assertEquals(setOf(LotOrigin.MOVE), lotOrigins(movedHolding))
-        assertAmount("0", wallet(destinationWalletId).cash)
+        assertAmountAtScale8("0", wallet(destinationWalletId).cash)
     }
 
     @Test
@@ -490,8 +394,8 @@ class CashControllerTest : BaseIntegrationTest() {
             .fetch(FUND_CONTRIBUTIONS.ORIGIN)
             .toSet()
         assertEquals(setOf(LotOrigin.PURCHASE, LotOrigin.MOVE), origins)
-        assertAmount("100", wallet(originId).cash)
-        assertAmount("0", wallet(destinationId).cash)
+        assertAmountAtScale8("100", wallet(originId).cash)
+        assertAmountAtScale8("0", wallet(destinationId).cash)
     }
 
     @Test
@@ -501,7 +405,7 @@ class CashControllerTest : BaseIntegrationTest() {
         val holdingId = createStockHolding(originId, "EGIE3", "2024-01-10", "10", "30")
         withdrawFromStock(originId, holdingId, "2024-02-01", "4", "50")
         addStockLot(originId, holdingId, "2024-02-15", "2", "50")
-        assertAmount("100", wallet(originId).cash)
+        assertAmountAtScale8("100", wallet(originId).cash)
 
         restTestClient.post()
             .uri("/private/v1/wallets/$originId/moves")
@@ -510,12 +414,12 @@ class CashControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().isCreated()
 
-        assertAmount("100", wallet(originId).cash)
-        assertAmount("0", wallet(destinationId).cash)
+        assertAmountAtScale8("100", wallet(originId).cash)
+        assertAmountAtScale8("0", wallet(destinationId).cash)
 
         val purchase = ledger(originId).first { row -> row["date"] == "2024-02-15" }
-        assertAmount("100", purchase["cashUsed"])
-        assertAmount("0", purchase["newMoney"])
+        assertAmountAtScale8("100", purchase["cashUsed"])
+        assertAmountAtScale8("0", purchase["newMoney"])
     }
 
     @Test
@@ -524,7 +428,7 @@ class CashControllerTest : BaseIntegrationTest() {
         val holdingId = createStockHolding(walletId, "CPLE6", "2024-01-10", "10", "10")
         withdrawFromStock(walletId, holdingId, "2024-02-01", "5", "20")
         addStockLot(walletId, holdingId, "2024-02-15", "2", "20")
-        assertAmount("60", wallet(walletId).cash)
+        assertAmountAtScale8("60", wallet(walletId).cash)
 
         val lotId = ledger(walletId).first { row -> row["date"] == "2024-02-15" }["id"]
         restTestClient.patch()
@@ -534,7 +438,7 @@ class CashControllerTest : BaseIntegrationTest() {
             .exchange()
             .expectStatus().is2xxSuccessful()
 
-        assertAmount("20", wallet(walletId).cash)
+        assertAmountAtScale8("20", wallet(walletId).cash)
     }
 
     @Test
@@ -601,11 +505,11 @@ class CashControllerTest : BaseIntegrationTest() {
         val dollar = entries.getValue("Conciliar Dólar")
         assertEquals("USD", dollar["currency"])
         assertEquals("STOCKS", dollar["kind"])
-        assertAmount("400", dollar["cash"])
+        assertAmountAtScale8("400", dollar["cash"])
         val sources = (dollar["sources"] as List<*>).map { source -> source as Map<*, *> }
         assertEquals(listOf("AAPL", "NVDA"), sources.map { source -> source["ticker"] })
         assertEquals(listOf("2023-06-01", "2023-06-11"), sources.map { source -> source["date"] })
-        assertAmount("250", sources[0]["amount"])
+        assertAmountAtScale8("250", sources[0]["amount"])
 
         val suggestion = dollar["suggestion"] as Map<*, *>
         assertEquals("Conciliar Real", suggestion["walletName"])
@@ -613,11 +517,11 @@ class CashControllerTest : BaseIntegrationTest() {
         assertEquals("BRL", suggestion["walletCurrency"])
         assertEquals("ITSA4", suggestion["ticker"])
         assertEquals("2023-06-20", suggestion["purchaseDate"])
-        assertAmount("2000", suggestion["newMoney"])
-        assertAmount("5", suggestion["rate"])
+        assertAmountAtScale8("2000", suggestion["newMoney"])
+        assertAmountAtScale8("5", suggestion["rate"])
 
         val fund = entries.getValue("Conciliar Fundo")
-        assertAmount("1200", fund["cash"])
+        assertAmountAtScale8("1200", fund["cash"])
         assertNull(fund["suggestion"])
         assertEquals("Fundo Conciliar", ((fund["sources"] as List<*>).single() as Map<*, *>)["holdingName"])
 
@@ -629,12 +533,12 @@ class CashControllerTest : BaseIntegrationTest() {
             .expectStatus().isCreated()
 
         assertEquals(emptyList(), reconciliation().filter { entry -> detail(entry, "walletName")!!.startsWith("Conciliar") })
-        assertAmount("1200", wallet(fundWalletId).cash)
+        assertAmountAtScale8("1200", wallet(fundWalletId).cash)
         assertTrue(wallet(fundWalletId).cashReconciled)
 
         val funded = ledger(realWalletId).first { row -> row["date"] == "2023-06-20" && row["type"] == "PURCHASE" }
-        assertAmount("2000", funded["cashUsed"])
-        assertAmount("0", funded["newMoney"])
+        assertAmountAtScale8("2000", funded["cashUsed"])
+        assertAmountAtScale8("0", funded["newMoney"])
 
         restTestClient.post()
             .uri("/private/v1/wallets/${UUID.randomUUID()}/cash-reconciliation")

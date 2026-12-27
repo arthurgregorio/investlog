@@ -1,17 +1,21 @@
 package br.com.investlog.server.strategies
 
 import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.assertAmount
+import br.com.investlog.server.create
+import br.com.investlog.server.createWallet
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.findStrategies
+import br.com.investlog.server.freeze
+import br.com.investlog.server.get
+import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.strategies.rest.payloads.ContributionPlanResponse
 import br.com.investlog.server.strategies.rest.payloads.LeftOutReason
 import br.com.investlog.server.strategies.rest.payloads.StrategyAllocationResponse
 import br.com.investlog.server.strategies.rest.payloads.StrategyResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
-import dev.samstevens.totp.code.DefaultCodeGenerator
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
@@ -244,23 +248,28 @@ class StrategyAllocationControllerTest : BaseIntegrationTest() {
                 .uri("/private/v1/strategies/${strategy.id}/contribution-plan?amount=$amount")
                 .exchange()
                 .expectStatus().isBadRequest()
+                .expectDetail("O valor do aporte precisa ser maior que zero")
         }
         restTestClient.get()
             .uri("/private/v1/strategies/${strategy.id}/contribution-plan")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Required parameter 'amount' is not present.")
         restTestClient.get()
             .uri("/private/v1/strategies/${emptyStrategy.id}/contribution-plan?amount=100")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Nenhuma classe da estratégia pode receber este aporte")
         restTestClient.get()
             .uri("/private/v1/strategies/$defaultStrategyId/contribution-plan?amount=100")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("A estratégia padrão não tem metas")
         restTestClient.get()
             .uri("/private/v1/strategies/$defaultStrategyId/allocation")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("A estratégia padrão não tem metas")
         restTestClient.get()
             .uri("/private/v1/strategies/${UUID.randomUUID()}/allocation")
             .exchange()
@@ -275,6 +284,7 @@ class StrategyAllocationControllerTest : BaseIntegrationTest() {
                 .uri("/private/v1/strategies/${UUID.randomUUID()}/contribution-plan?amount=$amount")
                 .exchange()
                 .expectStatus().isBadRequest()
+                .expectDetail("Validation failure")
             val elapsedMillis = (System.nanoTime() - startedAt) / 1_000_000
             assertTrue(elapsedMillis < 3_000, "rejection of $amount took ${elapsedMillis}ms, so it was scale-aligned before validation")
         }
@@ -298,34 +308,11 @@ class StrategyAllocationControllerTest : BaseIntegrationTest() {
         }
     }
 
-    private fun assertAmount(expected: String, actual: BigDecimal) =
-        assertEquals(0, BigDecimal(expected).compareTo(actual), "expected $expected but was $actual")
-
     private fun planContribution(strategyId: UUID, amount: String): ContributionPlanResponse =
-        restTestClient.get()
-            .uri("/private/v1/strategies/$strategyId/contribution-plan?amount=$amount")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<ContributionPlanResponse>()
-            .responseBody!!
-
-    private fun findStrategies(): List<StrategyResponse> =
-        restTestClient.get()
-            .uri("/private/v1/strategies")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<List<StrategyResponse>>()
-            .responseBody!!
+        get("/private/v1/strategies/$strategyId/contribution-plan?amount=$amount")
 
     private fun createStrategy(name: String): StrategyResponse =
-        restTestClient.post()
-            .uri("/private/v1/strategies")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name"}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StrategyResponse>()
-            .responseBody!!
+        create("/private/v1/strategies", """{"name":"$name"}""")
 
     private fun createStock(
         walletId: UUID,
@@ -337,86 +324,10 @@ class StrategyAllocationControllerTest : BaseIntegrationTest() {
     ): StockHoldingResponse {
         val strategyClass = strategyClassId?.let { classId -> ""","strategyClassId":"$classId"""" } ?: ""
         val segment = segmentId?.let { id -> ""","segmentId":"$id"""" } ?: ""
-        return restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$stockTypeId","ticker":"$ticker","currentPrice":$currentPrice$strategyClass$segment,
+        return create(
+            "/private/v1/wallets/$walletId/stock-holdings",
+            """{"typeId":"$stockTypeId","ticker":"$ticker","currentPrice":$currentPrice$strategyClass$segment,
                    "lot":{"lotDate":"2025-01-10","quantity":$quantity,"price":8.00}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-    }
-
-    private fun freeze(holdingUri: String) {
-        restTestClient.patch()
-            .uri(holdingUri)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"frozen":true}""")
-            .exchange()
-            .expectStatus().isOk()
-    }
-
-    private fun createWallet(name: String, kind: String, currency: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"$kind","currency":"$currency"}""")
-            .exchange()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
-
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { user -> user as Map<*, *> }
-            .single { user -> user["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
+        )
     }
 }

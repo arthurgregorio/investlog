@@ -1,6 +1,6 @@
 package br.com.investlog.server.fixedincome
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import br.com.investlog.server.fixedincome.rest.payloads.FixedIncomeResponse
@@ -10,11 +10,7 @@ import br.com.investlog.server.shared.security.MutableClock
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import dev.samstevens.totp.code.DefaultCodeGenerator
-import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.MethodOrderer
-import org.junit.jupiter.api.Order
-import org.junit.jupiter.api.TestInstance
-import org.junit.jupiter.api.TestMethodOrder
+import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
@@ -34,23 +30,19 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@TestMethodOrder(MethodOrderer.OrderAnnotation::class)
-class FixedIncomeControllerTest : BaseIntegrationTest() {
+class FixedIncomeControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
 
     private lateinit var fundTypeId: UUID
-    private lateinit var walletId: UUID
 
-    @BeforeAll
+    @BeforeEach
     fun setup() {
         fundTypeId = post<TypeResponse>("/private/v1/holding-types", """{"name":"Renda fixa","kinds":["FUNDS"]}""").id
     }
 
     @Test
-    @Order(1)
     fun `a user with no fund gets empty totals and the default limit`() {
         val summary = find()
 
@@ -67,19 +59,8 @@ class FixedIncomeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `issuers group ignoring case and report coverage, excess and remaining amounts`() {
-        walletId = createWallet("Carteira", "BRL")
-        val secondWalletId = createWallet("Segunda", "BRL")
-        createFund(walletId, "CDB grande", "200000", "Banco Aurora", "COVERED", "2027-01-15")
-        createFund(secondWalletId, "CDB pequeno", "76050", "banco aurora", "COVERED", "2027-12-21")
-        createFund(walletId, "Letra", "40000", "Banco Aurora", "NOT_COVERED", "2029-03-15")
-        createFund(walletId, "Debênture", "92000", "Copasa", "NOT_COVERED", "2030-09-16")
-        createFund(walletId, "Tesouro", "37300", "Tesouro Nacional", "TREASURY", "2027-12-22")
-        createFund(walletId, "LCA", "20620", "Banco Serrano", "COVERED", "2026-12-21")
-        createFund(walletId, "Sem cobertura informada", "6890", "Taesa", null, null)
-        createFund(walletId, "Coberto sem emissor", "300000", null, "COVERED", "2026-12-15")
-        createFund(walletId, "Sem valor", null, "Banco Aurora", "COVERED", "2027-02-01")
+        createFundsOfSeveralIssuers()
 
         val summary = find()
 
@@ -120,8 +101,8 @@ class FixedIncomeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `the concentration warning needs a share strictly above an enabled limit`() {
+        createFundsOfSeveralIssuers()
         val netWorth = find().netWorth
         val exactShare = BigDecimal("92000").multiply(BigDecimal("100")).divide(netWorth, 2, RoundingMode.CEILING)
 
@@ -140,7 +121,6 @@ class FixedIncomeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `a limit equal to the share does not warn`() {
         val cookie = registerApproveAndLogin("concentracao@investlog.local", "Sup3rSecret!")
         val ownWalletId = createWallet("Própria", "BRL", cookie)
@@ -159,8 +139,8 @@ class FixedIncomeControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `amounts and the FGC ceiling follow the display currency`() {
+        createFundsOfSeveralIssuers()
         put("/private/v1/currency-rates/USD", """{"rate":5}""")
         val dollarWalletId = createWallet("Dólar", "USD")
         createFund(dollarWalletId, "Time deposit", "1000", "Foreign Bank", "NOT_COVERED", null)
@@ -180,6 +160,20 @@ class FixedIncomeControllerTest : BaseIntegrationTest() {
         assertAmount("1000", inDollars.issuer("Foreign Bank").totalAmount)
         assertAmount("55210", inDollars.issuer("Banco Aurora").coveredAmount)
         assertAmount("5210", inDollars.issuer("Banco Aurora").fgcExcessAmount)
+    }
+
+    private fun createFundsOfSeveralIssuers() {
+        val walletId = createWallet("Carteira", "BRL")
+        val secondWalletId = createWallet("Segunda", "BRL")
+        createFund(walletId, "CDB grande", "200000", "Banco Aurora", "COVERED", "2027-01-15")
+        createFund(secondWalletId, "CDB pequeno", "76050", "banco aurora", "COVERED", "2027-12-21")
+        createFund(walletId, "Letra", "40000", "Banco Aurora", "NOT_COVERED", "2029-03-15")
+        createFund(walletId, "Debênture", "92000", "Copasa", "NOT_COVERED", "2030-09-16")
+        createFund(walletId, "Tesouro", "37300", "Tesouro Nacional", "TREASURY", "2027-12-22")
+        createFund(walletId, "LCA", "20620", "Banco Serrano", "COVERED", "2026-12-21")
+        createFund(walletId, "Sem cobertura informada", "6890", "Taesa", null, null)
+        createFund(walletId, "Coberto sem emissor", "300000", null, "COVERED", "2026-12-15")
+        createFund(walletId, "Sem valor", null, "Banco Aurora", "COVERED", "2027-02-01")
     }
 
     private fun assertAmount(expected: String, actual: BigDecimal?) {

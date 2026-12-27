@@ -4,7 +4,8 @@ import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.auth.rest.payloads.SessionResponse
 import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
 import dev.samstevens.totp.code.DefaultCodeGenerator
-import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.TestInstance
 import org.springframework.http.MediaType
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
@@ -13,14 +14,17 @@ import org.springframework.beans.factory.annotation.Autowired
 import kotlin.test.Test
 
 @TestPropertySource(properties = ["investlog.demo-mode.enabled=true"])
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DemoModeGuardTest : BaseIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
 
-    @Test
-    @Order(1)
-    fun `registers and promotes a second admin used to target the protected account`() {
+    private lateinit var secondAdminCookie: String
+    private lateinit var protectedAdminId: String
+
+    @BeforeAll
+    fun registerAndPromoteSecondAdmin() {
         val email = "segundo-admin@example.com"
         val password = "Senha123"
 
@@ -94,7 +98,6 @@ class DemoModeGuardTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `role change on the protected admin account is forbidden in demo mode`() {
         restTestClient.patch()
             .uri("/private/v1/users/$protectedAdminId/role")
@@ -106,7 +109,6 @@ class DemoModeGuardTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `password reset on the protected admin account is forbidden in demo mode`() {
         restTestClient.patch()
             .uri("/private/v1/users/$protectedAdminId/password")
@@ -118,7 +120,6 @@ class DemoModeGuardTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `deleting the protected admin account is forbidden in demo mode`() {
         restTestClient.delete()
             .uri("/private/v1/users/$protectedAdminId")
@@ -128,7 +129,6 @@ class DemoModeGuardTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `self-service password change on the protected admin account is forbidden in demo mode`() {
         restTestClient.patch()
             .uri("/private/v1/profile/password")
@@ -139,17 +139,11 @@ class DemoModeGuardTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `blocking the protected admin account is forbidden in demo mode`() {
         restTestClient.patch()
             .uri("/private/v1/users/$protectedAdminId/block")
             .header("Cookie", secondAdminCookie)
             .exchange()
             .expectStatus().isEqualTo(403)
-    }
-
-    companion object {
-        private lateinit var secondAdminCookie: String
-        private lateinit var protectedAdminId: String
     }
 }

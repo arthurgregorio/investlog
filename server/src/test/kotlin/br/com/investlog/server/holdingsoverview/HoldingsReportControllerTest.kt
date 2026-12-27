@@ -1,12 +1,11 @@
 package br.com.investlog.server.holdingsoverview
 
-import br.com.investlog.server.BaseIntegrationTest
-import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
+import br.com.investlog.server.IsolatedIntegrationTest
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.post
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
-import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -16,7 +15,7 @@ import java.util.UUID
 import kotlin.test.Test
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class HoldingsReportControllerTest : BaseIntegrationTest() {
+class HoldingsReportControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -28,7 +27,7 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     lateinit var stockHoldingId: UUID
     lateinit var mergedHoldingTicker: String
 
-    @BeforeAll
+    @BeforeEach
     fun setup() {
         cryptoWalletId = createWallet("Report Test Crypto Wallet", "CRYPTO")
         otherCryptoWalletId = createWallet("Report Test Other Crypto Wallet", "CRYPTO")
@@ -69,31 +68,15 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
         createCryptoHolding(otherCryptoWalletId, mergedHoldingTicker, currentPrice = "100.00", quantity = "5", price = "70.00")
     }
 
-    private fun createWallet(name: String, kind: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-            .exchange()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
-
     private fun createCryptoHolding(walletId: UUID, ticker: String, currentPrice: String, quantity: String, price: String) {
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"ticker":"$ticker","name":null,"currentPrice":$currentPrice,
-                   "lot":{"lotDate":"2025-01-15","quantity":$quantity,"price":$price}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<CryptoHoldingResponse>()
+        post(
+            "/private/v1/wallets/$walletId/crypto-holdings",
+            """{"ticker":"$ticker","name":null,"currentPrice":$currentPrice,
+                   "lot":{"lotDate":"2025-01-15","quantity":$quantity,"price":$price}}""",
+        )
     }
 
     @Test
-    @Order(1)
     fun `GET holdings report merges same-wallet same-ticker crypto holdings into one row`() {
         // A combined ticker+walletId filter that still matched more than one row would fail this
         // scalar assertion (JsonPath rejects a multi-match here), so a single value proves merge.
@@ -111,7 +94,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `GET holdings report does not merge the same ticker across different wallets`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report?search={ticker}", mergedHoldingTicker)
@@ -125,7 +107,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `GET holdings report passes stock holdings through unaffected`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report?walletId={walletId}", stockWalletId)
@@ -138,7 +119,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `GET holdings report respects the kind filter`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report?kind=FUNDS&walletId={walletId}", stockWalletId)
@@ -149,7 +129,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `GET holdings report respects the typeLabel filter`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report?typeLabel={typeLabel}", "Report Test Type")
@@ -160,7 +139,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `GET holdings report returns a plain array with no pagination envelope`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report?walletId={walletId}", stockWalletId)
@@ -172,7 +150,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `GET holdings report carries the segment and keeps merging same-ticker holdings that disagree on it`() {
         val segmentWalletId = createWallet("Report Test Segment Wallet", "STOCKS")
         val segmentId = restTestClient.post()
@@ -217,7 +194,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `GET holdings report honors two walletId values`() {
         restTestClient.get()
             .uri("/private/v1/holdings/report?walletId={first}&walletId={second}", cryptoWalletId, stockWalletId)
@@ -231,7 +207,6 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `GET holdings report honors two typeLabel values`() {
         val secondStockTypeId = restTestClient.post()
             .uri("/private/v1/holding-types")
@@ -276,15 +251,11 @@ class HoldingsReportControllerTest : BaseIntegrationTest() {
 
     private fun createStockHolding(walletId: UUID, ticker: String, segmentId: UUID?) {
         val segmentJson = segmentId?.let { "\"$it\"" } ?: "null"
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """{"typeId":"$stockTypeId","segmentId":$segmentJson,"ticker":"$ticker",
+        post(
+            "/private/v1/wallets/$walletId/stock-holdings",
+            """{"typeId":"$stockTypeId","segmentId":$segmentJson,"ticker":"$ticker",
                    "currentPrice":50.00,
-                   "lot":{"lotDate":"2025-01-15","quantity":10,"price":45.00}}"""
-            )
-            .exchange()
-            .expectStatus().isCreated()
+                   "lot":{"lotDate":"2025-01-15","quantity":10,"price":45.00}}""",
+        )
     }
 }

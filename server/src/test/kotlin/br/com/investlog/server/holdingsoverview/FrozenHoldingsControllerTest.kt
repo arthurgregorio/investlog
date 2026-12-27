@@ -1,20 +1,23 @@
 package br.com.investlog.server.holdingsoverview
 
+import br.com.investlog.server.createHoldingType
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.exchange
+import br.com.investlog.server.freeze
 import br.com.investlog.server.holdingdetails.updateDetails
 import br.com.investlog.server.holdingledger.lotsOf
 import br.com.investlog.server.BaseIntegrationTest
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.fundholdings.rest.payloads.FundHoldingResponse
+import br.com.investlog.server.postCryptoHolding
+import br.com.investlog.server.postFundHolding
+import br.com.investlog.server.postStockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
-import br.com.investlog.server.typelists.rest.payloads.TypeResponse
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.http.MediaType
+import org.springframework.http.HttpMethod
 import org.springframework.test.web.servlet.client.RestTestClient
-import org.springframework.test.web.servlet.client.returnResult
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -41,101 +44,58 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
         fundsWalletId = createWallet("Frozen Funds Wallet", "funds")
         stockTypeId = createHoldingType("Ação Congelada", "STOCKS")
         fundTypeId = createHoldingType("Fundo Congelado", "FUNDS")
+        createFrozenFlagHoldings()
+        createHideFrozenHoldings()
     }
 
-    private fun createWallet(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/wallets")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kind":"$kind","currency":"BRL"}""")
-        .exchange()
-        .returnResult<WalletResponse>()
-        .responseBody!!
-        .id
+    private fun createFrozenFlagHoldings() {
+        val frozenStock = createStockHolding("FRZS8")
+        createStockHolding("FRZS9")
+        val frozenCrypto = createCryptoHolding("FRZC8")
+        val frozenFund = createFundHolding("Fundo Frz 8")
 
-    private fun createHoldingType(name: String, kind: String): UUID = restTestClient.post()
-        .uri("/private/v1/holding-types")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"name":"$name","kinds":["$kind"]}""")
-        .exchange()
-        .returnResult<TypeResponse>()
-        .responseBody!!
-        .id
+        freezeHolding(stocksWalletId, "stock-holdings", frozenStock.id)
+        freezeHolding(cryptoWalletId, "crypto-holdings", frozenCrypto.id)
+        freezeHolding(fundsWalletId, "fund-holdings", frozenFund.id)
+    }
 
-    private fun createStockHolding(ticker: String, walletId: UUID = stocksWalletId): StockHoldingResponse = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/stock-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {
-              "typeId":"$stockTypeId",
-              "ticker":"$ticker",
-              "name":"Holding $ticker",
-              "currentPrice":10.00,
-              "lot":{"lotDate":"2024-01-15","quantity":10,"price":8.00}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<StockHoldingResponse>()
-        .responseBody!!
+    private fun createHideFrozenHoldings() {
+        hideFrozenStocksWalletId = createWallet("Hide Frozen Stocks Wallet", "stocks")
+        hideFrozenCryptoWalletId = createWallet("Hide Frozen Crypto Wallet", "crypto")
+        hideFrozenFundsWalletId = createWallet("Hide Frozen Funds Wallet", "funds")
 
-    private fun createCryptoHolding(ticker: String, walletId: UUID = cryptoWalletId): CryptoHoldingResponse = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/crypto-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {
-              "ticker":"$ticker",
-              "name":"Holding $ticker",
-              "currentPrice":100.00,
-              "lot":{"lotDate":"2024-01-15","quantity":2,"price":80.00}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<CryptoHoldingResponse>()
-        .responseBody!!
+        createStockHolding("HFZS1", hideFrozenStocksWalletId)
+        freezeHolding(hideFrozenStocksWalletId, "stock-holdings", createStockHolding("HFZS2", hideFrozenStocksWalletId).id)
+        createCryptoHolding("HFZC1", hideFrozenCryptoWalletId)
+        freezeHolding(hideFrozenCryptoWalletId, "crypto-holdings", createCryptoHolding("HFZC2", hideFrozenCryptoWalletId).id)
+        createFundHolding("Fundo Hfz 1", hideFrozenFundsWalletId)
+        freezeHolding(hideFrozenFundsWalletId, "fund-holdings", createFundHolding("Fundo Hfz 2", hideFrozenFundsWalletId).id)
+    }
 
-    private fun createFundHolding(name: String, walletId: UUID = fundsWalletId): FundHoldingResponse = restTestClient.post()
-        .uri("/private/v1/wallets/$walletId/fund-holdings")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {
-              "typeId":"$fundTypeId",
-              "name":"$name",
-              "currentValue":1100.00,
-              "contribution":{"contributionDate":"2024-01-10","amount":1000.00}
-            }
-            """.trimIndent()
-        )
-        .exchange()
-        .expectStatus().isCreated()
-        .returnResult<FundHoldingResponse>()
-        .responseBody!!
+    private fun createStockHolding(ticker: String, walletId: UUID = stocksWalletId): StockHoldingResponse =
+        postStockHolding(walletId, stockTypeId, ticker, "2024-01-15", "10", "8.00", "10.00", "Holding $ticker")
 
-    private fun patch(uri: String, body: String) = restTestClient.patch()
-        .uri(uri)
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(body)
-        .exchange()
+    private fun createCryptoHolding(ticker: String, walletId: UUID = cryptoWalletId): CryptoHoldingResponse =
+        postCryptoHolding(walletId, ticker, "2024-01-15", "2", "80.00", "100.00", "Holding $ticker")
 
-    private fun postLot(holdingId: UUID, kind: String) = restTestClient.post()
-        .uri("/private/v1/wallets/${if (kind == "stock") stocksWalletId else cryptoWalletId}/$kind-holdings/$holdingId/lots")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"lotDate":"2024-03-10","quantity":5,"price":9.00}""")
-        .exchange()
+    private fun createFundHolding(name: String, walletId: UUID = fundsWalletId): FundHoldingResponse =
+        postFundHolding(walletId, fundTypeId, name, "2024-01-10", "1000.00", "1100.00")
 
-    private fun postContribution(holdingId: UUID) = restTestClient.post()
-        .uri("/private/v1/wallets/$fundsWalletId/fund-holdings/$holdingId/contributions")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body("""{"contributionDate":"2024-03-10","amount":250.00}""")
-        .exchange()
+    private fun patch(uri: String, body: String) = exchange(HttpMethod.PATCH, uri, body)
+
+    private fun postLot(holdingId: UUID, kind: String) = exchange(
+        HttpMethod.POST,
+        "/private/v1/wallets/${if (kind == "stock") stocksWalletId else cryptoWalletId}/$kind-holdings/$holdingId/lots",
+        """{"lotDate":"2024-03-10","quantity":5,"price":9.00}""",
+    )
+
+    private fun postContribution(holdingId: UUID) = exchange(
+        HttpMethod.POST,
+        "/private/v1/wallets/$fundsWalletId/fund-holdings/$holdingId/contributions",
+        """{"contributionDate":"2024-03-10","amount":250.00}""",
+    )
 
     @Test
-    @Order(1)
     fun `every kind of holding is created unfrozen`() {
 
         assertFalse(createStockHolding("FRZS1").frozen)
@@ -144,7 +104,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `patching a stock holding flips the flag and leaves every other field untouched`() {
 
         val holding = createStockHolding("FRZS2")
@@ -172,7 +131,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `patching a crypto holding flips the flag and leaves every other field untouched`() {
 
         val holding = createCryptoHolding("FRZC2")
@@ -194,7 +152,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `patching a fund holding flips the flag and leaves every other field untouched`() {
 
         val holding = createFundHolding("Fundo Frz 2")
@@ -215,7 +172,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(5)
     fun `a lot posted to a frozen stock holding returns 409 and persists nothing`() {
 
         val holding = createStockHolding("FRZS3")
@@ -232,7 +188,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `a lot posted to a frozen crypto holding returns 409 and persists nothing`() {
 
         val holding = createCryptoHolding("FRZC3")
@@ -249,7 +204,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `a contribution posted to a frozen fund holding returns 409 and persists nothing`() {
 
         val holding = createFundHolding("Fundo Frz 3")
@@ -266,7 +220,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `the 409 carries the standard problem payload`() {
 
         val holding = createStockHolding("FRZS4")
@@ -282,7 +235,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(9)
     fun `an unfrozen holding still accepts a new position`() {
 
         val stock = createStockHolding("FRZS5")
@@ -295,7 +247,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `unfreezing a holding lets it accept a new position again`() {
 
         val holding = createStockHolding("FRZS6")
@@ -309,7 +260,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `everything except a new position stays allowed on a frozen holding`() {
 
         val holding = createStockHolding("FRZS7")
@@ -328,19 +278,7 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `holdings overview returns the frozen flag on every row`() {
-
-        val frozenStock = createStockHolding("FRZS8")
-        createStockHolding("FRZS9")
-        val frozenCrypto = createCryptoHolding("FRZC8")
-        val frozenFund = createFundHolding("Fundo Frz 8")
-        patch("/private/v1/wallets/$stocksWalletId/stock-holdings/${frozenStock.id}", """{"frozen":true}""")
-            .expectStatus().isOk()
-        patch("/private/v1/wallets/$cryptoWalletId/crypto-holdings/${frozenCrypto.id}", """{"frozen":true}""")
-            .expectStatus().isOk()
-        patch("/private/v1/wallets/$fundsWalletId/fund-holdings/${frozenFund.id}", """{"frozen":true}""")
-            .expectStatus().isOk()
 
         restTestClient.get()
             .uri("/private/v1/holdings?size=100")
@@ -354,7 +292,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(13)
     fun `holdings report returns the frozen flag on every row`() {
 
         restTestClient.get()
@@ -369,7 +306,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(14)
     fun `a report row merging a frozen holding with an unfrozen one reads as frozen`() {
 
         createCryptoHolding("FRZMRG")
@@ -396,8 +332,7 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     private fun freezeHolding(walletId: UUID, holdingsPath: String, holdingId: UUID) =
-        patch("/private/v1/wallets/$walletId/$holdingsPath/$holdingId", """{"frozen":true}""")
-            .expectStatus().isOk()
+        freeze("/private/v1/wallets/$walletId/$holdingsPath/$holdingId")
 
     private fun getHoldings(uri: String) = restTestClient.get()
         .uri(uri)
@@ -406,19 +341,7 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
         .expectBody()
 
     @Test
-    @Order(15)
     fun `hideFrozen drops frozen stocks, crypto and funds from the list and its total`() {
-
-        hideFrozenStocksWalletId = createWallet("Hide Frozen Stocks Wallet", "stocks")
-        hideFrozenCryptoWalletId = createWallet("Hide Frozen Crypto Wallet", "crypto")
-        hideFrozenFundsWalletId = createWallet("Hide Frozen Funds Wallet", "funds")
-
-        createStockHolding("HFZS1", hideFrozenStocksWalletId)
-        freezeHolding(hideFrozenStocksWalletId, "stock-holdings", createStockHolding("HFZS2", hideFrozenStocksWalletId).id)
-        createCryptoHolding("HFZC1", hideFrozenCryptoWalletId)
-        freezeHolding(hideFrozenCryptoWalletId, "crypto-holdings", createCryptoHolding("HFZC2", hideFrozenCryptoWalletId).id)
-        createFundHolding("Fundo Hfz 1", hideFrozenFundsWalletId)
-        freezeHolding(hideFrozenFundsWalletId, "fund-holdings", createFundHolding("Fundo Hfz 2", hideFrozenFundsWalletId).id)
 
         for (walletId in listOf(hideFrozenStocksWalletId, hideFrozenCryptoWalletId, hideFrozenFundsWalletId)) {
             getHoldings("/private/v1/holdings?walletId=$walletId")
@@ -436,7 +359,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(16)
     fun `hideFrozen combines with the kind, wallet and search filters`() {
 
         getHoldings("/private/v1/holdings?kind=STOCKS&search=hfzs")
@@ -456,7 +378,6 @@ class FrozenHoldingsControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(17)
     fun `the holdings report honors hideFrozen`() {
 
         for (walletId in listOf(hideFrozenStocksWalletId, hideFrozenCryptoWalletId, hideFrozenFundsWalletId)) {

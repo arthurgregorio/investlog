@@ -1,12 +1,12 @@
 package br.com.investlog.server.walletsnapshots
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.jooq.finances.tables.references.WALLET_DAILY_SNAPSHOTS
+import br.com.investlog.server.setConfiguration
 import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import br.com.investlog.server.walletsnapshots.scheduler.WalletSnapshotScheduler
 import org.jooq.DSLContext
-import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -16,7 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class WalletSnapshotSchedulerTest : BaseIntegrationTest() {
+class WalletSnapshotSchedulerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -27,7 +27,7 @@ class WalletSnapshotSchedulerTest : BaseIntegrationTest() {
     @Autowired
     lateinit var dsl: DSLContext
 
-    @BeforeAll
+    @BeforeEach
     fun setup() {
         restTestClient.post()
             .uri("/private/v1/wallets")
@@ -39,18 +39,12 @@ class WalletSnapshotSchedulerTest : BaseIntegrationTest() {
     }
 
     private fun toggleSnapshotJob(enabled: Boolean) {
-        restTestClient.patch()
-            .uri("/private/v1/configurations/wallet_snapshot_enabled")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"value":"$enabled"}""")
-            .exchange()
-            .expectStatus().isOk()
+        setConfiguration("wallet_snapshot_enabled", "$enabled")
     }
 
     private fun countSnapshots(): Int = dsl.fetchCount(dsl.selectFrom(WALLET_DAILY_SNAPSHOTS))
 
     @Test
-    @Order(1)
     fun `scheduler skips the capture run when wallet_snapshot_enabled is false`() {
 
         toggleSnapshotJob(false)
@@ -61,7 +55,6 @@ class WalletSnapshotSchedulerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `scheduler captures snapshots when wallet_snapshot_enabled is true`() {
 
         toggleSnapshotJob(true)

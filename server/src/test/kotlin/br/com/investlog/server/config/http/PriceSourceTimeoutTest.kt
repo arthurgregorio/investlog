@@ -1,15 +1,19 @@
 package br.com.investlog.server.config.http
 
+import br.com.investlog.server.usdRate
 import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.createWallet
+import br.com.investlog.server.cryptoHolding
 import br.com.investlog.server.cryptoholdings.rest.payloads.CryptoHoldingResponse
 import br.com.investlog.server.cryptopricesync.services.CryptoPriceSyncService
-import br.com.investlog.server.currencyrates.rest.payloads.CurrencyCode
 import br.com.investlog.server.currencyrates.services.CurrencyRateService
+import br.com.investlog.server.postCryptoHolding
+import br.com.investlog.server.postStockHolding
+import br.com.investlog.server.stockHolding
 import br.com.investlog.server.stockholdings.rest.payloads.StockHoldingResponse
 import br.com.investlog.server.stockpricesync.services.StockPriceSyncService
 import br.com.investlog.server.typelists.rest.payloads.TypeResponse
 import br.com.investlog.server.usdpricesync.services.UsdPriceSyncService
-import br.com.investlog.server.wallets.rest.payloads.WalletResponse
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
 import com.github.tomakehurst.wiremock.client.WireMock.get
@@ -20,7 +24,6 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.data.domain.PageRequest
 import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
@@ -65,76 +68,17 @@ class PriceSourceTimeoutTest : BaseIntegrationTest() {
         awesomeApiServer.stop()
     }
 
-    private fun createWallet(name: String, kind: String, currency: String): UUID =
-        restTestClient.post()
-            .uri("/private/v1/wallets")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"$name","kind":"$kind","currency":"$currency"}""")
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<WalletResponse>()
-            .responseBody!!
-            .id
-
     private fun createStockHolding(walletId: UUID, typeId: UUID, ticker: String): StockHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/stock-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "typeId":"$typeId",
-                  "ticker":"$ticker",
-                  "name":"$ticker",
-                  "currentPrice":40.00,
-                  "lot":{"lotDate":"2024-01-15","quantity":100,"price":40.00}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
+        postStockHolding(walletId, typeId, ticker, "2024-01-15", "100", "40.00", currentPrice = "40.00", name = ticker)
 
     private fun createCryptoHolding(walletId: UUID, ticker: String): CryptoHoldingResponse =
-        restTestClient.post()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(
-                """
-                {
-                  "ticker":"$ticker",
-                  "name":"$ticker",
-                  "currentPrice":300000.00,
-                  "lot":{"lotDate":"2024-01-15","quantity":1,"price":300000.00}
-                }
-                """.trimIndent()
-            )
-            .exchange()
-            .expectStatus().isCreated()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
+        postCryptoHolding(walletId, ticker, "2024-01-15", "1", "300000.00", currentPrice = "300000.00", name = ticker)
 
     private fun fetchStockPrice(walletId: UUID, holdingId: UUID): BigDecimal =
-        restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/stock-holdings/$holdingId")
-            .exchange()
-            .returnResult<StockHoldingResponse>()
-            .responseBody!!
-            .currentPrice!!
+        stockHolding(walletId, holdingId).currentPrice!!
 
     private fun fetchCryptoPrice(walletId: UUID, holdingId: UUID): BigDecimal =
-        restTestClient.get()
-            .uri("/private/v1/wallets/$walletId/crypto-holdings/$holdingId")
-            .exchange()
-            .returnResult<CryptoHoldingResponse>()
-            .responseBody!!
-            .currentPrice!!
-
-    private fun usdRate(): BigDecimal =
-        currencyRateService.findAll(PageRequest.of(0, 10)).content
-            .single { it.currencyCode == CurrencyCode.USD }
-            .rate
+        cryptoHolding(walletId, holdingId).currentPrice!!
 
     private fun elapsedOf(action: () -> Unit): Duration {
         val startedAt = System.nanoTime()

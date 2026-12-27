@@ -1,5 +1,6 @@
 package br.com.investlog.server.investmentreport
 
+import br.com.investlog.server.assertAmount
 import br.com.investlog.server.holdingsoverview.rest.payloads.HoldingRowResponse
 import br.com.investlog.server.investmentreport.services.InvestmentReport
 import br.com.investlog.server.investmentreport.services.InvestmentReportService
@@ -63,10 +64,6 @@ class InvestmentReportServiceTest {
         ratesByCurrency: Map<String, BigDecimal> = brlOnly,
         displayCurrency: String = "BRL",
     ): InvestmentReport = InvestmentReportService.consolidate(rows, ratesByCurrency, displayCurrency, "Marina Duarte", generatedAt)
-
-    private fun assertAmount(expected: String, actual: BigDecimal?) {
-        assertEquals(0, BigDecimal(expected).compareTo(actual), "expected $expected but was $actual")
-    }
 
     private fun assertRounded(expected: String, actual: BigDecimal?) {
         assertAmount(expected, actual?.setScale(4, RoundingMode.HALF_UP))

@@ -1,16 +1,15 @@
 package br.com.investlog.server.profile
 
-import br.com.investlog.server.BaseIntegrationTest
+import br.com.investlog.server.IsolatedIntegrationTest
 import br.com.investlog.server.auth.services.AuthService
-import br.com.investlog.server.auth.rest.payloads.SessionResponse
-import br.com.investlog.server.auth.rest.payloads.TotpEnrollResponse
+import br.com.investlog.server.expectDetail
+import br.com.investlog.server.expectErrors
 import br.com.investlog.server.profile.services.ProfileService
 import br.com.investlog.server.profile.rest.payloads.PasswordChangeRequest
 import br.com.investlog.server.profile.rest.payloads.ProfileResponse
+import br.com.investlog.server.registerApproveAndLogin
 import br.com.investlog.server.shared.exceptions.AccountNotLocalException
 import br.com.investlog.server.shared.security.UserRepository
-import dev.samstevens.totp.code.DefaultCodeGenerator
-import org.junit.jupiter.api.Order
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpServletRequest
@@ -23,7 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-class ProfileControllerTest : BaseIntegrationTest() {
+class ProfileControllerTest : IsolatedIntegrationTest() {
 
     @Autowired
     lateinit var restTestClient: RestTestClient
@@ -38,7 +37,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     lateinit var userRepository: UserRepository
 
     @Test
-    @Order(1)
     fun `returns the current user's profile`() {
 
         val response = restTestClient.get()
@@ -55,7 +53,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(2)
     fun `updates accent color and preserves preferred currency`() {
 
         val response = restTestClient.patch()
@@ -72,8 +69,14 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(3)
     fun `updates preferred currency and preserves the previously set accent color`() {
+
+        restTestClient.patch()
+            .uri("/private/v1/profile")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("""{"accentColor":"INDIGO"}""")
+            .exchange()
+            .expectStatus().isOk()
 
         val response = restTestClient.patch()
             .uri("/private/v1/profile")
@@ -89,7 +92,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(4)
     fun `rejects an invalid accent color`() {
         restTestClient.patch()
             .uri("/private/v1/profile")
@@ -99,10 +101,10 @@ class ProfileControllerTest : BaseIntegrationTest() {
             .expectStatus().isBadRequest()
             .expectBody()
             .jsonPath("$.title").isEqualTo("Bad Request")
+            .jsonPath("$.detail").isEqualTo("Failed to read request")
     }
 
     @Test
-    @Order(5)
     fun `self-service password change rejects the wrong current password`() {
         val cookie = registerApproveAndLogin("senha-errada@example.com", "Senha123")
 
@@ -116,7 +118,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(6)
     fun `self-service password change updates the password, allowing login with the new one`() {
         val email = "trocar-senha@example.com"
         val cookie = registerApproveAndLogin(email, "Senha123")
@@ -144,7 +145,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(7)
     fun `self-service password change is rejected for a Google-linked account`() {
         val servletRequest = MockHttpServletRequest()
         val servletResponse = MockHttpServletResponse()
@@ -172,7 +172,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(8)
     fun `self-service password change rejects a new password shorter than 8 characters`() {
         val email = "senha-curta@example.com"
         val cookie = registerApproveAndLogin(email, "Senha123")
@@ -184,10 +183,10 @@ class ProfileControllerTest : BaseIntegrationTest() {
             .body("""{"currentPassword":"Senha123","newPassword":"1234567"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectErrors("newPassword deve ter entre 8 e 128 caracteres", "newPassword deve conter ao menos uma letra maiúscula")
     }
 
     @Test
-    @Order(9)
     fun `self-service password change rejects a new password without an uppercase letter`() {
         val email = "senha-semmaiuscula@example.com"
         val cookie = registerApproveAndLogin(email, "Senha123")
@@ -209,7 +208,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(10)
     fun `self-service password change rejects a new password without a number`() {
         val email = "senha-semnumero@example.com"
         val cookie = registerApproveAndLogin(email, "Senha123")
@@ -231,7 +229,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(11)
     fun `accepts every accent color of the palette`() {
         listOf("blue", "indigo", "teal", "yellow").forEach { accentColor ->
             val response = restTestClient.patch()
@@ -248,7 +245,6 @@ class ProfileControllerTest : BaseIntegrationTest() {
     }
 
     @Test
-    @Order(12)
     fun `rejects the retired green accent color`() {
         restTestClient.patch()
             .uri("/private/v1/profile")
@@ -256,10 +252,10 @@ class ProfileControllerTest : BaseIntegrationTest() {
             .body("""{"accentColor":"green"}""")
             .exchange()
             .expectStatus().isBadRequest()
+            .expectDetail("Failed to read request")
     }
 
     @Test
-    @Order(13)
     fun `a newly registered account starts with the blue accent color`() {
         val cookie = registerApproveAndLogin("cor-padrao@example.com", "Senha123")
 
@@ -272,56 +268,5 @@ class ProfileControllerTest : BaseIntegrationTest() {
             .responseBody
 
         assertEquals("blue", response?.accentColor?.text)
-    }
-
-    private fun registerApproveAndLogin(email: String, password: String): String {
-        restTestClient.post()
-            .uri("/private/v1/auth/register")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"name":"Teste","email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isCreated()
-
-        val targetId = (
-            restTestClient.get()
-                .uri("/private/v1/users?size=200")
-                .exchange()
-                .expectStatus().isOk()
-                .returnResult<Map<String, Any?>>()
-                .responseBody
-                ?.get("content") as List<*>
-            )
-            .map { it as Map<*, *> }
-            .single { it["email"] == email }["id"] as String
-
-        restTestClient.patch()
-            .uri("/private/v1/users/$targetId/approve")
-            .exchange()
-            .expectStatus().isOk()
-
-        val secret = restTestClient.post()
-            .uri("/private/v1/auth/totp/enroll")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<TotpEnrollResponse>()
-            .responseBody
-            ?.secretKey
-            ?: error("Enroll did not return a secret")
-
-        val code = DefaultCodeGenerator().generate(secret, System.currentTimeMillis() / 1000L / 30L)
-
-        return restTestClient.post()
-            .uri("/private/v1/auth/totp/verify")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body("""{"email":"$email","password":"$password","code":"$code"}""")
-            .exchange()
-            .expectStatus().isOk()
-            .returnResult<SessionResponse>()
-            .responseHeaders
-            .getFirst("Set-Cookie")
-            ?.substringBefore(";")
-            ?: error("Verify did not set a session cookie")
     }
 }
