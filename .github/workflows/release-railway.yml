@@ -85,3 +85,47 @@ jobs:
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: railway redeploy --service investlog-client --environment production --yes
+
+  deploy-reset-job:
+    name: Deploy reset job
+    runs-on: ubuntu-26.04
+    container: ghcr.io/railwayapp/cli@sha256:68718943fa4570cecd64a16472d42039dd63c532684da314a27132b8ef4b2f76
+    needs: [ check-release, deploy-server ]
+    if: needs.check-release.outputs.is-prerelease == 'false'
+    permissions: {}
+    steps:
+      - name: Install jq
+        run: apk add --no-cache jq
+
+      - name: Deploy reset-db-job at the released commit
+        id: redeploy
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          redeploy_output=$(railway redeploy --service reset-db-job --environment production --commit "$HEAD_SHA" --yes --json)
+          deployment_id=$(printf '%s' "$redeploy_output" | jq -r '.id // empty')
+          if [ -z "$deployment_id" ]; then
+            echo "railway redeploy returned no deployment id: $redeploy_output"
+            exit 1
+          fi
+          echo "deployment: $deployment_id"
+          echo "deployment-id=$deployment_id" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for reset-db-job deployment to succeed
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          DEPLOYMENT_ID: ${{ steps.redeploy.outputs.deployment-id }}
+        run: |
+          for _ in $(seq 1 60); do
+            status=$(railway deployment list --service reset-db-job --environment production --json \
+              | jq -r --arg id "$DEPLOYMENT_ID" '.[] | select(.id == $id) | .status') || status=""
+            echo "status: ${status:-not listed yet}"
+            case "$status" in
+              SUCCESS|SKIPPED) exit 0 ;;
+              FAILED|CRASHED|REMOVED) exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "timed out waiting for reset-db-job deployment $DEPLOYMENT_ID"
+          exit 1
