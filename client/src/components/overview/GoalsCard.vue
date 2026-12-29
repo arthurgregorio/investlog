@@ -31,12 +31,15 @@ const outlined = computed(() =>
   <Card>
     <CardBody>
       <div
-        v-for="row in outlined"
+        v-for="(row, index) in outlined"
         :key="row.goal.strategyId"
         class="month-row"
         data-testid="goal-row"
       >
-        <div class="columns is-mobile is-multiline is-vcentered mb-0">
+        <div
+          class="columns is-mobile is-multiline is-vcentered"
+          :class="{ 'mb-0': index < outlined.length - 1 }"
+        >
           <div class="column is-9-mobile is-3-tablet">
             <div class="is-flex is-align-items-center is-gap-1">
               <span data-testid="type-icon" class="type-ic" :style="{ background: row.color }">

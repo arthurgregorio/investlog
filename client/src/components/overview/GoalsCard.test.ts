@@ -47,6 +47,24 @@ describe('GoalsCard', () => {
     expect(wrapper.emitted('view')).toEqual([['strategy-short']])
   })
 
+  it('drops the bottom margin reset on the last row only', () => {
+    const wrapper = mount(GoalsCard, {
+      props: {
+        rows: ['first', 'middle', 'last'].map((strategyId) => ({
+          goal: goalListEntry({ strategyId }),
+          name: strategyId,
+          color: 'var(--chart-1)',
+        })),
+      },
+    })
+
+    const marginReset = wrapper
+      .findAll('[data-testid="goal-row"] > .columns')
+      .map((columns) => columns.classes().includes('mb-0'))
+
+    expect(marginReset).toEqual([true, true, false])
+  })
+
   it('leaves the outlook label out of a complete reserve', () => {
     const wrapper = mount(GoalsCard, {
       props: {
