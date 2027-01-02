@@ -52,6 +52,30 @@ diff <(git show main:CLAUDE.md | rtkblock) <(rtkblock < CLAUDE.md)
 The anchors are `^…$` on purpose: this very paragraph mentions the marker text, and a looser pattern
 matches here instead of at the real comment line.
 
+## Code search with CodeGraph
+
+The CodeGraph indexes live in each layer of the main checkout (`server/.codegraph/` and
+`client/.codegraph/`), never at the root. Query them before using `grep` or `find`, and before
+opening files, to understand or locate code.
+
+- **Point at the layer folder.** For `codegraph_explore`, `projectPath` is the absolute path of
+  `server/` or `client/`. In the shell, from the main checkout's root, run
+  `rtk codegraph explore -p server "<symbols or question>"`. A "not indexed" error at the root or in
+  a worktree means the path is wrong, not that CodeGraph is missing.
+- **Server and client are two queries.** Ask each index once when a question crosses layers.
+- **Worktrees carry no index**, because `.codegraph/` is gitignored. From inside one, pass the
+  layer's absolute path in the main checkout, which is the first line of `git worktree list`. The
+  result shows the branch checked out there, so read your own branch's changes in the worktree.
+- **If a layer has no index, use ordinary search.** Indexing is the user's decision: never run
+  `codegraph init`.
+
+## Shell output and auto mode
+
+- **Use `rtk proxy <command>` when the output must arrive whole**, such as ids, JSON, long lists or
+  input to another command. rtk's filters can drop lines.
+- **"Classifier gave no verdict" is not a refusal.** The call didn't run, so issue it again with the
+  exact input the message quotes. Never rework a call that was actually denied.
+
 ## Every piece of work starts with a GitHub issue
 
 **No work happens in this repository without an issue.** Not a bugfix, not a one-line typo, not a
